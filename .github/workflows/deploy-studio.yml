@@ -8,12 +8,12 @@ name: Deploy to Studio
 # again. The release is checked and built once, then deployed to each Studio
 # in parallel, each in its own GitHub environment holding that Studio's
 # settings (scripts/ci/deploy-studio.mjs checks them):
-#   studio-internal  studio.v2.test.nocobase.com
+#   studio-internal  studio.nocobase.ai
 #   studio-cn        solutions-cn.nocobase.com
 #   studio-global    solutions.nocobase.com
 # with the variables NB_STUDIO_SERVER (the Studio's address, e.g.
-# https://studio.v2.test.nocobase.com/main) and STUDIO_APP_URL (the application's
-# address there, e.g. https://studio.v2.test.nocobase.com/itam/), and the
+# https://studio.nocobase.ai/main) and STUDIO_APP_URL (the application's
+# address there, e.g. https://studio.nocobase.ai/itam/), and the
 # secret NB_STUDIO_API_KEY. A Studio failing does not stop the others.
 on:
   push:
