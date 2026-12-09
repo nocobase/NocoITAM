@@ -40,7 +40,7 @@ What each role may do is adjusted on **Settings → Permission sets**.
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm install` refuses to run or fails on the engine | Use Node.js 24 or later and pnpm 10 (see [Quick start](../README.MD#quick-start)).                                                                             |
 | The page does not open                               | Use the `Local:` address `pnpm dev` printed, including `/main/`. Only one `pnpm dev` runs per folder; stop the other one first.                                |
-| The AI buttons do not show, or the assistant is off  | No model is connected yet. Add a model service with its key on **Agent team → Models**.                                                                        |
+| The AI buttons do not show, or the assistant is off  | No model is connected yet. Add a model service with its key on **System settings → AI → Model services**.                                                      |
 | A document is not read                               | The AI reads text: Excel, CSV, Word and text PDFs. A photo or a scanned PDF has no text to read; type or paste what it says.                                   |
 | Forgot the administrator password                    | Another administrator resets it on **Settings → Users**. On a local copy you can also start over (below) with a new password in `config.yml`.                  |
 | Saved keys or MDM connections stopped working        | `config.yml` was lost or generated again. Restore the backed-up `config.yml`, or enter the keys and connect the platforms again.                               |
@@ -80,7 +80,7 @@ Documents can be pasted, dropped or uploaded, several at a time; an uploaded fil
 
 Their suggestions land in the person's **Inbox** and on the record they are about, where each is accepted or dismissed; nothing changes until a person decides.
 
-**Making it yours.** The method each agent follows is a skill, edited on **Agent team → Skills** (the starting ones are in `ai/skills/`); the company's own rules are the **business guidance** on **Agent team → Business guidance**. The agents, their models and the token usage are on **Agent team → Agents**, **Models** and **Usage**. What the AI writes on its own follows the **AI working language** on **Settings → General** (English or Chinese); Asset Steward answers in the language it is asked in.
+**Making it yours.** The method each agent follows is a skill, edited on **System settings → AI → Skills** (the starting ones are in `ai/skills/`); the company's own rules are the **business guidance** on **Agent team → Business guidance**. The agents, their models and the token usage are on **Agent team → Agents**, **Models** and **Usage**. What the AI writes on its own follows the **AI working language** on **Settings → General** (English or Chinese); Asset Steward answers in the language it is asked in.
 
 ## Features
 
@@ -103,7 +103,7 @@ Their suggestions land in the person's **Inbox** and on the record they are abou
 
 **Language.** `i18n.defaultLocale` (`en-US` or `zh-CN`, or `APP_DEFAULT_LOCALE`) is the language the application starts in, and the language the seeded categories, locations, departments and business guidance are written in when a database is created, with the currency and time zone it starts with (CNY and Shanghai for Chinese, USD and New York otherwise; both can be changed later on **Settings → General**). Choose it before the first start: `pnpm nocobase config set i18n.defaultLocale=zh-CN` for Chinese.
 
-**AI.** Add model services on **Agent team → Models** with their key, or declare them under `ai.llmServices` in `config.yml`, with the key written as the value itself (a `${NAME}` placeholder is not expanded; `pnpm nocobase config set --from-env ai.llmServices.deepseek.options.apiKey=DEEPSEEK_API_KEY` takes it from the environment):
+**AI.** Add model services on **System settings → AI → Model services** with their key, or declare them under `ai.llmServices` in `config.yml`, with the key written as the value itself (a `${NAME}` placeholder is not expanded; `pnpm nocobase config set --from-env ai.llmServices.deepseek.options.apiKey=DEEPSEEK_API_KEY` takes it from the environment):
 
 ```yaml
 ai:
@@ -120,7 +120,7 @@ ai:
         apiKey: <key>
 ```
 
-On start, a service declared there and not yet on **Agent team → Models** is created on that page, which manages it afterwards. Asset Steward uses the services in the order of `sort`, the first as its default. Filling a model or software product from the web needs a service that can search.
+On start, a service declared there and not yet on **System settings → AI → Model services** is created on that page, which manages it afterwards. Asset Steward uses the services in the order of `sort`, the first as its default. Filling a model or software product from the web needs a service that can search.
 
 **Notifications.** The in-app inbox needs the channel `in-app` (`notification.channels.in-app: { provider: in-app }`, already in `config.example.yml`).
 

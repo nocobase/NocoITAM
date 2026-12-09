@@ -66,15 +66,14 @@
 #     maxPendingMessagesPerConnection: 64
 
 # Values under client are public and embedded in the SPA HTML.
-client:
-  # Open personal settings from the account menu as a page (default) or dialog.
-  personalSettings:
-    openMode: page
-  app:
-    title: NocoITAM
-    # Defaults apply only when no valid browser-local choice is saved.
-    # defaultColorScheme: system # light | dark | system
-    # defaultTheme: compact # ID from client/theme/theme-presets.ts
+# client:
+#   personalSettings:
+#     openMode: dialog # how the account menu opens personal settings: page (default) or dialog
+#   app:
+#     title: NocoITAM # the browser tab's title, NocoITAM by default
+#     # Defaults apply only when no valid browser-local choice is saved.
+#     defaultColorScheme: system # light | dark | system
+#     defaultTheme: compact # ID from client/theme/theme-presets.ts
 
 users:
   # The first administrator, created only when seeding an empty user table. Changing these values later does not
@@ -138,18 +137,14 @@ secrets:
 # MAILERS_SYSTEM_REPLY_TO=support@example.com
 # MAILERS_SYSTEM_ENABLED=true
 
-auth:
-  # Set app.publicOrigin before explicitly enabling automatic password recovery. System settings › Sign-in and
-  # authentication checks all three conditions and shows where each effective auth value comes from.
-  # passwordReset:
-  #   enabled: true
-  #   mailer: system # omit to preserve existing default selection
-  # Existing inline auth.email and AUTH_EMAIL_* remain supported for compatibility.
-  emailAndPassword:
-    enabled: true
-    autoSignIn: true
-  session:
-    storeSessionInDatabase: true
+# Sign-in by email and password and sessions stored in the database are on by default (server/config/auth.ts). Set
+# app.publicOrigin before explicitly enabling automatic password recovery. System settings › Authentication checks
+# all three conditions and shows where each effective auth value comes from. Existing inline auth.email and
+# AUTH_EMAIL_* remain supported for compatibility.
+# auth:
+#   passwordReset:
+#     enabled: true
+#     mailer: system # omit to preserve existing default selection
 
 notification:
   # provider remains a compatibility alias for type; both must match when supplied.
@@ -190,14 +185,9 @@ database:
     main:
       dialect: sqlite
       database: database.sqlite
-      debug: false
       # For Oracle, use dialect: oracle and replace database with serviceName: FREEPDB1.
       # For SQL Server, use dialect: mssql and configure encrypt and trustServerCertificate.
-      schemaManagement: managed
-      migrations:
-        autoRun: true
-      seeds:
-        autoRun: true
+      # Its migrations and seeds run at start (migrations: { autoRun: true }, seeds: { autoRun: true }).
     # Additional managed databases use database/<connectionName>/{migrations,seeds}.
     # analytics:
     #   dialect: postgres
@@ -226,10 +216,9 @@ database:
 #   tools:
 #     pgDump: tools/pg_dump
 
-snowflake:
-  # Assign a unique worker ID to each concurrently running instance.
-  workerId: 0
-  epoch: 1605024000
+# Record ids. Each instance running at the same time needs a worker ID of its own (0 by default):
+# snowflake:
+#   workerId: 1
 
 # Scheduled jobs, such as the Scheduler plugin's. Without jobs.default they run on the built-in memory adapter:
 # state kept in the process, read from storage/jobs at startup and written back when the application stops, so a
@@ -253,31 +242,40 @@ snowflake:
 # scheduler:
 #   jobs: redis
 
-# Mail is registered with Personal settings › Mail accounts and System settings › Mail; ITAM
-# turns its Mail and Team mail pages off (client/plugins.ts). Configure mailbox provider
-# instances before connecting accounts. Finished sync and send logs are kept 90 days
-# (logRetentionDays, 0 keeps them).
-# See .agents/skills/nocobase-app-plugin-mail/references/configuration-and-accounts.md.
-mail:
-  providers: {}
+# Mail servers people may connect their own mailboxes through, under Personal settings › Mail accounts; System
+# settings › Mail lists them. ITAM itself reads and sends no mailbox mail, and turns the Mail plugin's own Mail and
+# Team mail pages off (client/plugins.ts); none is configured by default. Each key is a stable name its connected
+# accounts keep: renaming one disconnects them. Gmail and Microsoft 365 connect through OAuth, whose callback is
+# <origin><base path>/mail/oauth/callback, to be registered with Google or Microsoft. Restart after editing.
+# mail:
+#   providers:
+#     company-mail:
+#       type: imap-smtp
+#       imap:
+#         host: imap.example.com
+#         port: 993
+#         secure: true
+#       smtp:
+#         host: smtp.example.com
+#         port: 465
+#         secure: true
+#     google:
+#       type: gmail
+#       clientId: replace-with-google-oauth-client-id
+#       clientSecret: replace-with-google-oauth-client-secret
+#     microsoft-365:
+#       type: microsoft
+#       clientId: replace-with-microsoft-entra-client-id
+#       clientSecret: replace-with-microsoft-entra-client-secret
 
-# File logging is independent of terminal formatting.
-logging:
-  level: info
-  file:
-    enabled: true
-    retentionDays: 7
-    name: app
-    maxFileSizeMB: 10
-    maxTotalSizeMB: 500
-  loggers:
-    request:
-      file:
-        name: request
-  console:
-    enabled: true
-    # Set true for human-readable terminal output.
-    pretty: false
+# Logging, by default at info, to logs/ (app and request files, kept 7 days, 10 MB a file and 500 MB in all) and to
+# the terminal, readable in development and JSON in production. File logging is independent of terminal formatting.
+# logging:
+#   level: debug
+#   file:
+#     retentionDays: 30
+#   console:
+#     pretty: false
 
 # Application change (ITAM, device sync): the device management platforms ITAM
 # reads its devices from, read only. Leave it out to connect none, or to
@@ -299,11 +297,11 @@ logging:
 #     clientId: 00000000-0000-0000-0000-000000000000
 #     clientSecret: your-client-secret
 
-# Dedicated read-only demo deployment. Keep its database and storage separate.
+# Dedicated read-only demo deployment, off by default. Keep its database and storage separate.
 # NOCOBASE_DEMO_MODE=true enables the plugin; existing ITAM sample data is reused.
 # Daily reset is always enabled after generation, configured at deployment:
 # NOCOBASE_DEMO_RESET_HOUR=3, NOCOBASE_DEMO_RESET_MINUTE=0,
 # NOCOBASE_DEMO_RESET_TIMEZONE=UTC, NOCOBASE_DEMO_RESET_LANGUAGE=en-US.
 # Restart after changing them. Previously saved schedules are ignored.
-demoMode:
-  enabled: false
+# demoMode:
+#   enabled: true

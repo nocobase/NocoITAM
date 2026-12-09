@@ -53,17 +53,19 @@ Hanya ingin melihat-lihat? [Coba online](https://solutions.nocobase.com/itam/): 
 Instal NocoITAM dari https://github.com/nocobase/NocoITAM dan jalankan, dengan mengikuti AGENTS.md dan README repositori.
 ```
 
-**Secara manual.** Anda memerlukan Node.js 24 atau lebih baru dan pnpm 10 (`corepack enable`). Data secara bawaan disimpan dalam file SQLite; PostgreSQL dan MySQL juga bisa dipakai.
+**Secara manual.** Anda memerlukan Node.js 24 atau lebih baru dan pnpm 11 (`corepack enable`). Data secara bawaan disimpan dalam file SQLite; PostgreSQL dan MySQL juga bisa dipakai.
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=id-ID APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true` menambahkan data contoh saat aplikasi pertama kali dijalankan: perusahaan sekitar empat puluh orang beserta perangkat, stok, dan lisensinya, pesanan, perbaikan, stock opname, dan pelepasan, serta platform Intune dan Jamf demo. Data ini memakai bahasa bawaan register: Tionghoa Sederhana jika bahasa itu bahasa Tionghoa, selain itu bahasa Inggris. Data ini hanya ditambahkan sekali, dan saat dijalankan lagi data dibiarkan apa adanya; saat Anda mulai sungguhan, jalankan tanpa variabel ini di basis data baru.
+
+`APP_DEFAULT_LOCALE=id-ID` mengatur Bahasa Indonesia sebagai bahasa default. Tanpa pengaturan ini, bahasa default-nya adalah Inggris. `APP_DEFAULT_LOCALE` hanya berlaku untuk start itu; agar Bahasa Indonesia tetap menjadi bahasa default, atur `i18n.defaultLocale: id-ID` di `config.yml`. Setiap orang juga dapat mengganti bahasanya sendiri di menu akun.
 
 ### 2. Masuk
 
@@ -71,7 +73,7 @@ Buka alamat `Local:` yang ditampilkan `pnpm dev`, biasanya `http://127.0.0.1:130
 
 ### 3. Siapkan model AI
 
-Tambahkan layanan model beserta kuncinya di **Tim agen → Model**, misalnya DeepSeek, OpenAI, Claude, Gemini, atau Qwen. Penjaga Aset dan para agen memerlukannya; fitur lainnya berjalan tanpanya.
+Tambahkan layanan model beserta kuncinya di **Pengaturan sistem → AI → Model**, misalnya DeepSeek, OpenAI, Claude, Gemini, atau Qwen. Penjaga Aset dan para agen memerlukannya; fitur lainnya berjalan tanpanya.
 
 [Panduan](guide.md) (bahasa Inggris) membahas langkah selanjutnya, akun demo, peran, agen, konfigurasi (AI, MDM, basis data), deployment, dan pengembangan.
 

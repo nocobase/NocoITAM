@@ -53,17 +53,19 @@ Nur mal ansehen? [Online testen](https://solutions.nocobase.com/itam/): Sie sind
 Installiere NocoITAM von https://github.com/nocobase/NocoITAM und starte es; folge dabei der AGENTS.md und der README des Repositorys.
 ```
 
-**Von Hand.** Sie brauchen Node.js 24 oder neuer und pnpm 10 (`corepack enable`). Die Daten liegen standardmäßig in einer SQLite-Datei; PostgreSQL und MySQL funktionieren ebenfalls.
+**Von Hand.** Sie brauchen Node.js 24 oder neuer und pnpm 11 (`corepack enable`). Die Daten liegen standardmäßig in einer SQLite-Datei; PostgreSQL und MySQL funktionieren ebenfalls.
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=de-DE APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true` fügt beim ersten Start die Beispieldaten hinzu: ein Unternehmen mit rund vierzig Personen samt Geräten, Lager und Lizenzen, Bestellungen, Reparaturen, Inventuren und Entsorgungen sowie Demo-Plattformen für Intune und Jamf. Sie sind in der Standardsprache des Verzeichnisses: vereinfachtes Chinesisch, wenn diese Chinesisch ist, sonst Englisch. Sie werden einmal hinzugefügt, spätere Starts lassen sie unverändert; wenn Sie richtig starten, starten Sie ohne die Variable mit einer neuen Datenbank.
+
+`APP_DEFAULT_LOCALE=de-DE` stellt Deutsch als Standardsprache ein. Ohne diese Einstellung ist die Standardsprache Englisch. `APP_DEFAULT_LOCALE` gilt nur für diesen einen Start; damit Deutsch die Standardsprache bleibt, setzen Sie `i18n.defaultLocale: de-DE` in `config.yml`. Jede Person kann ihre eigene Sprache außerdem im Kontomenü wechseln.
 
 ### 2. Anmelden
 
@@ -71,7 +73,7 @@ APP_SAMPLE_DATA=true pnpm dev
 
 ### 3. Ein KI-Modell einrichten
 
-Fügen Sie unter **Agententeam → Modelle** einen Modelldienst mit seinem Schlüssel hinzu, etwa DeepSeek, OpenAI, Claude, Gemini oder Qwen. Asset Steward und die Agenten brauchen ihn; alles andere funktioniert ohne.
+Fügen Sie unter **Systemeinstellungen → AI → Modelle** einen Modelldienst mit seinem Schlüssel hinzu, etwa DeepSeek, OpenAI, Claude, Gemini oder Qwen. Asset Steward und die Agenten brauchen ihn; alles andere funktioniert ohne.
 
 Der [Leitfaden](guide.md) (Englisch) beschreibt die nächsten Schritte, die Demokonten, Rollen, die Agenten, die Konfiguration (KI, MDM, Datenbanken), das Deployment und die Entwicklung.
 

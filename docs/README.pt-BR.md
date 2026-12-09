@@ -53,17 +53,19 @@ Só quer dar uma olhada? [Experimente online](https://solutions.nocobase.com/ita
 Instale o NocoITAM a partir de https://github.com/nocobase/NocoITAM e inicie-o, seguindo o AGENTS.md e o README do repositório.
 ```
 
-**Manualmente.** Você precisa do Node.js 24 ou mais recente e do pnpm 10 (`corepack enable`). Os dados ficam por padrão em um arquivo SQLite; PostgreSQL e MySQL também funcionam.
+**Manualmente.** Você precisa do Node.js 24 ou mais recente e do pnpm 11 (`corepack enable`). Os dados ficam por padrão em um arquivo SQLite; PostgreSQL e MySQL também funcionam.
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=pt-BR APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true` adiciona os dados de exemplo na primeira inicialização: uma empresa de umas quarenta pessoas com seus dispositivos, estoque e licenças, pedidos, reparos, inventários e descartes, além de plataformas Intune e Jamf de demonstração. Eles ficam no idioma padrão do cadastro: chinês simplificado quando esse idioma é o chinês, inglês nos demais casos. São adicionados uma única vez, e as inicializações seguintes os deixam como estão; quando começar para valer, inicie sem a variável, em um banco de dados novo.
+
+`APP_DEFAULT_LOCALE=pt-BR` define o português como idioma padrão. Sem essa configuração, o idioma padrão é o inglês. `APP_DEFAULT_LOCALE` vale apenas para essa inicialização; para manter o português como idioma padrão, defina `i18n.defaultLocale: pt-BR` no `config.yml`. Cada pessoa também pode trocar o próprio idioma no menu da conta.
 
 ### 2. Entrar
 
@@ -71,7 +73,7 @@ Abra o endereço `Local:` que o `pnpm dev` exibe, normalmente `http://127.0.0.1:
 
 ### 3. Configurar um modelo de IA
 
-Adicione um serviço de modelo com sua chave em **Equipe de agentes → Modelos**, como DeepSeek, OpenAI, Claude, Gemini ou Qwen. O Guardião de Ativos e os agentes precisam dele; todo o resto funciona sem ele.
+Adicione um serviço de modelo com sua chave em **Configurações do sistema → AI → Modelos**, como DeepSeek, OpenAI, Claude, Gemini ou Qwen. O Guardião de Ativos e os agentes precisam dele; todo o resto funciona sem ele.
 
 O [guia](guide.md) (em inglês) cobre os próximos passos, as contas de demonstração, os papéis, os agentes, a configuração (IA, MDM, bancos de dados), a implantação e o desenvolvimento.
 

@@ -14,7 +14,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   scope** of every native conversation (`registerAssistant` in
   `server/providers/itam-agents/assistant.ts`,
   `registerOnlineAgentGlobalScope`): ITAM's tools, the enabled chat models
-  as `service/model` with the default chat model of Agent 团队 → 模型
+  as `service/model` with the default chat model of 系统设置 → AI → 模型服务
   first, and a system prompt of its instructions (`preset.ts`), the work
   guide (`ITAM_WORK_GUIDE` in `skill.ts`), the time zone and the business
   notes. Global rather than a named scope because the plugin's chat client
@@ -206,7 +206,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   (`server/providers/itam/ai-model.ts`: `openSession`, `askJson` with a zod
   shape spelled out as JSON Schema, asked once more when the reply does not
   hold it, and `readSkill` from the library), with the default chat model
-  of Agent 团队 → 模型 (`itamModel`). They
+  of 系统设置 → AI → 模型服务 (`itamModel`). They
   are the forms filled from material — AI 整理 on a purchase order or its
   lines, a new model or software product, a delivery document —
   `POST /itam/ai/read` (`ai-reading.ts`, each task under the grant its form
@@ -675,7 +675,7 @@ document-text`, which reads only a file uploaded within the hour and
   application's own section since template 1.0.0-beta.64) is read **once**:
   at a start where the Agents plugin has no model service of that name, it
   is created there (`model-services.ts`), and from then on the service is
-  the plugin's, edited on Agent 团队 → 模型 — a key changed in `config.yml`
+  the plugin's, edited on 系统设置 → AI → 模型服务 — a key changed in `config.yml`
   later does not reach it. The plugin stores keys encrypted with
   `secrets.keys`, so a configuration without one cannot create them: the
   start logs a warning and the assistant has no model until it is added.
