@@ -16,7 +16,7 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   module, its tabs 通用 (`/settings/itam`: 基本设置, 提醒阈值, 编号规则 and AI
   助手, one card under another, each saved by its own button), MDM, 流程 and
   按送货单入库, each a route of its own framed by `SettingsModulePage`; Users,
-  Roles, API keys, scheduled tasks and 演示数据 (业务配置, beside it) are cards of their own (see
+  Roles, API keys, scheduled tasks and, on a Demo Mode deployment, 演示数据 (业务配置, beside it) are cards of their own (see
   [conventions](itam-conventions.md)). ITAM's tabs all check the page grant
   `itam-settings`, so no stored grant changed. A link written for the old
   `?tab=` still lands (`MOVED` in `itam-settings.tsx`).

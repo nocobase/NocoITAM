@@ -9,18 +9,18 @@ What comes after the [quick start](../README.MD#quick-start): the next steps, th
 3. **Connect Intune or Jamf Pro** on **Settings → MDM** when you use them (see [Configuration](#configuration)).
 4. **Teach the agents your business.** Describe your company's rules (what you buy and from whom, when a device is replaced, what needs approval) on **Agent team → Business guidance**, and switch the background agents on or off on **Agent team → Agent work**. Talk to Asset Steward from any page.
 5. **Choose the language.** The interface can be switched from the avatar menu at the top right.
-6. **Start for real.** Remove the demo data on **Settings → Demo data**; your own records stay.
+6. **Start for real** on a new database, started without `APP_SAMPLE_DATA`: sample data has no removal.
 
 ## Demo data
 
-A banner offers the **demo data**, imported and removed on **Settings → Demo data**, in English or Chinese: a company of about forty people with offices in Shanghai and Tokyo, its devices, stock and licences with years of history, purchase orders at every stage, repairs that ended every way (some with a vendor's quote and Asset Steward's advice on it), stocktakes, disposals that were scrapped, donated, sold and turned down, a leaver and two joiners, and demo Intune and Jamf platforms, so the MDM features can be tried without connecting anything. It brings IT accounts whose password is the username followed by `123`:
+The **sample data** is added once, through NocoBase's sample data mechanism, when the application starts with sample data enabled (`APP_SAMPLE_DATA=true`, or `app.sampleData: true` in `config.yml`); `pnpm nocobase db sample` adds it later in development. It is in the register's default language, Chinese for a Chinese one and English otherwise: a company of about forty people with offices in Shanghai and Tokyo, its devices, stock and licences with years of history, purchase orders at every stage, repairs that ended every way (some with a vendor's quote and Asset Steward's advice on it), stocktakes, disposals that were scrapped, donated, sold and turned down, a leaver and two joiners, and demo Intune and Jamf platforms, so the MDM features can be tried without connecting anything. It brings IT accounts whose password is the username followed by `123`:
 
 | Language | IT asset managers                                | IT support              | Leaver (sign-in disabled) |
 | -------- | ------------------------------------------------ | ----------------------- | ------------------------- |
 | English  | `daniel` (Daniel Brooks), `emily` (Emily Carter) | `ryanm` (Ryan Mitchell) | `markt` (Mark Taylor)     |
 | Chinese  | `sunqiang` (孙强), `wujing` (吴静)               | `zhouyu` (周宇)         | `chenjie` (陈杰)          |
 
-The administrator who imports it becomes an IT asset manager too, with approvals, orders, repairs, disposals and a stocktake of their own. The demo's prices are written in yuan and converted to the register's currency when it is imported. Removing the demo data removes all of it, its accounts and its notifications.
+The initial administrator becomes an IT asset manager too, with approvals, orders, repairs, disposals and a stocktake of their own. The sample prices are written in yuan and converted to the register's currency when it is added. Sample data has no removal: start for real on a new database. A public demo site that is cleared and reset daily uses the Demo Mode plugin instead, with the same story.
 
 ## Roles
 
@@ -137,7 +137,7 @@ On start, a service declared there and not yet on **Agent team → Models** is c
 3. Write the configuration for it with `pnpm nocobase config init --dialect postgres` (or `mysql`; add `--force` to replace an existing `config.yml`), set the connection with `pnpm nocobase config set database.connections.main.host=… database.connections.main.port=… database.connections.main.database=… database.connections.main.username=…` and its password with `pnpm nocobase config set --from-env database.connections.main.password=<variable>`, and check it with `pnpm nocobase config check`.
 4. Choose the language as in [Language](#configuration) above, then start with `pnpm dev`, or build and deploy as below: the first start creates the tables.
 
-The environment variables `DB_DIALECT`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` override `config.yml`. Changing the database does not move data: the new one starts empty, and **Settings → Demo data** can fill it. The tests run on SQLite; `NOCOBASE_TEST_DB_DIALECT=postgres` runs the database tests on a PostgreSQL server (read from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`, each test in a database of its own), and `NOCOBASE_TEST_DB_DIALECT=mysql` on a MySQL server (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_ADMIN_USER` and `MYSQL_ADMIN_PASSWORD`).
+The environment variables `DB_DIALECT`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` override `config.yml`. Changing the database does not move data: the new one starts empty, and starting it once with `APP_SAMPLE_DATA=true` adds the sample data. The tests run on SQLite; `NOCOBASE_TEST_DB_DIALECT=postgres` runs the database tests on a PostgreSQL server (read from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`, each test in a database of its own), and `NOCOBASE_TEST_DB_DIALECT=mysql` on a MySQL server (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_ADMIN_USER` and `MYSQL_ADMIN_PASSWORD`).
 
 ## Built on NocoBase 3
 

@@ -718,6 +718,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
         audits: container.resolve(auditServiceToken),
         disposals: container.resolve(disposalServiceToken),
         numbering: container.resolve(numberingServiceToken),
+        settings: container.resolve(settingsServiceToken),
         deviceSync: container.resolve(deviceSyncServiceToken),
         comments: container.resolve(commentServiceToken),
         agents: {

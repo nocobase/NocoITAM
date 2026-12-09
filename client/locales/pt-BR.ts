@@ -2961,44 +2961,7 @@ const ptBR: AppResource = {
     },
     demo: {
       title: 'Dados de demonstração',
-      cardDescription:
-        'Importe ou redefina os dados de demonstração da empresa fictícia.',
-      description:
-        'Uma empresa fictícia, em chinês ou em inglês: dispositivos, estoque, direitos de uso, compras, reparos, inventários e baixas, com alguns problemas propositais (empréstimos atrasados, um direito de uso superalocado, uma diferença de inventário, um desligado que ainda está com um notebook), com datas relativas ao dia da importação. Limpar remove apenas o que a importação criou.',
-      generate: 'Importar dados de demonstração',
-      generating: 'Importando…',
-      generateTitle: 'Importar os dados de demonstração?',
-      generateDescription:
-        'Os registros são adicionados ao banco de dados atual, com datas relativas a hoje, junto com as contas de demonstração listadas abaixo. Nada existente é alterado, e a importação pode ser removida novamente por aqui.',
-      generated: 'Dados de demonstração importados',
-      clear: 'Limpar dados de demonstração',
-      clearTitle: 'Limpar os dados de demonstração?',
-      clearDescription:
-        'Todos os registros criados pela importação são excluídos junto com as contas de demonstração, incluindo as alterações feitas neles desde então. Os registros que você mesmo criou permanecem.',
-      cleared: 'Dados de demonstração removidos',
-      none: 'Nenhum dado de demonstração foi importado.',
-      present:
-        'Dados de demonstração importados em {{date}}: {{count}} registros.',
-      language: 'Idioma dos dados de demonstração',
-      languages: { 'zh-CN': '中文（简体）', 'en-US': 'English' },
-      accounts: 'Contas de demonstração',
-      accountsHint:
-        'Depois da importação, entre com qualquer uma delas para ver o sistema como essa função.',
-      username: 'Nome de usuário',
-      name: 'Nome',
-      role: 'Função',
-      password: 'Senha',
-      roles: {
-        'itam-asset-manager': 'Gestor de ativos de TI',
-        'itam-it-support': 'Suporte de TI',
-        leaver: 'Suporte de TI (desligado na importação; acesso desativado)',
-      },
-      banner:
-        'Ainda não há dados de demonstração. Importe uma empresa de exemplo para experimentar compras, atribuições, reparos, inventários e desligamentos com registros realistas.',
-      importing: 'Importando dados de demonstração…',
-      failed: 'A importação não foi concluída: {{message}}',
-      bannerAction: 'Importar dados de demonstração',
-      bannerDismiss: 'Dispensar',
+      cardDescription: 'Os dados de demonstração deste site e sua redefinição diária.',
     },
     emptyTitle: 'Nenhuma configuração disponível',
     emptyDescription:

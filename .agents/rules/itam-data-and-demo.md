@@ -123,25 +123,50 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   one without — 技术部, which the seeds skip, or one whose default was
   deleted — gets engineering's kit, its nearest parent's or an office kit,
   tracked so clearing the demo removes it.
-- Demo data is imported and cleared from the 演示数据 tab of the settings
-  page (after NocoCRM's, 2026-10-05): it lists the sign-ins the import
-  creates — in the language picked before importing (中文 / English,
-  `DEMO_LANGUAGES`; `POST /itam/demo/generate` takes `language`, else the
-  deployment's locale), those of the import present after — and says when
-  it was imported and how many records it holds. The language is not
-  stored: `status()` reads it back from the demo's people, whose names
-  differ per language. While nothing is imported, `DemoBanner`
-  (`client/components/itam/demo-banner.tsx`, mounted under the header in
-  `client/layouts/app-layout.tsx` — an application change to the layout)
-  offers it to whoever holds the settings grant the demo endpoints require,
-  links to `/settings/demo` and, dismissed, stays away in that
-  browser. While an import runs, the tab and the banner — dismissed or not —
-  show how far it has got (2026-10-16, after NocoCRM's): `status()` returns
-  `importing: { percent }` from a per-process counter `generate()` moves at
-  each step, and the page asks every second. Each step also yields the event
-  loop (`reached` in `demo.ts`): the SQLite driver is synchronous, so without
-  it the status requests waited for the whole import. A second import is
-  refused while one runs (`DEMO_IMPORTING`). Clearing it takes its numbers too: `numbering.rewind()` moves
+- The demo story has one generator, the demo service's `generate`
+  (`demo.ts`), which NocoBase's two mechanisms share; ITAM builds no third
+  (2026-12-09, as NocoCRM). On an ordinary installation it is sample data:
+  `server/providers/itam-sample-data.ts` registers it on `sampleDataToken`
+  (`@nocobase/app-server/sample-data`) as `itam/demo`, so a start with
+  `app.sampleData` (`APP_SAMPLE_DATA=true`) builds it once, recorded in the
+  seed history as `sample-data:itam/demo`, and `pnpm nocobase db sample`
+  builds it on demand. It runs as the initial administrator
+  (`users.initialAdmin`, else the earliest enabled holder of the root
+  Permission Set), in Chinese when `i18n.defaultLocale` is Chinese and
+  English otherwise (`sampleDataLanguage`), does nothing when a demo is
+  already there, and is not registered on a Demo Mode deployment, whose
+  dataset (`itam-demo-mode.ts`) generates, clears and resets the same story.
+  Sample data has no removal and no page or banner of its own: the former
+  settings importer, its `/itam/demo` routes, `start()` with its progress
+  counter and `DemoBanner` were removed. `demoRecords` stays the generator's
+  manifest: what it made, what `status()` counts and what `clear()` removes.
+  The language is not stored: `status()` reads it back from the demo's
+  people, whose names differ per language. Each step yields the event loop
+  (`reached` in `demo.ts`): the SQLite driver is synchronous, so without it
+  the plugin's status requests waited for the whole import. An import
+  claims the `itamSettings` row `demoImport` before it writes anything
+  (`DEMO_CLAIM` in `demo.ts`), refreshing its checkpoint at each step, so a
+  second import is refused (`DEMO_IMPORTING`) in this process and in any
+  other, as is one over an imported demo (`DEMO_EXISTS`). A claim ten
+  minutes past its last checkpoint (`ABANDONED_AFTER`) was a server stopped
+  mid-import: the next import clears what it wrote and puts back the setting
+  it changed, then claims it again. A failed import does the same before it
+  rethrows, so the sample data can run again; the claim goes either way.
+  Before anything is dated, the import sets the business time zone to the
+  story's (`DEMO_TIME_ZONES`: Shanghai for Chinese, US Eastern for English,
+  which the Demo Mode dataset uses too) while it is still one the settings
+  seed writes, recording the old one on the claim; it differs only when a
+  Demo Mode deployment imports its other language. The dates themselves are
+  the server's, as everywhere in ITAM. The prices need no setting: they are
+  converted to the register's currency. Clearing names at most 500 ids per
+  statement (`inBatches`, `readInBatches`), so a large demo or a Demo Mode
+  reset of everything visitors added stays within what each database accepts.
+  The story's words are in `server/providers/itam/demo-content/` (`zh-CN.ts`,
+  `en-US.ts`, one `DemoContent` shape in `types.ts`): its texts, people,
+  joiners, IT staff, vendors, model specifications and the rest of the
+  company, by key or by the index `demo.ts` gives them; `demo.ts` holds no
+  text of its own. Change both files together and append to a list rather
+  than insert (`tests/logic/demo-content.test.ts` checks they agree). Clearing it takes its numbers too: `numbering.rewind()` moves
   each sequence back to just past the highest number still in use (never
   forward, only under the current prefix), so on a database that held only
   the demo the next import starts at PO-000001 again rather than climbing
@@ -402,13 +427,17 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   up to three times a day (`demoModeDailyResets`); one left interrupted waits
   for a manual reset until it has not moved for an hour, when the next due run
   takes it over.
-- `/settings/demo` uses plugin management in Demo Mode and the original sample
-  importer otherwise. Keep the ordinary sample-data banner. Use the plugin's
-  route helper and deployment reset settings; do not duplicate its entry,
+- `/settings/demo` exists on a Demo Mode deployment only, through the
+  plugin's `demoModeRoutes()` (`client/lib/itam/demo-routes.ts`); an ordinary
+  installation has no demo data page (2026-12-09). Use the plugin's route
+  helper and deployment reset settings; do not duplicate its entry,
   account-switching or scheduling logic. The route's `authz` decides who
   reaches the page, and `DemoModeSettings` shows its own loading and denied
   states (2026-10-30); ITAM supplies only the frame, the count names and what
-  to refresh afterwards.
+  to refresh afterwards. The dataset defines no `counts`: the plugin's
+  grouped summary of what `generate` tracks gives them, where a callback
+  would read every tracked record on each status request. Its time zones are
+  Asia/Shanghai for Chinese and America/New_York for English.
 
 - **The demo comes with Asset Steward conversations** (2026-10-25,
   `demo-conversations.ts`), so the chat has something to read where no model

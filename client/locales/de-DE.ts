@@ -2974,43 +2974,7 @@ const deDE: AppResource = {
     },
     demo: {
       title: 'Demodaten',
-      cardDescription:
-        'Die Demodaten des fiktiven Unternehmens importieren oder zurücksetzen.',
-      description:
-        'Ein fiktives Unternehmen, auf Chinesisch oder Englisch: Geräte, Bestand, Nutzungsrechte, Einkauf, Reparaturen, Inventuren und Aussonderungen, mit einigen absichtlichen Problemen (überfällige Leihen, ein überbelegtes Nutzungsrecht, eine Inventurabweichung, ein Ausgeschiedener mit Laptop), datiert relativ zum Importtag. Beim Löschen wird nur entfernt, was der Import angelegt hat.',
-      generate: 'Demodaten importieren',
-      generating: 'Wird importiert…',
-      generateTitle: 'Demodaten importieren?',
-      generateDescription:
-        'Die Datensätze werden zur aktuellen Datenbank hinzugefügt, relativ zu heute datiert, zusammen mit den unten aufgeführten Demo-Konten. Nichts Bestehendes wird geändert, und der Import lässt sich hier wieder entfernen.',
-      generated: 'Demodaten importiert',
-      clear: 'Demodaten löschen',
-      clearTitle: 'Demodaten löschen?',
-      clearDescription:
-        'Jeder vom Import angelegte Datensatz wird mit den Demo-Konten gelöscht, einschließlich seitdem vorgenommener Änderungen. Selbst angelegte Datensätze bleiben.',
-      cleared: 'Demodaten gelöscht',
-      none: 'Es wurden keine Demodaten importiert.',
-      present: 'Demodaten importiert am {{date}}: {{count}} Datensätze.',
-      language: 'Sprache der Demodaten',
-      languages: { 'zh-CN': '中文（简体）', 'en-US': 'English' },
-      accounts: 'Demo-Konten',
-      accountsHint:
-        'Melden Sie sich nach dem Import mit einem dieser Konten an, um das System aus Sicht dieser Rolle zu sehen.',
-      username: 'Benutzername',
-      name: 'Name',
-      role: 'Rolle',
-      password: 'Passwort',
-      roles: {
-        'itam-asset-manager': 'IT-Asset-Manager',
-        'itam-it-support': 'IT-Support',
-        leaver: 'IT-Support (scheidet beim Import aus; Anmeldung deaktiviert)',
-      },
-      banner:
-        'Noch keine Demodaten. Importieren Sie ein Beispielunternehmen, um Einkauf, Zuweisung, Reparaturen, Inventuren und Offboarding mit realistischen Datensätzen auszuprobieren.',
-      importing: 'Demodaten werden importiert…',
-      failed: 'Der Import wurde nicht abgeschlossen: {{message}}',
-      bannerAction: 'Demodaten importieren',
-      bannerDismiss: 'Ausblenden',
+      cardDescription: 'Die Demodaten dieser Demo-Website und ihr tägliches Zurücksetzen.',
     },
     emptyTitle: 'Keine Einstellungen verfügbar',
     emptyDescription:

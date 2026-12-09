@@ -8,7 +8,12 @@ import {
 } from '../../server/providers/index.js';
 import { parseCsv, toCsv } from '../../server/providers/itam/csv.js';
 import type { CommentInput } from '../../server/providers/itam/comments.js';
-import { createDemoService } from '../../server/providers/itam/demo.js';
+import {
+  createDemoService,
+  demoServiceToken,
+  type DemoLanguage,
+} from '../../server/providers/itam/demo.js';
+import { BusinessRuleError } from '../../server/providers/itam/errors.js';
 import {
   auditServiceToken,
   deviceServiceToken,
@@ -56,21 +61,25 @@ describe('CSV import / export and demo data', () => {
   const data = async <T = Record<string, unknown>>(
     response: Response,
   ): Promise<T> => ((await response.json()) as { data: T }).data;
-  // An import is started and runs in the background (2026-10-16): this
-  // waits for it, and answers the status it ends on, or the refusal.
-  const generateDemo = async (body: Record<string, unknown> = {}) => {
-    const started = await post('demo/generate', body);
-    if (started.status !== 200) return started;
-    for (;;) {
-      const status = await get('demo');
-      const summary = (await status.clone().json()) as {
-        data: { importing: unknown; failure: { message: string } | null };
-      };
-      if (summary.data.failure) throw new Error(summary.data.failure.message);
-      if (!summary.data.importing) return status;
-      await new Promise((done) => setTimeout(done, 20));
+  // The demo service the sample data and the Demo Mode dataset call
+  // (2026-12-09: it has no routes of its own), answered as a response so the
+  // checks read as the other requests' do; a refusal is a 422.
+  const respond = async (work: () => Promise<unknown>): Promise<Response> => {
+    try {
+      return Response.json({ data: await work() });
+    } catch (error) {
+      if (!(error instanceof BusinessRuleError)) throw error;
+      return Response.json(
+        { code: error.rule, message: error.message },
+        { status: 422 },
+      );
     }
   };
+  const demo = () => app.container.resolve(demoServiceToken);
+  const generateDemo = (body: { language?: DemoLanguage } = {}) =>
+    respond(() => demo().generate(manager.user, body.language));
+  const demoStatus = () => respond(() => demo().status());
+  const clearDemo = () => respond(() => demo().clear(manager.user));
 
   beforeEach(async () => {
     app = await createTestApp({ seeds: true });
@@ -406,9 +415,6 @@ describe('CSV import / export and demo data', () => {
   });
 
   it('generates the demo in the language asked for', async () => {
-    expect((await post('demo/generate', { language: 'fr-FR' })).status).toBe(
-      400,
-    );
     const summary = await data<{ language: string | null }>(
       await generateDemo({ language: 'zh-CN' }),
     );
@@ -478,30 +484,20 @@ describe('CSV import / export and demo data', () => {
     expect(order?.receivedAt).toBe(last?.purchaseDate);
   });
 
-  it('reports how far an import has got while it runs, and runs one at a time', async () => {
-    type Status = {
-      generated: boolean;
-      importing: { percent: number } | null;
-    };
-    const started = await post('demo/generate', { language: 'en-US' });
-    // Under way as soon as the request is answered.
-    expect((await data<Status>(started)).importing).toEqual({ percent: 0 });
-    let status = await data<Status>(await get('demo'));
-    for (let tries = 0; !status.importing && tries < 50; tries += 1) {
-      await new Promise((done) => setTimeout(done, 5));
-      status = await data<Status>(await get('demo'));
-    }
-    expect(status.importing?.percent).toBeGreaterThanOrEqual(0);
-    expect(status.importing?.percent).toBeLessThanOrEqual(100);
+  it('runs one import at a time, and none over an imported demo', async () => {
+    const first = generateDemo({ language: 'en-US' });
     // A second import is refused while the first runs.
-    expect((await post('demo/generate', { language: 'en-US' })).status).toBe(
-      422,
+    const second = await generateDemo({ language: 'en-US' });
+    expect(second.status).toBe(422);
+    expect(await second.json()).toMatchObject({ code: 'DEMO_IMPORTING' });
+    expect((await first).status).toBe(200);
+    expect(await data<{ generated: boolean }>(await demoStatus())).toMatchObject(
+      { generated: true },
     );
-    while (status.importing) {
-      await new Promise((done) => setTimeout(done, 20));
-      status = await data<Status>(await get('demo'));
-    }
-    expect(status).toMatchObject({ generated: true, importing: null });
+    // And once it is there, until it is cleared.
+    const again = await generateDemo({ language: 'en-US' });
+    expect(again.status).toBe(422);
+    expect(await again.json()).toMatchObject({ code: 'DEMO_EXISTS' });
   });
 
   it('fills an empty default kit rather than adding a second one', async () => {
@@ -529,7 +525,7 @@ describe('CSV import / export and demo data', () => {
     expect(imported.map((kit) => kit.id)).toEqual([empty.id]);
     expect(imported[0]?.items.length).toBeGreaterThan(0);
     // It is the user's kit, not the demo's: clearing leaves it.
-    expect((await post('demo/clear')).status).toBe(200);
+    expect((await clearDemo()).status).toBe(200);
     expect((await kits()).map((kit) => kit.id)).toEqual([empty.id]);
   });
 
@@ -550,7 +546,7 @@ describe('CSV import / export and demo data', () => {
     });
     expect(created.status).toBe(201);
     const draft = await data<{ id: string }>(created);
-    expect((await post('demo/clear')).status).toBe(200);
+    expect((await clearDemo()).status).toBe(200);
     expect((await get(`disposals/${draft.id}`)).status).toBe(404);
   });
 
@@ -584,7 +580,7 @@ describe('CSV import / export and demo data', () => {
       );
     const demoJoiner = await order('Noah Harris');
     const realJoiner = await order('Real Person');
-    expect((await post('demo/clear')).status).toBe(200);
+    expect((await clearDemo()).status).toBe(200);
     expect((await get(`purchase-orders/${demoJoiner.id}`)).status).toBe(404);
     expect((await get(`purchase-orders/${realJoiner.id}`)).status).toBe(200);
   });
@@ -678,7 +674,7 @@ describe('CSV import / export and demo data', () => {
       language: string | null;
       accounts: unknown[];
       accountsByLanguage: Record<string, { username: string }[]>;
-    }>(await get('demo'));
+    }>(await demoStatus());
     expect(status.language).toBe('en-US');
     expect(status.records).toBe(
       Object.values(summary.counts).reduce((sum, n) => sum + n, 0),
@@ -712,8 +708,7 @@ describe('CSV import / export and demo data', () => {
     );
     expect(upgraded[0]?.attributes.memory).toBe('32 GB');
     expect(upgraded[0]?.attributes.cpu).toBe('Intel Core i7-1355U');
-    expect((await post('demo/generate')).status).toBe(422);
-    expect((await post('demo/generate', {}, employee)).status).toBe(403);
+    expect((await generateDemo()).status).toBe(422);
 
     // The demo's Intune (device sync, 2026-10-14) went through the real
     // matching: the laptops and desktops in use are linked by serial, and
@@ -1272,7 +1267,7 @@ describe('CSV import / export and demo data', () => {
         .execute();
     expect((await kitEvents()).length).toBeGreaterThan(0);
     const cleared = await data<{ generated: boolean }>(
-      await post('demo/clear'),
+      await clearDemo(),
     );
     expect(await onSeeded()).toEqual([]);
     expect(await kitEvents()).toEqual([]);

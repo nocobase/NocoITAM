@@ -2899,42 +2899,7 @@ const koKR: AppResource = {
     },
     demo: {
       title: '데모 데이터',
-      cardDescription: '가상 회사의 데모 데이터를 가져오거나 초기화합니다.',
-      description:
-        '중국어 또는 영어로 된 가상 회사의 데이터입니다. 기기, 재고, 라이선스, 구매, 수리, 재고 실사, 폐기를 포함하며 의도적인 문제 몇 가지(반납 기한이 지난 대여, 초과 할당된 라이선스, 실사 차이, 퇴사 후에도 노트북을 보유한 직원)가 들어 있고, 날짜는 가져온 날을 기준으로 합니다. 삭제하면 가져오기로 생성된 데이터만 제거됩니다.',
-      generate: '데모 데이터 가져오기',
-      generating: '가져오는 중…',
-      generateTitle: '데모 데이터를 가져오시겠습니까?',
-      generateDescription:
-        '레코드는 오늘을 기준으로 한 날짜로 현재 데이터베이스에 추가되며, 아래의 데모 계정도 함께 만들어집니다. 기존 데이터는 변경되지 않으며, 나중에 여기서 다시 제거할 수 있습니다.',
-      generated: '데모 데이터를 가져왔습니다',
-      clear: '데모 데이터 삭제',
-      clearTitle: '데모 데이터를 삭제하시겠습니까?',
-      clearDescription:
-        '가져오기로 생성된 모든 레코드가 데모 계정과 함께 삭제되며, 그 후의 변경 내용도 포함됩니다. 직접 만든 레코드는 남습니다.',
-      cleared: '데모 데이터를 삭제했습니다',
-      none: '가져온 데모 데이터가 없습니다.',
-      present: '{{date}}에 데모 데이터를 가져왔습니다: 레코드 {{count}}건.',
-      language: '데모 데이터 언어',
-      languages: { 'zh-CN': '中文（简体）', 'en-US': 'English' },
-      accounts: '데모 계정',
-      accountsHint:
-        '가져온 후 이 계정 중 하나로 로그인하면 해당 역할에서 보는 시스템을 확인할 수 있습니다.',
-      username: '사용자 이름',
-      name: '이름',
-      role: '역할',
-      password: '비밀번호',
-      roles: {
-        'itam-asset-manager': 'IT 자산 관리자',
-        'itam-it-support': 'IT 지원',
-        leaver: 'IT 지원(가져올 때 퇴사, 로그인 비활성화)',
-      },
-      banner:
-        '아직 데모 데이터가 없습니다. 샘플 회사를 가져와 실제와 같은 레코드로 구매, 할당, 수리, 재고 실사, 오프보딩을 체험해 보십시오.',
-      importing: '데모 데이터를 가져오는 중…',
-      failed: '가져오기가 완료되지 않았습니다: {{message}}',
-      bannerAction: '데모 데이터 가져오기',
-      bannerDismiss: '닫기',
+      cardDescription: '데모 사이트의 데모 데이터와 매일 초기화.',
     },
     emptyTitle: '사용할 수 있는 설정이 없습니다',
     emptyDescription:

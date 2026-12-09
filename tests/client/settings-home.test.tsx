@@ -71,7 +71,7 @@ it('groups the modules an administrator may open into categories of cards that o
   ]);
   expect(
     hrefs(screen.getByRole('region', { name: 'Business configuration' })),
-  ).toEqual(['/main/settings/itam', '/main/settings/demo']);
+  ).toEqual(['/main/settings/itam']);
   expect(hrefs(screen.getByRole('region', { name: 'System' }))).toEqual([
     '/main/settings/notifications/templates',
     '/main/settings/scheduled-tasks',

@@ -2955,42 +2955,7 @@ const messages = {
     },
     demo: {
       title: 'Demo data',
-      cardDescription: "Load or reset the fictional company's demo data.",
-      description:
-        'A fictional company, in Chinese or in English: devices, stock, entitlements, purchasing, repairs, stocktakes and disposals, with a few deliberate problems (overdue loans, an over-allocated entitlement, an audit difference, a leaver still holding a laptop), dated relative to the day it is imported. Clearing removes only what the import created.',
-      generate: 'Import demo data',
-      generating: 'Importing…',
-      generateTitle: 'Import the demo data?',
-      generateDescription:
-        'The records are added to the current database, dated relative to today, together with the demo accounts listed below. Nothing existing is changed, and the import can be removed again from here.',
-      generated: 'Demo data imported',
-      clear: 'Clear demo data',
-      clearTitle: 'Clear the demo data?',
-      clearDescription:
-        'Every record the import created is deleted with the demo accounts, including changes made to them since. Records you created yourself stay.',
-      cleared: 'Demo data cleared',
-      none: 'No demo data has been imported.',
-      present: 'Demo data imported on {{date}}: {{count}} records.',
-      language: 'Demo data language',
-      languages: { 'zh-CN': '中文（简体）', 'en-US': 'English' },
-      accounts: 'Demo accounts',
-      accountsHint:
-        'Once imported, sign in as any of these to see the system as that role.',
-      username: 'Username',
-      name: 'Name',
-      role: 'Role',
-      password: 'Password',
-      roles: {
-        'itam-asset-manager': 'IT asset manager',
-        'itam-it-support': 'IT support',
-        leaver: 'IT support (leaves on import; sign-in disabled)',
-      },
-      banner:
-        'No demo data yet. Import a sample company to try purchasing, assignment, repairs, stocktakes and offboarding with realistic records.',
-      importing: 'Importing demo data…',
-      failed: 'The import did not finish: {{message}}',
-      bannerAction: 'Import demo data',
-      bannerDismiss: 'Dismiss',
+      cardDescription: "This demo site's data and its daily reset.",
     },
     emptyTitle: 'No settings available',
     emptyDescription:

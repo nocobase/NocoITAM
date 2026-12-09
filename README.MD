@@ -60,8 +60,10 @@ git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_SAMPLE_DATA=true` adds the sample data on the first start: a company of about forty people with its devices, stock and licences, orders, repairs, stocktakes and disposals, and demo Intune and Jamf platforms. It is in the register's default language: Simplified Chinese when that language is Chinese, English otherwise. It is added once, and later starts leave it as it is; start without it, on a new database, when you start for real.
 
 For a register set up in Chinese, run `pnpm nocobase config set i18n.defaultLocale=zh-CN` before the first `pnpm dev`.
 
@@ -69,11 +71,7 @@ For a register set up in Chinese, run `pnpm nocobase config set i18n.defaultLoca
 
 Open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/main/`, and sign in as `nocobase` with the password `admin123`.
 
-### 3. Import the demo data
-
-The banner at the top offers it, or open **Settings → Demo data**. It brings a company of about forty people with its devices, stock and licences, orders, repairs, stocktakes and disposals, and demo Intune and Jamf platforms; remove it there when you start for real.
-
-### 4. Set up an AI model
+### 3. Set up an AI model
 
 Add a model service with its key on **Agent team → Models**, such as DeepSeek, OpenAI, Claude, Gemini or Qwen. Asset Steward and the agents need it; everything else works without it.
 

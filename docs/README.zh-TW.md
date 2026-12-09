@@ -60,18 +60,16 @@ git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_SAMPLE_DATA=true` 在第一次啟動時加入範例資料：一家約四十人的公司，帶有設備、庫存和授權，採購單、維修、盤點和處置，以及示範用的 Intune 和 Jamf 平台。範例資料使用清冊的預設語言：預設語言是中文時為簡體中文，否則為英文。它只加入一次，之後啟動都保持原樣；正式使用時，換一個新資料庫，不帶它啟動。
 
 ### 2. 登入
 
 打開 `pnpm dev` 印出的 `Local:` 位址（通常是 `http://127.0.0.1:13000/main/`），用 `nocobase` 和密碼 `admin123` 登入。
 
-### 3. 匯入示範資料
-
-頁面頂端的橫幅會提示匯入，也可以打開 **設定 → 示範資料**。它會加入一家約四十人的公司，帶有設備、庫存和授權，採購單、維修、盤點和處置，以及示範用的 Intune 和 Jamf 平台；正式使用前在同一頁移除。
-
-### 4. 設定 AI 模型
+### 3. 設定 AI 模型
 
 在 **Agent 團隊 → 模型** 裡新增一個模型服務並填入金鑰，例如 DeepSeek、OpenAI、Claude、Gemini 或通義千問。資產管家和各個 Agent 需要它，其他功能都不需要。
 

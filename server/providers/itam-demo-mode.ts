@@ -1,16 +1,23 @@
-import { databaseManagerToken } from '@nocobase/db';
 import type { Application } from '@nocobase/app-server/application';
 import { demoDataToken } from '@nocobase/app-plugin-demo-mode/server/tokens';
 import { ServiceProvider } from '@nocobase/service-provider';
 import {
   DEMO_LANGUAGES,
   DEMO_STAFF,
+  DEMO_TIME_ZONES,
   demoAccountsIn,
   demoServiceToken,
   type DemoLanguage,
 } from './itam/demo.js';
 
-/** Adapt the existing ITAM story; Demo Mode owns lifecycle, accounts and resets. */
+/**
+ * The demo story as a Demo Mode dataset: the plugin owns its lifecycle,
+ * identities and resets, and generates it with the same `generate` an
+ * ordinary installation's sample data uses (`itam-sample-data.ts`). The
+ * plugin's grouped summary of what `generate` tracks gives the counts, so the
+ * dataset defines no `counts`, which would read every tracked record on each
+ * status request.
+ */
 export default class ItamDemoModeProvider extends ServiceProvider<Application> {
   public readonly name = 'itam/demo-mode';
 
@@ -28,27 +35,9 @@ export default class ItamDemoModeProvider extends ServiceProvider<Application> {
               (spec) => spec.username === account.username,
             )?.position ?? DEMO_STAFF[language as DemoLanguage][2].position,
         })),
-      timeZone: (language) => (language === 'zh-CN' ? 'Asia/Shanghai' : 'UTC'),
+      timeZone: (language) =>
+        DEMO_TIME_ZONES[language as DemoLanguage] ?? DEMO_TIME_ZONES['en-US'],
       generate: async (context) => {
-        // First import can adopt the already generated story without rewriting
-        // any business row. Legacy identities stay under the old cleanup until
-        // the first reset; new identities then belong entirely to the plugin.
-        const existing = await demo.status();
-        if (existing.generated) {
-          const records = await this.app.container
-            .resolve(databaseManagerToken)
-            .query()
-            .selectFrom('demoRecords')
-            .select(['collection', 'recordId'])
-            .execute<{ collection: string; recordId: string }>();
-          for (const record of records)
-            if (!['accounts', 'importerGrants'].includes(record.collection))
-              await context.track(record.collection, record.recordId);
-          await context.setData({ adoptedLegacyData: true });
-          await context.progress(1);
-          return;
-        }
-
         await demo.generate(context.actorId, context.language as DemoLanguage, {
           createAccount: (spec) =>
             context.createAccount({
@@ -64,30 +53,6 @@ export default class ItamDemoModeProvider extends ServiceProvider<Application> {
       },
       clear: async (context) => {
         await demo.clear(context.actorId, { allBusiness: true });
-      },
-      counts: async () => {
-        const counts = (await demo.status()).counts;
-        // Present business totals, not the generator's internal tracking rows.
-        return Object.fromEntries(
-          [
-            'devices',
-            'stockItems',
-            'entitlements',
-            'purchaseOrders',
-            'repairs',
-            'auditTasks',
-            'disposals',
-            'people',
-            'models',
-            'manufacturers',
-            'vendors',
-            'locations',
-            'categories',
-            'onboardingKits',
-          ]
-            .filter((key) => counts[key] !== undefined)
-            .map((key) => [key, counts[key]]),
-        );
       },
     });
   }

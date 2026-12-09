@@ -17,10 +17,7 @@ import {
 import { databaseManagerToken } from '@nocobase/db';
 import { z } from 'zod';
 
-import { demoServiceToken, importServiceToken } from '../../providers/index.js';
-import { DEMO_LANGUAGES } from '../../providers/itam/demo.js';
-import { ValidationError } from '../../providers/itam/errors.js';
-import { ITAM_SETTINGS_RESOURCE } from '../../providers/itam/collections.js';
+import { importServiceToken } from '../../providers/index.js';
 import { findItamCollection } from '../../providers/itam/collections.js';
 import { toCsv } from '../../providers/itam/csv.js';
 import {
@@ -39,7 +36,6 @@ import {
   parseListOptions,
   principalId,
   readJsonObject,
-  requireGrant,
 } from './http.js';
 
 /**
@@ -63,7 +59,6 @@ export const dataRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
     const auth = app.container.resolve(authenticationToken);
     const authorization = app.container.resolve(authorizationToken);
     const imports = app.container.resolve(importServiceToken);
-    const demo = app.container.resolve(demoServiceToken);
     const domains = createDomainAccess(app.container);
 
     routes.use('*', auth.required(), authorization.middleware());
@@ -190,39 +185,6 @@ export const dataRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
           'content-type': 'text/csv; charset=utf-8',
           'content-disposition': `attachment; filename="${collection}.csv"`,
         });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
-
-    // Demo data: administrators import or clear it from the settings page,
-    // in the language they pick there.
-    const admin = requireGrant(ITAM_SETTINGS_RESOURCE, 'update');
-    const demoInput = z.object({ language: z.enum(DEMO_LANGUAGES).optional() });
-    routes.get('/demo', admin, async (context) => {
-      try {
-        return context.json({ data: await demo.status() });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
-    routes.post('/demo/generate', admin, async (context) => {
-      try {
-        const input = demoInput.safeParse(await readJsonObject(context));
-        if (!input.success)
-          throw new ValidationError('Unknown demo language', 'language');
-        // Started rather than awaited: the page polls `GET /demo` for its
-        // progress (2026-10-16).
-        return context.json({
-          data: await demo.start(principalId(context), input.data.language),
-        });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
-    routes.post('/demo/clear', admin, async (context) => {
-      try {
-        return context.json({ data: await demo.clear(principalId(context)) });
       } catch (error) {
         return errorResponse(context, error);
       }

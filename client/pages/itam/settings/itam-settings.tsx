@@ -25,13 +25,12 @@ import { SettingsModulePage } from '../../settings/settings-module-page.js';
 const MOVED: Readonly<Record<string, string>> = {
   deviceSync: '/settings/mdm',
   receiptAgent: '/settings/receipt-agent',
-  demo: '/settings/demo',
 };
 
 /**
  * 设置 → 通用: ITAM's own settings documents, one card under another, each
  * saved by its own button (after NocoCRM's General tab, 2026-10-16). MDM,
- * receiving by delivery document and the demo have tabs of their own.
+ * receiving by delivery document have tabs of their own.
  */
 export default function ItamSettingsPage(): ReactElement {
   const { t } = useTranslation();

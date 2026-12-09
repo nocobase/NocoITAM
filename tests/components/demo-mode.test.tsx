@@ -38,15 +38,6 @@ async function renderPage(enabled: boolean) {
         if (path === 'demoMode/accounts') return { data: [] };
         if (path === 'authorization/permissions')
           return { data: { unrestricted: false, permissions: [] } };
-        if (path === 'itam/demo')
-          return {
-            data: {
-              generated: false,
-              importing: null,
-              accounts: [],
-              accountsByLanguage: { 'en-US': [], 'zh-CN': [] },
-            },
-          };
         return new Response(null, { status: 404 });
       }),
       services: (app) => {
@@ -69,22 +60,11 @@ async function renderPage(enabled: boolean) {
   return statusRequest;
 }
 
-it('keeps normal sample generation available when Demo Mode is disabled', async () => {
-  const statusRequest = await renderPage(false);
-  expect(
-    await screen.findByRole('button', { name: enUS.settings.demo.generate }),
-  ).toBeInTheDocument();
-  expect(statusRequest).not.toHaveBeenCalled();
-});
-
 it('uses startup Demo Mode and requires management permission without a status request', async () => {
   const statusRequest = await renderPage(true);
   expect(
     await screen.findByText(/You do not have permission/),
   ).toBeInTheDocument();
-  expect(
-    screen.queryByRole('button', { name: enUS.settings.demo.generate }),
-  ).not.toBeInTheDocument();
   expect(statusRequest).not.toHaveBeenCalled();
 });
 

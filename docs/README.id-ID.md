@@ -60,18 +60,16 @@ git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_SAMPLE_DATA=true` menambahkan data contoh saat aplikasi pertama kali dijalankan: perusahaan sekitar empat puluh orang beserta perangkat, stok, dan lisensinya, pesanan, perbaikan, stock opname, dan pelepasan, serta platform Intune dan Jamf demo. Data ini memakai bahasa bawaan register: Tionghoa Sederhana jika bahasa itu bahasa Tionghoa, selain itu bahasa Inggris. Data ini hanya ditambahkan sekali, dan saat dijalankan lagi data dibiarkan apa adanya; saat Anda mulai sungguhan, jalankan tanpa variabel ini di basis data baru.
 
 ### 2. Masuk
 
 Buka alamat `Local:` yang ditampilkan `pnpm dev`, biasanya `http://127.0.0.1:13000/main/`, lalu masuk sebagai `nocobase` dengan kata sandi `admin123`.
 
-### 3. Impor data demo
-
-Banner di bagian atas menawarkannya, atau buka **Pengaturan → Data demo**. Data ini membawa perusahaan sekitar empat puluh orang beserta perangkat, stok, dan lisensinya, pesanan, perbaikan, stock opname, dan pelepasan, serta platform Intune dan Jamf demo; hapus di sana saat Anda mulai sungguhan.
-
-### 4. Siapkan model AI
+### 3. Siapkan model AI
 
 Tambahkan layanan model beserta kuncinya di **Tim agen → Model**, misalnya DeepSeek, OpenAI, Claude, Gemini, atau Qwen. Penjaga Aset dan para agen memerlukannya; fitur lainnya berjalan tanpanya.
 

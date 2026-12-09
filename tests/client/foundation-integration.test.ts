@@ -65,10 +65,7 @@ describe('default Foundation integration', () => {
     ).toEqual([
       [
         'settingsBusiness',
-        [
-          ['itamSettings', '/settings/itam'],
-          ['itam-settings-sample-data', '/settings/demo'],
-        ],
+        [['itamSettings', '/settings/itam']],
       ],
       [
         'settingsAccount',

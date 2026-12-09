@@ -61,8 +61,10 @@ cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
 pnpm nocobase config set i18n.defaultLocale=zh-CN
-pnpm dev
+APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_SAMPLE_DATA=true` 在第一次启动时加入示例数据：一家约四十人的公司，带有设备、库存和授权，采购单、维修、盘点和处置，以及演示用的 Intune 和 Jamf 平台。示例数据使用台账的默认语言：默认语言是中文时为简体中文，否则为英文。它只加入一次，之后启动都保持原样；正式使用时，换一个新数据库，不带它启动。
 
 `i18n.defaultLocale=zh-CN` 让初始的分类、地点、部门和业务指导用中文写入，币种和时区为人民币和上海，要在第一次 `pnpm dev` 之前设置。
 
@@ -70,11 +72,7 @@ pnpm dev
 
 打开 `pnpm dev` 打印的 `Local:` 地址（通常是 `http://127.0.0.1:13000/main/`），用 `nocobase` 和密码 `admin123` 登录。
 
-### 3. 导入演示数据
-
-页面顶部的横幅会提示导入，也可以打开 **设置 → 演示数据**。它会加入一家约四十人的公司，带有设备、库存和授权，采购单、维修、盘点和处置，以及演示用的 Intune 和 Jamf 平台；正式使用前在同一页移除。
-
-### 4. 配置 AI 模型
+### 3. 配置 AI 模型
 
 在 **Agent 团队 → 模型** 里添加一个模型服务并填入密钥，比如 DeepSeek、OpenAI、Claude、Gemini 或通义千问。资产管家和各个 Agent 需要它，其他功能都不需要。
 

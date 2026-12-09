@@ -60,18 +60,16 @@ git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_SAMPLE_DATA=true` fügt beim ersten Start die Beispieldaten hinzu: ein Unternehmen mit rund vierzig Personen samt Geräten, Lager und Lizenzen, Bestellungen, Reparaturen, Inventuren und Entsorgungen sowie Demo-Plattformen für Intune und Jamf. Sie sind in der Standardsprache des Verzeichnisses: vereinfachtes Chinesisch, wenn diese Chinesisch ist, sonst Englisch. Sie werden einmal hinzugefügt, spätere Starts lassen sie unverändert; wenn Sie richtig starten, starten Sie ohne die Variable mit einer neuen Datenbank.
 
 ### 2. Anmelden
 
 Öffnen Sie die `Local:`-Adresse, die `pnpm dev` ausgibt, normalerweise `http://127.0.0.1:13000/main/`, und melden Sie sich als `nocobase` mit dem Passwort `admin123` an.
 
-### 3. Demodaten importieren
-
-Das Banner oben bietet sie an, oder öffnen Sie **Einstellungen → Demodaten**. Sie bringen ein Unternehmen mit rund vierzig Personen samt Geräten, Lager und Lizenzen, Bestellungen, Reparaturen, Inventuren und Entsorgungen sowie Demo-Plattformen für Intune und Jamf; entfernen Sie sie dort, wenn Sie richtig starten.
-
-### 4. Ein KI-Modell einrichten
+### 3. Ein KI-Modell einrichten
 
 Fügen Sie unter **Agententeam → Modelle** einen Modelldienst mit seinem Schlüssel hinzu, etwa DeepSeek, OpenAI, Claude, Gemini oder Qwen. Asset Steward und die Agenten brauchen ihn; alles andere funktioniert ohne.
 

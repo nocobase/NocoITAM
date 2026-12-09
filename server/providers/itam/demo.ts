@@ -15,6 +15,15 @@ import {
 } from './demo-conversations.js';
 import { EN_US as EN_US_CONVERSATIONS } from './demo-conversations/en-US.js';
 import { ZH_CN as ZH_CN_CONVERSATIONS } from './demo-conversations/zh-CN.js';
+import { EN_US as EN_US_CONTENT } from './demo-content/en-US.js';
+import { ZH_CN as ZH_CN_CONTENT } from './demo-content/zh-CN.js';
+import type { DemoContent, DemoPerson } from './demo-content/types.js';
+
+/** Each language's words for the story (`demo-content/`). */
+const DEMO_CONTENT: Readonly<Record<string, DemoContent>> = {
+  'en-US': EN_US_CONTENT,
+  'zh-CN': ZH_CN_CONTENT,
+};
 import { pruneKitItems } from './kit-prune.js';
 import type { AuditService, CountInput } from './audits.js';
 import type { CommentService } from './comments.js';
@@ -29,6 +38,7 @@ import { BusinessRuleError } from './errors.js';
 import type { EntitlementService } from './entitlements.js';
 import type { NumberingService } from './numbering.js';
 import type { MasterDataService } from './master-data.js';
+import type { SettingsService } from './settings.js';
 import type {
   LineInput,
   LineItemType,
@@ -50,6 +60,36 @@ import { addDays, dbDateTime, isoDate } from './dates.js';
 /** The languages the demo is written in: the same company, translated. */
 export const DEMO_LANGUAGES = ['zh-CN', 'en-US'] as const;
 export type DemoLanguage = (typeof DEMO_LANGUAGES)[number];
+
+/**
+ * The business time zone each language's story is written for (2026-12-09,
+ * as NocoCRM): the import sets it while the setting is still at its default,
+ * and the Demo Mode dataset resets on it.
+ */
+export const DEMO_TIME_ZONES: Readonly<Record<DemoLanguage, string>> = {
+  'zh-CN': 'Asia/Shanghai',
+  'en-US': 'America/New_York',
+};
+
+/**
+ * The import's claim, an `itamSettings` row no setting uses (2026-12-09, as
+ * NocoCRM's manifest): written before the import writes anything, so an
+ * import started by another process beside it is refused, and moved on at
+ * every step. One whose last step is older than `ABANDONED_AFTER` was a
+ * server stopped mid-import: the next import takes back what it wrote and
+ * the settings it changed, then claims it again.
+ */
+const DEMO_CLAIM = 'demoImport';
+const ABANDONED_AFTER = 10 * 60_000;
+
+interface DemoClaim {
+  readonly actorId: string;
+  readonly language: string;
+  readonly startedAt: string;
+  readonly checkpointAt: string;
+  /** The business time zone before the import set it, to put back on failure. */
+  readonly timeZone?: string;
+}
 
 /** A sign-in the demo creates, as the settings page lists it. */
 export interface DemoAccountSummary {
@@ -74,20 +114,10 @@ export interface DemoSummary {
   readonly accountsByLanguage: Readonly<
     Record<DemoLanguage, readonly DemoAccountSummary[]>
   >;
-  /** An import under way in this process: how far it has got, 0 to 100. */
-  readonly importing: { readonly percent: number } | null;
-  /** Why the last import started in the background stopped, if it did. */
-  readonly failure: { readonly code?: string; readonly message: string } | null;
 }
 
-/**
- * How far the import this process runs has got, 0 to 100, for the progress
- * bar the settings tab and the banner show while it runs (after NocoCRM's);
- * undefined while none runs here (2026-10-16).
- */
-let importPercent: number | undefined;
-/** Why the last import `start` began failed; cleared by the next one. */
-let importFailure: DemoSummary['failure'] = null;
+/** Whether this process is generating the demo now, so a second is refused. */
+let importing = false;
 
 export interface DemoService {
   status(): Promise<DemoSummary>;
@@ -97,14 +127,6 @@ export interface DemoService {
     language?: DemoLanguage,
     integration?: DemoGenerationIntegration,
   ): Promise<DemoSummary>;
-  /**
-   * Starts `generate` without waiting for it (2026-10-16): the import takes
-   * minutes on a slow disk, longer than a proxy in front of the application
-   * holds a request open (Studio answered 502 and the page never learned how
-   * it ended). Refuses as `generate` does; afterwards `status()` tells how
-   * far it got, and `failure` why it stopped.
-   */
-  start(actorId: string, language?: DemoLanguage): Promise<DemoSummary>;
   clear(
     actorId: string,
     options?: { allBusiness?: boolean },
@@ -164,7 +186,7 @@ export interface DemoAccounts {
  * `ryan` and `mark` failed the English import).
  */
 /** What each staff sign-in does in the demo, whatever it is called. */
-type StaffKey = 'approver' | 'writer' | 'support';
+type StaffKey = DemoContent['staff'][number]['key'];
 
 /** A staff sign-in, with the person record behind it. */
 interface StaffSpec extends DemoAccountSpec {
@@ -197,34 +219,12 @@ const staff = (
  */
 export const DEMO_STAFF: Readonly<Record<DemoLanguage, readonly StaffSpec[]>> =
   {
-    'zh-CN': [
-      staff('approver', 'sunqiang', '孙强', 'sun.qiang', 'IT 资产经理'),
-      staff('writer', 'wujing', '吴静', 'wu.jing', 'IT 资产经理'),
-      staff('support', 'zhouyu', '周宇', 'zhou.yu', 'IT 支持工程师'),
-    ],
-    'en-US': [
-      staff(
-        'approver',
-        'daniel',
-        'Daniel Brooks',
-        'daniel.brooks',
-        'IT Asset Manager',
-      ),
-      staff(
-        'writer',
-        'emily',
-        'Emily Carter',
-        'emily.carter',
-        'IT Asset Manager',
-      ),
-      staff(
-        'support',
-        'ryanm',
-        'Ryan Mitchell',
-        'ryan.mitchell',
-        'IT Support Engineer',
-      ),
-    ],
+    'zh-CN': ZH_CN_CONTENT.staff.map((spec) =>
+      staff(spec.key, spec.username, spec.name, spec.mail, spec.position),
+    ),
+    'en-US': EN_US_CONTENT.staff.map((spec) =>
+      staff(spec.key, spec.username, spec.name, spec.mail, spec.position),
+    ),
   };
 
 /** The role accounts the demo created until 2026-10-05, removed by name. */
@@ -431,49 +431,9 @@ const ORDER: readonly string[] = [
  * Demo vendor names, contacts and addresses by locale; an address is in
  * Shanghai, where their 021 numbers are (2026-10-21).
  */
-const VENDOR_NAMES: Readonly<
-  Record<
-    string,
-    Record<
-      'reseller' | 'repair' | 'recycler',
-      { name: string; contact: string; address: string }
-    >
-  >
-> = {
-  'en-US': {
-    reseller: {
-      name: 'Northbridge IT Supply',
-      contact: 'Peter Grant',
-      address: 'Floor 12, 88 Zhangjiang Road, Pudong, Shanghai',
-    },
-    repair: {
-      name: 'Northbridge Repair Center',
-      contact: 'Helen Ward',
-      address: 'Unit 3, 501 Jinke Road, Pudong, Shanghai',
-    },
-    recycler: {
-      name: 'GreenLoop Recycling',
-      contact: 'Sam Fischer',
-      address: '1200 Huaxu Road, Qingpu, Shanghai',
-    },
-  },
-  'zh-CN': {
-    reseller: {
-      name: '北桥 IT 供应有限公司',
-      contact: '孙强',
-      address: '上海市浦东新区张江路 88 号 12 楼',
-    },
-    repair: {
-      name: '北桥维修中心',
-      contact: '周磊',
-      address: '上海市浦东新区金科路 501 号 3 单元',
-    },
-    recycler: {
-      name: '绿环回收',
-      contact: '徐萍',
-      address: '上海市青浦区华徐公路 1200 号',
-    },
-  },
+const VENDOR_NAMES: Readonly<Record<string, DemoContent['vendors']>> = {
+  'en-US': EN_US_CONTENT.vendors,
+  'zh-CN': ZH_CN_CONTENT.vendors,
 };
 
 /**
@@ -493,17 +453,6 @@ const MORE_VENDORS: Readonly<
       readonly phone: string;
       readonly email: string;
       readonly website: string;
-      readonly text: Readonly<
-        Record<
-          DemoLanguage,
-          {
-            readonly name: string;
-            readonly contact: string;
-            readonly address: string;
-            readonly notes?: string;
-          }
-        >
-      >;
     }
   >
 > = {
@@ -512,118 +461,36 @@ const MORE_VENDORS: Readonly<
     phone: '021-5000 4004',
     email: 'business@demo-boltdigital.example',
     website: 'https://www.demo-boltdigital.example',
-    text: {
-      'en-US': {
-        name: 'Bolt Digital (Apple Authorized Reseller)',
-        contact: 'Grace Lin',
-        address: '1601 Nanjing West Road, Jing’an, Shanghai',
-        notes: 'Apple warranty repairs go through their service desk',
-      },
-      'zh-CN': {
-        name: '博思数码（Apple 授权经销商）',
-        contact: '林悦',
-        address: '上海市静安区南京西路 1601 号',
-        notes: 'Apple 保修维修走他们的服务台',
-      },
-    },
   },
   network: {
     types: ['equipment', 'serviceProvider'],
     phone: '021-5000 5005',
     email: 'projects@demo-cloudsail.example',
     website: 'https://www.demo-cloudsail.example',
-    text: {
-      'en-US': {
-        name: 'Cloudsail Networks',
-        contact: 'Kevin Zhou',
-        address: '399 Shengxia Road, Pudong, Shanghai',
-        notes: 'Installs and maintains the server room and the office network',
-      },
-      'zh-CN': {
-        name: '云帆网络科技',
-        contact: '周凯',
-        address: '上海市浦东新区盛夏路 399 号',
-        notes: '负责机房和办公网络的安装与维保',
-      },
-    },
   },
   office: {
     types: ['equipment'],
     phone: '021-5000 6006',
     email: 'orders@demo-lixin.example',
     website: 'https://www.demo-lixin.example',
-    text: {
-      'en-US': {
-        name: 'Lixin Office Supply',
-        contact: 'Amy Wang',
-        address: '233 Caoxi North Road, Xuhui, Shanghai',
-      },
-      'zh-CN': {
-        name: '立信办公用品',
-        contact: '王芳芳',
-        address: '上海市徐汇区漕溪北路 233 号',
-      },
-    },
   },
   japan: {
     types: ['equipment', 'serviceProvider'],
     phone: '+81 3 5555 0101',
     email: 'sales@demo-tokyo-office.example',
     website: 'https://www.demo-tokyo-office.example',
-    text: {
-      'en-US': {
-        name: 'Tokyo Office Systems',
-        contact: 'Kenji Sato',
-        address: '2-1-1 Nihonbashi, Chuo-ku, Tokyo',
-        notes: 'The Japan branch buys and services its office equipment here',
-      },
-      'zh-CN': {
-        name: '东京办公系统',
-        contact: '佐藤健二',
-        address: '东京都中央区日本桥 2-1-1',
-        notes: '日本分公司的办公设备在这里采购和维护',
-      },
-    },
   },
   software: {
     types: ['softwareReseller'],
     phone: '021-5000 7007',
     email: 'licensing@demo-brightlink.example',
     website: 'https://www.demo-brightlink.example',
-    text: {
-      'en-US': {
-        name: 'Brightlink Software',
-        contact: 'Lucy Chen',
-        address: '88 Keyuan Road, Pudong, Shanghai',
-        notes: 'Quotes volume licences; asked for when renewals come up',
-      },
-      'zh-CN': {
-        name: '智联软件服务',
-        contact: '陈露',
-        address: '上海市浦东新区科苑路 88 号',
-        notes: '可报批量授权价，续费时询价',
-      },
-    },
   },
   lessor: {
     types: ['lessor'],
     phone: '021-5000 8008',
     email: 'leasing@demo-fareast.example',
     website: 'https://www.demo-fareast.example',
-    text: {
-      'en-US': {
-        name: 'Far East Equipment Leasing',
-        contact: 'David Liu',
-        address: '1000 Lujiazui Ring Road, Pudong, Shanghai',
-        notes: 'Laptop leasing was looked at in 2025; not signed',
-      },
-      'zh-CN': {
-        name: '远东设备租赁',
-        contact: '刘大伟',
-        address: '上海市浦东新区陆家嘴环路 1000 号',
-        notes: '2025 年评估过笔记本租赁方案，未签约',
-      },
-    },
   },
 };
 
@@ -680,7 +547,6 @@ const CATALOGUE_MODELS: readonly {
   readonly image?: DemoPicture;
   readonly warrantyMonths: number;
   readonly day: number;
-  readonly spec: Readonly<Record<DemoLanguage, string>>;
 }[] = [
   {
     name: 'MacBook Pro 16 M3 Pro',
@@ -690,11 +556,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-apple',
     warrantyMonths: 36,
     day: -330,
-    spec: {
-      'zh-CN':
-        '16.2 英寸 Liquid Retina XDR，M3 Pro，18 GB 内存，512 GB 固态硬盘',
-      'en-US': '16.2-inch Liquid Retina XDR, M3 Pro, 18 GB memory, 512 GB SSD',
-    },
   },
   {
     name: 'ThinkPad X1 Carbon Gen 12',
@@ -703,11 +564,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-lenovo',
     warrantyMonths: 36,
     day: -260,
-    spec: {
-      'zh-CN':
-        '14 英寸 2.8K OLED，Core Ultra 7 155U，32 GB 内存，512 GB 固态硬盘',
-      'en-US': '14-inch 2.8K OLED, Core Ultra 7 155U, 32 GB memory, 512 GB SSD',
-    },
   },
   {
     name: 'EliteBook 840 G11',
@@ -716,10 +572,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-hp',
     warrantyMonths: 36,
     day: -240,
-    spec: {
-      'zh-CN': '14 英寸 WUXGA，Core Ultra 5 125U，16 GB 内存，512 GB 固态硬盘',
-      'en-US': '14-inch WUXGA, Core Ultra 5 125U, 16 GB memory, 512 GB SSD',
-    },
   },
   {
     name: 'Surface Laptop 6',
@@ -728,12 +580,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-microsoft',
     warrantyMonths: 12,
     day: -200,
-    spec: {
-      'zh-CN':
-        '13.5 英寸 PixelSense 触屏，Core Ultra 5 135H，16 GB 内存，256 GB 固态硬盘',
-      'en-US':
-        '13.5-inch PixelSense touchscreen, Core Ultra 5 135H, 16 GB memory, 256 GB SSD',
-    },
   },
   {
     name: 'Mac mini M2',
@@ -743,10 +589,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-apple',
     warrantyMonths: 12,
     day: -420,
-    spec: {
-      'zh-CN': 'M2，8 GB 内存，512 GB 固态硬盘',
-      'en-US': 'M2, 8 GB memory, 512 GB SSD',
-    },
   },
   {
     name: 'ThinkCentre M90q Gen 4',
@@ -755,10 +597,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-lenovo',
     warrantyMonths: 36,
     day: -310,
-    spec: {
-      'zh-CN': '迷你主机，Core i7-13700T，16 GB 内存，512 GB 固态硬盘',
-      'en-US': 'Tiny desktop, Core i7-13700T, 16 GB memory, 512 GB SSD',
-    },
   },
   {
     name: 'P2723DE',
@@ -767,10 +605,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-dell',
     warrantyMonths: 36,
     day: -380,
-    spec: {
-      'zh-CN': '27 英寸 QHD IPS，USB-C 扩展，90 W 供电',
-      'en-US': '27-inch QHD IPS, USB-C hub with 90 W charging',
-    },
   },
   {
     name: 'Studio Display',
@@ -780,10 +614,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-apple',
     warrantyMonths: 12,
     day: -415,
-    spec: {
-      'zh-CN': '27 英寸 5K 视网膜，1200 万像素摄像头，三麦克风阵列',
-      'en-US': '27-inch 5K Retina, 12 MP camera, three-microphone array',
-    },
   },
   {
     name: 'iPhone 15 Pro',
@@ -793,10 +623,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-apple',
     warrantyMonths: 12,
     day: -150,
-    spec: {
-      'zh-CN': '6.1 英寸，A17 Pro，256 GB',
-      'en-US': '6.1-inch, A17 Pro, 256 GB',
-    },
   },
   {
     name: 'Galaxy S24',
@@ -806,10 +632,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-samsung',
     warrantyMonths: 12,
     day: -140,
-    spec: {
-      'zh-CN': '6.2 英寸，8 GB 内存，256 GB',
-      'en-US': '6.2-inch, 8 GB memory, 256 GB',
-    },
   },
   {
     name: 'Color LaserJet Pro MFP M479fdw',
@@ -818,11 +640,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-hp',
     warrantyMonths: 12,
     day: -180,
-    spec: {
-      'zh-CN': '彩色激光多功能一体机，打印、扫描、复印、传真，自动双面，Wi-Fi',
-      'en-US':
-        'Colour laser multifunction: print, scan, copy and fax, duplex, Wi-Fi',
-    },
   },
   {
     name: 'Catalyst 9120AXI',
@@ -831,10 +648,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-cisco',
     warrantyMonths: 60,
     day: -450,
-    spec: {
-      'zh-CN': 'Wi-Fi 6 无线接入点，4x4 MU-MIMO，内置天线',
-      'en-US': 'Wi-Fi 6 access point, 4x4 MU-MIMO, internal antennas',
-    },
   },
   {
     name: 'MX Anywhere 3S',
@@ -843,10 +656,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-logitech',
     warrantyMonths: 12,
     day: -120,
-    spec: {
-      'zh-CN': '便携无线鼠标，8000 DPI，静音按键，蓝牙',
-      'en-US': 'Compact wireless mouse, 8,000 DPI, quiet clicks, Bluetooth',
-    },
   },
   {
     name: 'MX Keys Mini',
@@ -855,10 +664,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-logitech',
     warrantyMonths: 12,
     day: -120,
-    spec: {
-      'zh-CN': '紧凑型背光无线键盘，蓝牙，USB-C 充电',
-      'en-US': 'Compact backlit wireless keyboard, Bluetooth, USB-C charging',
-    },
   },
   {
     name: 'ThinkPad Thunderbolt 4 Dock',
@@ -867,10 +672,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-lenovo',
     warrantyMonths: 36,
     day: -255,
-    spec: {
-      'zh-CN': '雷电 4，双 4K 显示，100 W 供电，2.5G 网口',
-      'en-US': 'Thunderbolt 4, two 4K displays, 100 W charging, 2.5 GbE',
-    },
   },
   {
     name: '870 EVO 1 TB',
@@ -879,10 +680,6 @@ const CATALOGUE_MODELS: readonly {
     manufacturerId: 'mfr-samsung',
     warrantyMonths: 60,
     day: -90,
-    spec: {
-      'zh-CN': '2.5 英寸 SATA 固态硬盘，读取最高 560 MB/s',
-      'en-US': '2.5-inch SATA SSD, reads up to 560 MB/s',
-    },
   },
 ];
 
@@ -1073,361 +870,8 @@ const CATALOGUE_ASSETS: Readonly<
 };
 
 const TEXTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  'en-US': {
-    onboardingBatch: 'Onboarding batch',
-    approval: 'Approved, go ahead and order',
-    officeLicense: 'Office LTSC 2024',
-    ideLicense: 'IntelliJ IDEA Ultimate',
-    replacementOrder: 'Laptop refresh for R&D',
-    monitorOrder: 'Monitors for the sales floor',
-    dockOrder: 'Docking station stock',
-    keyboardOrder: 'Keyboards for the new desks',
-    catalogueStockOrder: '{name} for stock',
-    firstStockOrder: '{name}: first stock',
-    mouseRestock: 'Mice to restock',
-    dockRestock: 'Docks for the R&D desks',
-    headsetRestock: 'Headsets for the sales team',
-    hubOrder: 'Travel hubs to restock',
-    webcamOrder: 'Webcams for presenters',
-    officeOrder: 'Office LTSC device licenses',
-    ideOrder: 'IntelliJ IDEA seats for R&D',
-    tonerOrder: 'Toner for the third-floor printer',
-    repairKeyboard: 'Several keys do not respond',
-    repairPanel: 'Panel shows a vertical line',
-    repairBacklight: 'Backlight uneven, dark patches on the left',
-    repairUnrepairable:
-      'Backlight module discontinued, no part available; returned as it was and still usable',
-    repairLogicBoard: 'Will not power on; no charging light',
-    repairReplaced:
-      'Logic board fault; Apple replaced the whole unit under warranty',
-    repairNoPower: 'Will not start',
-    swollenQuoteWork:
-      'Replace the battery and the bottom cover it bent, labour included',
-    swollenQuoteReasons:
-      'The quote is several times what the laptop is still worth\nIt is past its useful life and its planned replacement\nIt is out of warranty and has been a spare for over a year',
-    swollenScrapped: 'Quoted {quote}; not worth repairing, disposed of instead',
-    panelQuoteWork:
-      'Replace the display panel with a third-party part, labour included',
-    panelQuoteReasons:
-      'The quote of {quote} is about {share}% of the book value of {bookValue}\nIt is still within its useful life and before its planned replacement\nA cracked screen is accidental damage, not wear',
-    backlightQuoteWork: 'Replace the backlight module, labour included',
-    backlightQuoteReasons:
-      'The backlight is at fault; the panel itself is fine\nThe monitor is within its useful life\nThe quote is well under the price of a new monitor of its size',
-    batteryQuoteWork:
-      'Replace the battery with an original part, labour included',
-    batteryQuoteReasons:
-      'The quote is about a fifth of what the laptop is still worth\nThe battery is the only fault; the board and screen test fine\nIt has two years of its useful life left',
-    screenQuoteWork: 'Replace the display assembly, labour included',
-    screenQuoteReasons:
-      'The quote is under half of what the laptop is still worth\nA cracked screen is a one-off, not a sign of wear\nIt has more than a year of its useful life left',
-    repairCancelled:
-      'Found to be the charger before sending it out; charger replaced, repair cancelled',
-    repairScreen: 'Cracked screen; replace the panel',
-    commentMonitorAsk:
-      '@{importer} Three new starters join sales next Monday. Could the monitors be approved this week?',
-    commentMonitorBudget:
-      "Sales still has budget left this quarter, it's fine to approve.",
-    commentAuditProgress:
-      'East side of floor 3 is done; the west desks continue Thursday afternoon. @{importer} could you confirm where the two meeting-room devices are?',
-    commentAuditReply: "Sure, I'll check them before Wednesday.",
-    commentPrinter:
-      'The vendor has fixed the paper jam three times and says the board is ageing — not worth another repair.',
-    commentSwollen:
-      'Battery is swollen. Unplugged and locked in the warehouse cabinet — do not lend it out.',
-    commentSwollenReply: 'Noted, I have raised a disposal for it.',
-    commentExpired:
-      'Out of warranty, so this repair is charged to the IT budget.',
-    commentLeaver:
-      '@{importer} {leaver} leaves next week and still has devices and a draft disposal in their name. Please plan the handover.',
-    commentLaptopCycle:
-      'Laptops are replaced every four years; the 2023 MacBook Pro batch comes due together next year, so budget for it in Q1.',
-    commentMonitorRule:
-      'From now on monitors of 27 inches and up are bought with USB-C, so one cable to the dock does it.',
-    commentPhoneRule:
-      'Company phones go to sales and management only; everyone else claims a monthly allowance.',
-    commentWebcamCategory:
-      'Webcams are lent from the meeting rooms first; only people who present every day get one of their own.',
-    commentWebcamCategoryReply: 'Agreed — I set the count cycle to a year.',
-    repairFan: 'Fan grinds under load; clean it and replace if worn',
-    repairNotes: 'Replaced under warranty',
-    repairFault: 'Battery swollen; replace battery',
-    repairQuoteWork:
-      'Replace the battery assembly with an original part, labour included; the board to be checked for damage from the swelling',
-    repairQuoteReasons:
-      'The quote of {quote} is about {share}% of the book value of {bookValue}, more than the laptop is still worth\nIt is over four years old and past its planned replacement date\nIt is out of warranty, so the repair is paid in full',
-    defaultKit: '{name} standard kit',
-    spareKeyboard: 'Keyboard drops keys now and then; repaired twice',
-    spareDeadPixel: 'One dead pixel in the lower right corner',
-    auditName: 'Q3 count · 3F',
-    auditNotes: 'Quarterly count',
-    leaverAuditName: 'Q3 count · warehouse',
-    leaverAuditNotes: 'Warehouse stock, run by IT support',
-    disposalDescription: 'Cracked panel',
-    disposalEndOfLife: 'Past its replacement date; sold to the recycler',
-    disposalPrinter: 'Out of warranty and jamming; scrap it',
-    leaverDisposal: 'Battery swollen and out of warranty; scrap it',
-    disposalApproval: 'Approved: end of life',
-    batchScrap:
-      'Three Latitudes from 2021, long past replacement and in the warehouse since; scrap them with the disks destroyed',
-    monitorDonation:
-      'Two old 27-inch monitors, too dim for design work; give them to the school we support',
-    donationRecipient: 'Hope Primary School, Qingpu',
-    donationApproval: 'Approved: donate them, shipping on IT',
-    youngDisposal:
-      'Too slow for the new build tools; sell it and buy a faster one',
-    youngRejection:
-      'Rejected: under two years old and in warranty; add memory instead, or hand it to someone with lighter work',
-    memoryOrder: 'Memory upgrade kits for R&D',
-    headsetOrder: 'Headsets for the sales floor',
-    internOrder: 'Laptops for the winter interns',
-    internRejection: 'Not in this quarter’s budget; raise it again in Q1',
-    extraDockOrder: 'Second batch of docking stations',
-    extraDockCancel: 'Covered by the stock already on hand',
-    syncMeetingRoom:
-      'Meeting room computer run by Administration; not on the IT register',
-    syncContractor: 'Li Gong (contractor)',
-    syncNewcomer: 'Feng Hao',
-    syncLost: 'Not found at the stocktake',
-    syncTestPhone: 'Test phone, wiped for every release; not enrolled in MDM',
-    historicalOrder: 'Bought before the register; entered with it',
-    itSpareOrder: 'Spare laptops for IT, with docks',
-    salesPhoneOrder: 'Phones for the new sales hires',
-    airOrder: 'MacBook Air for the R&D hires',
-    switchOrder: 'Second core switch for the server room',
-    printerReplaceOrder: 'Replacement printer for the third floor, with toner',
-    mouseOrder: 'Mice, keyboards and cables for stock',
-    ssdOrder: 'Spare SSDs and memory',
-    desktopOrder: 'Three new sales desks, everything they need',
-    serverOrder: 'Two more file servers',
-    serverRejection: 'Size the virtual capacity first, then ask again',
-    headsetRestockOrder: 'Headset stock',
-    floor5Name: 'Level 5',
-    meetingRoomName: 'Main meeting room',
-    tokyoOfficeName: 'Tokyo office',
-    softwareRenewalOrder: 'Adobe and Figma seats for the design team',
-    leaseOrder: 'Laptop leasing trial, 20 units',
-    leaseRejection:
-      'Leasing costs more over three years than buying; we keep buying',
-    headsetCancel: 'The vendor is out of stock; buy next quarter',
-    q4AuditName: 'Q4 count · 3F',
-    q4AuditNotes: 'Quarterly count',
-    japanAuditName: 'Annual count · Japan office',
-    japanAuditNotes: 'Counted on the next visit',
-    diffAuditName: 'Q3 count · desktops and phones',
-    serverRoomAuditName: 'Q2 count · server room',
-    monitorAuditName: 'Q2 count · monitors',
-    spotAuditName: 'Spot check · warehouse',
-    spotAuditCancel: 'Covered by the Q3 warehouse count',
-    webcamCategory: 'Webcam',
-    hubItem: 'Dell DA310 USB-C hub',
-    hubSpec: 'USB-C to HDMI, DisplayPort, USB-A, USB-C and Ethernet',
-    webcamItem: 'Logitech Brio 301 webcam',
-    webcamSpec: '1080p webcam with a privacy shutter and a USB-C cable',
-    paperItem: 'A4 copy paper, 80 g',
-    paperSpec: 'A4, 80 g/m², 500 sheets a ream',
-    batteryItem: 'AA alkaline batteries',
-    batterySpec: 'AA alkaline, 1.5 V',
-    ssdSpec: 'NVMe M.2 SSD, PCIe 4.0, 2 TB',
-    ramSpec: '16 GB DDR5-5600 SO-DIMM, CL46',
-    m365License: 'Microsoft 365 Business Standard',
-    adobeLicense: 'Adobe Creative Cloud for teams',
-    chatgptLicense: 'ChatGPT Team',
-    windowsLicense: 'Windows 11 Pro upgrades',
-    zoomYearlyLicense: 'Zoom Workplace Pro (annual)',
-    figmaTrialLicense: 'Figma Professional (trial)',
-    m365Growth: 'Four more seats for this year’s new hires',
-    tonerTopUp: 'Bought locally while the order was on its way',
-    paperDelivery: 'Quarterly paper delivery',
-    miceDamaged: 'Scroll wheel broken; not worth repairing',
-    returnedGood: 'Good condition; wiped and back on the shelf',
-    returnedLoan: 'Back from the customer visit, all accessories present',
-    itManagerKit: 'IT asset manager kit',
-    salesManagerKit: 'Sales manager kit',
-    interactionDesignerKit: 'Interaction designer kit',
-    resellerContact: 'Laura Chen',
-    repairShopNotes:
-      'Collects on Tuesdays and Fridays; quotes first for anything out of warranty',
-    recyclerNotes: 'Issues a data destruction certificate with every batch',
-    webcamSpecUpdated:
-      '1080p webcam with a privacy shutter, auto light correction and a 1.5 m USB-C cable',
-    commentResellerContact:
-      '{contact} has moved to their enterprise team. {newContact} looks after our account from now on; orders still go to the same address.',
-    commentResellerReply:
-      'Good to know, thanks. I will change the contact here.',
-    commentRecycler:
-      'The data destruction certificate for the laptop we sold them came in; it is filed with the disposal.',
-    commentHubEnd:
-      'Dell stops selling this hub next quarter. If we want spares, order them before then.',
-    commentWebcam:
-      'In the meeting room set it to 1080p: the room computer crops a 4K picture.',
-  },
-  'zh-CN': {
-    onboardingBatch: '新员工入职配备',
-    approval: '同意，按计划采购',
-    officeLicense: 'Office LTSC 2024',
-    ideLicense: 'IntelliJ IDEA Ultimate',
-    replacementOrder: '研发部笔记本换新',
-    monitorOrder: '销售部显示器扩容',
-    dockOrder: '扩展坞补货',
-    keyboardOrder: '新工位键盘',
-    catalogueStockOrder: '{name} 备货',
-    firstStockOrder: '{name} 首批备货',
-    mouseRestock: '鼠标补货',
-    dockRestock: '研发工位扩展坞',
-    headsetRestock: '销售团队耳机',
-    hubOrder: '出差用扩展坞补货',
-    webcamOrder: '演示用摄像头',
-    officeOrder: 'Office LTSC 设备授权',
-    ideOrder: '研发部 IntelliJ IDEA 席位',
-    tonerOrder: '3 楼打印机硒鼓',
-    repairKeyboard: '键盘部分按键失灵',
-    repairPanel: '面板出现竖线',
-    repairBacklight: '背光不均，左侧有暗斑',
-    repairUnrepairable: '背光模组已停产，无配件可换；原样取回，仍可使用',
-    repairLogicBoard: '无法开机，充电指示灯不亮',
-    repairReplaced: '主板故障，Apple 保内整机更换',
-    repairNoPower: '无法开机',
-    swollenQuoteWork: '更换电池及被顶变形的底壳（含人工）',
-    swollenQuoteReasons:
-      '报价是设备当前净值的好几倍\n设备已过使用年限和计划更换日期\n已过保修期，且作为备用机闲置一年多',
-    swollenScrapped: '报价 {quote}，不值得修，改为报废',
-    panelQuoteWork: '更换第三方屏幕面板（含人工）',
-    panelQuoteReasons:
-      '报价 {quote} 约为设备净值 {bookValue} 的 {share}%\n设备仍在使用年限内，未到计划更换日期\n屏幕碎裂属意外损坏，不是老化',
-    backlightQuoteWork: '更换背光模组（含人工）',
-    backlightQuoteReasons:
-      '故障在背光，面板本身正常\n显示器仍在使用年限内\n报价远低于同尺寸新显示器的价格',
-    batteryQuoteWork: '更换原厂电池（含人工）',
-    batteryQuoteReasons:
-      '报价约为设备当前净值的五分之一\n只有电池故障，主板和屏幕检测正常\n设备还有两年使用年限',
-    screenQuoteWork: '更换屏幕总成（含人工）',
-    screenQuoteReasons:
-      '报价不到设备当前净值的一半\n屏幕碎裂属意外损坏，不是老化\n设备还有一年多使用年限',
-    repairCancelled: '送修前确认是电源适配器故障，已更换适配器，取消维修',
-    repairScreen: '屏幕碎裂，更换面板',
-    commentMonitorAsk:
-      '@{importer} 销售部下周一有三位新人到岗，显示器能否这周批下来？',
-    commentMonitorBudget: '销售部这个季度的预算还有余量，可以批。',
-    commentAuditProgress:
-      '3 楼东区已盘完，西区工位周四下午继续。@{importer} 会议室那两台设备麻烦帮忙确认一下位置。',
-    commentAuditReply: '好的，周三前确认。',
-    commentPrinter: '厂家已经修过三次卡纸，说主板老化，不建议再修。',
-    commentSwollen: '电池鼓包，已断电放进仓库隔离柜，不要再借出。',
-    commentSwollenReply: '收到，已经提了报废单。',
-    commentExpired: '已过保，这次维修费用走 IT 部门预算。',
-    commentLeaver:
-      '@{importer} {leaver} 下周离职，名下还有设备和一张报废草稿，记得安排交接。',
-    commentLaptopCycle:
-      '笔记本按 4 年更换，2023 年那批 MacBook Pro 明年会集中到期，一季度预算要留出来。',
-    commentMonitorRule:
-      '以后 27 寸及以上的显示器统一买带 USB-C 的，一根线接扩展坞。',
-    commentPhoneRule: '公司手机只配给销售和管理层，其他岗位按月报销话费。',
-    commentWebcamCategory:
-      '摄像头先从会议室借，只有每天要做演示的同事才单独配。',
-    commentWebcamCategoryReply: '同意，盘点周期我改成一年了。',
-    repairFan: '高负载时风扇异响，清灰，磨损则更换',
-    repairNotes: '保内更换',
-    defaultKit: '{name}标准配置',
-    spareKeyboard: '键盘偶发失灵，已两次返修',
-    spareDeadPixel: '屏幕右下角有一个坏点',
-    repairFault: '电池鼓包，需更换电池',
-    repairQuoteWork: '更换原厂电池总成（含人工），另需检测主板是否因鼓包受损',
-    repairQuoteReasons:
-      '报价 {quote} 约为设备净值 {bookValue} 的 {share}%，已超过这台笔记本的剩余价值\n设备已使用四年多，已过计划更换日期\n已过保修期，维修费用全部自付',
-    auditName: '三季度盘点 · 3 楼',
-    auditNotes: '季度例行盘点',
-    leaverAuditName: '三季度盘点 · 仓库',
-    leaverAuditNotes: '仓库库存，由 IT 支持执行',
-    disposalDescription: '屏幕碎裂',
-    disposalEndOfLife: '已过更换周期，出售给回收商',
-    disposalPrinter: '已过保且频繁卡纸，申请销毁',
-    leaverDisposal: '电池鼓包且已过保，申请报废',
-    disposalApproval: '同意报废：已到使用年限',
-    batchScrap:
-      '三台 2021 年的 Latitude，早过更换周期，一直放在仓库；报废，硬盘物理销毁',
-    monitorDonation: '两台旧 27 寸显示器，亮度不够做设计；捐给公司结对的学校',
-    donationRecipient: '青浦希望小学',
-    donationApproval: '同意捐赠，运费由 IT 承担',
-    youngDisposal: '跑新的构建工具太慢，申请出售后换一台更快的',
-    youngRejection:
-      '不同意：购入不到两年且在保修期内；建议加内存，或转给工作负荷轻的同事',
-    memoryOrder: '研发部内存条补货',
-    headsetOrder: '销售部耳机采购',
-    internOrder: '实习生笔记本采购',
-    internRejection: '本季度预算已用完，下季度再提',
-    extraDockOrder: '扩展坞第二批',
-    extraDockCancel: '现有库存已够用，无需再采购',
-    syncMeetingRoom: '会议室公用电脑，由行政部管理，不入 IT 资产台账',
-    syncContractor: '李工（外包）',
-    syncNewcomer: '冯浩',
-    syncLost: '盘点时没找到',
-    syncTestPhone: '研发测试机，每次发版都要刷机，不注册 MDM',
-    historicalOrder: '上线前的采购，随台账一起录入',
-    itSpareOrder: 'IT 备用笔记本及扩展坞',
-    salesPhoneOrder: '销售新员工手机',
-    airOrder: '研发新员工 MacBook Air',
-    switchOrder: '机房第二台核心交换机',
-    printerReplaceOrder: '3 楼打印机更换及硒鼓',
-    mouseOrder: '鼠标、键盘和线缆补货',
-    ssdOrder: '固态硬盘和内存备件',
-    desktopOrder: '销售部新增三个工位，整套配齐',
-    serverOrder: '新增两台文件服务器',
-    serverRejection: '先评估虚拟化资源，再决定是否采购',
-    headsetRestockOrder: '耳机补货',
-    floor5Name: '5 楼',
-    meetingRoomName: '大会议室',
-    tokyoOfficeName: '东京办公室',
-    softwareRenewalOrder: '设计团队 Adobe 与 Figma 席位',
-    leaseOrder: '笔记本租赁试点 20 台',
-    leaseRejection: '按三年算租赁比购买贵，继续采购',
-    headsetCancel: '供应商缺货，改到下季度采购',
-    q4AuditName: '四季度盘点 · 3 楼',
-    q4AuditNotes: '季度例行盘点',
-    japanAuditName: '年度盘点 · 日本办公室',
-    japanAuditNotes: '下次出差时清点',
-    diffAuditName: '三季度盘点 · 台式机与手机',
-    serverRoomAuditName: '二季度盘点 · 机房',
-    monitorAuditName: '二季度盘点 · 显示器',
-    spotAuditName: '临时抽盘 · 仓库',
-    spotAuditCancel: '已并入三季度仓库盘点',
-    webcamCategory: '摄像头',
-    hubItem: 'Dell DA310 USB-C 扩展器',
-    hubSpec: 'USB-C 转 HDMI、DisplayPort、USB-A、USB-C 和网口',
-    webcamItem: 'Logitech Brio 301 摄像头',
-    webcamSpec: '1080p 摄像头，带隐私挡板和 USB-C 线缆',
-    paperItem: 'A4 复印纸 80g',
-    paperSpec: 'A4，80 克，每包 500 张',
-    batteryItem: 'AA 碱性电池',
-    batterySpec: 'AA 碱性电池，1.5 V',
-    ssdSpec: 'NVMe M.2 固态硬盘，PCIe 4.0，2 TB',
-    ramSpec: '16 GB DDR5-5600 笔记本内存，CL46',
-    m365License: 'Microsoft 365 商业标准版',
-    adobeLicense: 'Adobe Creative Cloud 团队版',
-    chatgptLicense: 'ChatGPT Team',
-    windowsLicense: 'Windows 11 专业版升级授权',
-    zoomYearlyLicense: 'Zoom Workplace Pro（年付）',
-    figmaTrialLicense: 'Figma Professional（试用）',
-    m365Growth: '为今年的新员工增加 4 个席位',
-    tonerTopUp: '订单未到，先在本地采购应急',
-    paperDelivery: '每季度纸张配送',
-    miceDamaged: '滚轮损坏，不值得维修',
-    returnedGood: '完好，已清除数据并放回库存',
-    returnedLoan: '客户拜访归来，配件齐全',
-    itManagerKit: 'IT 资产经理配置',
-    salesManagerKit: '销售经理配置',
-    interactionDesignerKit: '交互设计师配置',
-    resellerContact: '梁晓',
-    repairShopNotes: '每周二、周五上门取件；保外维修先报价',
-    recyclerNotes: '每批回收都出具数据销毁证明',
-    webcamSpecUpdated: '1080p 摄像头，带隐私挡板，自动补光，1.5 米 USB-C 线缆',
-    commentResellerContact:
-      '{contact} 调去了他们的大客户部，以后由{newContact}对接我们，下单地址不变。',
-    commentResellerReply: '好的，我把这边的联系人改一下。',
-    commentRecycler:
-      '卖给他们的那台笔记本，数据销毁证明已经收到，归档在报废单里。',
-    commentHubEnd: 'Dell 下个季度停售这款扩展器，需要备件的话在那之前下单。',
-    commentWebcam: '会议室里请设成 1080p：会议室电脑接 4K 会裁切画面。',
-  },
+  'en-US': EN_US_CONTENT.texts,
+  'zh-CN': ZH_CN_CONTENT.texts,
 };
 
 /**
@@ -1450,51 +894,9 @@ const LEAVER_INDEX = 3;
  * a username too, being IT and signing in. The English demo's people have
  * English names (2026-10-06), not the Chinese ones romanised.
  */
-const PERSON_NAMES: Readonly<
-  Record<
-    string,
-    readonly {
-      name: string;
-      mail: string;
-      position: string;
-      username?: string;
-    }[]
-  >
-> = {
-  'en-US': [
-    {
-      name: 'Olivia Bennett',
-      mail: 'olivia.bennett',
-      position: 'Frontend Engineer',
-    },
-    { name: 'Ethan Brown', mail: 'ethan.brown', position: 'Backend Engineer' },
-    { name: 'Sophia Turner', mail: 'sophia.turner', position: 'Sales Manager' },
-    {
-      name: 'Mark Taylor',
-      mail: 'mark.taylor',
-      position: 'IT Support Engineer',
-      username: 'markt',
-    },
-    { name: 'Lucas Martin', mail: 'lucas.martin', position: 'QA Engineer' },
-    {
-      name: 'Chloe Adams',
-      mail: 'chloe.adams',
-      position: 'Presales Consultant',
-    },
-  ],
-  'zh-CN': [
-    { name: '李娜', mail: 'li.na', position: '前端工程师' },
-    { name: '张伟', mail: 'zhang.wei', position: '后端工程师' },
-    { name: '王芳', mail: 'wang.fang', position: '销售经理' },
-    {
-      name: '陈杰',
-      mail: 'chen.jie',
-      position: 'IT 支持工程师',
-      username: 'chenjie',
-    },
-    { name: '刘洋', mail: 'liu.yang', position: '测试工程师' },
-    { name: '赵敏', mail: 'zhao.min', position: '售前顾问' },
-  ],
+const PERSON_NAMES: Readonly<Record<string, readonly DemoPerson[]>> = {
+  'en-US': EN_US_CONTENT.people,
+  'zh-CN': ZH_CN_CONTENT.people,
 };
 
 /**
@@ -1503,17 +905,9 @@ const PERSON_NAMES: Readonly<
  * department's default kit, and a designer in Product, whose position has a
  * kit of its own.
  */
-const JOINER_NAMES: Readonly<
-  Record<string, readonly { name: string; mail: string; position: string }[]>
-> = {
-  'en-US': [
-    { name: 'Noah Harris', mail: 'noah.harris', position: 'Frontend Engineer' },
-    { name: 'Grace Lee', mail: 'grace.lee', position: 'Interaction Designer' },
-  ],
-  'zh-CN': [
-    { name: '孙浩', mail: 'sun.hao', position: '前端工程师' },
-    { name: '林雪', mail: 'lin.xue', position: '交互设计师' },
-  ],
+const JOINER_NAMES: Readonly<Record<string, readonly DemoPerson[]>> = {
+  'en-US': EN_US_CONTENT.joiners,
+  'zh-CN': ZH_CN_CONTENT.joiners,
 };
 
 /**
@@ -1552,8 +946,6 @@ interface CrewSpec {
    * phone they took over when they started.
    */
   readonly inherits?: number;
-  readonly 'en-US': readonly [string, string, string];
-  readonly 'zh-CN': readonly [string, string, string];
 }
 
 /**
@@ -1570,185 +962,127 @@ const CREW: readonly CrewSpec[] = [
   {
     department: 'dept-tech',
     hired: 2350,
-    'en-US': ['Henry Walsh', 'henry.walsh', 'Technical Director'],
-    'zh-CN': ['郑海涛', 'zheng.haitao', '技术总监'],
   },
   {
     department: 'dept-finance',
     hired: 2200,
-    'en-US': ['Rachel Moore', 'rachel.moore', 'Finance Manager'],
-    'zh-CN': ['何丽娟', 'he.lijuan', '财务经理'],
   },
   {
     department: 'dept-hr',
     hired: 2000,
-    'en-US': ['Megan Price', 'megan.price', 'HR Business Partner'],
-    'zh-CN': ['高雅婷', 'gao.yating', 'HRBP'],
   },
   {
     department: 'dept-admin',
     hired: 1900,
-    'en-US': ['Laura Hughes', 'laura.hughes', 'Office Administrator'],
-    'zh-CN': ['罗丹', 'luo.dan', '行政专员'],
   },
   {
     department: 'dept-rd',
     hired: 1820,
-    'en-US': ['Jacob Foster', 'jacob.foster', 'Backend Engineer'],
-    'zh-CN': ['马志超', 'ma.zhichao', '后端工程师'],
   },
   {
     department: 'dept-qa',
     hired: 1700,
-    'en-US': ['Andrew Collins', 'andrew.collins', 'QA Manager'],
-    'zh-CN': ['胡文斌', 'hu.wenbin', '质量经理'],
   },
   {
     department: 'dept-product',
     hired: 1450,
-    'en-US': ['Nathan Reed', 'nathan.reed', 'Product Manager'],
-    'zh-CN': ['林晓峰', 'lin.xiaofeng', '产品经理'],
   },
   // Left a year ago; Dylan Cooper (程亮) took over the laptop and phone.
   {
     department: 'dept-sales',
     hired: 1400,
     left: 385,
-    'en-US': ['Hannah Scott', 'hannah.scott', 'Sales Representative'],
-    'zh-CN': ['朱琳', 'zhu.lin', '销售代表'],
   },
   {
     department: 'dept-marketing',
     hired: 1380,
-    'en-US': ['Victoria Hayes', 'victoria.hayes', 'Marketing Manager'],
-    'zh-CN': ['郭静怡', 'guo.jingyi', '市场经理'],
   },
   {
     department: 'dept-sales',
     hired: 1280,
-    'en-US': ['Tyler Morgan', 'tyler.morgan', 'Sales Representative'],
-    'zh-CN': ['黄磊', 'huang.lei', '销售代表'],
   },
   {
     department: 'dept-customer',
     hired: 1150,
-    'en-US': ['Amelia Clarke', 'amelia.clarke', 'Customer Success Manager'],
-    'zh-CN': ['宋佳琪', 'song.jiaqi', '客户成功经理'],
   },
   // Left in the spring; Logan Hall (叶帆) took over the laptop and monitor.
   {
     department: 'dept-rd',
     hired: 1010,
     left: 205,
-    'en-US': ['Owen Parker', 'owen.parker', 'Mobile Engineer'],
-    'zh-CN': ['唐宁', 'tang.ning', '移动端工程师'],
   },
   {
     department: 'dept-rd',
     hired: 980,
-    'en-US': ['Isaac Rivera', 'isaac.rivera', 'Mobile Engineer'],
-    'zh-CN': ['许晨阳', 'xu.chenyang', '移动端工程师'],
   },
   {
     department: 'dept-finance',
     hired: 900,
-    'en-US': ['Emma Lewis', 'emma.lewis', 'Accountant'],
-    'zh-CN': ['冯思悦', 'feng.siyue', '会计'],
   },
   {
     department: 'dept-product',
     hired: 880,
     designer: true,
-    'en-US': ['Zoe Campbell', 'zoe.campbell', 'Designer'],
-    'zh-CN': ['曹颖', 'cao.ying', '设计师'],
   },
   {
     department: 'dept-sales',
     hired: 760,
-    'en-US': ['Caleb Russell', 'caleb.russell', 'Presales Consultant'],
-    'zh-CN': ['彭鹏飞', 'peng.pengfei', '售前顾问'],
   },
   {
     department: 'dept-marketing',
     hired: 690,
-    'en-US': ['Lily Evans', 'lily.evans', 'Content Marketer'],
-    'zh-CN': ['董琪', 'dong.qi', '内容运营'],
   },
   {
     department: 'dept-rd',
     hired: 640,
-    'en-US': ['Samuel Young', 'samuel.young', 'Frontend Engineer'],
-    'zh-CN': ['袁博文', 'yuan.bowen', '前端工程师'],
   },
   {
     department: 'dept-customer',
     hired: 560,
     japan: true,
-    'en-US': ['Haruto Sato', 'sato.haruto', 'Support Specialist'],
-    'zh-CN': ['佐藤阳翔', 'sato.haruto', '技术支持'],
   },
   {
     department: 'dept-product',
     hired: 520,
-    'en-US': ['Ava Robinson', 'ava.robinson', 'Product Manager'],
-    'zh-CN': ['蒋欣怡', 'jiang.xinyi', '产品经理'],
   },
   {
     department: 'dept-qa',
     hired: 410,
-    'en-US': ['Leo Bailey', 'leo.bailey', 'QA Engineer'],
-    'zh-CN': ['韩冰', 'han.bing', '测试工程师'],
   },
   {
     department: 'dept-sales',
     hired: 370,
     inherits: 7,
-    'en-US': ['Dylan Cooper', 'dylan.cooper', 'Sales Representative'],
-    'zh-CN': ['程明亮', 'cheng.mingliang', '销售代表'],
   },
   {
     department: 'dept-hr',
     hired: 330,
-    'en-US': ['Ella Richardson', 'ella.richardson', 'Recruiter'],
-    'zh-CN': ['魏然', 'wei.ran', '招聘专员'],
   },
   {
     department: 'dept-admin',
     hired: 260,
-    'en-US': ['Mia Howard', 'mia.howard', 'Receptionist'],
-    'zh-CN': ['姚瑶', 'yao.yao', '前台'],
   },
   {
     department: 'dept-marketing',
     hired: 210,
-    'en-US': ['Ruby Graham', 'ruby.graham', 'Content Marketer'],
-    'zh-CN': ['邓莉', 'deng.li', '内容运营'],
   },
   {
     department: 'dept-rd',
     hired: 150,
     inherits: 11,
-    'en-US': ['Logan Hall', 'logan.hall', 'Mobile Engineer'],
-    'zh-CN': ['叶一帆', 'ye.yifan', '移动端工程师'],
   },
   {
     department: 'dept-sales',
     hired: 95,
     japan: true,
-    'en-US': ['Yui Tanaka', 'tanaka.yui', 'Sales Representative'],
-    'zh-CN': ['田中结衣', 'tanaka.yui', '销售代表'],
   },
   {
     department: 'dept-rd',
     hired: 75,
-    'en-US': ['Jack Simmons', 'jack.simmons', 'Backend Engineer'],
-    'zh-CN': ['潘越', 'pan.yue', '后端工程师'],
   },
   {
     department: 'dept-customer',
     hired: 40,
-    'en-US': ['Ivy Coleman', 'ivy.coleman', 'Support Specialist'],
-    'zh-CN': ['钟慧敏', 'zhong.huimin', '技术支持'],
   },
 ];
 
@@ -1814,6 +1148,34 @@ function withPrices<T extends object>(service: T, scale: { rate: number }): T {
   });
 }
 
+/**
+ * How many ids one statement names when the demo is cleared (2026-12-09, as
+ * NocoCRM's cleanup): a demo of thousands of records, or a Demo Mode reset of
+ * everything visitors added, would otherwise send every id in one statement,
+ * past what some databases accept and in one memory peak.
+ */
+const BATCH = 500;
+
+/** Runs `work` over `ids` a batch at a time. */
+async function inBatches(
+  ids: readonly string[],
+  work: (part: string[]) => Promise<unknown>,
+): Promise<void> {
+  for (let at = 0; at < ids.length; at += BATCH)
+    await work(ids.slice(at, at + BATCH));
+}
+
+/** Reads over `ids` a batch at a time, the rows of every batch together. */
+async function readInBatches<T>(
+  ids: readonly string[],
+  read: (part: string[]) => Promise<readonly T[]>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let at = 0; at < ids.length; at += BATCH)
+    rows.push(...(await read(ids.slice(at, at + BATCH))));
+  return rows;
+}
+
 export function createDemoService(dependencies: {
   database: DatabaseManager;
   masterData: MasterDataService;
@@ -1837,6 +1199,8 @@ export function createDemoService(dependencies: {
   accounts?: DemoAccounts;
   /** Rewinds the number sequences once the demo's records are gone. */
   numbering?: NumberingService;
+  /** Sets the business time zone the story is written for. */
+  settings?: SettingsService;
   /** What the demo's Intune reports goes through the real matching. */
   deviceSync?: DeviceSyncService;
   /** Writes the demo's comment threads; absent in a bare harness. */
@@ -1876,14 +1240,55 @@ export function createDemoService(dependencies: {
     return result;
   };
 
+  const readClaim = async (): Promise<DemoClaim | undefined> => {
+    const row = await database
+      .query()
+      .selectFrom('itamSettings')
+      .select('value')
+      .where('key', '=', DEMO_CLAIM)
+      .executeTakeFirst<{ value: unknown }>();
+    if (!row) return undefined;
+    return (
+      typeof row.value === 'string' ? JSON.parse(row.value) : row.value
+    ) as DemoClaim;
+  };
+  const updateClaim = async (change: Partial<DemoClaim>): Promise<void> => {
+    const claim = await readClaim();
+    if (!claim) return;
+    await database
+      .query()
+      .updateTable('itamSettings')
+      .set({ value: { ...claim, ...change }, updatedAt: new Date() })
+      .where('key', '=', DEMO_CLAIM)
+      .execute();
+  };
+  const releaseClaim = async (): Promise<void> => {
+    await database
+      .query()
+      .deleteFrom('itamSettings')
+      .where('key', '=', DEMO_CLAIM)
+      .execute();
+  };
+  /** Puts back the business time zone an import set, unless changed since. */
+  const restoreTimeZone = async (claim: DemoClaim): Promise<void> => {
+    if (!claim.timeZone || !dependencies.settings) return;
+    const current = await dependencies.settings.get('general');
+    const set =
+      DEMO_TIME_ZONES[claim.language as DemoLanguage] ??
+      DEMO_TIME_ZONES['en-US'];
+    if (current.timeZone !== set) return;
+    await dependencies.settings.set('general', {
+      ...current,
+      timeZone: claim.timeZone,
+    });
+  };
+
   const accountsByLanguage = Object.fromEntries(
     DEMO_LANGUAGES.map((language) => [language, demoAccountsIn(language)]),
   ) as Record<DemoLanguage, readonly DemoAccountSummary[]>;
 
   return {
     async status() {
-      const importing =
-        importPercent === undefined ? null : { percent: importPercent };
       const result = await counts();
       const generated = Object.keys(result).length > 0;
       if (!generated)
@@ -1895,8 +1300,6 @@ export function createDemoService(dependencies: {
           language: null,
           accounts: [],
           accountsByLanguage,
-          importing,
-          failure: importFailure,
         };
       const first = await database
         .query()
@@ -1933,56 +1336,91 @@ export function createDemoService(dependencies: {
         accounts:
           language && result.accounts ? accountsByLanguage[language] : [],
         accountsByLanguage,
-        importing,
-        failure: importFailure,
       };
-    },
-
-    async start(actorId, language) {
-      if (importPercent !== undefined)
-        throw new BusinessRuleError(
-          'Demo data is being imported',
-          'DEMO_IMPORTING',
-        );
-      if ((await this.status()).generated)
-        throw new BusinessRuleError(
-          'Demo data already exists; clear it first',
-          'DEMO_EXISTS',
-        );
-      importFailure = null;
-      void this.generate(actorId, language).catch((error: unknown) => {
-        importFailure = {
-          ...(error instanceof BusinessRuleError ? { code: error.rule } : {}),
-          message: error instanceof Error ? error.message : String(error),
-        };
-      });
-      // `generate` marks itself running after its own first query; the
-      // answer says so already, so the page polls from the first moment.
-      return { ...(await this.status()), importing: { percent: 0 } };
     },
 
     async generate(actorId, language, integration) {
       const locale = language ?? dependencies.locale?.() ?? 'en-US';
-      if (importPercent !== undefined)
-        throw new BusinessRuleError(
-          'Demo data is being imported',
-          'DEMO_IMPORTING',
-        );
-      if ((await this.status()).generated)
-        throw new BusinessRuleError(
-          'Demo data already exists; clear it first',
-          'DEMO_EXISTS',
-        );
-      importPercent = 0;
-      // Each step's progress, and a turn of the event loop: the database
-      // driver is synchronous, so without it the status requests the page
-      // polls with wait until the whole import is over.
+      const busy = () =>
+        new BusinessRuleError('Demo data is being imported', 'DEMO_IMPORTING');
+      if (importing) throw busy();
+      // Claimed in this process before the first await, so a second call
+      // made meanwhile is refused rather than importing beside this one;
+      // then in the database, for the other processes.
+      importing = true;
+      try {
+        const claim = await readClaim();
+        if (claim) {
+          if (Date.now() - Date.parse(claim.checkpointAt) < ABANDONED_AFTER)
+            throw busy();
+          // A server stopped mid-import: what it wrote goes, and so does
+          // what it changed, before this import claims it again.
+          await restoreTimeZone(claim);
+          await this.clear(claim.actorId);
+          await releaseClaim();
+        }
+        if ((await this.status()).generated)
+          throw new BusinessRuleError(
+            'Demo data already exists; clear it first',
+            'DEMO_EXISTS',
+          );
+        const now = new Date().toISOString();
+        await database
+          .query()
+          .insertInto('itamSettings')
+          .values({
+            key: DEMO_CLAIM,
+            value: {
+              actorId,
+              language: locale,
+              startedAt: now,
+              checkpointAt: now,
+            } satisfies DemoClaim,
+            updatedById: actorId,
+            updatedAt: new Date(),
+          })
+          .execute()
+          .catch(() => {
+            // Another process claimed it between the read and the write.
+            throw busy();
+          });
+      } catch (error) {
+        importing = false;
+        throw error;
+      }
+      // Each step's progress, a checkpoint on the claim, and a turn of the
+      // event loop: the database driver is synchronous, so without it the
+      // plugin's status requests wait until the whole import is over.
       const reached = async (percent: number): Promise<void> => {
-        importPercent = percent;
+        await updateClaim({ checkpointAt: new Date().toISOString() });
         await integration?.progress(percent / 100);
         await new Promise<void>((done) => setImmediate(done));
       };
       try {
+        // The business settings the story is written for, before anything
+        // is dated (2026-12-09, as NocoCRM): its time zone, set only while
+        // the setting is still a default — the one the settings seed wrote
+        // for the deployment's language, one of `DEMO_TIME_ZONES` — so an
+        // administrator's choice stands. It differs from the story's when a
+        // Demo Mode deployment imports its other language. Recorded on the
+        // claim so a failed import puts it back. Its prices need nothing:
+        // they are converted to the register's currency.
+        const zone =
+          DEMO_TIME_ZONES[locale as DemoLanguage] ?? DEMO_TIME_ZONES['en-US'];
+        if (dependencies.settings) {
+          const current = await dependencies.settings.get('general');
+          if (
+            Object.values(DEMO_TIME_ZONES).includes(current.timeZone) &&
+            current.timeZone !== zone
+          ) {
+            await updateClaim({ timeZone: current.timeZone });
+            await dependencies.settings.set(
+              'general',
+              { ...current, timeZone: zone },
+              actorId,
+            );
+          }
+        }
         const general = await database
           .query()
           .selectFrom('itamSettings')
@@ -2233,6 +1671,7 @@ export function createDemoService(dependencies: {
         // books long before the oldest device.
         await on(-1950);
         const vendorNames = VENDOR_NAMES[locale] ?? VENDOR_NAMES['en-US'];
+        const content = DEMO_CONTENT[locale] ?? EN_US_CONTENT;
         const texts = TEXTS[locale] ?? TEXTS['en-US'];
         const reseller = await md('vendors', {
           name: vendorNames.reseller.name,
@@ -2266,7 +1705,7 @@ export function createDemoService(dependencies: {
           keyof typeof MORE_VENDORS,
           (typeof MORE_VENDORS)[keyof typeof MORE_VENDORS],
         ][]) {
-          const words = spec.text[locale as DemoLanguage] ?? spec.text['en-US'];
+          const words = content.moreVendors[key];
           more[key] = await md('vendors', {
             name: words.name,
             types: [...spec.types],
@@ -2478,8 +1917,11 @@ export function createDemoService(dependencies: {
         // against their department's 入职配置 — and is equipped to it below.
         const crew: Row[] = [];
         for (const [index, spec] of CREW.entries()) {
-          const [name, mail, position] =
-            locale === 'zh-CN' ? spec['zh-CN'] : spec['en-US'];
+          const [name, mail, position] = content.crew[index] ?? [
+            `Employee ${index + 1}`,
+            `employee${index + 1}`,
+            '',
+          ];
           const number = String(index + 107).padStart(3, '0');
           await on(-spec.hired - 3);
           crew.push(
@@ -4404,8 +3846,7 @@ export function createDemoService(dependencies: {
             code: entry.code,
             ...(entry.image ? await picture(entry.image) : {}),
             warrantyMonths: entry.warrantyMonths,
-            specification:
-              entry.spec[locale as DemoLanguage] ?? entry.spec['en-US'],
+            specification: content.modelSpecs[entry.name] ?? null,
           });
           catalogue.push({ entry, model });
         }
@@ -7853,10 +7294,18 @@ export function createDemoService(dependencies: {
             },
           });
 
-        importPercent = 100;
         return await this.status();
+      } catch (error) {
+        // A failed import leaves nothing half done (2026-12-09): the setting
+        // it changed goes back and what it wrote goes, so the sample data can
+        // be run again (`pnpm nocobase db sample`).
+        const claim = await readClaim().catch(() => undefined);
+        if (claim) await restoreTimeZone(claim).catch(() => undefined);
+        await this.clear(actorId).catch(() => undefined);
+        throw error;
       } finally {
-        importPercent = undefined;
+        await releaseClaim().catch(() => undefined);
+        importing = false;
         priceScale.rate = 1;
       }
     },
@@ -7929,12 +7378,14 @@ export function createDemoService(dependencies: {
         .map((row) => row.recordId);
       if (demoRecordIds.length > 0) {
         const serials = (
-          await database
-            .query()
-            .selectFrom('managedDevices')
-            .select('serialNo')
-            .where('id', 'in', demoRecordIds)
-            .execute<{ serialNo: unknown }>()
+          await readInBatches(demoRecordIds, (part) =>
+            database
+              .query()
+              .selectFrom('managedDevices')
+              .select('serialNo')
+              .where('id', 'in', part)
+              .execute<{ serialNo: unknown }>(),
+          )
         ).flatMap((row) => {
           const serial = asText(row.serialNo);
           return serial ? [serial] : [];
@@ -7944,15 +7395,16 @@ export function createDemoService(dependencies: {
             .filter((row) => row.collection === 'devices')
             .map((row) => row.recordId),
         );
-        if (serials.length > 0)
-          for (const row of await database
+        for (const row of await readInBatches(serials, (part) =>
+          database
             .query()
             .selectFrom('devices')
             .select('id')
-            .where('serialNo', 'in', serials)
-            .execute<{ id: unknown }>())
-            if (!demoDevices.has(String(row.id)))
-              tracked.push({ collection: 'devices', recordId: String(row.id) });
+            .where('serialNo', 'in', part)
+            .execute<{ id: unknown }>(),
+        ))
+          if (!demoDevices.has(String(row.id)))
+            tracked.push({ collection: 'devices', recordId: String(row.id) });
       }
       // The orders raised for the demo's joiners (2026-10-22): 起草采购单 on
       // their card or on 入职配备 files a 新员工配备 order the demo did not
@@ -7967,13 +7419,15 @@ export function createDemoService(dependencies: {
         .map((row) => row.recordId);
       if (demoPeople.length > 0) {
         const joiners = (
-          await database
-            .query()
-            .selectFrom('people')
-            .select(['name', 'departmentId', 'hireDate'])
-            .where('id', 'in', demoPeople)
-            .where('hireDate', 'is not', null)
-            .execute<Row>()
+          await readInBatches(demoPeople, (part) =>
+            database
+              .query()
+              .selectFrom('people')
+              .select(['name', 'departmentId', 'hireDate'])
+              .where('id', 'in', part)
+              .where('hireDate', 'is not', null)
+              .execute<Row>(),
+          )
         ).map((row) => ({
           name: asText(row.name) ?? '',
           key: `${asText(row.departmentId) ?? ''}|${asText(row.hireDate) ?? ''}`,
@@ -8012,12 +7466,13 @@ export function createDemoService(dependencies: {
             });
       }
       const byCollection = new Map<string, string[]>();
-      for (const row of tracked)
-        byCollection.set(row.collection, [
-          ...(byCollection.get(row.collection) ?? []),
-          row.recordId,
-        ]);
+      for (const row of tracked) {
+        const ids = byCollection.get(row.collection);
+        if (ids) ids.push(row.recordId);
+        else byCollection.set(row.collection, [row.recordId]);
+      }
       const allIds = tracked.map((row) => row.recordId);
+      const demoIds = new Set(allIds);
       await database.transaction(async (connection) => {
         // What the demo wrote on records it did not make (2026-10-21): toner
         // issued to a seeded floor stayed on the floor's history after a
@@ -8028,31 +7483,37 @@ export function createDemoService(dependencies: {
           .where('sourceType', '=', 'demo')
           .execute();
         if (allIds.length > 0) {
-          for (const dependent of DEPENDENTS) {
-            await connection.query
-              .deleteFrom(dependent.table)
-              .where(dependent.column, 'in', allIds)
-              .execute();
-          }
+          for (const dependent of DEPENDENTS)
+            await inBatches(allIds, (part) =>
+              connection.query
+                .deleteFrom(dependent.table)
+                .where(dependent.column, 'in', part)
+                .execute(),
+            );
           // Records the demo touched but did not create (receipts of the demo order, seats of demo people).
-          await connection.query
-            .deleteFrom('entitlementSeats')
-            .where('holderId', 'in', allIds)
-            .execute();
-          await connection.query
-            .deleteFrom('stockHoldings')
-            .where('holderId', 'in', allIds)
-            .execute();
+          await inBatches(allIds, async (part) => {
+            await connection.query
+              .deleteFrom('entitlementSeats')
+              .where('holderId', 'in', part)
+              .execute();
+            await connection.query
+              .deleteFrom('stockHoldings')
+              .where('holderId', 'in', part)
+              .execute();
+          });
           // Devices the user assigned or reserved to demo people or places
           // go back to stock rather than pointing at nothing — a correction
           // of the device's lifecycle (2026-10-19), since only the runtime
           // writes its state.
-          const stranded = await connection.query
-            .selectFrom('devices')
-            .select('id')
-            .where('assigneeId', 'in', allIds)
-            .where('id', 'not in', allIds)
-            .execute<{ id: string }>();
+          const stranded = (
+            await readInBatches(allIds, (part) =>
+              connection.query
+                .selectFrom('devices')
+                .select('id')
+                .where('assigneeId', 'in', part)
+                .execute<{ id: string }>(),
+            )
+          ).filter((device) => !demoIds.has(String(device.id)));
           for (const device of stranded)
             await devices.correctStatus(
               device.id,
@@ -8061,41 +7522,47 @@ export function createDemoService(dependencies: {
               unrestricted('devices', 'update'),
               connection,
             );
-          await connection.query
-            .updateTable('devices')
-            .set({
-              reservedForType: null,
-              reservedForId: null,
-              reservedUntil: null,
-            })
-            .where('reservedForId', 'in', allIds)
-            .execute();
-          await connection.query
-            .updateTable('allocations')
-            .set({ endedAt: new Date() })
-            .where('targetId', 'in', allIds)
-            .where('endedAt', 'is', null)
-            .execute();
-          await connection.query
-            .deleteFrom('auditItems')
-            .where('deviceId', 'in', allIds)
-            .execute();
+          await inBatches(allIds, async (part) => {
+            await connection.query
+              .updateTable('devices')
+              .set({
+                reservedForType: null,
+                reservedForId: null,
+                reservedUntil: null,
+              })
+              .where('reservedForId', 'in', part)
+              .execute();
+            await connection.query
+              .updateTable('allocations')
+              .set({ endedAt: new Date() })
+              .where('targetId', 'in', part)
+              .where('endedAt', 'is', null)
+              .execute();
+            await connection.query
+              .deleteFrom('auditItems')
+              .where('deviceId', 'in', part)
+              .execute();
+          });
           // A disposal made by hand for the demo's devices (2026-10-23: one
           // 改为报废 opened) loses them with the demo. A draft left with none
           // goes, as nothing of it is left; any other keeps its own count.
           const touched = (
-            await connection.query
-              .selectFrom('disposalDevices')
-              .select('disposalId')
-              .where('deviceId', 'in', allIds)
-              .execute<{ disposalId: string }>()
+            await readInBatches(allIds, (part) =>
+              connection.query
+                .selectFrom('disposalDevices')
+                .select('disposalId')
+                .where('deviceId', 'in', part)
+                .execute<{ disposalId: string }>(),
+            )
           )
             .map((row) => String(row.disposalId))
-            .filter((id) => !allIds.includes(id));
-          await connection.query
-            .deleteFrom('disposalDevices')
-            .where('deviceId', 'in', allIds)
-            .execute();
+            .filter((id) => !demoIds.has(id));
+          await inBatches(allIds, (part) =>
+            connection.query
+              .deleteFrom('disposalDevices')
+              .where('deviceId', 'in', part)
+              .execute(),
+          );
           for (const disposalId of new Set(touched)) {
             const left = await connection.query
               .selectFrom('disposalDevices')
@@ -8132,24 +7599,25 @@ export function createDemoService(dependencies: {
               .execute();
           }
         }
-        const conversations = byCollection.get('agConversations');
-        if (conversations?.length)
-          await connection.query
+        await inBatches(byCollection.get('agConversations') ?? [], (part) =>
+          connection.query
             .deleteFrom('agConversationMessages')
-            .where('conversationId', 'in', conversations)
-            .execute();
-        for (const collection of ORDER) {
-          const ids = byCollection.get(collection);
-          if (!ids || ids.length === 0) continue;
-          await connection.query
-            .deleteFrom(collection)
-            .where('id', 'in', ids)
-            .execute();
-        }
-        await connection.query
-          .deleteFrom('demoRecords')
-          .where('recordId', 'in', allIds.length ? allIds : ['__none__'])
-          .execute();
+            .where('conversationId', 'in', part)
+            .execute(),
+        );
+        for (const collection of ORDER)
+          await inBatches(byCollection.get(collection) ?? [], (part) =>
+            connection.query
+              .deleteFrom(collection)
+              .where('id', 'in', part)
+              .execute(),
+          );
+        await inBatches(allIds, (part) =>
+          connection.query
+            .deleteFrom('demoRecords')
+            .where('recordId', 'in', part)
+            .execute(),
+        );
         // The models, categories and products it made go out of the kits
         // they were added to (2026-10-22): a model of the demo put in a
         // department's kit stayed there as a bare id after a re-import.
@@ -8171,17 +7639,17 @@ export function createDemoService(dependencies: {
           .select(['id', 'agent', 'status', 'subjectId', 'result'])
           .execute<Row>();
         const exists = async (table: string, ids: readonly string[]) =>
-          ids.length
-            ? new Set(
-                (
-                  await connection.query
-                    .selectFrom(table)
-                    .select('id')
-                    .where('id', 'in', [...ids])
-                    .execute<{ id: unknown }>()
-                ).map((row) => String(row.id)),
+          new Set(
+            (
+              await readInBatches(ids, (part) =>
+                connection.query
+                  .selectFrom(table)
+                  .select('id')
+                  .where('id', 'in', part)
+                  .execute<{ id: unknown }>(),
               )
-            : new Set<string>();
+            ).map((row) => String(row.id)),
+          );
         const subjectsOf = (run: Row): string[] => {
           const result =
             typeof run.result === 'string'
@@ -8216,16 +7684,16 @@ export function createDemoService(dependencies: {
               : run.status !== 'pending' && run.status !== 'running';
           }),
         ].map((run) => String(run.id));
-        if (gone.length) {
+        await inBatches(gone, async (part) => {
           await connection.query
             .deleteFrom('itamPlans')
-            .where('runId', 'in', gone)
+            .where('runId', 'in', part)
             .execute();
           await connection.query
             .deleteFrom('itamAgentRuns')
-            .where('id', 'in', gone)
+            .where('id', 'in', part)
             .execute();
-        }
+        });
       });
       // The notifications the demo's requests sent (2026-10-16): they name
       // records that are gone, and the importer's inbox kept each import's
@@ -8237,18 +7705,16 @@ export function createDemoService(dependencies: {
       // 收件箱, naming requests and audits long gone.
       const idsOf = (rows: readonly { id: unknown }[]) =>
         rows.map((row) => String(row.id));
-      const ofDemo =
-        allIds.length > 0
-          ? idsOf(
-              await database
-                .query()
-                .selectFrom('notificationDispatches')
-                .select('id')
-                .where('sourceReferenceId', 'in', allIds)
-                .execute<{ id: unknown }>()
-                .catch(() => []),
-            )
-          : [];
+      const ofDemo = idsOf(
+        await readInBatches(allIds, (part) =>
+          database
+            .query()
+            .selectFrom('notificationDispatches')
+            .select('id')
+            .where('sourceReferenceId', 'in', part)
+            .execute<{ id: unknown }>(),
+        ).catch(() => []),
+      );
       const dispatches = [
         ...new Set([
           ...ofDemo,
@@ -8260,33 +7726,40 @@ export function createDemoService(dependencies: {
           .transaction(async (connection) => {
             // Ids first: the query layer takes a list, not a subquery.
             const deliveries = idsOf(
-              await connection.query
-                .selectFrom('notificationDeliveries')
-                .select('id')
-                .where('notificationId', 'in', dispatches)
-                .execute<{ id: unknown }>(),
+              await readInBatches(dispatches, (part) =>
+                connection.query
+                  .selectFrom('notificationDeliveries')
+                  .select('id')
+                  .where('notificationId', 'in', part)
+                  .execute<{ id: unknown }>(),
+              ),
             );
-            await connection.query
-              .deleteFrom('notificationInAppItems')
-              .where('notificationId', 'in', dispatches)
-              .execute();
-            if (deliveries.length > 0)
-              for (const table of [
-                'notificationDeliveryAttempts',
-                'notificationDeliveryRetryAudits',
-              ])
-                await connection.query
+            await inBatches(dispatches, (part) =>
+              connection.query
+                .deleteFrom('notificationInAppItems')
+                .where('notificationId', 'in', part)
+                .execute(),
+            );
+            for (const table of [
+              'notificationDeliveryAttempts',
+              'notificationDeliveryRetryAudits',
+            ])
+              await inBatches(deliveries, (part) =>
+                connection.query
                   .deleteFrom(table)
-                  .where('deliveryId', 'in', deliveries)
-                  .execute();
-            await connection.query
-              .deleteFrom('notificationDeliveries')
-              .where('notificationId', 'in', dispatches)
-              .execute();
-            await connection.query
-              .deleteFrom('notificationDispatches')
-              .where('id', 'in', dispatches)
-              .execute();
+                  .where('deliveryId', 'in', part)
+                  .execute(),
+              );
+            await inBatches(dispatches, async (part) => {
+              await connection.query
+                .deleteFrom('notificationDeliveries')
+                .where('notificationId', 'in', part)
+                .execute();
+              await connection.query
+                .deleteFrom('notificationDispatches')
+                .where('id', 'in', part)
+                .execute();
+            });
           })
           .catch(() => undefined);
       // The sign-ins go last, once the people that referenced them are gone,

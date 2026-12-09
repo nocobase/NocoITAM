@@ -2979,45 +2979,7 @@ const esES: AppResource = {
     },
     demo: {
       title: 'Datos de demostración',
-      cardDescription:
-        'Importe o restablezca los datos de demostración de la empresa ficticia.',
-      description:
-        'Una empresa ficticia, en chino o en inglés: dispositivos, existencias, licencias, compras, reparaciones, inventarios y bajas, con algunos problemas deliberados (préstamos vencidos, una licencia sobreasignada, una diferencia de inventario, una persona que ha salido y aún tiene un portátil), con fechas relativas al día de la importación. Al borrar se quita solo lo que creó la importación.',
-      generate: 'Importar datos de demostración',
-      generating: 'Importando…',
-      generateTitle: '¿Importar los datos de demostración?',
-      generateDescription:
-        'Los registros se añaden a la base de datos actual, con fechas relativas a hoy, junto con las cuentas de demostración que figuran abajo. No se cambia nada existente y la importación se puede volver a quitar desde aquí.',
-      generated: 'Datos de demostración importados',
-      clear: 'Borrar los datos de demostración',
-      clearTitle: '¿Borrar los datos de demostración?',
-      clearDescription:
-        'Se eliminan todos los registros que creó la importación junto con las cuentas de demostración, incluidos los cambios hechos en ellos desde entonces. Los registros que haya creado usted se mantienen.',
-      cleared: 'Datos de demostración borrados',
-      none: 'No se han importado datos de demostración.',
-      present:
-        'Datos de demostración importados el {{date}}: {{count}} registros.',
-      language: 'Idioma de los datos de demostración',
-      languages: { 'zh-CN': '中文（简体）', 'en-US': 'English' },
-      accounts: 'Cuentas de demostración',
-      accountsHint:
-        'Una vez importados, inicie sesión con cualquiera de estas cuentas para ver el sistema como ese rol.',
-      username: 'Nombre de usuario',
-      name: 'Nombre',
-      role: 'Rol',
-      password: 'Contraseña',
-      roles: {
-        'itam-asset-manager': 'Gestor de activos de TI',
-        'itam-it-support': 'Soporte de TI',
-        leaver:
-          'Soporte de TI (sale al importar; inicio de sesión desactivado)',
-      },
-      banner:
-        'Aún no hay datos de demostración. Importe una empresa de ejemplo para probar compras, asignaciones, reparaciones, inventarios y salidas con registros realistas.',
-      importing: 'Importando los datos de demostración…',
-      failed: 'La importación no ha terminado: {{message}}',
-      bannerAction: 'Importar datos de demostración',
-      bannerDismiss: 'Descartar',
+      cardDescription: 'Los datos de demostración de este sitio y su restablecimiento diario.',
     },
     emptyTitle: 'No hay configuración disponible',
     emptyDescription:

@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 it.each([true, false, undefined])(
-  'keeps the demo route and its settings card aligned (enabled: %s)',
+  'offers the demo data page on a Demo Mode deployment only (enabled: %s)',
   async (enabled) => {
     vi.resetModules();
     const plugins = await import('@nocobase/app-client/plugins');
@@ -38,19 +38,13 @@ it.each([true, false, undefined])(
         default: expect.any(Function),
       });
     } else {
-      expect(demo?.name).toBe('itam-settings-sample-data');
-      expect(demo?.authz).toEqual({
-        resource: { type: 'page', id: 'itam-settings' },
-        action: 'access',
-      });
-      expect(
-        flatten(resolved.routes).some(
-          (route) => route.name === 'itam-settings-demo',
-        ),
-      ).toBe(false);
+      // An ordinary installation gets the story as sample data and has no
+      // demo data page (2026-12-09).
+      expect(demo).toBeUndefined();
+      return;
     }
     // The demo data's card sits in 业务配置 on the settings home (template
-    // 1.0.0-beta.92, 2026-11-10), its route the one checked above either way.
+    // 1.0.0-beta.92, 2026-11-10).
     const { buildSettingsCatalog } =
       await import('../../client/routing/route-navigation.js');
     const business = buildSettingsCatalog(resolved.routes, new Set()).find(
