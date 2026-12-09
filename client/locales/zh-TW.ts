@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatZhTW from '../extensions/nocobase-agent-chat/locales/zh-TW.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/zh-TW.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/zh-TW.js';
 import adminZhTW from './admin/zh-TW.js';
 import systemZhTW from './system/zh-TW.js';
 
@@ -10,9 +9,6 @@ const zhTW: AppResource = {
   ...agentChatZhTW,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminZhTW,
 
   appearance: {
@@ -54,6 +50,10 @@ const zhTW: AppResource = {
     signOut: '登出',
     signingOut: '正在登出…',
     signOutFailed: '登出失敗，請重試。',
+  },
+  inbox: {
+    views: { todo: 'AI 建議', all: '通知' },
+    tabs: { info: '通知' },
   },
   navigation: {
     ...systemZhTW.navigation,
@@ -2488,18 +2488,33 @@ const zhTW: AppResource = {
   },
   settings: {
     ...systemZhTW.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: '通知日誌',
-    notificationManagementDescription:
-      '追蹤通知的傳送情況，查看已登記的通知範本和合成內容預覽。',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: '業務設定' },
+    assignedRoles: '已指派角色',
+    backToSource: '返回上一頁',
+    disableTitle: '停用使用者「{{name}}」？',
+    disableHint: '此使用者將無法登入，現有的工作階段也會結束。',
+    enableTitle: '啟用使用者「{{name}}」？',
+    enableHint: '此使用者將可以重新登入。',
+    revokeTitle: '撤銷「{{name}}」的工作階段？',
+    revokeHint: '此使用者需要重新登入。',
+    roleFilter: '依角色篩選',
+    allRoles: '全部角色',
+    roleFilterIncomplete: '請同時選擇角色範圍和角色，或清除篩選。',
+    userSearch: '搜尋姓名、使用者名稱或電子郵件',
+    userActionSaved: {
+      disable: '已停用使用者「{{name}}」',
+      enable: '已啟用使用者「{{name}}」',
+      revokeSessions: '已撤銷「{{name}}」的所有工作階段',
+    },
+    usersDescription: '管理帳號、存取權限和登入工作階段。',
     itamModule: {
       title: '資產管理設定',
       description: '編號規則、提醒門檻、設備同步、簽核流程和依送貨單入庫。',
     },
-    apiKeysDescription: '讓指令碼和整合以你的身分呼叫 API 的金鑰。',
-    scheduledTasksDescription: '依排程執行的任務、最近的執行情況和開關。',
     noRoleAccess: '此使用者仍可登入並使用帳號基本功能，角色未授予業務存取權。',
     noAssignedRoles: '未指派角色',
     deviceSyncRules: {

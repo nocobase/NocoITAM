@@ -459,7 +459,7 @@ describe('device sources', () => {
       fetch: async (url, init) => {
         requests.push(`${init?.method ?? 'GET'} ${url}`);
         if (url.includes('/next-page') || url.includes('managedDevices'))
-          expect((init?.headers as Record<string, string>).authorization).toBe(
+          expect((init!.headers as Record<string, string>).authorization).toBe(
             'Bearer token',
           );
         const answer = answers.shift();

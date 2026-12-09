@@ -3,9 +3,11 @@ import { Bell, MessageSquareText } from 'lucide-react';
 
 import { NoticeRecord } from './inbox-notice-record.js';
 import { noticeData, noticeRecord } from '@/lib/itam/inbox-notices';
-import type { InboxNotice } from '#extensions/nocobase-inbox/model';
-import { defineInboxRenderer } from '#extensions/nocobase-inbox/registry';
-import type { InboxSource } from '#extensions/nocobase-inbox/source';
+import {
+  defineInboxRenderer,
+  type InboxNotice,
+  type InboxSource,
+} from '@nocobase/app-plugin-notification-in-app/client';
 
 /**
  * The inbox's knowledge of the notifications ITAM sends (2026-10-16, after
@@ -13,9 +15,9 @@ import type { InboxSource } from '#extensions/nocobase-inbox/source';
  * each in-app item opens (`/api/itam/notices`), and the renderer names the
  * record's kind on the card and, picked, shows the record itself beside
  * the list — its own detail page, at the comment the notification is about
- * (`inbox-notice-record.tsx`). On a phone the inbox opens the record's page
- * instead (`client/pages/itam/inbox.tsx`). An item ITAM did not send keeps
- * the inbox's plain rendering.
+ * (`inbox-notice-record.tsx`), under the detail pane's header, as the
+ * in-app plugin's inbox draws a renderer's `Body` (template 2.0). An item
+ * ITAM did not send keeps the inbox's plain rendering.
  */
 
 export const itamInboxSource: InboxSource = {
@@ -52,5 +54,5 @@ export const itamNoticeRenderer = defineInboxRenderer<unknown>({
       }),
     };
   },
-  Placeholder: NoticeRecord,
+  Body: NoticeRecord,
 });

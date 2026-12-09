@@ -240,7 +240,7 @@ it('takes a scanner’s Enter or Tab as the end of a code, and does not receive 
     request.path.endsWith('/receive-batch'),
   );
   expect(
-    (receipt?.json as { receipts: { serialNos?: string[] }[] }).receipts[0]
+    (receipt!.json as { receipts: { serialNos?: string[] }[] }).receipts[0]
       ?.serialNos,
   ).toEqual(['S1', 'S2']);
 });

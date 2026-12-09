@@ -1,49 +1,55 @@
+import { authorizationPages } from '../helpers/plugin-routes.js';
 import {
+  defineSystemSettingsRoutes,
   resolveAppClientContributions,
   type AppClientRegisteredRoute,
+  type AppClientRouteContribution,
 } from '@nocobase/app-client/plugins';
 import { describe, expect, it } from 'vitest';
+import foundation from '@nocobase/app-plugin-foundation/client/routes';
+import usersRoutes from '@nocobase/app-plugin-users/client/routes';
+import shell from '../../client/pages/settings/shell-routes.js';
 import { createApplicationRoutes } from '../../client/routes.js';
 import {
   buildRouteNavigation,
   buildSettingsCatalog,
+  buildSettingsNavigation,
+  filterRouteTree,
   selectedNavigationId,
   routeKey,
 } from '../../client/routing/route-navigation.js';
 
-// ITAM's settings in the template's settings shell (template 1.0.0-beta.92,
-// 2026-11-10): the template's checks, on ITAM's own routes.
-const app = '@nocobase/app-itam';
+const componentLoader = async () => ({ default: () => null });
+const app = '@nocobase/app-template-default';
+// User management joins Accounts and permissions from its plugin, as the application's client/plugins.ts registers it.
+const users = {
+  packageName: '@nocobase/app-plugin-users',
+  source: 'plugin',
+  routes: usersRoutes,
+} as const;
 
-function resolve(): readonly AppClientRegisteredRoute[] {
+function resolve(...extra: AppClientRouteContribution[]) {
   return resolveAppClientContributions([
     {
       packageName: app,
       source: 'application',
-      routes: createApplicationRoutes(),
+      routes: [shell, ...extra],
     },
+    users,
+    authorizationPages(),
   ]).routes;
-}
-
-function search(
-  routes: readonly AppClientRegisteredRoute[],
-  name: string,
-): AppClientRegisteredRoute | undefined {
-  for (const route of routes) {
-    if (route.name === name) return route;
-    const nested = route.children && search(route.children, name);
-    if (nested) return nested;
-  }
-  return undefined;
 }
 
 function find(
   routes: readonly AppClientRegisteredRoute[],
   name: string,
 ): AppClientRegisteredRoute {
-  const route = search(routes, name);
-  if (!route) throw new Error(`No route ${name}`);
-  return route;
+  for (const route of routes) {
+    if (route.name === name) return route;
+    const nested = route.children && find(route.children, name);
+    if (nested) return nested;
+  }
+  return undefined as unknown as AppClientRegisteredRoute;
 }
 
 const catalog = (
@@ -55,161 +61,309 @@ const catalog = (
     category.modules.map((module) => [module.route.name, module.target.path]),
   ]);
 
-const ITAM_SETTINGS = {
-  resource: { type: 'page', id: 'itam-settings' },
-  action: 'access',
-};
-const PERMISSION_SETS = {
-  resource: { type: 'settings', id: 'authorization.permission-sets' },
-  action: 'read',
-};
-
-describe('ITAM settings navigation', () => {
-  it('keeps the URLs and grants the settings pages had as tabs', () => {
+describe('System settings navigation', () => {
+  it('keeps the existing URLs and authorization of the settings pages', () => {
     const routes = resolve();
     expect(
       [
-        'itam-settings',
-        'itam-settings-mdm',
-        'itam-settings-flows',
-        'itam-settings-receipt-agent',
-        'settings-users',
-        'settings-roles',
-        'settings-permission-sets',
-        'settings-api-keys',
-        'settings-scheduled-tasks',
+        'settingsHome',
+        'settingsUsers',
+        'settingsRoles',
+        'settingsDefaultAccess',
       ].map((name) => {
         const route = find(routes, name);
         return [name, route.path, route.authz];
       }),
     ).toEqual([
-      ['itam-settings', '/settings/itam', ITAM_SETTINGS],
-      ['itam-settings-mdm', '/settings/mdm', ITAM_SETTINGS],
-      ['itam-settings-flows', '/settings/flows', ITAM_SETTINGS],
-      ['itam-settings-receipt-agent', '/settings/receipt-agent', ITAM_SETTINGS],
+      ['settingsHome', '/settings', 'skip'],
       [
-        'settings-users',
+        'settingsUsers',
         '/settings/users',
         { resource: { type: 'user', id: '*' }, action: 'read' },
       ],
-      ['settings-roles', '/settings/roles', PERMISSION_SETS],
       [
-        'settings-permission-sets',
-        '/settings/permission-sets',
-        PERMISSION_SETS,
-      ],
-      ['settings-api-keys', '/settings/api-keys', 'skip'],
-      [
-        'settings-scheduled-tasks',
-        '/settings/scheduled-tasks',
+        'settingsRoles',
+        '/settings/roles',
         {
-          resource: { type: 'page', id: 'scheduler.schedules' },
-          action: 'access',
+          resource: { type: 'settings', id: 'authorization.permission-sets' },
+          action: 'read',
+        },
+      ],
+      [
+        'settingsDefaultAccess',
+        '/settings/default-access',
+        {
+          resource: { type: 'settings', id: 'authorization.default-access' },
+          action: 'read',
         },
       ],
     ]);
+    expect(find(routes, 'settingsUsers').id).toBe(
+      '@nocobase/app-plugin-users:settingsUsers',
+    );
   });
 
-  it('shows one sidebar entry that stays selected on every settings page', () => {
+  it('shows one sidebar entry that opens the home and stays selected on every settings page', () => {
     const routes = resolve();
     const menu = buildRouteNavigation(routes, new Set());
-    const settings = menu.filter(({ route }) =>
-      route.path.startsWith('/settings'),
-    );
-    expect(settings.map(({ route }) => [route.name, route.path])).toEqual([
+    expect(menu.map(({ route }) => [route.name, route.path])).toEqual([
       ['settingsHome', '/settings'],
     ]);
-    expect(settings[0].children).toEqual([]);
-    const entry = routeKey(settings[0].route);
+    expect(menu[0].children).toEqual([]);
+    expect(menu[0].route.navigation?.title).toBe('settings.title');
+    const entry = routeKey(menu[0].route);
     for (const path of [
       '/settings',
-      '/settings/itam',
-      '/settings/flows',
       '/settings/users',
       '/settings/users/create',
-      '/settings/roles/itam-it-support/edit',
-      '/settings/api-keys',
+      '/settings/roles/member/edit',
+      '/settings/default-access',
     ])
       expect(selectedNavigationId(routes, path)).toBe(entry);
   });
 
-  it('groups the modules into categories and hides what a viewer may not open', () => {
+  it('lists the settings navigation by category, one entry per module selected on all of its pages', () => {
     const routes = resolve();
-    // 业务配置 comes first (ITAM's order, 2026-11-10).
-    expect(catalog(routes)).toEqual([
-      ['settingsBusiness', [['itamSettings', '/settings/itam']]],
+    const menu = buildSettingsNavigation(routes, new Set());
+    expect(
+      menu.map(({ route, children }) => [
+        route.name,
+        children.map((child) => [
+          child.route.path,
+          child.route.navigation?.title,
+        ]),
+      ]),
+    ).toEqual([
       [
-        'settingsAccount',
+        'systemSettings.account',
         [
-          ['settings-users', '/settings/users'],
-          ['permissionManagement', '/settings/roles'],
-          ['settings-api-keys', '/settings/api-keys'],
-        ],
-      ],
-      [
-        'settingsSystem',
-        [
-          ['notificationManagement', '/settings/notifications/templates'],
-          ['settings-scheduled-tasks', '/settings/scheduled-tasks'],
-          ['databaseExplorer', '/settings/database-explorer'],
+          ['/settings/users', 'management.users'],
+          // A module of several views opens its first view and carries the module's title.
+          ['/settings/roles', 'settings.permissionManagement'],
         ],
       ],
     ]);
-    // A viewer without ITAM's settings grant: no business card, no demo
-    // data, and API keys, everyone's own, still there.
+    const [users, permissions] = menu[0].children;
+    for (const [path, entry] of [
+      ['/settings/users', users],
+      ['/settings/users/create', users],
+      ['/settings/users/42/edit', users],
+      ['/settings/roles', permissions],
+      ['/settings/roles/member/edit', permissions],
+      ['/settings/default-access', permissions],
+    ] as const)
+      expect(selectedNavigationId(routes, path, new Set(), menu)).toBe(
+        routeKey(entry.route),
+      );
+    // A denied view leaves the module on the view still open to the viewer.
+    const roles = routeKey(find(routes, 'settingsRoles'));
+    expect(
+      buildSettingsNavigation(routes, new Set([roles]))[0].children[1].route
+        .path,
+    ).toBe('/settings/default-access');
+  });
+
+  it('groups modules into categories, opens a tabbed module on its first readable tab and hides empty categories', () => {
+    const routes = resolve();
+    expect(catalog(routes)).toEqual([
+      [
+        'systemSettings.account',
+        [
+          ['settingsUsers', '/settings/users'],
+          ['permissionManagement', '/settings/roles'],
+        ],
+      ],
+    ]);
+    const roles = find(routes, 'settingsRoles');
+    expect(catalog(routes, new Set([routeKey(roles)]))).toEqual([
+      [
+        'systemSettings.account',
+        [
+          ['settingsUsers', '/settings/users'],
+          ['permissionManagement', '/settings/default-access'],
+        ],
+      ],
+    ]);
     const denied = new Set(
+      [
+        'settingsUsers',
+        'settingsRoles',
+        'settingsDefaultAccess',
+        'settingsSharingRules',
+        'settingsRestrictionRules',
+        'settingsPermissionCheck',
+      ].map((name) => routeKey(find(routes, name))),
+    );
+    expect(catalog(routes, denied)).toEqual([]);
+    // Without a module to open, the sidebar entry disappears too.
+    expect(buildRouteNavigation(routes, denied)).toEqual([]);
+  });
+
+  it('adds a later module with several views to its category without another sidebar entry', () => {
+    const routes = resolve(
+      defineSystemSettingsRoutes([
+        {
+          parent: 'messages',
+          name: 'notificationManagement',
+          kind: 'module',
+          navigation: {
+            title: 'Notifications',
+            description: 'Channels and delivery records.',
+          },
+          breadcrumb: { title: 'Notifications' },
+          children: [
+            {
+              name: 'notificationLogs',
+              path: '/notifications/logs',
+              authz: {
+                resource: { type: 'page', id: 'notification.logs' },
+                action: 'access',
+              },
+              navigation: { title: 'Delivery logs' },
+              componentLoader,
+            },
+          ],
+        },
+      ]),
+    );
+    expect(find(routes, 'notificationLogs').path).toBe(
+      '/settings/notifications/logs',
+    );
+    expect(catalog(routes).at(-1)).toEqual([
+      'systemSettings.messages',
+      [['notificationManagement', '/settings/notifications/logs']],
+    ]);
+    expect(buildRouteNavigation(routes, new Set())).toHaveLength(1);
+    expect(selectedNavigationId(routes, '/settings/notifications/logs')).toBe(
+      routeKey(buildRouteNavigation(routes, new Set())[0].route),
+    );
+  });
+
+  it('places a plugin module in its built-in System category', () => {
+    const routes = resolveAppClientContributions([
+      { packageName: app, source: 'application', routes: [shell] },
+      {
+        packageName: '@nocobase/app-plugin-foundation',
+        source: 'plugin',
+        routes: foundation,
+      },
+    ]).routes;
+    // The bare shell: only the plugins page; the old App Foundation addresses lead to it and stay out of the menu.
+    const menu = buildRouteNavigation(routes, new Set());
+    expect(menu.map(({ route }) => route.name)).toEqual(['settingsHome']);
+    expect(catalog(routes)).toEqual([
+      ['systemSettings.system', [['plugins', '/settings/plugins']]],
+    ]);
+    // The signed-in shell receives the tree filtered to its pages; empty categories keep their titles there.
+    const signedIn = filterRouteTree(
+      routes,
+      (route) => route.auth === 'required',
+    );
+    expect(catalog(signedIn)).toEqual([
+      ['systemSettings.system', [['plugins', '/settings/plugins']]],
+    ]);
+    const page = find(routes, 'plugins');
+    expect(page.navigation?.description).toBe('nav.pluginsDescription');
+    expect(buildRouteNavigation(routes, new Set([routeKey(page)]))).toEqual([]);
+  });
+});
+
+it('places database browsing in System and hides its card when access is denied', () => {
+  const routes = resolveAppClientContributions([
+    {
+      packageName: app,
+      source: 'application',
+      routes: createApplicationRoutes(),
+    },
+    users,
+    authorizationPages(),
+  ]).routes;
+  const page = find(routes, 'databaseExplorer');
+  expect(page.path).toBe('/settings/database-explorer');
+  expect(page.auth).toBe('required');
+  expect(page.authz).toEqual({
+    resource: { type: 'page', id: 'database-explorer' },
+    action: 'access',
+  });
+  const business = [
+    'systemSettings.settingsBusiness',
+    [['itamSettings', '/settings/itam']],
+  ];
+  const account = [
+    'systemSettings.account',
+    [
+      ['settingsUsers', '/settings/users'],
+      ['permissionManagement', '/settings/roles'],
+    ],
+  ];
+  // Application change (ITAM): its own 业务配置 comes first (order 50).
+  expect(catalog(routes)).toEqual([
+    business,
+    account,
+    [
+      'systemSettings.system',
+      [['databaseExplorer', '/settings/database-explorer']],
+    ],
+  ]);
+  // The empty System category is hidden; Accounts and permissions stays.
+  expect(catalog(routes, new Set([routeKey(page)]))).toEqual([
+    business,
+    account,
+  ]);
+});
+
+// Application change (ITAM): its settings, once tabs of a page of its own,
+// are a module of 业务配置 behind the grant they always had (2026-11-10).
+describe('ITAM settings', () => {
+  const ITAM_SETTINGS = {
+    resource: { type: 'page', id: 'itam-settings' },
+    action: 'access',
+  };
+  const routes = () =>
+    resolveAppClientContributions([
+      {
+        packageName: app,
+        source: 'application',
+        routes: createApplicationRoutes(),
+      },
+      users,
+      authorizationPages(),
+    ]).routes;
+
+  it('keeps the URLs and grant of its tabs', () => {
+    const resolved = routes();
+    expect(
       [
         'itam-settings',
         'itam-settings-mdm',
         'itam-settings-flows',
         'itam-settings-receipt-agent',
-        'settings-users',
-        'settings-roles',
-        'settings-permission-sets',
-        'settings-scheduled-tasks',
-        'databaseExplorer',
-        'notificationTemplates',
-        'notificationLogs',
-      ].map((name) => routeKey(find(routes, name))),
-    );
-    expect(catalog(routes, denied)).toEqual([
-      ['settingsAccount', [['settings-api-keys', '/settings/api-keys']]],
+      ].map((name) => {
+        const route = find(resolved, name);
+        return [route.path, route.authz];
+      }),
+    ).toEqual([
+      ['/settings/itam', ITAM_SETTINGS],
+      ['/settings/mdm', ITAM_SETTINGS],
+      ['/settings/flows', ITAM_SETTINGS],
+      ['/settings/receipt-agent', ITAM_SETTINGS],
     ]);
+    for (const path of ['/settings/itam', '/settings/flows'])
+      expect(selectedNavigationId(resolved, path)).toBe(
+        routeKey(buildRouteNavigation(resolved, new Set()).at(-1)!.route),
+      );
   });
 
-  it('opens the ITAM module on the first of its tabs the viewer may open', () => {
-    const routes = resolve();
-    const denied = new Set([routeKey(find(routes, 'itam-settings'))]);
+  it('opens the module on the first of its tabs the viewer may open', () => {
+    const resolved = routes();
+    const denied = new Set([routeKey(find(resolved, 'itam-settings'))]);
     expect(
-      catalog(routes, denied).find(([name]) => name === 'settingsBusiness'),
-    ).toEqual(['settingsBusiness', [['itamSettings', '/settings/mdm']]]);
-  });
-
-  // ITAM sends notifications of its own, so the module is always there,
-  // declared by ITAM with its templates first, then its delivery logs
-  // (2026-11-10, as NocoCRM); its card opens the first the viewer may open.
-  it('shows notification management in System, templates then logs', () => {
-    const routes = resolve();
-    expect(
-      catalog(routes).find(([name]) => name === 'settingsSystem')?.[1],
-    ).toContainEqual([
-      'notificationManagement',
-      '/settings/notifications/templates',
+      catalog(resolved, denied).find(
+        ([name]) => name === 'systemSettings.settingsBusiness',
+      ),
+    ).toEqual([
+      'systemSettings.settingsBusiness',
+      [['itamSettings', '/settings/mdm']],
     ]);
-    const card = (denied: readonly string[]) =>
-      catalog(
-        routes,
-        new Set(denied.map((name) => routeKey(find(routes, name)))),
-      )
-        .find(([name]) => name === 'settingsSystem')?.[1]
-        ?.find(([name]) => name === 'notificationManagement')?.[1];
-    expect(card(['notificationTemplates'])).toBe(
-      '/settings/notifications/logs',
-    );
-    expect(card(['notificationTemplates', 'notificationLogs'])).toBeUndefined();
-    expect(find(routes, 'notificationLogs').authz).toEqual({
-      resource: { type: 'page', id: 'notification.logs' },
-      action: 'access',
-    });
   });
 });

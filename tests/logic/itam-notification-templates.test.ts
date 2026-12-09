@@ -5,6 +5,17 @@ import { itamMessages } from '../../server/providers/itam/notification-messages.
 import { itamNotificationTemplates } from '../../server/providers/itam/notification-templates.js';
 import type { TranslatableText } from '../../server/providers/itam/notifier.js';
 import enUS from '../../server/locales/en-US.js';
+import { adminIn, adminWording } from '../../client/locales/admin/index.js';
+import adminDeDE from '../../client/locales/admin/de-DE.js';
+import adminEsES from '../../client/locales/admin/es-ES.js';
+import adminFrFR from '../../client/locales/admin/fr-FR.js';
+import adminIdID from '../../client/locales/admin/id-ID.js';
+import adminJaJP from '../../client/locales/admin/ja-JP.js';
+import adminKoKR from '../../client/locales/admin/ko-KR.js';
+import adminPtBR from '../../client/locales/admin/pt-BR.js';
+import adminRuRU from '../../client/locales/admin/ru-RU.js';
+import adminViVN from '../../client/locales/admin/vi-VN.js';
+import adminZhTW from '../../client/locales/admin/zh-TW.js';
 
 // ITAM's notifications in the template's notification templates directory
 // (template 1.0.0-beta.92, 2026-11-10).
@@ -73,4 +84,55 @@ it('passes a comment through as its author wrote it', async () => {
   expect(preview?.content.body).toBe(
     'Could you check the battery before it goes out again?',
   );
+});
+
+// The plugin's pages read each registered word by its key in the client's
+// copy, in the reader's language (2026-12-09): every key is there in every
+// language.
+it('words every registered field by a key of the client copy, in every language', () => {
+  const languages = [
+    adminIn(adminWording, 0),
+    adminIn(adminWording, 1),
+    adminDeDE,
+    adminEsES,
+    adminFrFR,
+    adminIdID,
+    adminJaJP,
+    adminKoKR,
+    adminPtBR,
+    adminRuRU,
+    adminViVN,
+    adminZhTW,
+  ];
+  const keys = itamNotificationTemplates({
+    locales: ['en-US'],
+    translate,
+    channels: () => [],
+  }).flatMap((definition) =>
+    [
+      definition.category,
+      definition.name,
+      definition.trigger,
+      definition.recipients,
+      definition.businessRule,
+      definition.languagePolicy,
+      ...definition.variables.map((variable) => variable.description),
+    ].map((text) => {
+      if (typeof text === 'string') throw new Error(`Not a key: ${text}`);
+      expect(text.ns).toBe('itam');
+      return text.key;
+    }),
+  );
+  expect(keys).toHaveLength(4 * 6 + 10);
+  for (const language of languages)
+    for (const key of keys) {
+      const value = key
+        .replace(/^admin\./, '')
+        .split('.')
+        .reduce<unknown>(
+          (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+          language,
+        );
+      expect({ key, type: typeof value }).toEqual({ key, type: 'string' });
+    }
 });

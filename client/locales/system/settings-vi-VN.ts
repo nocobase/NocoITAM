@@ -1,13 +1,18 @@
 import type { LocaleResource } from '@nocobase/i18n';
 import type settingsEnUS from './settings-en-US.js';
 
-// The template's Settings copy (client/locales/system/settings-en-US.ts): the
-// prepared Users and Roles pages and the permission editor, in vi-VN.
+// The template's Settings copy (client/locales/system/settings-en-US.ts) in vi-VN.
 const settings: LocaleResource<typeof settingsEnUS> = {
-  notificationManagementDescription:
-    'Xem các mẫu thông báo đã đăng ký và bản xem trước với nội dung mô phỏng.',
-  notificationTemplates: 'Mẫu thông báo',
-  notificationManagement: 'Quản lý thông báo',
+  workflows: {
+    title: 'Quản lý quy trình',
+    description: 'Xem định nghĩa quy trình và lịch sử thực thi.',
+    definitions: 'Định nghĩa',
+    executions: 'Lần thực thi',
+    managementHint:
+      'Trong kho mã của dự án, hãy cho Agent biết quy trình bạn muốn tạo, sửa hoặc xóa.',
+    documentation: 'Xem tài liệu',
+    emptyExecutions: 'Chưa có lần thực thi quy trình nào được ghi lại.',
+  },
   listChanged: 'Danh sách đã thay đổi. Vui lòng thử lại.',
   setup: {
     title: 'Điều kiện tiên quyết của tính năng',
@@ -26,6 +31,9 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   },
   permissionManagement: 'Quản lý quyền',
   defaultAccess: {
+    kindBusiness: 'business operations',
+    kindTable: 'data table',
+    kindLabel: '{{title}} ({{kind}})',
     noResourcesShort: 'Không có đối tượng nào để cấu hình',
     scopeInvalid:
       'Chọn một phạm vi dữ liệu hợp lệ hoặc hoàn tất các điều kiện lọc của nó.',
@@ -33,7 +41,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       'Quy tắc này đã thay đổi hoặc bị gỡ bỏ. Danh sách đã được làm mới; hãy xem lại trước khi xóa.',
     filterDescription:
       'Áp dụng điều kiện vào bản nháp quy tắc này, rồi lưu quy tắc để chúng có hiệu lực.',
-    fieldLabels: { name: 'Tên', id: 'ID' },
+    fieldLabels: {
+      name: 'Tên',
+      id: 'ID',
+    },
     delete: 'Xóa',
     title: 'Phạm vi dữ liệu mặc định',
     description:
@@ -98,38 +109,34 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   deleteUsers: 'Xóa người dùng',
   resetUserPassword: 'Đặt lại mật khẩu',
   assignRole: 'Gán vai trò',
-
-  assignedRoles: 'Vai trò đã gán',
   actionSaved: 'Đã cập nhật quyền truy cập của "{{name}}"',
-
   identityConflict: 'Email hoặc tên người dùng này đã được sử dụng.',
   signInAgain: 'Đăng nhập lại',
-  passwordPolicy: 'Mật khẩu không đáp ứng chính sách mật khẩu hiện tại.',
-
   reload: 'Tải lại vai trò',
   title: 'Cài đặt hệ thống',
-  home: {
-    description:
-      'Tài khoản, quyền, cấu hình nghiệp vụ và chức năng hệ thống đều ở đây.',
-    empty: 'Hiện chưa có cài đặt nào bạn có thể quản lý.',
+  back: 'Quay lại',
+  navigation: 'Điều hướng cài đặt',
+  personal: {
+    title: 'Cài đặt cá nhân',
+    navigation: 'Điều hướng cài đặt cá nhân',
+    empty: 'Chưa có cài đặt cá nhân nào.',
+    appearance: {
+      title: 'Tùy chọn',
+      description:
+        'Giống các lựa chọn Ngôn ngữ và Giao diện trong menu tài khoản; chỉ áp dụng cho bạn trên trình duyệt này.',
+    },
   },
-  categories: {
-    account: 'Tài khoản và quyền',
-    business: 'Cấu hình nghiệp vụ',
-    ai: 'AI',
-    system: 'Hệ thống',
+  home: {
+    empty: 'Hiện chưa có cài đặt nào bạn có thể quản lý.',
   },
   permissionManagementDescription:
     'Thiết lập những trang mỗi vai trò được mở, thao tác được thực hiện và dữ liệu được xem.',
   users: 'Người dùng',
   roles: 'Vai trò và quyền',
-  usersDescription:
-    'Quản lý tài khoản, quyền truy cập và các phiên đang hoạt động.',
   rolesDescription: 'Xác định những gì mỗi vai trò được truy cập và thực hiện.',
-  userSearch: 'Tìm tên, tên người dùng hoặc email',
   roleSearch: 'Tìm tên vai trò',
   newUser: 'Người dùng mới',
-  editUser: 'Sửa người dùng',
+  editUserFor: 'Sửa {{name}}',
   newRole: 'Vai trò mới',
   editRole: 'Sửa vai trò',
   name: 'Tên',
@@ -149,9 +156,6 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   noResults: 'Không có kết quả phù hợp',
   clearHint: 'Hãy thử tìm kiếm khác hoặc xóa bộ lọc.',
   noUsers: 'Chưa có người dùng',
-  noRoleAccess:
-    'Người dùng này vẫn có thể đăng nhập và sử dụng các chức năng cơ bản của tài khoản. Vai trò không cấp quyền truy cập nghiệp vụ.',
-  noAssignedRoles: 'Chưa gán vai trò',
   noRoles: 'Chưa có vai trò',
   create: 'Tạo',
   edit: 'Sửa',
@@ -162,20 +166,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   enable: 'Bật',
   disable: 'Tắt',
   revokeSessions: 'Thu hồi phiên',
-  disableTitle: 'Tắt người dùng "{{name}}"?',
-  disableHint:
-    'Người dùng này sẽ không thể đăng nhập và các phiên hiện có sẽ kết thúc.',
-  enableTitle: 'Bật người dùng "{{name}}"?',
-  enableHint: 'Người dùng này sẽ có thể đăng nhập lại.',
-  revokeTitle: 'Thu hồi các phiên của "{{name}}"?',
-  revokeHint: 'Người dùng này sẽ cần đăng nhập lại.',
-  revokeRoleTitle: 'Thu hồi vai trò của "{{name}}"?',
-  revokeRoleHint: 'Quyền truy cập do các vai trò được liệt kê cấp sẽ bị gỡ bỏ.',
   created: 'Đã tạo người dùng "{{name}}"',
   saved: 'Đã lưu "{{name}}"',
   rolesSaved: 'Đã cập nhật vai trò của "{{name}}"',
   required: 'Nhập giá trị cho trường này',
-  invalidEmail: 'Nhập địa chỉ email hợp lệ',
   protected: 'Được bảo vệ',
   custom: 'Tùy chỉnh',
   protectedHint:
@@ -184,6 +178,8 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   discardTitle: 'Hủy các thay đổi?',
   discardHint: 'Các thay đổi chưa lưu của bạn sẽ bị mất.',
   failed: 'Không thể hoàn tất yêu cầu. Hãy thử lại.',
+  invalidRequest:
+    'Một số giá trị không hợp lệ. Hãy kiểm tra dữ liệu nhập hoặc bộ lọc rồi thử lại.',
   retry: 'Thử lại',
   loading: 'Đang tải',
   denied: 'Bạn không có quyền truy cập. Hãy liên hệ quản trị viên.',
@@ -196,9 +192,27 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   total_one: '{{count}} người dùng',
   total_other: '{{count}} người dùng',
   access: 'Quyền truy cập',
+  expandPermissionGroup: 'Mở rộng {{name}}',
+  collapsePermissionGroup: 'Thu gọn {{name}}',
+  pagesOutsideNavigation: 'Trang ngoài thanh điều hướng',
+  configurationPermissions: 'Quyền cấu hình',
+  configurationPermissionsHint:
+    'Kiểm soát quyền truy cập và thao tác với thiết lập hệ thống, quản lý người dùng và cấu hình nghiệp vụ. Chỉ hiển thị các tính năng thực có của ứng dụng.',
   permissionSearch: 'Tìm danh mục, nhóm hoặc quyền',
+  permissionAll: 'Tất cả',
+  permissionGranted: 'Đã cấp quyền',
+  permissionUngranted: 'Chưa cấp quyền',
+  permissionStatus: 'Trạng thái cấp quyền',
+  permissionClearSearch: 'Xóa tìm kiếm',
+  permissionCollapseAll: 'Thu gọn tất cả',
+  permissionExpandAll: 'Mở rộng tất cả',
   enabledOnly: 'Chỉ mục đã bật',
   noPermissions: 'Không có quyền nào để cấu hình',
+  permissionEmptyHint:
+    'Hãy nhờ nhà phát triển ứng dụng mở các quyền mà vai trò này có thể cấu hình.',
+  permissionReadOnlyHint: 'Các quyền này chỉ đọc.',
+  permissionManagedHint: 'Quyền này do ứng dụng quản lý.',
+  permissionSaveHint: 'Thay đổi quyền có hiệu lực sau khi lưu.',
   permissionCategories: 'Danh mục quyền',
   selectAllPermissions: 'Tất cả',
   dataRanges: 'Phạm vi dữ liệu ({{count}})',
@@ -244,41 +258,77 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       $notEmpty: 'Không trống',
     },
   },
+  copyOfRole: '{{name}} (copy)',
+  selectRole: 'Select a role',
+  duplicateRole: 'Duplicate as new role',
+  discardChanges: 'Discard changes',
+  unrestrictedRole: 'All permissions',
+  openPage: 'Open page',
+  escalation: {
+    roles:
+      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
+    users:
+      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
+  },
+  permissionEditor: {
+    menusTab: 'Page access',
+    objectsTab: 'Operations',
+    settingsTab: 'System settings',
+    tabCount: '{{count}} / {{total}}',
+    noMenus: 'No pages',
+    emptyPage:
+      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
+    openView: 'Turn on “{{action}}”',
+    opensWith: 'Shown with “{{action}}”',
+    attention_one: '{{count}} page needs attention',
+    attention_other: '{{count}} pages need attention',
+    objects: 'Operations',
+    search: 'Search objects or operations',
+    clearSearch: 'Clear search',
+    noResults: 'No matching objects or operations',
+    empty:
+      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
+    objectEnabled: '{{enabled}} of {{total}} on',
+    objectOff: 'Off',
+    enableAll: 'Bật tất cả',
+    viewOnly: 'Chỉ xem',
+    disableAll: 'Tắt tất cả',
+    sameAsView: 'Same as view ({{scope}})',
+    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
+    needsView: 'Needs {{object}} view',
+    scopeFor: 'Data scope of {{action}}',
+    scopeForSlot: '{{action}}: {{scope}}',
+    managed: 'Managed by the application',
+    unrestrictedTitle: 'All permissions (unrestricted)',
+    unrestrictedDescription:
+      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
+    confirmDisable_one:
+      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
+    confirmDisable_other:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirm: 'Turn off',
+    dismiss: 'Dismiss',
+    noticeScopeReset_one:
+      '{{actions}} now follows the view scope ({{view}}) again.',
+    noticeScopeReset_other:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
+    noticeStaysOff: '{{action}} stays off.',
+    noticeTurnOnFirst_one:
+      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
+    noticeTurnOnFirst_other:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeManagedRequirement_one:
+      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_other:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedDependent_one:
+      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
+    noticeManagedDependent_other:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+  },
   recordScope: 'Phạm vi bản ghi',
   levelFor: 'Phạm vi của {{name}}',
-  userActionSaved: {
-    disable: 'Đã tắt người dùng "{{name}}"',
-    enable: 'Đã bật người dùng "{{name}}"',
-    revokeSessions: 'Đã thu hồi các phiên đang hoạt động của "{{name}}"',
-  },
-  roleFilterIncomplete:
-    'Hãy chọn cả phạm vi vai trò và vai trò, hoặc xóa bộ lọc.',
-  backToSource: 'Quay lại trang trước',
-  roleFilter: 'Lọc theo vai trò',
-  allRoles: 'Tất cả vai trò',
-  editUserFor: 'Sửa {{name}}',
-  selectRoles: 'Chọn vai trò',
-  searchRoles: 'Tìm vai trò',
-  noRolesFound: 'Không tìm thấy vai trò.',
-  invalidRequest:
-    'Một số giá trị không hợp lệ. Hãy kiểm tra dữ liệu nhập hoặc bộ lọc rồi thử lại.',
-  expandPermissionGroup: 'Mở rộng {{name}}',
-  collapsePermissionGroup: 'Thu gọn {{name}}',
-  pagesOutsideNavigation: 'Trang ngoài thanh điều hướng',
-  configurationPermissions: 'Quyền cấu hình',
-  configurationPermissionsHint:
-    'Kiểm soát quyền truy cập và thao tác với thiết lập hệ thống, quản lý người dùng và cấu hình nghiệp vụ. Chỉ hiển thị các tính năng thực có của ứng dụng.',
-  permissionEmptyHint:
-    'Hãy nhờ nhà phát triển ứng dụng mở các quyền mà vai trò này có thể cấu hình.',
-  permissionReadOnlyHint: 'Các quyền này chỉ đọc.',
-  permissionManagedHint: 'Quyền này do ứng dụng quản lý.',
-  permissionSaveHint: 'Thay đổi quyền có hiệu lực sau khi lưu.',
-  permissionAll: 'Tất cả',
-  permissionGranted: 'Đã cấp quyền',
-  permissionUngranted: 'Chưa cấp quyền',
-  permissionStatus: 'Trạng thái cấp quyền',
-  permissionClearSearch: 'Xóa tìm kiếm',
-  permissionCollapseAll: 'Thu gọn tất cả',
-  permissionExpandAll: 'Mở rộng tất cả',
 };
+
 export default settings;

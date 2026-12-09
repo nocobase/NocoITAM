@@ -71,7 +71,7 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
     if (!this.app.container.has(agentsToken)) return;
     const agents = this.app.container.resolve(agentsToken);
     agents.actions.provide(agentActionOptions);
-    agents.gate.set(itamActionGate());
+    agents.gate.set(itamActionGate(this.app.container));
     // Asset Steward: ITAM's tools and its conversations' scope on the
     // plugin's OnlineAgent service (assistant.ts, Agents plugin 1.0).
     registerAssistant(agents, this.app.container, () => this.notes);

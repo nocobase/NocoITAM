@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatZhCN from '../extensions/nocobase-agent-chat/locales/zh-CN.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/zh-CN.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/zh-CN.js';
 import { adminIn, adminWording } from './admin/index.js';
 import systemZhCN from './system/zh-CN.js';
 
@@ -11,9 +10,6 @@ const zhCN: AppResource = {
   ...agentChatZhCN,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminIn(adminWording, 1),
 
   appearance: {
@@ -55,6 +51,10 @@ const zhCN: AppResource = {
     signOut: '退出登录',
     signingOut: '正在退出…',
     signOutFailed: '退出登录失败，请重试。',
+  },
+  inbox: {
+    views: { todo: 'AI 建议', all: '通知' },
+    tabs: { info: '通知' },
   },
   navigation: {
     ...systemZhCN.navigation,
@@ -2515,18 +2515,33 @@ const zhCN: AppResource = {
   },
   settings: {
     ...systemZhCN.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: '通知日志',
-    notificationManagementDescription:
-      '追踪通知的发送情况，查看已登记的通知模板和合成内容预览。',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: '业务配置' },
+    assignedRoles: '已分配角色',
+    backToSource: '返回原页面',
+    disableTitle: '禁用用户“{{name}}”？',
+    disableHint: '该用户将无法登录，现有会话将失效。',
+    enableTitle: '启用用户“{{name}}”？',
+    enableHint: '该用户可以重新登录。',
+    revokeTitle: '撤销用户“{{name}}”的会话？',
+    revokeHint: '该用户需要重新登录。',
+    roleFilter: '按角色筛选',
+    allRoles: '全部角色',
+    roleFilterIncomplete: '请同时指定角色范围与角色，或清除筛选条件。',
+    userSearch: '搜索姓名、用户名或邮箱',
+    userActionSaved: {
+      disable: '已禁用用户“{{name}}”',
+      enable: '已启用用户“{{name}}”',
+      revokeSessions: '已撤销“{{name}}”的登录会话',
+    },
+    usersDescription: '管理用户账户、角色及登录会话。',
     itamModule: {
       title: '资产管理设置',
       description: '编号规则、提醒阈值、设备同步、审批流程和按送货单入库。',
     },
-    apiKeysDescription: '让脚本和集成以你的身份调用 API 的密钥。',
-    scheduledTasksDescription: '按计划运行的任务、最近的运行情况和开关。',
     noRoleAccess: '此用户仍可登录并使用账号基础功能，角色未授予业务访问。',
     noAssignedRoles: '未分配角色',
     deviceSyncRules: {

@@ -1,7 +1,6 @@
 import settings from './settings-id-ID.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalIdID from '#extensions/nocobase-device-approval/locales/id-ID';
-import inboxIdID from '#extensions/nocobase-inbox/locales/id-ID';
 
 /** The Indonesian copy of what the template ships; see `./en-US.ts`. */
 const systemIdID: SystemResource = {
@@ -162,16 +161,6 @@ const systemIdID: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalIdID,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxIdID,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': 'Kotak masuk',
-  'inboxButton.pending': 'Kotak masuk, {{count}} menunggu',
-  'inboxButton.unread': 'Kotak masuk, {{count}} belum dibaca',
-  'inboxButton.pendingHint':
-    '{{count}} menunggu Anda; jumlahnya berkurang setelah ditangani.',
-  'inboxButton.unreadHint':
-    '{{count}} belum dibaca; jumlahnya berkurang saat Anda membacanya.',
   'auth.welcome': 'Selamat datang kembali',
   'auth.loginDescription':
     'Masuk dengan nama pengguna atau email dan kata sandi Anda.',
@@ -256,6 +245,7 @@ const systemIdID: SystemResource = {
   'status.routeFailedDescription':
     'Rute {{label}} dari {{packageName}} tidak dapat dimuat.',
   shell: {
+    basedOnTemplate: 'Berdasarkan template {{name}} v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -514,6 +504,7 @@ const systemIdID: SystemResource = {
     description: 'Buka halaman aplikasi ini.',
     breadcrumb: 'Jejak navigasi',
     breadcrumbMore: 'Tampilkan tingkat di antaranya',
+    moreActions: 'Tindakan lainnya',
     back: 'Kembali',
     backTo: 'Kembali ke {{label}}',
   },
@@ -536,6 +527,23 @@ const systemIdID: SystemResource = {
     previousPage: 'Ke halaman sebelumnya',
     nextPage: 'Ke halaman berikutnya',
     lastPage: 'Ke halaman terakhir',
+    filter: 'Filter',
+    conditionField: 'Kolom',
+    conditionOp: 'Kondisi',
+    conditionValue: 'Nilai',
+    addCondition: 'Tambah filter',
+    removeCondition: 'Hapus {{condition}}',
+    ops: {
+      eq: 'sama dengan',
+      ne: 'tidak sama dengan',
+      contains: 'berisi',
+      gte: 'paling sedikit',
+      lte: 'paling banyak',
+      empty: 'kosong',
+      notEmpty: 'tidak kosong',
+    },
+    resizeColumn:
+      'Seret untuk mengubah lebar; klik dua kali untuk menyesuaikan dengan isi',
   },
   datePicker: {
     placeholder: 'Pilih tanggal',

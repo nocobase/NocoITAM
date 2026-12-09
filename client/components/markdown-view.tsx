@@ -122,8 +122,9 @@ export function MarkdownView({
   renderCodeBlock,
   mentionIcon,
 }: MarkdownViewProps): ReactElement {
-  let heading = 0;
-  const nextId = (): string | undefined => headingIds?.[heading++];
+  // Counts the headings as ReactMarkdown renders them, in document order.
+  const headings = { count: 0 };
+  const nextId = (): string | undefined => headingIds?.[headings.count++];
   const components: Components = {
     a: ({
       href,

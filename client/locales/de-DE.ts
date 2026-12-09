@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatDeDE from '../extensions/nocobase-agent-chat/locales/de-DE.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/de-DE.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/de-DE.js';
 import adminDeDE from './admin/de-DE.js';
 import systemDeDE from './system/de-DE.js';
 
@@ -10,9 +9,6 @@ const deDE: AppResource = {
   ...agentChatDeDE,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminDeDE,
 
   appearance: {
@@ -54,6 +50,10 @@ const deDE: AppResource = {
     signOut: 'Abmelden',
     signingOut: 'Abmeldung läuft…',
     signOutFailed: 'Abmeldung fehlgeschlagen. Bitte versuchen Sie es erneut.',
+  },
+  inbox: {
+    views: { todo: 'KI-Vorschläge', all: 'Benachrichtigungen' },
+    tabs: { info: 'Benachrichtigungen' },
   },
   navigation: {
     ...systemDeDE.navigation,
@@ -2689,21 +2689,36 @@ const deDE: AppResource = {
   },
   settings: {
     ...systemDeDE.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: 'Benachrichtigungsprotokolle',
-    notificationManagementDescription:
-      'Zustellungen von Benachrichtigungen nachverfolgen und registrierte Benachrichtigungsvorlagen mit synthetischen Inhaltsvorschauen ansehen.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: 'Geschäftskonfiguration' },
+    assignedRoles: 'Zugewiesene Rollen',
+    backToSource: 'Zurück zur vorherigen Seite',
+    disableTitle: 'Benutzer „{{name}}“ deaktivieren?',
+    disableHint:
+      'Dieser Benutzer kann sich nicht mehr anmelden, und bestehende Sitzungen werden beendet.',
+    enableTitle: 'Benutzer „{{name}}“ aktivieren?',
+    enableHint: 'Dieser Benutzer kann sich wieder anmelden.',
+    revokeTitle: 'Sitzungen von „{{name}}“ beenden?',
+    revokeHint: 'Dieser Benutzer muss sich erneut anmelden.',
+    roleFilter: 'Nach Rolle filtern',
+    allRoles: 'Alle Rollen',
+    roleFilterIncomplete:
+      'Wählen Sie sowohl einen Rollenbereich als auch eine Rolle aus, oder setzen Sie die Filter zurück.',
+    userSearch: 'Nach Name, Benutzername oder E-Mail suchen',
+    userActionSaved: {
+      disable: 'Benutzer „{{name}}“ deaktiviert',
+      enable: 'Benutzer „{{name}}“ aktiviert',
+      revokeSessions: 'Aktive Sitzungen von „{{name}}“ beendet',
+    },
+    usersDescription: 'Konten, Zugriff und aktive Sitzungen verwalten.',
     itamModule: {
       title: 'Einstellungen des Asset-Managements',
       description:
         'Nummernkreise, Erinnerungsschwellen, Gerätesynchronisierung, Freigabeabläufe und Wareneingang per Lieferschein.',
     },
-    apiKeysDescription:
-      'Schlüssel, mit denen Skripte und Integrationen die API in Ihrem Namen aufrufen.',
-    scheduledTasksDescription:
-      'Die zeitgesteuerten Aufgaben, ihre letzten Ausführungen und Schalter.',
     noRoleAccess:
       'Dieser Benutzer kann sich weiterhin anmelden und grundlegende Kontofunktionen nutzen. Rollen gewähren keinen Zugriff auf Geschäftsfunktionen.',
     noAssignedRoles: 'Keine Rollen zugewiesen',

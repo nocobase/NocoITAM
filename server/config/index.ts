@@ -1,3 +1,4 @@
+import { defineAuditConfig, type AuditConfig } from '@nocobase/audit';
 import mailers from './mailers.js';
 import {
   defaultAppConfigs,
@@ -15,6 +16,7 @@ import logging from './logging.js';
 import drive from './drive.js';
 import concurrency from './concurrency.js';
 import queue from './queue.js';
+import messageBroker from './message-broker.js';
 import jobs from './jobs.js';
 import scheduler from './scheduler.js';
 import caching from './caching.js';
@@ -25,11 +27,12 @@ import api from './api.js';
 import database from './database.js';
 import snowflake from './snowflake.js';
 import users from './users.js';
-import foundation from './foundation.js';
 import ai from './ai.js';
 import agents from './agents.js';
 import deviceSync from './device-sync.js';
 import demoMode from './demo-mode.js';
+
+const audit = defineAuditConfig();
 
 const defaultConfigs: AppConfigFactory<{
   mailers: ReturnType<typeof mailers>;
@@ -45,6 +48,7 @@ const defaultConfigs: AppConfigFactory<{
   drive: ReturnType<typeof drive>;
   concurrency: ReturnType<typeof concurrency>;
   queue: ReturnType<typeof queue>;
+  messageBroker: ReturnType<typeof messageBroker>;
   jobs: ReturnType<typeof jobs>;
   scheduler: ReturnType<typeof scheduler>;
   caching: ReturnType<typeof caching>;
@@ -52,10 +56,10 @@ const defaultConfigs: AppConfigFactory<{
   i18n: ReturnType<typeof i18n>;
   app: ReturnType<typeof app>;
   api: ReturnType<typeof api>;
+  audit: AuditConfig;
   database: ReturnType<typeof database>;
   snowflake: ReturnType<typeof snowflake>;
   users: ReturnType<typeof users>;
-  foundation: ReturnType<typeof foundation>;
   // Application sections: ITAM's model services, the Agents plugin's and the
   // device management platforms ITAM reads devices from.
   ai: ReturnType<typeof ai>;
@@ -76,6 +80,7 @@ const defaultConfigs: AppConfigFactory<{
   drive,
   concurrency,
   queue,
+  messageBroker,
   jobs,
   scheduler,
   caching,
@@ -83,10 +88,10 @@ const defaultConfigs: AppConfigFactory<{
   i18n,
   app,
   api,
+  audit,
   database,
   snowflake,
   users,
-  foundation,
   ai,
   agents,
   deviceSync,

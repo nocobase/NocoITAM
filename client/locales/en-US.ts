@@ -2,14 +2,14 @@ import type { LocaleResource } from '@nocobase/i18n';
 
 import agentChatEnUS from '../extensions/nocobase-agent-chat/locales/en-US.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/en-US.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/en-US.js';
 import { adminIn, adminWording } from './admin/index.js';
 import systemEnUS from './system/en-US.js';
 
 const messages = {
-  // The users plugin's role scope labels itself with `page.roles`, which
-  // the plugin (2.0) no longer ships, so the user form read
-  // "Permission sets" in English (2026-10-24). Drop this once it does.
+  // Plugins' copy reworded for ITAM. The users plugin's role scope labels
+  // itself with `page.roles`, which the plugin (2.0) no longer ships, so the
+  // user form read "Permission sets" in English (2026-10-24); drop that one
+  // once it does.
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Roles' } },
   },
@@ -18,9 +18,6 @@ const messages = {
   ...agentChatEnUS,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   // The settings section's administration pages (client/pages/settings/).
   admin: adminIn(adminWording, 0),
 
@@ -63,6 +60,12 @@ const messages = {
     signOut: 'Sign out',
     signingOut: 'Signing out…',
     signOutFailed: 'Unable to sign out. Please try again.',
+  },
+  // ITAM's inbox tabs (client/components/itam/inbox-tabs.tsx) and the label of
+  // a notification about no record (inbox-notices.ts), 2026-12-09.
+  inbox: {
+    views: { todo: 'AI suggestions', all: 'Notifications' },
+    tabs: { info: 'Notifications' },
   },
   navigation: {
     ...systemEnUS.navigation,
@@ -2673,21 +2676,36 @@ const messages = {
   },
   settings: {
     ...systemEnUS.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: 'Notification logs',
-    notificationManagementDescription:
-      'Trace notification deliveries, and view the registered templates with synthetic content previews.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: 'Business configuration' },
+    assignedRoles: 'Assigned roles',
+    backToSource: 'Return to previous page',
+    disableTitle: 'Disable user "{{name}}"?',
+    disableHint:
+      'This user will be unable to sign in and existing sessions will end.',
+    enableTitle: 'Enable user "{{name}}"?',
+    enableHint: 'This user will be able to sign in again.',
+    revokeTitle: 'Revoke sessions for "{{name}}"?',
+    revokeHint: 'This user will need to sign in again.',
+    roleFilter: 'Filter by role',
+    allRoles: 'All roles',
+    roleFilterIncomplete:
+      'Choose both a role scope and a role, or clear the filters.',
+    userSearch: 'Search names, usernames or emails',
+    userActionSaved: {
+      disable: 'Disabled user "{{name}}"',
+      enable: 'Enabled user "{{name}}"',
+      revokeSessions: 'Revoked active sessions for "{{name}}"',
+    },
+    usersDescription: 'Manage accounts, access and active sessions.',
     itamModule: {
       title: 'Asset management settings',
       description:
         'Numbering, reminders, device sync, approval flows and receiving by delivery note.',
     },
-    apiKeysDescription:
-      'Keys that let scripts and integrations call the API as you.',
-    scheduledTasksDescription:
-      'The jobs that run on a schedule, their last runs and switches.',
     noRoleAccess:
       'This user can still sign in and use account basics. Roles grant no business access.',
     noAssignedRoles: 'No assigned roles',

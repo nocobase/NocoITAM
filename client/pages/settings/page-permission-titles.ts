@@ -1,4 +1,4 @@
-import type { PagePermissionTitles } from './page-permissions.js';
+import type { PagePermissionTitles } from '@nocobase/app-plugin-authorization/client/settings';
 import { demoSettingsRoutes } from '../../lib/itam/demo-routes.js';
 
 /** Permission labels for application pages without navigation/breadcrumb titles (including overlays).
@@ -20,10 +20,4 @@ export const pagePermissionTitles: PagePermissionTitles = {
       ...demoSettingsRoutes.map((route) => route.name),
     ].map((name) => [name, 'admin.pages.itamSettings']),
   ),
-  'settings-scheduled-tasks': 'admin.pages.scheduledTasks',
-  // The Agents plugin's page of the agents discovered from runners, which
-  // ITAM routes without a menu entry.
-  agents: 'admin.pages.runnerAgents',
-  // The template detail drawer shares the list page grant (template 1.0.0-beta.94).
-  notificationTemplate: 'settings.notificationTemplates',
 };

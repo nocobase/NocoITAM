@@ -1,13 +1,18 @@
 import type { LocaleResource } from '@nocobase/i18n';
 import type settingsEnUS from './settings-en-US.js';
 
-// The template's Settings copy (client/locales/system/settings-en-US.ts): the
-// prepared Users and Roles pages and the permission editor, in ja-JP.
+// The template's Settings copy (client/locales/system/settings-en-US.ts) in ja-JP.
 const settings: LocaleResource<typeof settingsEnUS> = {
-  notificationManagementDescription:
-    '登録済みの通知テンプレートと、合成データによるプレビューを確認します。',
-  notificationTemplates: '通知テンプレート',
-  notificationManagement: '通知管理',
+  workflows: {
+    title: 'ワークフロー管理',
+    description: 'ワークフローの定義と実行履歴を表示します。',
+    definitions: '定義',
+    executions: '実行履歴',
+    managementHint:
+      'プロジェクトのリポジトリで、作成・変更・削除したいワークフローを Agent に伝えてください。',
+    documentation: 'ドキュメントを見る',
+    emptyExecutions: 'ワークフローの実行記録はまだありません。',
+  },
   listChanged: '一覧が変更されました。もう一度お試しください。',
   setup: {
     title: '機能の前提条件',
@@ -26,15 +31,20 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   },
   permissionManagement: '権限管理',
   defaultAccess: {
+    kindBusiness: 'business operations',
+    kindTable: 'data table',
+    kindLabel: '{{title}} ({{kind}})',
     noResourcesShort: '設定できる業務オブジェクトはありません',
     scopeInvalid:
       '有効なデータ範囲を選択するか、フィルター条件を入力してください。',
-
     deleteChanged:
       'このルールは変更または削除されました。一覧を更新しましたので、確認してから削除してください。',
     filterDescription:
       'このルールの下書きに条件を適用します。ルールを保存すると有効になります。',
-    fieldLabels: { name: '名前', id: 'ID' },
+    fieldLabels: {
+      name: '名前',
+      id: 'ID',
+    },
     delete: '削除',
     title: '既定のデータ範囲',
     description:
@@ -99,38 +109,35 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   deleteUsers: 'ユーザーを削除',
   resetUserPassword: 'パスワードをリセット',
   assignRole: 'ロールを割り当て',
-
-  assignedRoles: '割り当て済みのロール',
   actionSaved: '「{{name}}」のアクセスを更新しました',
-
   identityConflict:
     'このメールアドレスまたはユーザー名はすでに使用されています。',
   signInAgain: '再ログイン',
-  passwordPolicy: 'パスワードが現在のパスワードポリシーを満たしていません。',
-
   reload: 'ロールを再読み込み',
   title: 'システム設定',
-  home: {
-    description:
-      'アカウント、権限、業務設定、システム機能はすべてここにあります。',
-    empty: '管理できる設定はまだありません。',
+  back: '戻る',
+  navigation: '設定ナビゲーション',
+  personal: {
+    title: '個人設定',
+    navigation: '個人設定ナビゲーション',
+    empty: '個人設定はまだありません。',
+    appearance: {
+      title: '環境設定',
+      description:
+        'アカウントメニューの「言語」と「テーマ」と同じ設定です。このブラウザーでのみ適用されます。',
+    },
   },
-  categories: {
-    account: 'アカウントと権限',
-    business: '業務設定',
-    ai: 'AI',
-    system: 'システム',
+  home: {
+    empty: '管理できる設定はまだありません。',
   },
   permissionManagementDescription:
     '各ロールが開けるページ、実行できる操作、見られるデータを設定します。',
   users: 'ユーザー',
   roles: 'ロールと権限',
-  usersDescription: 'アカウント、アクセス、有効なセッションを管理します。',
   rolesDescription: '各ロールがアクセスでき、実行できることを定義します。',
-  userSearch: '名前、ユーザー名、メールアドレスを検索',
   roleSearch: 'ロール名を検索',
   newUser: '新規ユーザー',
-  editUser: 'ユーザーを編集',
+  editUserFor: '{{name}} を編集',
   newRole: '新規ロール',
   editRole: 'ロールを編集',
   name: '名前',
@@ -150,9 +157,6 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   noResults: '一致する結果はありません',
   clearHint: '別の条件で検索するか、フィルターをクリアしてください。',
   noUsers: 'ユーザーはまだいません',
-  noRoleAccess:
-    'このユーザーは引き続きサインインしてアカウントの基本機能を使用できます。ロールによる業務アクセス権はありません。',
-  noAssignedRoles: 'ロール未割り当て',
   noRoles: 'ロールはまだありません',
   create: '作成',
   edit: '編集',
@@ -163,21 +167,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   enable: '有効にする',
   disable: '無効にする',
   revokeSessions: 'セッションを取り消す',
-  disableTitle: 'ユーザー「{{name}}」を無効にしますか？',
-  disableHint:
-    'このユーザーはログインできなくなり、既存のセッションは終了します。',
-  enableTitle: 'ユーザー「{{name}}」を有効にしますか？',
-  enableHint: 'このユーザーは再びログインできるようになります。',
-  revokeTitle: '「{{name}}」のセッションを取り消しますか？',
-  revokeHint: 'このユーザーは再ログインが必要になります。',
-  revokeRoleTitle: '「{{name}}」からロールを取り消しますか？',
-  revokeRoleHint:
-    '表示されているロールで付与されていたアクセスは削除されます。',
   created: 'ユーザー「{{name}}」を作成しました',
   saved: '「{{name}}」を保存しました',
   rolesSaved: '「{{name}}」のロールを更新しました',
   required: 'この項目を入力してください',
-  invalidEmail: '有効なメールアドレスを入力してください',
   protected: '保護',
   custom: 'カスタム',
   protectedHint:
@@ -186,6 +179,8 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   discardTitle: '変更を破棄しますか？',
   discardHint: '未保存の変更は失われます。',
   failed: 'リクエストを完了できませんでした。もう一度お試しください。',
+  invalidRequest:
+    '一部の値が無効です。入力内容またはフィルターを確認して、もう一度お試しください。',
   retry: '再試行',
   loading: '読み込み中',
   denied: 'アクセス権がありません。管理者にお問い合わせください。',
@@ -198,9 +193,27 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   total_one: '{{count}} 人のユーザー',
   total_other: '{{count}} 人のユーザー',
   access: 'アクセス',
+  expandPermissionGroup: '{{name}} を展開',
+  collapsePermissionGroup: '{{name}} を折りたたむ',
+  pagesOutsideNavigation: 'ナビゲーション外のページ',
+  configurationPermissions: '設定の権限',
+  configurationPermissionsHint:
+    'システム設定、ユーザー管理、業務設定へのアクセスと操作を管理します。アプリケーションに実際にある機能だけが表示されます。',
   permissionSearch: 'カテゴリ、グループ、権限を検索',
+  permissionAll: 'すべて',
+  permissionGranted: '許可済み',
+  permissionUngranted: '未許可',
+  permissionStatus: '許可の状態',
+  permissionClearSearch: '検索をクリア',
+  permissionCollapseAll: 'すべて折りたたむ',
+  permissionExpandAll: 'すべて展開',
   enabledOnly: '有効のみ',
   noPermissions: '設定できる権限はありません',
+  permissionEmptyHint:
+    'このロールで設定できる権限を公開するよう、アプリケーションの開発者に依頼してください。',
+  permissionReadOnlyHint: 'これらの権限は読み取り専用です。',
+  permissionManagedHint: 'この権限はアプリケーションが管理しています。',
+  permissionSaveHint: '権限の変更は保存後に有効になります。',
   permissionCategories: '権限カテゴリ',
   selectAllPermissions: 'すべて',
   dataRanges: 'データ範囲（{{count}}）',
@@ -246,41 +259,77 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       $notEmpty: '空ではない',
     },
   },
+  copyOfRole: '{{name}} (copy)',
+  selectRole: 'Select a role',
+  duplicateRole: 'Duplicate as new role',
+  discardChanges: 'Discard changes',
+  unrestrictedRole: 'All permissions',
+  openPage: 'Open page',
+  escalation: {
+    roles:
+      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
+    users:
+      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
+  },
+  permissionEditor: {
+    menusTab: 'Page access',
+    objectsTab: 'Operations',
+    settingsTab: 'System settings',
+    tabCount: '{{count}} / {{total}}',
+    noMenus: 'No pages',
+    emptyPage:
+      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
+    openView: 'Turn on “{{action}}”',
+    opensWith: 'Shown with “{{action}}”',
+    attention_one: '{{count}} page needs attention',
+    attention_other: '{{count}} pages need attention',
+    objects: 'Operations',
+    search: 'Search objects or operations',
+    clearSearch: 'Clear search',
+    noResults: 'No matching objects or operations',
+    empty:
+      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
+    objectEnabled: '{{enabled}} of {{total}} on',
+    objectOff: 'Off',
+    enableAll: 'すべてオン',
+    viewOnly: '閲覧のみ',
+    disableAll: 'すべてオフ',
+    sameAsView: 'Same as view ({{scope}})',
+    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
+    needsView: 'Needs {{object}} view',
+    scopeFor: 'Data scope of {{action}}',
+    scopeForSlot: '{{action}}: {{scope}}',
+    managed: 'Managed by the application',
+    unrestrictedTitle: 'All permissions (unrestricted)',
+    unrestrictedDescription:
+      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
+    confirmDisable_one:
+      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
+    confirmDisable_other:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirm: 'Turn off',
+    dismiss: 'Dismiss',
+    noticeScopeReset_one:
+      '{{actions}} now follows the view scope ({{view}}) again.',
+    noticeScopeReset_other:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
+    noticeStaysOff: '{{action}} stays off.',
+    noticeTurnOnFirst_one:
+      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
+    noticeTurnOnFirst_other:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeManagedRequirement_one:
+      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_other:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedDependent_one:
+      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
+    noticeManagedDependent_other:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+  },
   recordScope: 'レコード範囲',
   levelFor: '「{{name}}」の範囲',
-  userActionSaved: {
-    disable: 'ユーザー「{{name}}」を無効にしました',
-    enable: 'ユーザー「{{name}}」を有効にしました',
-    revokeSessions: '「{{name}}」のアクティブなセッションを取り消しました',
-  },
-  roleFilterIncomplete:
-    'ロールの範囲とロールの両方を選ぶか、フィルターをクリアしてください。',
-  backToSource: '前のページに戻る',
-  roleFilter: 'ロールで絞り込む',
-  allRoles: 'すべてのロール',
-  editUserFor: '{{name}} を編集',
-  selectRoles: 'ロールを選択',
-  searchRoles: 'ロールを検索',
-  noRolesFound: 'ロールが見つかりません。',
-  invalidRequest:
-    '一部の値が無効です。入力内容またはフィルターを確認して、もう一度お試しください。',
-  expandPermissionGroup: '{{name}} を展開',
-  collapsePermissionGroup: '{{name}} を折りたたむ',
-  pagesOutsideNavigation: 'ナビゲーション外のページ',
-  configurationPermissions: '設定の権限',
-  configurationPermissionsHint:
-    'システム設定、ユーザー管理、業務設定へのアクセスと操作を管理します。アプリケーションに実際にある機能だけが表示されます。',
-  permissionEmptyHint:
-    'このロールで設定できる権限を公開するよう、アプリケーションの開発者に依頼してください。',
-  permissionReadOnlyHint: 'これらの権限は読み取り専用です。',
-  permissionManagedHint: 'この権限はアプリケーションが管理しています。',
-  permissionSaveHint: '権限の変更は保存後に有効になります。',
-  permissionAll: 'すべて',
-  permissionGranted: '許可済み',
-  permissionUngranted: '未許可',
-  permissionStatus: '許可の状態',
-  permissionClearSearch: '検索をクリア',
-  permissionCollapseAll: 'すべて折りたたむ',
-  permissionExpandAll: 'すべて展開',
 };
+
 export default settings;

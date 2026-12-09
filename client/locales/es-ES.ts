@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatEsES from '../extensions/nocobase-agent-chat/locales/es-ES.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/es-ES.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/es-ES.js';
 import adminEsES from './admin/es-ES.js';
 import systemEsES from './system/es-ES.js';
 
@@ -10,9 +9,6 @@ const esES: AppResource = {
   ...agentChatEsES,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminEsES,
 
   appearance: {
@@ -54,6 +50,10 @@ const esES: AppResource = {
     signOut: 'Cerrar sesión',
     signingOut: 'Cerrando sesión…',
     signOutFailed: 'No se ha podido cerrar la sesión. Inténtelo de nuevo.',
+  },
+  inbox: {
+    views: { todo: 'Sugerencias de la IA', all: 'Notificaciones' },
+    tabs: { info: 'Notificaciones' },
   },
   navigation: {
     ...systemEsES.navigation,
@@ -2688,21 +2688,36 @@ const esES: AppResource = {
   },
   settings: {
     ...systemEsES.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: 'Registros de notificaciones',
-    notificationManagementDescription:
-      'Sigue la entrega de las notificaciones y consulta las plantillas registradas con vistas previas de contenido sintético.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: 'Configuración del negocio' },
+    assignedRoles: 'Roles asignados',
+    backToSource: 'Volver a la página anterior',
+    disableTitle: '¿Deshabilitar al usuario "{{name}}"?',
+    disableHint:
+      'Este usuario no podrá iniciar sesión y sus sesiones abiertas finalizarán.',
+    enableTitle: '¿Habilitar al usuario "{{name}}"?',
+    enableHint: 'Este usuario podrá volver a iniciar sesión.',
+    revokeTitle: '¿Revocar las sesiones de "{{name}}"?',
+    revokeHint: 'Este usuario tendrá que volver a iniciar sesión.',
+    roleFilter: 'Filtrar por rol',
+    allRoles: 'Todos los roles',
+    roleFilterIncomplete:
+      'Elige un ámbito de rol y un rol, o borra los filtros.',
+    userSearch: 'Buscar por nombre, nombre de usuario o correo',
+    userActionSaved: {
+      disable: 'Usuario "{{name}}" deshabilitado',
+      enable: 'Usuario "{{name}}" habilitado',
+      revokeSessions: 'Sesiones activas de "{{name}}" revocadas',
+    },
+    usersDescription: 'Gestiona cuentas, accesos y sesiones activas.',
     itamModule: {
       title: 'Configuración de la gestión de activos',
       description:
         'Numeración, recordatorios, sincronización de dispositivos, flujos de aprobación y recepción desde albaranes.',
     },
-    apiKeysDescription:
-      'Claves que permiten a scripts e integraciones llamar a la API en su nombre.',
-    scheduledTasksDescription:
-      'Las tareas que se ejecutan según una programación, sus últimas ejecuciones y sus interruptores.',
     noRoleAccess:
       'Este usuario puede iniciar sesión y usar las funciones básicas de la cuenta. Los roles no conceden acceso a las operaciones.',
     noAssignedRoles: 'Sin roles asignados',

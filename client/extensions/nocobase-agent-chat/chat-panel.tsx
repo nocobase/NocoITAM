@@ -77,6 +77,7 @@ function MountedPanel({
   const dialogRef = useRef<HTMLDivElement>(null);
   // One stable React portal owns the body, even when its DOM slot moves between desktop and the phone dialog.
   // Closing a phone dialog or crossing a breakpoint must not destroy drafts, uploads or message state.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [body] = useState(() => {
     const element = document.createElement('div');
     element.className = 'flex min-h-0 flex-1 flex-col';

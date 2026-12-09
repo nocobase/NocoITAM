@@ -1,29 +1,19 @@
 import { demoSettingsRoutes } from './lib/itam/demo-routes.js';
 import databaseExplorerRoutes from './pages/settings/database-explorer/routes.js';
-import { notificationTemplateRoute } from './pages/settings/notification-routes.js';
+import personalSettingsRoutes from './pages/me/routes.js';
 import settingsShellRoutes from './pages/settings/shell-routes.js';
 import {
   defineAppRoutes,
+  defineSystemSettingsRoutes,
   type AppClientRouteComponentLoader,
   type AppClientRouteContribution,
   type AppClientRouteDefinition,
   type AppClientRouteIcon,
 } from '@nocobase/app-client/plugins';
 import {
-  agentsRoute,
-  modelsRoute,
-  skillsRoute,
-  usageRoute,
-} from '@nocobase/app-plugin-agents/client/routes';
-import {
   AppWindow,
-  Bell,
   Boxes,
-  CalendarClock,
-  ShieldCheck,
-  BookOpen,
   Bot,
-  Gauge,
   BarChart3,
   Briefcase,
   Building2,
@@ -52,27 +42,6 @@ import {
 } from 'lucide-react';
 
 import { LANDING_PATH } from './routing/landing.js';
-
-/**
- * One of the Agents plugin's pages drawn in ITAM's look
- * (components/itam/plugin-page.tsx, 2026-10-16, after NocoCRM's): its
- * component loaded as the plugin declares it and wrapped, the route
- * otherwise the plugin's own.
- */
-const itamStyled = <
-  Route extends { componentLoader: AppClientRouteComponentLoader },
->(
-  route: Route,
-): Route => ({
-  ...route,
-  componentLoader: async () => {
-    const [{ default: Page }, { withItamStyle }] = await Promise.all([
-      route.componentLoader(),
-      import('./components/itam/plugin-page.js'),
-    ]);
-    return { default: withItamStyle(Page) };
-  },
-});
 
 const DEVICE_TABS = ['history', 'related', 'attachments', 'documents'] as const;
 
@@ -693,12 +662,10 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
         }),
       ],
     },
-    // AI (template 1.0.0-beta.64): the Agents plugin's pages, which it
-    // leaves to the application to route — the skill library, the model
-    // services and what runs used. Each keeps the page grant or settings
-    // item its definition declares, so it shows only to whoever may open it;
-    // the runtimes page is left out and the runners' agents off the menu,
-    // ITAM connecting no runner.
+    // AI: what ITAM's own agents do and what they work from. The Agents
+    // plugin's pages (skills, model services, usage), routed here from
+    // template 1.0.0-beta.64, are its System settings › AI pages since
+    // template 2.0 (drawn in ITAM's look by route-overrides.ts).
     {
       name: 'ai-group',
       navigation: { title: 'navigation.aiGroup', icon: Bot },
@@ -727,29 +694,6 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
           navigation: { title: 'navigation.guidance', icon: ScrollText },
           componentLoader: () => import('./pages/itam/guidance.js'),
         },
-        // Off the menu since the Agents plugin 1.0 (2026-10-20): the page
-        // lists only the agents runners report, and ITAM connects no runner
-        // (Asset Steward and the work agents are not there). Still routed,
-        // for when one is connected: add the navigation back then, with the
-        // runtimes page.
-        itamStyled(agentsRoute),
-        {
-          ...itamStyled(skillsRoute),
-          navigation: { title: 'navigation.skills', icon: BookOpen },
-        },
-        // The plugin's `/models` is this application's asset models page
-        // (a stored page grant names it), so the model services move aside.
-        // The plugin's own "set up models" link still says `/models`.
-        {
-          ...itamStyled(modelsRoute),
-          name: 'ai-models',
-          path: '/ai-models',
-          navigation: { title: 'navigation.aiModels', icon: Cpu },
-        },
-        {
-          ...itamStyled(usageRoute),
-          navigation: { title: 'navigation.usage', icon: Gauge },
-        },
       ],
     },
   ]);
@@ -763,314 +707,90 @@ const ITAM_SETTINGS_GRANT = {
 } as const;
 
 /**
- * 系统设置 (template 1.0.0-beta.92, 2026-11-10): the template's settings shell
- * (pages/settings/shell-routes.ts) — one sidebar entry opening a home of
- * cards by category — holds what ITAM's own tabbed settings page held from
- * 2026-10-16. Each page keeps its route name, its /settings/... address and
- * its grant, so stored grants, links and bookmarks are unchanged; only its
- * place moved, `parent` naming its category. ITAM's four configuration pages
- * are one module, their tabs (`SettingsModulePage`); Users, Roles and API
- * keys sit under 账号与权限, the demo data under 业务配置, and notification
- * management and scheduled tasks under 系统, beside the template's App
- * Foundation and Database Explorer.
+ * 系统设置 (template 1.0.0-beta.92; on `defineSystemSettingsRoutes` since
+ * template 2.0): ITAM's settings pages, each mounted under /settings and
+ * placed in a category of the settings menu by `parent`. Each keeps its route
+ * name, its /settings/... address and its grant, so stored grants, links and
+ * bookmarks are unchanged. Application change: ITAM's own category, 业务配置
+ * (`settingsBusiness`), comes first, before the built-in 账号与权限 (100), as
+ * NocoCRM's does; ITAM's four configuration pages are one module, their tabs
+ * (`SettingsModulePage`), and the demo data sits beside them. Users, Roles
+ * and permissions, API keys, Notifications and Schedules are the plugins' own
+ * pages since this upgrade, in the built-in categories; ITAM's Users list
+ * replaces the plugin's list page alone (route-overrides.ts).
  */
-const settingsRoutes: AppClientRouteContribution = defineAppRoutes(
-  withPageGrants([
-    {
-      parent: 'settingsBusiness',
-      name: 'itamSettings',
-      navigation: {
-        title: 'settings.itamModule.title',
-        description: 'settings.itamModule.description',
-        icon: Boxes,
-      },
-      breadcrumb: { title: 'settings.itamModule.title' },
-      children: [
-        {
-          name: 'itam-settings',
-          path: '/itam',
-          auth: 'required',
-          authz: ITAM_SETTINGS_GRANT,
-          navigation: { title: 'navigation.settingsGeneral' },
-          breadcrumb: { title: 'navigation.settingsGeneral' },
-          componentLoader: () =>
-            import('./pages/itam/settings/itam-settings.js'),
-        },
-        {
-          name: 'itam-settings-mdm',
-          path: '/mdm',
-          auth: 'required',
-          authz: ITAM_SETTINGS_GRANT,
-          navigation: { title: 'settings.deviceSync.title' },
-          breadcrumb: { title: 'settings.deviceSync.title' },
-          componentLoader: () => import('./pages/itam/settings/mdm.js'),
-        },
-        {
-          // The record lifecycles and their approvers (2026-10-19).
-          name: 'itam-settings-flows',
-          path: '/flows',
-          auth: 'required',
-          authz: ITAM_SETTINGS_GRANT,
-          navigation: { title: 'settings.flows.title' },
-          breadcrumb: { title: 'settings.flows.title' },
-          componentLoader: () => import('./pages/itam/settings/flows.js'),
-        },
-        {
-          name: 'itam-settings-receipt-agent',
-          path: '/receipt-agent',
-          auth: 'required',
-          authz: ITAM_SETTINGS_GRANT,
-          navigation: { title: 'settings.receiptAgent.title' },
-          breadcrumb: { title: 'settings.receiptAgent.title' },
-          componentLoader: () =>
-            import('./pages/itam/settings/receipt-agent.js'),
-        },
-      ],
+const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
+  {
+    name: 'settingsBusiness',
+    category: true,
+    navigation: { title: 'settings.categories.business', order: 50 },
+    children: [],
+  },
+  {
+    parent: 'settingsBusiness',
+    kind: 'module',
+    name: 'itamSettings',
+    navigation: {
+      title: 'settings.itamModule.title',
+      description: 'settings.itamModule.description',
+      icon: Boxes,
     },
-    {
-      // NocoBase 3's prepared Users page (pages/settings/users.tsx,
-      // 2026-10-24, after NocoCRM's), on the users plugin's `user` record
-      // type; ITAM's additions are in pages/settings/accounts/. The forms
-      // declare their presentation (beta.92), and a user's own address
-      // forwards to the editor, its sibling.
-      parent: 'settingsAccount',
-      name: 'settings-users',
-      path: '/users',
-      auth: 'required',
-      authz: { resource: { type: 'user', id: '*' }, action: 'read' },
-      navigation: {
-        title: 'settings.users',
-        description: 'settings.usersDescription',
-        icon: Users,
+    breadcrumb: { title: 'settings.itamModule.title' },
+    children: [
+      {
+        name: 'itam-settings',
+        path: '/itam',
+        auth: 'required',
+        authz: ITAM_SETTINGS_GRANT,
+        navigation: { title: 'navigation.settingsGeneral' },
+        breadcrumb: { title: 'navigation.settingsGeneral' },
+        componentLoader: () => import('./pages/itam/settings/itam-settings.js'),
       },
-      breadcrumb: { title: 'settings.users' },
-      componentLoader: () => import('./pages/settings/users.js'),
-      children: [
-        {
-          name: 'settings-users-create',
-          path: 'create',
-          authz: { resource: { type: 'user', id: '*' }, action: 'create' },
-          presentation: { kind: 'dialog', title: 'settings.newUser' },
-          componentLoader: () => import('./pages/settings/user-form.js'),
-        },
-        {
-          // Application addition: inviting by email, which the prepared
-          // pages leave out (pages/settings/accounts/).
-          name: 'settings-users-invite',
-          path: 'invite',
-          authz: { resource: { type: 'user', id: '*' }, action: 'invite' },
-          componentLoader: () => import('./pages/settings/accounts/invite.js'),
-        },
-        {
-          // Application addition: a new password set by an administrator.
-          name: 'settings-users-password',
-          path: ':userId/password',
-          componentLoader: () =>
-            import('./pages/settings/accounts/password.js'),
-        },
-        {
-          name: 'settings-user',
-          path: ':userId',
-          componentLoader: () => import('./pages/settings/user-detail.js'),
-        },
-        {
-          name: 'settings-user-edit',
-          path: ':userId/edit',
-          presentation: { kind: 'drawer', title: 'settings.editUser' },
-          componentLoader: () => import('./pages/settings/user-form.js'),
-        },
-      ],
-    },
-    {
-      // NocoBase 3's prepared Roles page and its permission editor
-      // (pages/settings/roles.tsx, role-form.tsx), without the Default access
-      // page, so the module has one view. A role is a permission set; the
-      // stored keys (`itam-it-support`, `itam-asset-manager`) are unchanged.
-      parent: 'settingsAccount',
-      name: 'permissionManagement',
-      navigation: {
-        title: 'settings.permissionManagement',
-        description: 'settings.permissionManagementDescription',
-        icon: ShieldCheck,
+      {
+        name: 'itam-settings-mdm',
+        path: '/mdm',
+        auth: 'required',
+        authz: ITAM_SETTINGS_GRANT,
+        navigation: { title: 'settings.deviceSync.title' },
+        breadcrumb: { title: 'settings.deviceSync.title' },
+        componentLoader: () => import('./pages/itam/settings/mdm.js'),
       },
-      breadcrumb: { title: 'settings.permissionManagement' },
-      children: [
-        {
-          name: 'settings-roles',
-          path: '/roles',
-          auth: 'required',
-          authz: {
-            resource: {
-              type: 'settings',
-              id: 'authorization.permission-sets',
-            },
-            action: 'read',
-          },
-          navigation: { title: 'settings.roles', icon: KeyRound },
-          breadcrumb: { title: 'settings.roles' },
-          componentLoader: () => import('./pages/settings/roles.js'),
-          children: [
-            {
-              name: 'settings-role-create',
-              path: 'create',
-              authz: {
-                resource: {
-                  type: 'settings',
-                  id: 'authorization.permission-sets',
-                },
-                action: 'create',
-              },
-              breadcrumb: { title: 'settings.newRole' },
-              // ITAM's role form is a drawer over the roles list (the
-              // template's is a child page that replaces it).
-              presentation: { kind: 'drawer', title: 'settings.newRole' },
-              componentLoader: () => import('./pages/settings/role-form.js'),
-            },
-            {
-              name: 'settings-role-edit',
-              path: ':key/edit',
-              breadcrumb: { title: 'settings.editRole' },
-              presentation: { kind: 'drawer', title: 'settings.editRole' },
-              componentLoader: () => import('./pages/settings/role-form.js'),
-            },
-          ],
-        },
-        {
-          // The address ITAM's own Permission sets page had, kept for links
-          // and bookmarks.
-          name: 'settings-permission-sets',
-          path: '/permission-sets',
-          auth: 'required',
-          authz: {
-            resource: {
-              type: 'settings',
-              id: 'authorization.permission-sets',
-            },
-            action: 'read',
-          },
-          componentLoader: () =>
-            import('./pages/settings/permission-sets-redirect.js'),
-        },
-      ],
-    },
-    {
-      // Every signed-in person manages their own keys only; the API answers
-      // for the caller alone.
-      parent: 'settingsAccount',
-      name: 'settings-api-keys',
-      path: '/api-keys',
-      auth: 'required',
-      authz: 'skip',
-      navigation: {
-        title: 'navigation.apiKeys',
-        description: 'settings.apiKeysDescription',
-        icon: KeyRound,
+      {
+        // The record lifecycles and their approvers (2026-10-19).
+        name: 'itam-settings-flows',
+        path: '/flows',
+        auth: 'required',
+        authz: ITAM_SETTINGS_GRANT,
+        navigation: { title: 'settings.flows.title' },
+        breadcrumb: { title: 'settings.flows.title' },
+        componentLoader: () => import('./pages/itam/settings/flows.js'),
       },
-      breadcrumb: { title: 'navigation.apiKeys' },
-      componentLoader: () => import('./pages/settings/api-keys/index.js'),
-      children: [
-        {
-          name: 'settings-api-keys-new',
-          path: 'new',
-          componentLoader: () => import('./pages/settings/api-keys/new.js'),
-        },
-      ],
-    },
-    {
-      // The template's Notification management module, with the template's
-      // own title, description and icon. Application change (2026-11-10, as
-      // NocoCRM has it): declared here with both its views, Notification
-      // templates first, then Notification logs (the UI Library's
-      // notification-logs-ui block), rather than letting
-      // `includeNotificationTemplateRoutes` add the templates only where an
-      // invitation mailer is configured: ITAM always sends notifications of
-      // its own (server/providers/itam/notification-templates.ts).
-      parent: 'settingsSystem',
-      name: 'notificationManagement',
-      navigation: {
-        title: 'settings.notificationManagement',
-        description: 'settings.notificationManagementDescription',
-        icon: Bell,
+      {
+        name: 'itam-settings-receipt-agent',
+        path: '/receipt-agent',
+        auth: 'required',
+        authz: ITAM_SETTINGS_GRANT,
+        navigation: { title: 'settings.receiptAgent.title' },
+        breadcrumb: { title: 'settings.receiptAgent.title' },
+        componentLoader: () => import('./pages/itam/settings/receipt-agent.js'),
       },
-      breadcrumb: { title: 'settings.notificationManagement' },
-      children: [
-        // The template's view at its address, /settings/notifications/templates.
-        {
-          ...notificationTemplateRoute,
-          path: '/notifications/templates',
-          // Application change: a template opens in a drawer over the list
-          // (notification-template-detail.tsx) rather than under its cards.
-          children: [
-            {
-              name: 'notificationTemplate',
-              path: ':templateId',
-              presentation: {
-                kind: 'drawer',
-                title: 'settings.notificationTemplates',
-              },
-              componentLoader: () =>
-                import('./pages/settings/notification-template-detail.js'),
-            },
-          ],
-        },
-        {
-          // The page checks the same grant as GET /api/notifications/logs.
-          name: 'notificationLogs',
-          path: '/notifications/logs',
-          auth: 'required',
-          authz: {
-            resource: { type: 'page', id: 'notification.logs' },
-            action: 'access',
-          },
-          navigation: { title: 'settings.notificationLogs' },
-          breadcrumb: { title: 'settings.notificationLogs' },
-          componentLoader: () =>
-            import('./pages/settings/notification-logs.js'),
-        },
-      ],
-    },
-    {
-      // The page grant the scheduler's API checks.
-      parent: 'settingsSystem',
-      name: 'settings-scheduled-tasks',
-      path: '/scheduled-tasks',
-      auth: 'required',
-      authz: {
-        resource: { type: 'page', id: 'scheduler.schedules' },
-        action: 'access',
-      },
-      navigation: {
-        title: 'navigation.scheduledTasks',
-        description: 'settings.scheduledTasksDescription',
-        icon: CalendarClock,
-      },
-      breadcrumb: { title: 'navigation.scheduledTasks' },
-      componentLoader: () =>
-        import('./pages/settings/scheduled-tasks/index.js'),
-      children: [
-        {
-          name: 'settings-scheduled-task',
-          path: ':scheduleId',
-          componentLoader: () =>
-            import('./pages/settings/scheduled-tasks/detail.js'),
-        },
-      ],
-    },
-    ...demoSettingsRoutes,
-  ]),
-);
+    ],
+  },
+  // Last: a demo deployment's, registered only there.
+  ...demoSettingsRoutes,
+]);
 
 /**
- * The application's routes (template 1.0.0-beta.92): its pages, the settings
- * shell and what ITAM and the template put in it. ITAM declares 系统 →
- * 通知管理 itself in `settingsRoutes` (2026-11-10, as NocoCRM has it), so the
- * template's `includeNotificationTemplateRoutes` is no longer called.
+ * The application's routes: its pages, the System settings shell and ITAM's
+ * pages in it, personal settings at /me (from the account menu) and the
+ * template's Database Explorer. The plugins add their own settings pages.
  */
 export function createApplicationRoutes(): readonly AppClientRouteContribution[] {
   return [
     appRoutes,
     settingsShellRoutes,
     settingsRoutes,
+    personalSettingsRoutes,
     databaseExplorerRoutes,
   ];
 }

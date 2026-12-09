@@ -2,7 +2,6 @@ import {
   AIToolRendererProvider,
   CHAT_PANEL_ID,
   ChatExtensionsContext,
-  ChatProvider,
   useChatPanel,
 } from '@nocobase/app-plugin-agents/client/chat';
 import { useTranslation } from '@nocobase/i18n/client';
@@ -27,10 +26,13 @@ import {
 
 /**
  * Application change (ITAM, template 1.0.0-beta.64): the assistant is the
- * Agents plugin's chat. `ChatProvider` wraps the shell, so the panel keeps
- * its conversation across pages, a page can say what it shows
- * (`useChatContextSource`) and ⌘J opens it; a conversation's own page is
- * `/agent-chat/:conversationId`. The panel itself (`ChatPanel`, the UI
+ * Agents plugin's chat. Its state is the plugin's, which it holds around the
+ * layout since template 2.0 (`agents()` in client/plugins.ts, `chatPath`
+ * `/agent-chat`), so the panel keeps its conversation across pages, a page
+ * can say what it shows (`useChatContextSource`) and ⌘J opens it; a
+ * conversation's own page is `/agent-chat/:conversationId`. A chat state of
+ * ITAM's own here would leave the header button and the panel on two
+ * different ones (as NocoCRM found, 2026-12-02). The panel itself (`ChatPanel`, the UI
  * Library's agent-chat block) is drawn here, fixed at the window's right
  * edge over the whole height as NocoCRM's is (2026-10-16), the page making
  * room for it from 1280px (`itam-page-main`, styles.css). ITAM adds its plan
@@ -43,19 +45,15 @@ export function AgentChatShell({
   readonly children: ReactNode;
 }): ReactElement {
   return (
-    <ChatProvider
-      conversationPath={(id) => `/agent-chat/${encodeURIComponent(id)}`}
-    >
-      <ChatExtensionsContext.Provider value={ITAM_CHAT_EXTENSIONS}>
-        <AIToolRendererProvider renderers={ITAM_TOOL_RENDERERS}>
-          {children}
-          <ItamChatPanel />
-          {/* Application change (ITAM, 2026-11-03): no floating button
-              below `md`; the header's ✨ button opens the panel on every
-              width, and the button sat over the page's corner. */}
-        </AIToolRendererProvider>
-      </ChatExtensionsContext.Provider>
-    </ChatProvider>
+    <ChatExtensionsContext.Provider value={ITAM_CHAT_EXTENSIONS}>
+      <AIToolRendererProvider renderers={ITAM_TOOL_RENDERERS}>
+        {children}
+        <ItamChatPanel />
+        {/* Application change (ITAM, 2026-11-03): no floating button
+            below `md`; the header's ✨ button opens the panel on every
+            width, and the button sat over the page's corner. */}
+      </AIToolRendererProvider>
+    </ChatExtensionsContext.Provider>
   );
 }
 

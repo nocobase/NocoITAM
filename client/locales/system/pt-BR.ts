@@ -1,7 +1,6 @@
 import settings from './settings-pt-BR.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalPtBR from '#extensions/nocobase-device-approval/locales/pt-BR';
-import inboxPtBR from '#extensions/nocobase-inbox/locales/pt-BR';
 
 /** The Brazilian Portuguese copy of what the template ships; see `./en-US.ts`. */
 const systemPtBR: SystemResource = {
@@ -162,16 +161,6 @@ const systemPtBR: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalPtBR,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxPtBR,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': 'Caixa de entrada',
-  'inboxButton.pending': 'Caixa de entrada, {{count}} aguardando',
-  'inboxButton.unread': 'Caixa de entrada, {{count}} não lidas',
-  'inboxButton.pendingHint':
-    '{{count}} aguardando você; o número diminui quando forem tratadas.',
-  'inboxButton.unreadHint':
-    '{{count}} não lidas; o número diminui conforme você as lê.',
   'auth.welcome': 'Bem-vindo de volta',
   'auth.loginDescription':
     'Entre com seu nome de usuário ou e-mail e sua senha.',
@@ -255,6 +244,7 @@ const systemPtBR: SystemResource = {
   'status.routeFailedDescription':
     'Não foi possível carregar a rota {{label}} de {{packageName}}.',
   shell: {
+    basedOnTemplate: 'Baseado no modelo {{name}} v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -513,6 +503,7 @@ const systemPtBR: SystemResource = {
     description: 'Vá para uma página deste aplicativo.',
     breadcrumb: 'Trilha de navegação',
     breadcrumbMore: 'Mostrar os níveis intermediários',
+    moreActions: 'Mais ações',
     back: 'Voltar',
     backTo: 'Voltar para {{label}}',
   },
@@ -535,6 +526,23 @@ const systemPtBR: SystemResource = {
     previousPage: 'Ir para a página anterior',
     nextPage: 'Ir para a próxima página',
     lastPage: 'Ir para a última página',
+    filter: 'Filtrar',
+    conditionField: 'Campo',
+    conditionOp: 'Condição',
+    conditionValue: 'Valor',
+    addCondition: 'Adicionar filtro',
+    removeCondition: 'Remover {{condition}}',
+    ops: {
+      eq: 'é',
+      ne: 'não é',
+      contains: 'contém',
+      gte: 'é no mínimo',
+      lte: 'é no máximo',
+      empty: 'está vazio',
+      notEmpty: 'não está vazio',
+    },
+    resizeColumn:
+      'Arraste para redimensionar; clique duas vezes para ajustar ao conteúdo',
   },
   datePicker: {
     placeholder: 'Escolher uma data',

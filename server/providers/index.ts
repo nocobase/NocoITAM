@@ -1,4 +1,4 @@
-import NotificationManagementProvider from './notification-management.js';
+import ConversationSharingProvider from './conversation-sharing.js';
 import SubmissionProvider from './submission.js';
 import type { ApplicationServiceProviderConstructor } from '@nocobase/app-server/application';
 
@@ -37,7 +37,10 @@ export {
 
 const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   SubmissionProvider,
-  NotificationManagementProvider,
+  ConversationSharingProvider,
+  // Not the template's CliActionGateProvider (2.0.0-beta.13): the Agents
+  // plugin keeps one gate, ITAM's, which adds the template's actions
+  // (itam-agents/gate.ts, `heldCliActions`).
   ItamProvider,
   ItamDemoModeProvider,
   ItamSampleDataProvider,

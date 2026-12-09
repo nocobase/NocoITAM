@@ -361,6 +361,7 @@ function LastSync({
 }): ReactElement {
   const { t } = useTranslation();
   // The moment the page opened is "now": how long ago need not tick.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
   const date = toDate(value);
   if (!date) return <span className='text-muted-foreground'>—</span>;

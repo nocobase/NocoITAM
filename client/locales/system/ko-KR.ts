@@ -1,7 +1,6 @@
 import settings from './settings-ko-KR.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalKoKR from '#extensions/nocobase-device-approval/locales/ko-KR';
-import inboxKoKR from '#extensions/nocobase-inbox/locales/ko-KR';
 
 /** The Korean copy of what the template ships; see `./en-US.ts`. */
 const systemKoKR: SystemResource = {
@@ -156,16 +155,6 @@ const systemKoKR: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalKoKR,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxKoKR,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': '수신함',
-  'inboxButton.pending': '수신함, 처리 대기 {{count}}건',
-  'inboxButton.unread': '수신함, 읽지 않음 {{count}}건',
-  'inboxButton.pendingHint':
-    '처리를 기다리는 항목이 {{count}}건 있습니다. 처리하면 줄어듭니다.',
-  'inboxButton.unreadHint':
-    '읽지 않은 항목이 {{count}}건 있습니다. 읽으면 줄어듭니다.',
   'auth.welcome': '다시 오신 것을 환영합니다',
   'auth.loginDescription':
     '사용자 이름 또는 이메일과 비밀번호로 로그인하십시오.',
@@ -248,6 +237,7 @@ const systemKoKR: SystemResource = {
   'status.routeFailedDescription':
     '{{packageName}}의 라우트 {{label}}을(를) 불러올 수 없습니다.',
   shell: {
+    basedOnTemplate: '{{name}} 템플릿 v{{version}} 기반',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -501,6 +491,7 @@ const systemKoKR: SystemResource = {
     description: '이 애플리케이션의 페이지로 이동합니다.',
     breadcrumb: '이동 경로',
     breadcrumbMore: '중간 단계 표시',
+    moreActions: '더 많은 작업',
     back: '뒤로',
     backTo: '{{label}}(으)로 돌아가기',
   },
@@ -523,6 +514,22 @@ const systemKoKR: SystemResource = {
     previousPage: '이전 페이지로 이동',
     nextPage: '다음 페이지로 이동',
     lastPage: '마지막 페이지로 이동',
+    filter: '필터',
+    conditionField: '필드',
+    conditionOp: '조건',
+    conditionValue: '값',
+    addCondition: '필터 추가',
+    removeCondition: '{{condition}} 제거',
+    ops: {
+      eq: '같음',
+      ne: '같지 않음',
+      contains: '포함',
+      gte: '이상',
+      lte: '이하',
+      empty: '비어 있음',
+      notEmpty: '비어 있지 않음',
+    },
+    resizeColumn: '드래그하여 너비 조정, 더블클릭하면 내용에 맞춥니다',
   },
   datePicker: {
     placeholder: '날짜 선택',

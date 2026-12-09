@@ -1,4 +1,5 @@
 import type {
+  NotificationI18nText,
   NotificationTemplateDefinition,
   NotificationTemplateView,
 } from '@nocobase/app-plugin-notification/server';
@@ -13,10 +14,11 @@ import type { TranslatableText } from './notifier.js';
  * builder the sending service calls (`notification-messages.ts`) on
  * synthetic values. Nothing here reads a record, resolves a user or sends.
  *
- * Every registered word here is in English, as the plugin carries it; the
- * client words each template again by id in every language
- * (client/pages/settings/notification-template-text.ts), so a change here is
- * made there too.
+ * Every registered word is a translation key into the client's copy
+ * (`admin.notificationTemplates` in client/locales/admin/, in every
+ * language), which the Notification plugin's pages read in the reader's
+ * language, with the English here as the fallback (template 2.0.0-beta.13,
+ * 2026-12-09, as NocoCRM has it); a change here is made there too.
  *
  * The approval and stocktake strings under `notifications` in the server
  * locales have no sender, so they are not listed.
@@ -32,6 +34,18 @@ export interface ItamTemplateContext {
   /** The in-app channel ITAM sends through, described without probing it. */
   readonly channels: () => NotificationTemplateView['channels'];
 }
+
+// A word of the client's copy, by its path under `admin.notificationTemplates`.
+const worded = (path: string, defaultValue: string): NotificationI18nText => ({
+  ns: 'itam',
+  key: `admin.notificationTemplates.${path}`,
+  defaultValue,
+});
+// `itam.loan-overdue` → `loanOverdue`, the item's key in the client's copy.
+const itemKey = (id: string): string =>
+  id
+    .replace(/^itam\./, '')
+    .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
 interface Scenario<Input> {
   readonly id: string;
@@ -159,25 +173,39 @@ const SCENARIOS: readonly ListedScenario[] = [
 export function itamNotificationTemplates(
   context: ItamTemplateContext,
 ): NotificationTemplateDefinition[] {
-  return SCENARIOS.map((item) => ({
-    id: item.id,
-    contributor: 'NocoITAM',
-    category: item.category,
-    name: item.name,
-    trigger: item.trigger,
-    recipients: item.recipients,
-    businessRule: item.businessRule,
-    locales: context.locales,
-    languagePolicy:
-      'Written in the deployment’s default language, whatever the reader’s interface language; a comment’s text passes through as its author wrote it.',
-    variables: item.variables,
-    channels: context.channels,
-    render: async (locale, example) => {
-      const message = item.message(example);
-      return {
-        title: await context.translate(locale, message.title),
-        body: await context.translate(locale, message.body),
-      };
-    },
-  }));
+  return SCENARIOS.map((item) => {
+    const key = itemKey(item.id);
+    const word = (field: string, english: string) =>
+      worded(`items.${key}.${field}`, english);
+    return {
+      id: item.id,
+      contributor: 'NocoITAM',
+      category: worded(
+        `categories.${item.category.toLowerCase()}`,
+        item.category,
+      ),
+      categoryKey: item.category.toLowerCase(),
+      name: word('name', item.name),
+      trigger: word('trigger', item.trigger),
+      recipients: word('recipients', item.recipients),
+      businessRule: word('rule', item.businessRule),
+      locales: context.locales,
+      languagePolicy: worded(
+        'itamLanguage',
+        'Written in the deployment’s default language, whatever the reader’s interface language; a comment’s text passes through as its author wrote it.',
+      ),
+      variables: item.variables.map((variable) => ({
+        name: variable.name,
+        description: word(`variables.${variable.name}`, variable.description),
+      })),
+      channels: context.channels,
+      render: async (locale, example) => {
+        const message = item.message(example);
+        return {
+          title: await context.translate(locale, message.title),
+          body: await context.translate(locale, message.body),
+        };
+      },
+    };
+  });
 }

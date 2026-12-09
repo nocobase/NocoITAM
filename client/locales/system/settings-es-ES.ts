@@ -1,13 +1,20 @@
 import type { LocaleResource } from '@nocobase/i18n';
 import type settingsEnUS from './settings-en-US.js';
 
-// The template's Settings copy (client/locales/system/settings-en-US.ts): the
-// prepared Users and Roles pages and the permission editor, in es-ES.
+// The template's Settings copy (client/locales/system/settings-en-US.ts) in es-ES.
 const settings: LocaleResource<typeof settingsEnUS> = {
-  notificationManagementDescription:
-    'Consulta las plantillas de notificación registradas y las vistas previas con contenido sintético.',
-  notificationTemplates: 'Plantillas de notificación',
-  notificationManagement: 'Gestión de notificaciones',
+  workflows: {
+    title: 'Gestión de flujos de trabajo',
+    description:
+      'Consulte las definiciones de flujos de trabajo y el historial de ejecuciones.',
+    definitions: 'Definiciones',
+    executions: 'Ejecuciones',
+    managementHint:
+      'En el repositorio de su proyecto, indique al agente qué flujo de trabajo desea crear, cambiar o eliminar.',
+    documentation: 'Ver la documentación',
+    emptyExecutions:
+      'Aún no se ha registrado ninguna ejecución de flujos de trabajo.',
+  },
   listChanged: 'La lista ha cambiado. Vuelva a intentarlo.',
   setup: {
     title: 'Requisitos previos de la función',
@@ -27,15 +34,20 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   },
   permissionManagement: 'Gestión de permisos',
   defaultAccess: {
+    kindBusiness: 'business operations',
+    kindTable: 'data table',
+    kindLabel: '{{title}} ({{kind}})',
     noResourcesShort: 'No hay objetos configurables disponibles',
     scopeInvalid:
       'Elige un ámbito de datos válido o completa sus condiciones de filtro.',
-
     deleteChanged:
       'Esta regla ha cambiado o se ha eliminado. La lista se ha actualizado; revísala antes de eliminar.',
     filterDescription:
       'Aplica las condiciones a este borrador de regla y, después, guarda la regla para que surtan efecto.',
-    fieldLabels: { name: 'Nombre', id: 'ID' },
+    fieldLabels: {
+      name: 'Nombre',
+      id: 'ID',
+    },
     delete: 'Eliminar',
     title: 'Ámbitos de datos predeterminados',
     description:
@@ -100,37 +112,34 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   deleteUsers: 'Eliminar usuarios',
   resetUserPassword: 'Restablecer contraseña',
   assignRole: 'Asignar roles',
-
-  assignedRoles: 'Roles asignados',
   actionSaved: 'Acceso de "{{name}}" actualizado',
-
   identityConflict: 'Este correo o nombre de usuario ya está en uso.',
   signInAgain: 'Volver a iniciar sesión',
-  passwordPolicy: 'La contraseña no cumple la política de contraseñas actual.',
-
   reload: 'Volver a cargar el rol',
   title: 'Configuración del sistema',
-  home: {
-    description:
-      'Cuentas, permisos, configuración del negocio y funciones del sistema, todo en un mismo lugar.',
-    empty: 'Todavía no tiene ninguna configuración disponible.',
+  back: 'Volver',
+  navigation: 'Navegación de la configuración',
+  personal: {
+    title: 'Configuración personal',
+    navigation: 'Navegación de la configuración personal',
+    empty: 'Aún no hay configuración personal.',
+    appearance: {
+      title: 'Preferencias',
+      description:
+        'Las mismas opciones que Idioma y Tema en el menú de la cuenta; se aplican a usted en este navegador.',
+    },
   },
-  categories: {
-    account: 'Cuentas y permisos',
-    business: 'Configuración del negocio',
-    ai: 'IA',
-    system: 'Sistema',
+  home: {
+    empty: 'Todavía no tiene ninguna configuración disponible.',
   },
   permissionManagementDescription:
     'Define qué puede abrir y hacer cada rol, y qué datos puede ver.',
   users: 'Usuarios',
   roles: 'Roles y permisos',
-  usersDescription: 'Gestiona cuentas, accesos y sesiones activas.',
   rolesDescription: 'Define a qué puede acceder y qué puede hacer cada rol.',
-  userSearch: 'Buscar por nombre, nombre de usuario o correo',
   roleSearch: 'Buscar por nombre de rol',
   newUser: 'Nuevo usuario',
-  editUser: 'Editar usuario',
+  editUserFor: 'Editar {{name}}',
   newRole: 'Nuevo rol',
   editRole: 'Editar rol',
   name: 'Nombre',
@@ -150,9 +159,6 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   noResults: 'No hay resultados coincidentes',
   clearHint: 'Prueba con otra búsqueda o borra los filtros.',
   noUsers: 'Aún no hay usuarios',
-  noRoleAccess:
-    'Este usuario puede iniciar sesión y usar las funciones básicas de la cuenta. Los roles no conceden acceso a las operaciones.',
-  noAssignedRoles: 'Sin roles asignados',
   noRoles: 'Aún no hay roles',
   create: 'Crear',
   edit: 'Editar',
@@ -163,20 +169,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   enable: 'Habilitar',
   disable: 'Deshabilitar',
   revokeSessions: 'Revocar sesiones',
-  disableTitle: '¿Deshabilitar al usuario "{{name}}"?',
-  disableHint:
-    'Este usuario no podrá iniciar sesión y sus sesiones abiertas finalizarán.',
-  enableTitle: '¿Habilitar al usuario "{{name}}"?',
-  enableHint: 'Este usuario podrá volver a iniciar sesión.',
-  revokeTitle: '¿Revocar las sesiones de "{{name}}"?',
-  revokeHint: 'Este usuario tendrá que volver a iniciar sesión.',
-  revokeRoleTitle: '¿Revocar los roles de "{{name}}"?',
-  revokeRoleHint: 'Se quitará el acceso concedido por los roles indicados.',
   created: 'Usuario "{{name}}" creado',
   saved: '"{{name}}" guardado',
   rolesSaved: 'Roles de "{{name}}" actualizados',
   required: 'Introduce un valor para este campo',
-  invalidEmail: 'Introduce una dirección de correo válida',
   protected: 'Protegido',
   custom: 'Personalizado',
   protectedHint:
@@ -185,6 +181,8 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   discardTitle: '¿Descartar los cambios?',
   discardHint: 'Se perderán los cambios sin guardar.',
   failed: 'No se ha podido completar la solicitud. Inténtalo de nuevo.',
+  invalidRequest:
+    'Algunos valores no son válidos. Revisa lo introducido o los filtros e inténtalo de nuevo.',
   retry: 'Reintentar',
   loading: 'Cargando',
   denied: 'No tienes acceso. Ponte en contacto con un administrador.',
@@ -197,9 +195,27 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   total_one: '{{count}} usuario',
   total_other: '{{count}} usuarios',
   access: 'Acceso',
+  expandPermissionGroup: 'Expandir {{name}}',
+  collapsePermissionGroup: 'Contraer {{name}}',
+  pagesOutsideNavigation: 'Páginas fuera de la navegación',
+  configurationPermissions: 'Permisos de configuración',
+  configurationPermissionsHint:
+    'Controla el acceso y las acciones de los ajustes del sistema, la gestión de usuarios y la configuración del negocio. Solo se muestran funciones reales de la aplicación.',
   permissionSearch: 'Buscar categorías, grupos o permisos',
+  permissionAll: 'Todos',
+  permissionGranted: 'Concedido',
+  permissionUngranted: 'No concedido',
+  permissionStatus: 'Estado de autorización',
+  permissionClearSearch: 'Borrar búsqueda',
+  permissionCollapseAll: 'Contraer todo',
+  permissionExpandAll: 'Expandir todo',
   enabledOnly: 'Solo habilitados',
   noPermissions: 'No hay permisos que configurar',
+  permissionEmptyHint:
+    'Pide al desarrollador de la aplicación que exponga los permisos que este rol puede configurar.',
+  permissionReadOnlyHint: 'Estos permisos son de solo lectura.',
+  permissionManagedHint: 'La aplicación gestiona este permiso.',
+  permissionSaveHint: 'Los cambios de permisos se aplican al guardar.',
   permissionCategories: 'Categorías de permisos',
   selectAllPermissions: 'Todos',
   dataRanges: 'Alcances de datos ({{count}})',
@@ -245,40 +261,88 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       $notEmpty: 'No está vacío',
     },
   },
+  copyOfRole: '{{name}} (copy)',
+  selectRole: 'Select a role',
+  duplicateRole: 'Duplicate as new role',
+  discardChanges: 'Discard changes',
+  unrestrictedRole: 'All permissions',
+  openPage: 'Open page',
+  escalation: {
+    roles:
+      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
+    users:
+      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
+  },
+  permissionEditor: {
+    menusTab: 'Page access',
+    objectsTab: 'Operations',
+    settingsTab: 'System settings',
+    tabCount: '{{count}} / {{total}}',
+    noMenus: 'No pages',
+    emptyPage:
+      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
+    openView: 'Turn on “{{action}}”',
+    opensWith: 'Shown with “{{action}}”',
+    attention_one: '{{count}} page needs attention',
+    attention_other: '{{count}} pages need attention',
+    attention_many: '{{count}} pages need attention',
+    objects: 'Operations',
+    search: 'Search objects or operations',
+    clearSearch: 'Clear search',
+    noResults: 'No matching objects or operations',
+    empty:
+      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
+    objectEnabled: '{{enabled}} of {{total}} on',
+    objectOff: 'Off',
+    enableAll: 'Activar todo',
+    viewOnly: 'Solo ver',
+    disableAll: 'Desactivar todo',
+    sameAsView: 'Same as view ({{scope}})',
+    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
+    needsView: 'Needs {{object}} view',
+    scopeFor: 'Data scope of {{action}}',
+    scopeForSlot: '{{action}}: {{scope}}',
+    managed: 'Managed by the application',
+    unrestrictedTitle: 'All permissions (unrestricted)',
+    unrestrictedDescription:
+      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
+    confirmDisable_one:
+      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
+    confirmDisable_other:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirmDisable_many:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirm: 'Turn off',
+    dismiss: 'Dismiss',
+    noticeScopeReset_one:
+      '{{actions}} now follows the view scope ({{view}}) again.',
+    noticeScopeReset_other:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeScopeReset_many:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
+    noticeStaysOff: '{{action}} stays off.',
+    noticeTurnOnFirst_one:
+      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
+    noticeTurnOnFirst_other:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeTurnOnFirst_many:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeManagedRequirement_one:
+      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_other:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_many:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedDependent_one:
+      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
+    noticeManagedDependent_other:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+    noticeManagedDependent_many:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+  },
   recordScope: 'Alcance de registros',
   levelFor: 'Alcance de {{name}}',
-  userActionSaved: {
-    disable: 'Usuario "{{name}}" deshabilitado',
-    enable: 'Usuario "{{name}}" habilitado',
-    revokeSessions: 'Sesiones activas de "{{name}}" revocadas',
-  },
-  roleFilterIncomplete: 'Elige un ámbito de rol y un rol, o borra los filtros.',
-  backToSource: 'Volver a la página anterior',
-  roleFilter: 'Filtrar por rol',
-  allRoles: 'Todos los roles',
-  editUserFor: 'Editar {{name}}',
-  selectRoles: 'Seleccionar roles',
-  searchRoles: 'Buscar roles',
-  noRolesFound: 'No se han encontrado roles.',
-  invalidRequest:
-    'Algunos valores no son válidos. Revisa lo introducido o los filtros e inténtalo de nuevo.',
-  expandPermissionGroup: 'Expandir {{name}}',
-  collapsePermissionGroup: 'Contraer {{name}}',
-  pagesOutsideNavigation: 'Páginas fuera de la navegación',
-  configurationPermissions: 'Permisos de configuración',
-  configurationPermissionsHint:
-    'Controla el acceso y las acciones de los ajustes del sistema, la gestión de usuarios y la configuración del negocio. Solo se muestran funciones reales de la aplicación.',
-  permissionEmptyHint:
-    'Pide al desarrollador de la aplicación que exponga los permisos que este rol puede configurar.',
-  permissionReadOnlyHint: 'Estos permisos son de solo lectura.',
-  permissionManagedHint: 'La aplicación gestiona este permiso.',
-  permissionSaveHint: 'Los cambios de permisos se aplican al guardar.',
-  permissionAll: 'Todos',
-  permissionGranted: 'Concedido',
-  permissionUngranted: 'No concedido',
-  permissionStatus: 'Estado de autorización',
-  permissionClearSearch: 'Borrar búsqueda',
-  permissionCollapseAll: 'Contraer todo',
-  permissionExpandAll: 'Expandir todo',
 };
+
 export default settings;

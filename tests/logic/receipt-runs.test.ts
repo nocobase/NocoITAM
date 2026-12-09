@@ -417,7 +417,6 @@ describe('receiving in batch and by delivery document', () => {
       })
       .execute();
     app.container.instance(driveManagerToken, {
-      // eslint-disable-next-line @eslint-react/no-unnecessary-use-prefix -- the drive manager's own method
       use: () => ({
         getBytes: async (key: string) =>
           key === 'objects/file-note.csv'
@@ -465,7 +464,6 @@ describe('receiving in batch and by delivery document', () => {
       })
       .execute();
     app.container.instance(driveManagerToken, {
-      // eslint-disable-next-line @eslint-react/no-unnecessary-use-prefix -- the drive manager's own method
       use: () => ({ getBytes: async () => new TextEncoder().encode(quote) }),
     } as never);
     const read = (fileId: string, who: Record<string, string> = manager) =>

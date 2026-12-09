@@ -1,13 +1,18 @@
 import type { LocaleResource } from '@nocobase/i18n';
 import type settingsEnUS from './settings-en-US.js';
 
-// The template's Settings copy (client/locales/system/settings-en-US.ts): the
-// prepared Users and Roles pages and the permission editor, in ko-KR.
+// The template's Settings copy (client/locales/system/settings-en-US.ts) in ko-KR.
 const settings: LocaleResource<typeof settingsEnUS> = {
-  notificationManagementDescription:
-    '등록된 알림 템플릿과 합성 콘텐츠 미리보기를 확인합니다.',
-  notificationTemplates: '알림 템플릿',
-  notificationManagement: '알림 관리',
+  workflows: {
+    title: '워크플로 관리',
+    description: '워크플로 정의와 실행 기록을 봅니다.',
+    definitions: '정의',
+    executions: '실행 기록',
+    managementHint:
+      '프로젝트 저장소에서 만들거나 변경하거나 삭제할 워크플로를 Agent에게 알려 주세요.',
+    documentation: '문서 보기',
+    emptyExecutions: '아직 기록된 워크플로 실행이 없습니다.',
+  },
   listChanged: '목록이 변경되었습니다. 다시 시도하세요.',
   setup: {
     title: '기능 사전 요건',
@@ -25,14 +30,19 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   },
   permissionManagement: '권한 관리',
   defaultAccess: {
+    kindBusiness: 'business operations',
+    kindTable: 'data table',
+    kindLabel: '{{title}} ({{kind}})',
     noResourcesShort: '구성할 수 있는 업무 개체가 없습니다',
     scopeInvalid: '유효한 데이터 범위를 선택하거나 필터 조건을 완성하십시오.',
-
     deleteChanged:
       '이 규칙이 변경되었거나 삭제되었습니다. 목록을 새로 고쳤으니 검토한 후 삭제하십시오.',
     filterDescription:
       '이 규칙 초안에 조건을 적용합니다. 규칙을 저장하면 적용됩니다.',
-    fieldLabels: { name: '이름', id: 'ID' },
+    fieldLabels: {
+      name: '이름',
+      id: 'ID',
+    },
     delete: '삭제',
     title: '기본 데이터 범위',
     description:
@@ -97,36 +107,34 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   deleteUsers: '사용자 삭제',
   resetUserPassword: '비밀번호 재설정',
   assignRole: '역할 할당',
-
-  assignedRoles: '할당된 역할',
   actionSaved: '"{{name}}"의 접근 권한을 업데이트했습니다',
-
   identityConflict: '이미 사용 중인 이메일 또는 사용자 이름입니다.',
   signInAgain: '다시 로그인',
-  passwordPolicy: '비밀번호가 현재 비밀번호 정책을 충족하지 않습니다.',
-
   reload: '역할 다시 불러오기',
   title: '시스템 설정',
-  home: {
-    description: '계정, 권한, 업무 구성과 시스템 기능이 모두 여기에 있습니다.',
-    empty: '아직 관리할 수 있는 설정이 없습니다.',
+  back: '뒤로',
+  navigation: '설정 탐색',
+  personal: {
+    title: '개인 설정',
+    navigation: '개인 설정 탐색',
+    empty: '아직 개인 설정이 없습니다.',
+    appearance: {
+      title: '환경설정',
+      description:
+        '계정 메뉴의 언어 및 테마와 같은 설정이며, 이 브라우저에서 본인에게만 적용됩니다.',
+    },
   },
-  categories: {
-    account: '계정 및 권한',
-    business: '업무 구성',
-    ai: 'AI',
-    system: '시스템',
+  home: {
+    empty: '아직 관리할 수 있는 설정이 없습니다.',
   },
   permissionManagementDescription:
     '각 역할이 열 수 있는 페이지, 수행할 수 있는 작업, 볼 수 있는 데이터를 설정합니다.',
   users: '사용자',
   roles: '역할 및 권한',
-  usersDescription: '계정, 접근 권한, 활성 세션을 관리합니다.',
   rolesDescription: '각 역할이 접근하고 수행할 수 있는 것을 정의합니다.',
-  userSearch: '이름, 사용자 이름 또는 이메일 검색',
   roleSearch: '역할 이름 검색',
   newUser: '새 사용자',
-  editUser: '사용자 편집',
+  editUserFor: '{{name}} 편집',
   newRole: '새 역할',
   editRole: '역할 편집',
   name: '이름',
@@ -146,9 +154,6 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   noResults: '일치하는 결과가 없습니다',
   clearHint: '다른 조건으로 검색하거나 필터를 지우십시오.',
   noUsers: '아직 사용자가 없습니다',
-  noRoleAccess:
-    '이 사용자는 계속 로그인하여 계정 기본 기능을 사용할 수 있습니다. 역할에 따른 업무 접근 권한은 없습니다.',
-  noAssignedRoles: '할당된 역할 없음',
   noRoles: '아직 역할이 없습니다',
   create: '만들기',
   edit: '편집',
@@ -159,19 +164,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   enable: '사용',
   disable: '사용 안 함',
   revokeSessions: '세션 해제',
-  disableTitle: '사용자 "{{name}}"을(를) 비활성화하시겠습니까?',
-  disableHint: '이 사용자는 로그인할 수 없게 되며 기존 세션은 종료됩니다.',
-  enableTitle: '사용자 "{{name}}"을(를) 활성화하시겠습니까?',
-  enableHint: '이 사용자가 다시 로그인할 수 있게 됩니다.',
-  revokeTitle: '"{{name}}"의 세션을 해제하시겠습니까?',
-  revokeHint: '이 사용자는 다시 로그인해야 합니다.',
-  revokeRoleTitle: '"{{name}}"에게서 역할을 해제하시겠습니까?',
-  revokeRoleHint: '표시된 역할로 부여된 접근 권한이 제거됩니다.',
   created: '사용자 "{{name}}"을(를) 만들었습니다',
   saved: '"{{name}}"을(를) 저장했습니다',
   rolesSaved: '"{{name}}"의 역할을 업데이트했습니다',
   required: '이 항목을 입력하십시오',
-  invalidEmail: '유효한 이메일 주소를 입력하십시오',
   protected: '보호됨',
   custom: '사용자 지정',
   protectedHint:
@@ -180,6 +176,8 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   discardTitle: '변경 사항을 버리시겠습니까?',
   discardHint: '저장하지 않은 변경 사항이 사라집니다.',
   failed: '요청을 완료할 수 없습니다. 다시 시도하십시오.',
+  invalidRequest:
+    '일부 값이 올바르지 않습니다. 입력 내용이나 필터를 확인하고 다시 시도하십시오.',
   retry: '다시 시도',
   loading: '불러오는 중',
   denied: '접근 권한이 없습니다. 관리자에게 문의하십시오.',
@@ -192,9 +190,27 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   total_one: '사용자 {{count}}명',
   total_other: '사용자 {{count}}명',
   access: '접근 권한',
+  expandPermissionGroup: '{{name}} 펼치기',
+  collapsePermissionGroup: '{{name}} 접기',
+  pagesOutsideNavigation: '탐색 메뉴 밖의 페이지',
+  configurationPermissions: '구성 권한',
+  configurationPermissionsHint:
+    '시스템 설정, 사용자 관리, 업무 구성에 대한 접근과 작업을 관리합니다. 애플리케이션에 실제로 있는 기능만 표시됩니다.',
   permissionSearch: '카테고리, 그룹 또는 권한 검색',
+  permissionAll: '전체',
+  permissionGranted: '허용됨',
+  permissionUngranted: '허용 안 됨',
+  permissionStatus: '권한 상태',
+  permissionClearSearch: '검색 지우기',
+  permissionCollapseAll: '모두 접기',
+  permissionExpandAll: '모두 펼치기',
   enabledOnly: '사용 중인 항목만',
   noPermissions: '구성할 권한이 없습니다',
+  permissionEmptyHint:
+    '이 역할에서 구성할 수 있는 권한을 공개하도록 애플리케이션 개발자에게 요청하십시오.',
+  permissionReadOnlyHint: '이 권한은 읽기 전용입니다.',
+  permissionManagedHint: '이 권한은 애플리케이션에서 관리합니다.',
+  permissionSaveHint: '권한 변경 사항은 저장한 후에 적용됩니다.',
   permissionCategories: '권한 카테고리',
   selectAllPermissions: '전체',
   dataRanges: '데이터 범위({{count}})',
@@ -239,40 +255,77 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       $notEmpty: '비어 있지 않음',
     },
   },
+  copyOfRole: '{{name}} (copy)',
+  selectRole: 'Select a role',
+  duplicateRole: 'Duplicate as new role',
+  discardChanges: 'Discard changes',
+  unrestrictedRole: 'All permissions',
+  openPage: 'Open page',
+  escalation: {
+    roles:
+      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
+    users:
+      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
+  },
+  permissionEditor: {
+    menusTab: 'Page access',
+    objectsTab: 'Operations',
+    settingsTab: 'System settings',
+    tabCount: '{{count}} / {{total}}',
+    noMenus: 'No pages',
+    emptyPage:
+      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
+    openView: 'Turn on “{{action}}”',
+    opensWith: 'Shown with “{{action}}”',
+    attention_one: '{{count}} page needs attention',
+    attention_other: '{{count}} pages need attention',
+    objects: 'Operations',
+    search: 'Search objects or operations',
+    clearSearch: 'Clear search',
+    noResults: 'No matching objects or operations',
+    empty:
+      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
+    objectEnabled: '{{enabled}} of {{total}} on',
+    objectOff: 'Off',
+    enableAll: '모두 켜기',
+    viewOnly: '보기만',
+    disableAll: '모두 끄기',
+    sameAsView: 'Same as view ({{scope}})',
+    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
+    needsView: 'Needs {{object}} view',
+    scopeFor: 'Data scope of {{action}}',
+    scopeForSlot: '{{action}}: {{scope}}',
+    managed: 'Managed by the application',
+    unrestrictedTitle: 'All permissions (unrestricted)',
+    unrestrictedDescription:
+      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
+    confirmDisable_one:
+      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
+    confirmDisable_other:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirm: 'Turn off',
+    dismiss: 'Dismiss',
+    noticeScopeReset_one:
+      '{{actions}} now follows the view scope ({{view}}) again.',
+    noticeScopeReset_other:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
+    noticeStaysOff: '{{action}} stays off.',
+    noticeTurnOnFirst_one:
+      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
+    noticeTurnOnFirst_other:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeManagedRequirement_one:
+      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_other:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedDependent_one:
+      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
+    noticeManagedDependent_other:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+  },
   recordScope: '레코드 범위',
   levelFor: '{{name}}의 범위',
-  userActionSaved: {
-    disable: '사용자 "{{name}}"을(를) 비활성화했습니다',
-    enable: '사용자 "{{name}}"을(를) 활성화했습니다',
-    revokeSessions: '"{{name}}"의 활성 세션을 해제했습니다',
-  },
-  roleFilterIncomplete: '역할 범위와 역할을 모두 선택하거나 필터를 지우십시오.',
-  backToSource: '이전 페이지로 돌아가기',
-  roleFilter: '역할로 필터',
-  allRoles: '모든 역할',
-  editUserFor: '{{name}} 편집',
-  selectRoles: '역할 선택',
-  searchRoles: '역할 검색',
-  noRolesFound: '역할을 찾을 수 없습니다.',
-  invalidRequest:
-    '일부 값이 올바르지 않습니다. 입력 내용이나 필터를 확인하고 다시 시도하십시오.',
-  expandPermissionGroup: '{{name}} 펼치기',
-  collapsePermissionGroup: '{{name}} 접기',
-  pagesOutsideNavigation: '탐색 메뉴 밖의 페이지',
-  configurationPermissions: '구성 권한',
-  configurationPermissionsHint:
-    '시스템 설정, 사용자 관리, 업무 구성에 대한 접근과 작업을 관리합니다. 애플리케이션에 실제로 있는 기능만 표시됩니다.',
-  permissionEmptyHint:
-    '이 역할에서 구성할 수 있는 권한을 공개하도록 애플리케이션 개발자에게 요청하십시오.',
-  permissionReadOnlyHint: '이 권한은 읽기 전용입니다.',
-  permissionManagedHint: '이 권한은 애플리케이션에서 관리합니다.',
-  permissionSaveHint: '권한 변경 사항은 저장한 후에 적용됩니다.',
-  permissionAll: '전체',
-  permissionGranted: '허용됨',
-  permissionUngranted: '허용 안 됨',
-  permissionStatus: '권한 상태',
-  permissionClearSearch: '검색 지우기',
-  permissionCollapseAll: '모두 접기',
-  permissionExpandAll: '모두 펼치기',
 };
+
 export default settings;

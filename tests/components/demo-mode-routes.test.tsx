@@ -43,12 +43,12 @@ it.each([true, false, undefined])(
       expect(demo).toBeUndefined();
       return;
     }
-    // The demo data's card sits in 业务配置 on the settings home (template
-    // 1.0.0-beta.92, 2026-11-10).
+    // The demo data sits in 业务配置, ITAM's System settings category
+    // (template 2.0.0-beta.13, 2026-12-09).
     const { buildSettingsCatalog } =
       await import('../../client/routing/route-navigation.js');
     const business = buildSettingsCatalog(resolved.routes, new Set()).find(
-      ({ route }) => route.name === 'settingsBusiness',
+      ({ route }) => route.name === 'systemSettings.settingsBusiness',
     );
     expect(
       business?.modules.find(({ target }) => target.path === '/settings/demo')

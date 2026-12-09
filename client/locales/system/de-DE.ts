@@ -1,7 +1,6 @@
 import settings from './settings-de-DE.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalDeDE from '#extensions/nocobase-device-approval/locales/de-DE';
-import inboxDeDE from '#extensions/nocobase-inbox/locales/de-DE';
 
 /** The German copy of what the template ships; see `./en-US.ts`. */
 const systemDeDE: SystemResource = {
@@ -165,16 +164,6 @@ const systemDeDE: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalDeDE,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxDeDE,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': 'Posteingang',
-  'inboxButton.pending': 'Posteingang, {{count}} warten',
-  'inboxButton.unread': 'Posteingang, {{count}} ungelesen',
-  'inboxButton.pendingHint':
-    '{{count}} warten auf Sie; die Zahl sinkt, sobald sie erledigt sind.',
-  'inboxButton.unreadHint':
-    '{{count}} ungelesen; die Zahl sinkt, während Sie sie lesen.',
   'auth.welcome': 'Willkommen zurück',
   'auth.loginDescription':
     'Melden Sie sich mit Benutzername oder E-Mail-Adresse und Passwort an.',
@@ -260,6 +249,7 @@ const systemDeDE: SystemResource = {
   'status.routeFailedDescription':
     'Die Route {{label}} aus {{packageName}} konnte nicht geladen werden.',
   shell: {
+    basedOnTemplate: 'Basiert auf der Vorlage {{name}} v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -518,6 +508,7 @@ const systemDeDE: SystemResource = {
     description: 'Zu einer Seite dieser Anwendung wechseln.',
     breadcrumb: 'Brotkrümelnavigation',
     breadcrumbMore: 'Zwischenebenen anzeigen',
+    moreActions: 'Weitere Aktionen',
     back: 'Zurück',
     backTo: 'Zurück zu {{label}}',
   },
@@ -540,6 +531,23 @@ const systemDeDE: SystemResource = {
     previousPage: 'Zur vorherigen Seite',
     nextPage: 'Zur nächsten Seite',
     lastPage: 'Zur letzten Seite',
+    filter: 'Filter',
+    conditionField: 'Feld',
+    conditionOp: 'Bedingung',
+    conditionValue: 'Wert',
+    addCondition: 'Filter hinzufügen',
+    removeCondition: '{{condition}} entfernen',
+    ops: {
+      eq: 'ist',
+      ne: 'ist nicht',
+      contains: 'enthält',
+      gte: 'ist mindestens',
+      lte: 'ist höchstens',
+      empty: 'ist leer',
+      notEmpty: 'ist nicht leer',
+    },
+    resizeColumn:
+      'Ziehen, um die Breite zu ändern; Doppelklick passt sie an den Inhalt an',
   },
   datePicker: {
     placeholder: 'Datum wählen',

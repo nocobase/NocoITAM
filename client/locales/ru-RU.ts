@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatRuRU from '../extensions/nocobase-agent-chat/locales/ru-RU.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ru-RU.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/ru-RU.js';
 import adminRuRU from './admin/ru-RU.js';
 import systemRuRU from './system/ru-RU.js';
 
@@ -10,9 +9,6 @@ const ruRU: AppResource = {
   ...agentChatRuRU,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminRuRU,
 
   appearance: {
@@ -54,6 +50,10 @@ const ruRU: AppResource = {
     signOut: 'Выйти',
     signingOut: 'Выполняется выход…',
     signOutFailed: 'Не удалось выйти. Попробуйте ещё раз.',
+  },
+  inbox: {
+    views: { todo: 'Предложения ИИ', all: 'Уведомления' },
+    tabs: { info: 'Уведомления' },
   },
   navigation: {
     ...systemRuRU.navigation,
@@ -2815,21 +2815,37 @@ const ruRU: AppResource = {
   },
   settings: {
     ...systemRuRU.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: 'Журнал уведомлений',
-    notificationManagementDescription:
-      'Отслеживание отправки уведомлений, просмотр зарегистрированных шаблонов и синтетических предпросмотров содержимого.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: 'Бизнес-настройки' },
+    assignedRoles: 'Назначенные роли',
+    backToSource: 'Вернуться на предыдущую страницу',
+    disableTitle: 'Отключить пользователя «{{name}}»?',
+    disableHint:
+      'Пользователь не сможет войти, а текущие сеансы будут завершены.',
+    enableTitle: 'Включить пользователя «{{name}}»?',
+    enableHint: 'Пользователь снова сможет входить в систему.',
+    revokeTitle: 'Отозвать сеансы «{{name}}»?',
+    revokeHint: 'Пользователю потребуется войти снова.',
+    roleFilter: 'Фильтр по роли',
+    allRoles: 'Все роли',
+    roleFilterIncomplete:
+      'Выберите и область ролей, и роль или сбросьте фильтры.',
+    userSearch: 'Поиск по имени, имени пользователя или эл. почте',
+    userActionSaved: {
+      disable: 'Пользователь «{{name}}» отключён',
+      enable: 'Пользователь «{{name}}» включён',
+      revokeSessions: 'Активные сеансы «{{name}}» отозваны',
+    },
+    usersDescription:
+      'Управление учётными записями, доступом и активными сеансами.',
     itamModule: {
       title: 'Настройки управления активами',
       description:
         'Правила нумерации, пороги напоминаний, синхронизация устройств, процессы согласования и приёмка по накладным.',
     },
-    apiKeysDescription:
-      'Ключи, с которыми скрипты и интеграции вызывают API от вашего имени.',
-    scheduledTasksDescription:
-      'Задачи, выполняемые по расписанию, их последние запуски и переключатели.',
     noRoleAccess:
       'Этот пользователь по-прежнему может входить в систему и пользоваться основными функциями учётной записи. Роли не дают доступа к бизнес-данным.',
     noAssignedRoles: 'Роли не назначены',

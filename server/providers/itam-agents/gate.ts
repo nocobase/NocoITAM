@@ -6,6 +6,7 @@ import type {
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import type { ServiceContainer } from '@nocobase/service-provider';
 
+import { heldCliActions } from '../cli-action-gate.js';
 import { GRANTABLE, PLAN_ACTION, VIEW_ACTION } from './actions.js';
 
 /**
@@ -18,18 +19,24 @@ import { GRANTABLE, PLAN_ACTION, VIEW_ACTION } from './actions.js';
  * out, each step then checked as them. A run holds those its agent is
  * configured with, never more than the person who woke it, and never one an
  * agent may not be given.
+ *
+ * The plugins' commands' actions the template gates by permission (`user/read`
+ * for the Users plugin's scope commands, template 2.0.0-beta.13) are added as
+ * `heldCliActions` finds them, since the plugin keeps one gate.
  */
-export function itamActionGate(): ActionGate {
+export function itamActionGate(container: ServiceContainer): ActionGate {
   return {
     async allowed(identity: CallerIdentity) {
+      const template = await heldCliActions(container, identity);
       const held = new Set([VIEW_ACTION, PLAN_ACTION]);
-      if (identity.kind !== 'run') return held;
+      if (identity.kind !== 'run') return new Set([...held, ...template]);
       const configured = new Set(identity.agent?.actions ?? []);
-      return new Set(
-        [...held].filter(
+      return new Set([
+        ...[...held].filter(
           (action) => configured.has(action) && GRANTABLE.has(action),
         ),
-      );
+        ...template,
+      ]);
     },
     // A consulted agent only reads, besides proposing a plan the person
     // confirms where the asking run works.

@@ -158,7 +158,7 @@ it('refines a maker on the books', async () => {
     },
   });
   expect(
-    (state.asked[0]?.context.fields as { key: string }[]).map(
+    (state.asked[0]!.context.fields as { key: string }[]).map(
       (field) => field.key,
     ),
   ).not.toContain('notes');

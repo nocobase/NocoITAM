@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatPtBR from '../extensions/nocobase-agent-chat/locales/pt-BR.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/pt-BR.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/pt-BR.js';
 import adminPtBR from './admin/pt-BR.js';
 import systemPtBR from './system/pt-BR.js';
 
@@ -10,9 +9,6 @@ const ptBR: AppResource = {
   ...agentChatPtBR,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminPtBR,
   appearance: {
     ...systemPtBR.appearance,
@@ -53,6 +49,10 @@ const ptBR: AppResource = {
     signOut: 'Sair',
     signingOut: 'Saindo…',
     signOutFailed: 'Não foi possível sair. Tente novamente.',
+  },
+  inbox: {
+    views: { todo: 'Sugestões da IA', all: 'Notificações' },
+    tabs: { info: 'Notificações' },
   },
   navigation: {
     ...systemPtBR.navigation,
@@ -2675,21 +2675,36 @@ const ptBR: AppResource = {
   },
   settings: {
     ...systemPtBR.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: 'Registros de notificação',
-    notificationManagementDescription:
-      'Acompanhe o envio das notificações e veja os modelos registrados com prévias de conteúdo sintético.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: 'Configuração do negócio' },
+    assignedRoles: 'Funções atribuídas',
+    backToSource: 'Voltar à página anterior',
+    disableTitle: 'Desativar o usuário "{{name}}"?',
+    disableHint:
+      'Este usuário não poderá entrar e as sessões existentes serão encerradas.',
+    enableTitle: 'Ativar o usuário "{{name}}"?',
+    enableHint: 'Este usuário poderá entrar novamente.',
+    revokeTitle: 'Revogar as sessões de "{{name}}"?',
+    revokeHint: 'Este usuário precisará entrar novamente.',
+    roleFilter: 'Filtrar por função',
+    allRoles: 'Todas as funções',
+    roleFilterIncomplete:
+      'Escolha um escopo de função e uma função, ou limpe os filtros.',
+    userSearch: 'Pesquisar por nome, nome de usuário ou e-mail',
+    userActionSaved: {
+      disable: 'Usuário "{{name}}" desativado',
+      enable: 'Usuário "{{name}}" ativado',
+      revokeSessions: 'Sessões ativas de "{{name}}" revogadas',
+    },
+    usersDescription: 'Gerencie contas, acessos e sessões ativas.',
     itamModule: {
       title: 'Configurações da gestão de ativos',
       description:
         'Numeração, limites de lembrete, sincronização de dispositivos, fluxos de aprovação e recebimento por nota de entrega.',
     },
-    apiKeysDescription:
-      'Chaves que permitem que scripts e integrações chamem a API em seu nome.',
-    scheduledTasksDescription:
-      'As tarefas executadas por agendamento, suas últimas execuções e seus interruptores.',
     noRoleAccess:
       'Este usuário ainda pode entrar e usar as funções básicas da conta. Nenhum acesso às operações é concedido por funções.',
     noAssignedRoles: 'Nenhuma função atribuída',

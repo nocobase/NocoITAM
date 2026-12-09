@@ -15,7 +15,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router';
+import { Link, type To } from 'react-router';
 
 import { RouteDialog } from '#components/route-dialog';
 import {
@@ -346,8 +346,11 @@ export function FormDialog({
   blocked,
   closeLabel,
   submitDisabled = false,
+  closeTo,
   children,
 }: {
+  /** Where closing goes, for a dialog opened by a search parameter rather than a route of its own. */
+  readonly closeTo?: To;
   /** The submit stays disabled, as while the options a field offers load or failed to (R-5). */
   readonly submitDisabled?: boolean;
   /** The close button's label when the form is replaced, such as Done after a result. */
@@ -381,6 +384,7 @@ export function FormDialog({
       title={title}
       description={description}
       className={className}
+      closeTo={closeTo}
       beforeClose={() => !submittingRef.current}
       footer={
         <FormDialogFooter

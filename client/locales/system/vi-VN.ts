@@ -1,7 +1,6 @@
 import settings from './settings-vi-VN.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalViVN from '#extensions/nocobase-device-approval/locales/vi-VN';
-import inboxViVN from '#extensions/nocobase-inbox/locales/vi-VN';
 
 /** The Vietnamese copy of what the template ships; see `./en-US.ts`. */
 const systemViVN: SystemResource = {
@@ -160,16 +159,6 @@ const systemViVN: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalViVN,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxViVN,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': 'Hộp thư đến',
-  'inboxButton.pending': 'Hộp thư đến, {{count}} việc đang chờ',
-  'inboxButton.unread': 'Hộp thư đến, {{count}} chưa đọc',
-  'inboxButton.pendingHint':
-    '{{count}} việc đang chờ bạn; con số giảm dần khi chúng được xử lý.',
-  'inboxButton.unreadHint':
-    '{{count}} mục chưa đọc; con số giảm dần khi bạn đọc chúng.',
   'auth.welcome': 'Chào mừng bạn trở lại',
   'auth.loginDescription':
     'Đăng nhập bằng tên người dùng hoặc email và mật khẩu.',
@@ -253,6 +242,7 @@ const systemViVN: SystemResource = {
   'status.routeFailedDescription':
     'Không thể tải route {{label}} từ {{packageName}}.',
   shell: {
+    basedOnTemplate: 'Dựa trên mẫu {{name}} v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -509,6 +499,7 @@ const systemViVN: SystemResource = {
     description: 'Đi đến một trang của ứng dụng này.',
     breadcrumb: 'Đường dẫn',
     breadcrumbMore: 'Hiện các cấp ở giữa',
+    moreActions: 'Thao tác khác',
     back: 'Quay lại',
     backTo: 'Quay lại {{label}}',
   },
@@ -531,6 +522,22 @@ const systemViVN: SystemResource = {
     previousPage: 'Đến trang trước',
     nextPage: 'Đến trang sau',
     lastPage: 'Đến trang cuối',
+    filter: 'Lọc',
+    conditionField: 'Trường',
+    conditionOp: 'Điều kiện',
+    conditionValue: 'Giá trị',
+    addCondition: 'Thêm bộ lọc',
+    removeCondition: 'Xóa {{condition}}',
+    ops: {
+      eq: 'bằng',
+      ne: 'khác',
+      contains: 'chứa',
+      gte: 'ít nhất',
+      lte: 'nhiều nhất',
+      empty: 'trống',
+      notEmpty: 'không trống',
+    },
+    resizeColumn: 'Kéo để đổi độ rộng; nhấp đúp để vừa với nội dung',
   },
   datePicker: {
     placeholder: 'Chọn ngày',

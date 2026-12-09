@@ -103,11 +103,13 @@ it('offers inviting, a password reset and deletion to whoever may', async () => 
   // The role's label, not its key.
   expect(await screen.findByText('IT Asset Manager')).toBeVisible();
   expect(
-    // Drawn as a button, as New user is, with the link's address.
+    // Drawn as a button, as New user is, with the link's address: a search
+    // parameter over the list since template 2.0.0-beta.13
+    // (accounts/dialog-param.ts).
     (await screen.findByRole('button', { name: users.invite })).getAttribute(
       'href',
     ),
-  ).toContain('/settings/users/invite');
+  ).toContain('/settings/users?invite=1');
   // In the row's "⋮" menu after the page's own Disable and Revoke sessions,
   // Delete last (template 1.0.0-beta.99).
   await userEvent.click(
@@ -117,7 +119,7 @@ it('offers inviting, a password reset and deletion to whoever may', async () => 
     (
       await screen.findByRole('menuitem', { name: users.actions.password })
     ).getAttribute('href'),
-  ).toContain('/settings/users/alice/password');
+  ).toContain('/settings/users?password=alice');
   const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
   expect(items.at(-1)).toBe(users.actions.delete);
 });
