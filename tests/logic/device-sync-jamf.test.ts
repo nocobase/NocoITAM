@@ -131,7 +131,7 @@ describe('Jamf Pro', () => {
     expect(requests[3]!.url).toContain('/api/v2/mobile-devices/detail?');
     expect(requests[3]!.url).toContain('sort=mobileDeviceId%3Aasc');
     expect(
-      (requests[3]!.init?.headers as Record<string, string>).authorization,
+      (requests[3]!.init!.headers as Record<string, string>).authorization,
     ).toBe('Bearer jamf-token');
     // The second page of mobile devices is never asked for: it came short.
     expect(requests).toHaveLength(4);

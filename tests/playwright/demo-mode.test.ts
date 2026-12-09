@@ -33,9 +33,9 @@ const paths = [
   '/settings/flows',
   '/settings/receipt-agent',
   '/settings/users',
-  '/settings/permission-sets',
-  '/settings/api-keys',
-  '/settings/scheduled-tasks',
+  '/settings/roles',
+  '/settings/automation/schedules',
+  '/settings/models',
   '/settings/demo',
 ];
 

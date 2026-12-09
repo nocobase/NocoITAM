@@ -1,7 +1,6 @@
 import settings from './settings-ru-RU.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalRuRU from '#extensions/nocobase-device-approval/locales/ru-RU';
-import inboxRuRU from '#extensions/nocobase-inbox/locales/ru-RU';
 
 /** The Russian copy of what the template ships; see `./en-US.ts`. */
 const systemRuRU: SystemResource = {
@@ -181,16 +180,6 @@ const systemRuRU: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalRuRU,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxRuRU,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': 'Входящие',
-  'inboxButton.pending': 'Входящие, ожидают: {{count}}',
-  'inboxButton.unread': 'Входящие, непрочитанных: {{count}}',
-  'inboxButton.pendingHint':
-    'Ожидают ваших действий: {{count}}. Число уменьшится, когда вы их обработаете.',
-  'inboxButton.unreadHint':
-    'Непрочитанных: {{count}}. Число уменьшится, когда вы их прочитаете.',
   'auth.welcome': 'С возвращением',
   'auth.loginDescription':
     'Войдите, указав имя пользователя или адрес электронной почты и пароль.',
@@ -274,6 +263,7 @@ const systemRuRU: SystemResource = {
   'status.routeFailedDescription':
     'Не удалось загрузить маршрут {{label}} из {{packageName}}.',
   shell: {
+    basedOnTemplate: 'На основе шаблона {{name}} v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -531,6 +521,7 @@ const systemRuRU: SystemResource = {
     description: 'Перейти на страницу этого приложения.',
     breadcrumb: 'Навигационная цепочка',
     breadcrumbMore: 'Показать промежуточные уровни',
+    moreActions: 'Другие действия',
     back: 'Назад',
     backTo: 'Назад: {{label}}',
   },
@@ -553,6 +544,23 @@ const systemRuRU: SystemResource = {
     previousPage: 'На предыдущую страницу',
     nextPage: 'На следующую страницу',
     lastPage: 'На последнюю страницу',
+    filter: 'Фильтр',
+    conditionField: 'Поле',
+    conditionOp: 'Условие',
+    conditionValue: 'Значение',
+    addCondition: 'Добавить фильтр',
+    removeCondition: 'Удалить {{condition}}',
+    ops: {
+      eq: 'равно',
+      ne: 'не равно',
+      contains: 'содержит',
+      gte: 'не меньше',
+      lte: 'не больше',
+      empty: 'пусто',
+      notEmpty: 'не пусто',
+    },
+    resizeColumn:
+      'Перетащите, чтобы изменить ширину; двойной щелчок подгоняет её под содержимое',
   },
   datePicker: {
     placeholder: 'Выберите дату',

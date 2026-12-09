@@ -78,7 +78,7 @@ export async function provisionModelServices(
       // agents name it by, then given the title config.yml writes it under.
       const created = await agents.models.services.create({
         title: name,
-        provider: provider as never,
+        provider,
         baseUrl,
         apiKey,
         models: models.map((model) => ({

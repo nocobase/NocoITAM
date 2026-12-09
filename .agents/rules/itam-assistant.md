@@ -338,19 +338,22 @@ triage.tsx`, under the description) fills only what is still empty,
     same day.
   - **Where it shows**: 收件箱 (`/inbox`,
     first in the menu, its badge the runs waiting, `useInboxCount`) is the
-    template's inbox block with the reviews added to its To do view as a
-    collection category (`client/pages/itam/inbox.tsx`; a suggestion shows
-    its request's own page beside the list, 2026-10-16), and NocoCRM's
-    application changes to the block (`client/extensions/nocobase-inbox/`,
-    each marked): the two views are tabs labelled AI 建议 (first, the
-    default, counting what waits) and 通知 (with 全部标为已读 at its head);
-    `/notifications` and the bell open 通知 (`?view=all`). A notification
-    ITAM sent shows the record it is about beside the list — the record's
-    own page through `RecordPane`, at the comment its `?focus=` names — and
-    on a phone opens that page (2026-10-16, after NocoCRM's): the block's
-    source asks `/api/itam/notices` which record each of the reader's own
-    in-app items opens (`server/providers/itam/notices.ts`), and the
-    renderer is `client/components/itam/inbox-notices.ts`. The request's page shows 等你决定 under its
+    in-app notification plugin's `InboxPage` rendered by ITAM
+    (`client/pages/itam/inbox.tsx`, template 2.0.0-beta.13, 2026-12-09; the
+    UI Library's inbox block copied into `client/extensions/` before), with
+    the reviews added as a collection category and ITAM's two tabs as the
+    list's footer (`ItamInboxTabs`, `client/components/itam/inbox-tabs.tsx`):
+    AI 建议 (first, the default while any wait, counting what waits) and 通知;
+    the plugin's own route and header button are off (`client/plugins.ts`),
+    and its rail and kind filter are hidden by the page's CSS. A suggestion
+    shows its request's own page beside the list. `/notifications` opens
+    通知 (`?view=all`). A notification ITAM sent shows the record it is about
+    beside the list — the record's own page through `RecordPane`, at the
+    comment its `?focus=` names (on a phone too, since the plugin's page
+    has no per-item navigation): the source asks `/api/itam/notices` which
+    record each of the reader's own in-app items opens
+    (`server/providers/itam/notices.ts`), and the renderer is
+    `client/components/itam/inbox-notices.ts`. The request's page shows 等你决定 under its
     title (`DomainConfig.Decisions` → `DetailPage`'s `decisions`, built by
     `createApprovalDecisions`), with one line offering 审阅 while the
     request waits on the reader and no review is open. Both use

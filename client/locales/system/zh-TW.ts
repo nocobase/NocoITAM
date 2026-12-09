@@ -1,7 +1,6 @@
 import settings from './settings-zh-TW.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalZhTW from '#extensions/nocobase-device-approval/locales/zh-TW';
-import inboxZhTW from '#extensions/nocobase-inbox/locales/zh-TW';
 
 /** The Traditional Chinese (Taiwan) copy of what the template ships; see `./en-US.ts`. */
 const systemZhTW: SystemResource = {
@@ -148,14 +147,6 @@ const systemZhTW: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalZhTW,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxZhTW,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': '收件匣',
-  'inboxButton.pending': '收件匣，{{count}} 項待處理',
-  'inboxButton.unread': '收件匣，{{count}} 則未讀',
-  'inboxButton.pendingHint': '{{count}} 項等你處理，處理後減少。',
-  'inboxButton.unreadHint': '{{count}} 則未讀，閱讀後減少。',
   'auth.welcome': '歡迎回來',
   'auth.loginDescription': '使用使用者名稱或電子郵件和密碼登入。',
   'auth.registerTitle': '建立帳戶',
@@ -231,6 +222,7 @@ const systemZhTW: SystemResource = {
   'status.routeFailedDescription':
     '無法載入 {{packageName}} 的路由 {{label}}。',
   shell: {
+    basedOnTemplate: '基於 {{name}} 範本 v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -475,6 +467,7 @@ const systemZhTW: SystemResource = {
     description: '前往本應用的頁面。',
     breadcrumb: '麵包屑',
     breadcrumbMore: '顯示中間層級',
+    moreActions: '更多操作',
     back: '返回',
     backTo: '返回{{label}}',
   },
@@ -497,6 +490,22 @@ const systemZhTW: SystemResource = {
     previousPage: '上一頁',
     nextPage: '下一頁',
     lastPage: '最後一頁',
+    filter: '篩選',
+    conditionField: '欄位',
+    conditionOp: '條件',
+    conditionValue: '值',
+    addCondition: '新增篩選',
+    removeCondition: '移除 {{condition}}',
+    ops: {
+      eq: '等於',
+      ne: '不等於',
+      contains: '包含',
+      gte: '不小於',
+      lte: '不大於',
+      empty: '為空',
+      notEmpty: '不為空',
+    },
+    resizeColumn: '拖曳調整欄寬，按兩下以符合內容',
   },
   datePicker: {
     placeholder: '選擇日期',

@@ -1,5 +1,5 @@
 import { recordOrTabTarget, type RecordTarget } from './record-view.js';
-import type { InboxEntry } from '#extensions/nocobase-inbox/model';
+import type { InboxEntry } from '@nocobase/app-plugin-notification-in-app/client';
 
 /**
  * What an ITAM notification in the inbox opens (2026-10-16): the record its

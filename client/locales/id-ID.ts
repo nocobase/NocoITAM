@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatIdID from '../extensions/nocobase-agent-chat/locales/id-ID.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/id-ID.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/id-ID.js';
 import adminIdID from './admin/id-ID.js';
 import systemIdID from './system/id-ID.js';
 
@@ -10,9 +9,6 @@ const idID: AppResource = {
   ...agentChatIdID,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminIdID,
 
   appearance: {
@@ -54,6 +50,10 @@ const idID: AppResource = {
     signOut: 'Keluar',
     signingOut: 'Sedang keluar…',
     signOutFailed: 'Gagal keluar. Silakan coba lagi.',
+  },
+  inbox: {
+    views: { todo: 'Saran AI', all: 'Notifikasi' },
+    tabs: { info: 'Notifikasi' },
   },
   navigation: {
     ...systemIdID.navigation,
@@ -2668,21 +2668,36 @@ const idID: AppResource = {
   },
   settings: {
     ...systemIdID.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: 'Log pemberitahuan',
-    notificationManagementDescription:
-      'Lacak pengiriman notifikasi dan lihat templat yang terdaftar beserta pratinjau konten sintetis.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: 'Konfigurasi bisnis' },
+    assignedRoles: 'Peran yang ditetapkan',
+    backToSource: 'Kembali ke halaman sebelumnya',
+    disableTitle: 'Nonaktifkan pengguna "{{name}}"?',
+    disableHint:
+      'Pengguna ini tidak akan dapat masuk dan sesi yang ada akan berakhir.',
+    enableTitle: 'Aktifkan pengguna "{{name}}"?',
+    enableHint: 'Pengguna ini akan dapat masuk lagi.',
+    revokeTitle: 'Cabut sesi "{{name}}"?',
+    revokeHint: 'Pengguna ini harus masuk lagi.',
+    roleFilter: 'Filter menurut peran',
+    allRoles: 'Semua peran',
+    roleFilterIncomplete:
+      'Pilih cakupan peran dan peran sekaligus, atau hapus filter.',
+    userSearch: 'Cari nama, nama pengguna, atau email',
+    userActionSaved: {
+      disable: 'Pengguna "{{name}}" dinonaktifkan',
+      enable: 'Pengguna "{{name}}" diaktifkan',
+      revokeSessions: 'Sesi aktif "{{name}}" dicabut',
+    },
+    usersDescription: 'Kelola akun, akses, dan sesi aktif.',
     itamModule: {
       title: 'Pengaturan manajemen aset',
       description:
         'Aturan penomoran, ambang pengingat, sinkronisasi perangkat, alur persetujuan, dan penerimaan dari surat jalan.',
     },
-    apiKeysDescription:
-      'Kunci yang memungkinkan skrip dan integrasi memanggil API atas nama Anda.',
-    scheduledTasksDescription:
-      'Tugas yang berjalan sesuai jadwal, eksekusi terakhirnya, dan sakelarnya.',
     noRoleAccess:
       'Pengguna ini tetap dapat masuk dan menggunakan fungsi dasar akun. Peran tidak memberikan akses bisnis.',
     noAssignedRoles: 'Belum ada peran yang ditetapkan',

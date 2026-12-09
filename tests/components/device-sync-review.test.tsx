@@ -698,7 +698,7 @@ describe('MDM 核对 → 只在 MDM: 补登记', () => {
     state.views = { unregistered: [record('PF5DEMO01')] };
     open();
     await (
-      state.create?.onCreated as (
+      state.create!.onCreated as (
         created: Record<string, unknown>,
       ) => Promise<void>
     )({ id: 'new-1', deviceNo: 'DE-000099' });

@@ -1,7 +1,6 @@
 import settings from './settings-fr-FR.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalFrFR from '#extensions/nocobase-device-approval/locales/fr-FR';
-import inboxFrFR from '#extensions/nocobase-inbox/locales/fr-FR';
 
 /** The French copy of what the template ships; see `./en-US.ts`. */
 const systemFrFR: SystemResource = {
@@ -161,16 +160,6 @@ const systemFrFR: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalFrFR,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxFrFR,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': 'Boîte de réception',
-  'inboxButton.pending': 'Boîte de réception, {{count}} en attente',
-  'inboxButton.unread': 'Boîte de réception, {{count}} non lu(s)',
-  'inboxButton.pendingHint':
-    '{{count}} en attente de vous ; le nombre baisse une fois les éléments traités.',
-  'inboxButton.unreadHint':
-    '{{count}} non lu(s) ; le nombre baisse à mesure que vous les lisez.',
   'auth.welcome': 'Bon retour parmi nous',
   'auth.loginDescription':
     'Connectez-vous avec votre identifiant ou votre e-mail et votre mot de passe.',
@@ -257,6 +246,7 @@ const systemFrFR: SystemResource = {
   'status.routeFailedDescription':
     'La route {{label}} de {{packageName}} n’a pas pu être chargée.',
   shell: {
+    basedOnTemplate: 'Basé sur le modèle {{name}} v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -515,6 +505,7 @@ const systemFrFR: SystemResource = {
     description: 'Aller à une page de cette application.',
     breadcrumb: 'Fil d’Ariane',
     breadcrumbMore: 'Afficher les niveaux intermédiaires',
+    moreActions: 'Plus d’actions',
     back: 'Retour',
     backTo: 'Retour à {{label}}',
   },
@@ -537,6 +528,23 @@ const systemFrFR: SystemResource = {
     previousPage: 'Aller à la page précédente',
     nextPage: 'Aller à la page suivante',
     lastPage: 'Aller à la dernière page',
+    filter: 'Filtrer',
+    conditionField: 'Champ',
+    conditionOp: 'Condition',
+    conditionValue: 'Valeur',
+    addCondition: 'Ajouter un filtre',
+    removeCondition: 'Retirer {{condition}}',
+    ops: {
+      eq: 'est',
+      ne: 'n’est pas',
+      contains: 'contient',
+      gte: 'est au moins',
+      lte: 'est au plus',
+      empty: 'est vide',
+      notEmpty: 'n’est pas vide',
+    },
+    resizeColumn:
+      'Faites glisser pour redimensionner ; double-cliquez pour ajuster au contenu',
   },
   datePicker: {
     placeholder: 'Choisir une date',

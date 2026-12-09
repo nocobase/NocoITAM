@@ -160,105 +160,19 @@ export const adminWording = {
     ],
     what: ['the invitations', '邀请'],
   },
-  keys: {
-    // The access a limited key is given (new.tsx), as the permission editor
-    // lays it out.
-    headings: {
-      business: ['Business operations', '业务操作'],
-      administration: ['Administration', '管理'],
-    },
-    levelFor: ['How far "{{name}}" reaches', '“{{name}}”的范围'],
-    // The page's title, the menu entry's words (navigation).
-    title: ['API keys', 'API 密钥'],
-    what: ['your API keys', 'API 密钥'],
-    description: [
-      'Keys that let scripts and agents call the application as you.',
-      '让脚本和 Agent 以你的身份调用系统的密钥。',
-    ],
-    new: ['New API key', '新建 API 密钥'],
-    columns: {
-      name: ['Name', '名称'],
-      access: ['Access', '访问范围'],
-      created: ['Created', '创建时间'],
-      expires: ['Expires', '过期时间'],
-      lastUsed: ['Last used', '最近使用'],
-    },
-    full: ['Everything I can do', '我能做的一切'],
-    limited: ['Only what I choose', '仅我选择的'],
-    limitedCount: ['Limited ({{count}})', '有限（{{count}}）'],
-    neverUsed: ['Never used', '从未使用'],
-    neverExpires: ['Never', '永不过期'],
-    days: ['{{count}} days', '{{count}} 天'],
-    expired: ['Expired', '已过期'],
-    fields: {
-      name: ['Name', '名称'],
-      description: ['Description', '描述'],
-      expires: ['Expires', '有效期'],
-      access: ['Access', '访问范围'],
-    },
-    levels: {
-      read: ['Read', '读取'],
-      write: ['Read and write', '读写'],
-      admin: ['Administer', '管理'],
-    },
-    emptyTitle: ['No API keys yet', '还没有 API 密钥'],
-    emptyBody: [
-      'Create one to let a script or an agent call the application as you.',
-      '创建一个，让脚本或 Agent 以你的身份调用系统。',
-    ],
-    emptyNoCreate: [
-      'You may not create API keys; ask an administrator.',
-      '你没有创建 API 密钥的权限，请联系管理员。',
-    ],
-    secretTitle: ['Copy your new key', '复制新密钥'],
-    secretWarning: [
-      'Copy it now: it is not shown again.',
-      '现在复制：关闭后不再显示。',
-    ],
-    secretLabel: ['API key', 'API 密钥'],
-    rotatedTitle: ['New secret for "{{name}}"', '“{{name}}”的新密钥'],
-    rotate: ['Rotate', '轮换'],
-    delete: ['Delete', '删除'],
-    errors: {
-      name: ['Enter a name', '请输入名称'],
-      tooLong: ['Use at most {{max}} characters', '最多 {{max}} 个字符'],
-      access: ['Choose at least one permission', '至少选择一项权限'],
-      creation: ['You may not create API keys.', '你没有创建 API 密钥的权限。'],
-    },
-    toasts: {
-      created: ['Created API key "{{name}}"', '已创建 API 密钥“{{name}}”'],
-      rotated: ['Rotated "{{name}}"', '已轮换“{{name}}”'],
-      deleted: ['Deleted API key "{{name}}"', '已删除 API 密钥“{{name}}”'],
-    },
-    confirm: {
-      rotateTitle: ['Rotate "{{name}}"?', '轮换“{{name}}”？'],
-      rotateBody: [
-        'A new secret replaces the current one, which stops working at once.',
-        '新密钥会替换当前密钥，当前密钥立即失效。',
-      ],
-      deleteTitle: ['Delete API key "{{name}}"?', '删除 API 密钥“{{name}}”？'],
-      deleteBody: [
-        'Anything using it stops working at once. This cannot be undone.',
-        '使用它的地方会立即失效，删除后无法恢复。',
-      ],
-    },
-  },
   // How a permission set's 权限 drawer names this application's Collections
   // and their operations: server/providers/itam/authz-resources.ts registers
   // these keys as the titles (`authzTitle`), worded as the pages word the
   // actions. Every Collection and operation needs one —
   // tests/logic/authz-titles.test.ts checks it.
-  // The page grants the role editor names that no menu entry of their own
-  // titles (client/pages/settings/page-permission-titles.ts): 设置's tabs,
-  // which became one page (2026-10-16), and the Agents plugin's page of the
-  // runners' agents, routed without a menu entry.
+  // The page grant the role editor names that no menu entry of its own
+  // titles (client/pages/settings/page-permission-titles.ts): ITAM's settings
+  // tabs and the business guidance page, which check the one grant.
   pages: {
     itamSettings: [
       'Settings: General, MDM, Flows, Receiving from delivery notes, Demo data; Business guidance',
       '设置：通用、MDM、流程、按送货单入库、演示数据；业务指导',
     ],
-    scheduledTasks: ['Settings: Scheduled tasks', '设置：定时任务'],
-    runnerAgents: ['Agents (from runners)', 'Agent（来自运行器）'],
   },
   authz: {
     settings: ['ITAM settings', 'ITAM 设置'],
@@ -345,143 +259,16 @@ export const adminWording = {
       },
     },
   },
-  schedules: {
-    // The page's title, the menu entry's words (navigation).
-    title: ['Scheduled tasks', '定时任务'],
-    what: ['the scheduled tasks', '定时任务'],
-    whatOne: ['this scheduled task', '这个定时任务'],
-    description: [
-      "The application's recurring tasks and how their runs went.",
-      '系统的定时任务，以及它们的运行情况。',
-    ],
-    columns: {
-      task: ['Task', '任务'],
-      schedule: ['Schedule', '计划'],
-      status: ['Status', '状态'],
-      lastRun: ['Last run', '上次运行'],
-      nextRun: ['Next run', '下次运行'],
-      runs: ['Runs', '运行次数'],
-      on: ['On', '启用'],
-    },
-    switchFor: ['Run "{{title}}"', '运行“{{title}}”'],
-    status: {
-      active: ['Active', '运行中'],
-      paused: ['Paused', '已暂停'],
-      inactive: ['Inactive', '已失效'],
-    },
-    target: {
-      disabled: ['Target off', '目标已关闭'],
-      missing: ['Target missing', '目标缺失'],
-      invalid: ['Target invalid', '目标无效'],
-    },
-    resumed: ['Resumed "{{title}}"', '已恢复“{{title}}”'],
-    paused: ['Paused "{{title}}"', '已暂停“{{title}}”'],
-    inactiveHint: [
-      'The application no longer defines this task.',
-      '应用已不再定义这个任务。',
-    ],
-    fields: {
-      key: ['Key', '标识'],
-      schedule: ['Schedule', '计划'],
-      timezone: ['Time zone', '时区'],
-      target: ['Target', '目标'],
-      status: ['Status', '状态'],
-      runs: ['Runs', '运行次数'],
-      succeeded: ['Succeeded', '成功次数'],
-      lastRun: ['Last run', '上次运行'],
-      nextRun: ['Next run', '下次运行'],
-    },
-    history: ['Run history', '运行记录'],
-    historyEmpty: ['This task has not run yet.', '这个任务还没有运行过。'],
-    started: ['Started', '开始'],
-    finished: ['Finished', '结束'],
-    reason: ['Reason', '原因'],
-    cap: [
-      'Only the first {{count}} tasks are shown.',
-      '只显示前 {{count}} 个任务。',
-    ],
-    emptyTitle: ['No scheduled tasks', '没有定时任务'],
-    emptyBody: [
-      'The application and its plugins define none.',
-      '应用和插件都没有定义定时任务。',
-    ],
-    occurrence: {
-      pending: ['Pending', '等待中'],
-      running: ['Running', '运行中'],
-      waiting: ['Waiting', '等待结果'],
-      succeeded: ['Succeeded', '成功'],
-      failed: ['Failed', '失败'],
-      skipped: ['Skipped', '已跳过'],
-      cancelled: ['Cancelled', '已取消'],
-      timed_out: ['Timed out', '超时'],
-      triggered: ['Triggered', '已触发'],
-    },
-  },
-  // 系统设置 → 通知管理 → 通知模板 (2026-11-10, as NocoCRM has it): the
-  // registered templates worded again by id (notification-template-text.ts),
-  // since the Notification plugin carries each in English only.
+  // ITAM's notifications as the Notification plugin's pages show them: the
+  // category, name, trigger, recipients, rule and variables of each, which
+  // server/providers/itam/notification-templates.ts registers by these keys
+  // (`admin.notificationTemplates.*`, the English there the fallback).
   notificationTemplates: {
-    intro: [
-      'Notifications the system sends on its own: when each is sent, who receives it, and what it says in each language. Nothing here can be changed.',
-      '系统自动发送的通知：每类通知什么时候发、发给谁，以及各语言下的内容。这里只能查看，不能修改。',
-    ],
-    search: ['Search', '搜索'],
-    searchPlaceholder: ['Name or description', '名称或说明'],
-    category: ['Category', '分类'],
-    channel: ['Channel', '渠道'],
-    all: ['All', '全部'],
-    empty: ['No notifications are registered.', '还没有登记的通知。'],
-    whatOne: ['this notification template', '这个通知模板'],
-    when: ['When it is sent', '什么时候发'],
-    who: ['Who receives it', '发给谁'],
-    conditions: ['Conditions', '发送条件'],
-    language: ['Language', '语言'],
-    source: ['Provided by', '提供方'],
-    channels: ['Channels', '发送渠道'],
-    channelsHint: [
-      'Set up and on does not prove the connection works.',
-      '已配置、已启用不代表连接一定正常。',
-    ],
-    channelState: {
-      configured: ['Set up', '已配置'],
-      unconfigured: ['Not set up', '未配置'],
-      enabled: ['On', '已启用'],
-      disabled: ['Off', '已停用'],
-      unknown: ['Unknown', '状态未知'],
-    },
-    variables: ['Variables', '可用变量'],
-    preview: ['Preview', '预览'],
-    previewLanguage: ['Preview language', '预览语言'],
-    previewAllLanguages: [
-      'This email carries every language at once; every recipient gets the same message.',
-      '这封邮件一次包含所有语言，每位收件人收到的内容都相同。',
-    ],
-    example: ['Example', '示例'],
-    definition: ['Template', '模板原文'],
-    synthetic: [
-      'Made-up example data. Previewing sends nothing and changes nothing.',
-      '使用虚构的示例数据，预览不会发送通知，也不会改动任何设置。',
-    ],
-    html: ['HTML version', 'HTML 版本'],
-    channelTypes: {
-      'in-app': ['In-app', '站内信'],
-      email: ['Email', '邮件'],
-    },
-    contributors: {
-      itam: ['NocoITAM', 'NocoITAM'],
-      users: ['Users', '用户'],
-    },
     categories: {
-      accounts: ['Accounts', '账号'],
       devices: ['Devices', '设备'],
       people: ['People', '人员'],
       comments: ['Comments', '评论'],
     },
-    // What every one of ITAM's notifications keeps to (notifier.ts).
-    always: [
-      'Never sent to the person whose action caused it, and each recipient gets it once.',
-      '不会发给操作者本人，每位收件人只收到一次。',
-    ],
     itamLanguage: [
       "In the application's default language, whatever the recipient's interface language; a comment's own words appear as written.",
       '使用应用的默认语言，不随收件人的界面语言变化；评论原话按原样显示。',
@@ -559,34 +346,6 @@ export const adminWording = {
           text: [
             "The comment, shortened, in its author's own words.",
             '评论内容（截短），保留评论人的原话。',
-          ],
-        },
-      },
-      // The Users plugin's invitation mail (`users.invitation`), listed once
-      // an invitation mailer is configured.
-      usersInvitation: {
-        name: ['User invitation', '用户邀请'],
-        trigger: [
-          'An administrator invites someone, or resends an invitation, with email delivery chosen.',
-          '管理员邀请用户或重新发送邀请，并选择了通过邮件发送。',
-        ],
-        recipients: ["The invited person's email address.", '被邀请人的邮箱。'],
-        rule: [
-          'Sent with every invitation sent by email; there is no switch to turn it off.',
-          '通过邮件发送的邀请都会发出，没有关闭的开关。',
-        ],
-        language: [
-          'One email in every supported language, its subject in English; the preview language does not change it.',
-          '一封邮件包含所有支持的语言，标题用英文；切换预览语言不会改变内容。',
-        ],
-        variables: {
-          app: ["The application's name.", '应用名称。'],
-          inviter: ['Who sent the invitation.', '邀请人。'],
-          items: ['The roles or access granted.', '授予的角色或权限。'],
-          date: ['When the invitation expires.', '邀请的过期时间。'],
-          url: [
-            'The one-time invitation link; the preview uses a made-up one.',
-            '一次性邀请链接；预览中使用虚构的链接。',
           ],
         },
       },

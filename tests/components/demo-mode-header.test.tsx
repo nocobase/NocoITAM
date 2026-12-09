@@ -4,14 +4,22 @@ import { answerApi, renderWithApp } from '@nocobase/app-testing/client';
 import { fireEvent, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-import { HeaderActions } from '../../client/layouts/components/header-actions.js';
+import { DemoModeMenu } from '@nocobase/app-plugin-demo-mode/client/menu';
+
+import { headerActions } from '../../client/header-actions.js';
 
 vi.mock('../../client/layouts/agent-chat.js', () => ({
   AgentChatButton: () => null,
 }));
-vi.mock('../../client/layouts/components/user-menu.js', () => ({
-  UserMenu: () => null,
-}));
+
+// The header shows the buttons registered in client/header-actions.ts
+// (template 2.0.0-beta.13, 2026-12-09); the bar itself is tested in
+// tests/client/header-actions.test.tsx.
+it('registers the plugin account menu beside the account menu', () => {
+  expect(
+    headerActions.find((action) => action.name === 'itam-demo-mode'),
+  ).toMatchObject({ component: DemoModeMenu, placement: 'beforeAccount' });
+});
 
 it.each([
   ['en-US', 'Demo mode · Switch account'],
@@ -19,7 +27,7 @@ it.each([
 ])(
   'mounts the plugin account menu in the header (%s)',
   async (locale, label) => {
-    await renderWithApp(<HeaderActions />, {
+    await renderWithApp(<DemoModeMenu />, {
       plugins: [demoMode()],
       services: (app) => {
         Object.defineProperty(app.config, 'public', {

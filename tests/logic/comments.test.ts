@@ -310,8 +310,8 @@ describe('comments', () => {
     expect(added.status).toBe(200);
     expect(
       (
-        (await timeline()).find((entry) => entry.event?.type === 'comment')
-          ?.event?.payload?.files as { id: string }[]
+        (await timeline()).find((entry) => entry.event?.type === 'comment')!
+          .event!.payload!.files as { id: string }[]
       ).map((file) => file.id),
     ).toEqual([uuidOf('two'), uuidOf('three')]);
     await app.request(`/api/itam/comments/${id}`, {

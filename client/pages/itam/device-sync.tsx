@@ -1363,6 +1363,7 @@ function RecordsView({
   const [linking, setLinking] = useState<UnregisteredDevice>();
   const [target, setTarget] = useState<string | null>(null);
   // Read once, for how long ago the platform last heard from a record.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
   const [ignoring, setIgnoring] = useState<UnregisteredDevice>();
   const [reason, setReason] = useState('');

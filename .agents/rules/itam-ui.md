@@ -11,35 +11,26 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
 - `client/react-providers.ts` mounts a TanStack QueryClient and the tooltip
   provider (`client/lib/itam/query-provider.tsx`); pages use the hooks in
   `client/lib/itam/api.ts` rather than Refine data hooks.
-- 设置 is the template's **settings home of cards** (template 1.0.0-beta.92,
-  2026-11-10; one page of tabs from 2026-10-16): 资产管理设置 is ITAM's
-  module, its tabs 通用 (`/settings/itam`: 基本设置, 提醒阈值, 编号规则 and AI
-  助手, one card under another, each saved by its own button), MDM, 流程 and
-  按送货单入库, each a route of its own framed by `SettingsModulePage`; Users,
-  Roles, API keys, scheduled tasks and, on a Demo Mode deployment, 演示数据 (业务配置, beside it) are cards of their own (see
+- 设置 is the template's **System settings** (template 2.0.0-beta.13;
+  its settings home of cards from 1.0.0-beta.92, one page of tabs from
+  2026-10-16): 资产管理设置 is ITAM's module in its own category 业务配置,
+  its tabs 通用 (`/settings/itam`: 基本设置, 提醒阈值, 编号规则 and AI 助手,
+  one card under another, each saved by its own button), MDM, 流程 and
+  按送货单入库, each a route of its own framed by `SettingsModulePage`, and,
+  on a Demo Mode deployment, 演示数据 beside it (see
   [conventions](itam-conventions.md)). ITAM's tabs all check the page grant
   `itam-settings`, so no stored grant changed. A link written for the old
   `?tab=` still lands (`MOVED` in `itam-settings.tsx`).
-- 用户 and 角色 are **NocoBase 3's prepared pages** (2026-10-24, after
-  NocoCRM's; ITAM's own Users and 权限集 pages until then): `users.tsx`,
-  `user-detail.tsx`, `user-form.tsx`, `roles.tsx`, `role-form.tsx`,
-  `permission-management-page.tsx` and their helpers in
-  `client/pages/settings/`, with `#components/permission-editor`,
-  `permission-filter`, `role-list`, `long-text`, `record-link`,
-  `data-table` and `ui/combobox`, as the template ships them, worded by the
-  template's copy (`client/locales/system/settings-*.ts`). There is no
-  Default access page. A role is a permission set: the stored keys
-  (`itam-it-support`, `itam-asset-manager`) and grants are unchanged, and
-  `/settings/permission-sets` redirects to `/settings/roles`. Their
-  application changes, each marked `Application change (ITAM, 2026-10-24)`:
-  the Users page carries ITAM's additions (below); a role opens in a drawer
-  over the list, as a user does, rather than on a page covering 设置's tabs
-  (`role-form.tsx`); `permission-management-page.tsx` draws no strip of its
-  one Roles tab nor a link to Default access; `permission-workspace.ts`
-  lists ITAM's composites and settings items (see
-  [authorization](itam-authorization.md)); `page-permission-titles.ts` names
-  the page grants no menu entry titles. Take a later template change to
-  these files as the template has it and keep the marked changes.
+- 用户 and 角色 are **the plugins' pages** (template 2.0.0-beta.13,
+  2026-12-09; the template's copied pages from 2026-10-24, ITAM's own Users
+  and 权限集 pages before). The Users list is ITAM's `users.tsx`, put in the
+  plugin's place by `routeComponentOverrides` (`client/route-overrides.ts`,
+  `USERS_ROUTE_ID`), as NocoCRM's; the user form and detail are the plugin's.
+  Roles and permissions is the Authorization plugin's page with ITAM's
+  business objects (`permission-workspace.ts`, see
+  [authorization](itam-authorization.md)). A role is a permission set: the
+  stored keys (`itam-it-support`, `itam-asset-manager`) and grants are
+  unchanged.
 - What the prepared Users page leaves out ITAM keeps, in
   `client/pages/settings/accounts/` (its own Users page's files): inviting by
   email and the pending invitations under the table (`user-extras.tsx`,
@@ -47,14 +38,13 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   password and Delete (`user-row-extras.tsx`, `password.tsx`), each offered
   only to whoever holds the users plugin's action; a refused deletion says
   why (oneself, records still naming the person, the last administrator).
-  The row's buttons are `size='xs'`, as the prepared page's own Disable and
-  Revoke sessions beside them. API keys and scheduled tasks are still
-  ITAM's own pages, after NocoCRM's, with their shared helpers in
+  The row's buttons are `size='xs'`, as the list's own Disable and
+  Revoke sessions beside them. The invite and reset-password dialogs open
+  from search parameters (`?invite=1`, `?password=<user id>`,
+  `accounts/dialog-param.ts`) over the list. Their shared helpers are in
   `client/pages/settings/common/` (`hooks.ts`, `shared.tsx`), worded through
-  `admin.*` (`client/locales/admin/index.ts`), tagged with `ToneBadge`, using
-  the settings' own `sortable-table` and `auto-load`, and with the bordered
-  card `common/shared.tsx` draws on `bg-card`. Port a later CRM change the
-  same way.
+  `admin.*` (`client/locales/admin/index.ts`) and tagged with `ToneBadge`.
+  Port a later CRM change the same way.
   Every route overlay's footer is `py-3` rather than the UI Library's `p-6`
   (an application change in `client/components/route-overlay.tsx`,
   2026-10-16): the drawers' 保存 row stood too tall.
@@ -349,10 +339,9 @@ cells. Give a short column a smaller bound (`max-w-48` for a person,
 `max-w-56` for a model or a place) and leave dates, numbers, tags and
 buttons alone; a row's buttons sit on one line (`flex`, not `flex-wrap`).
 An import's error messages are the exception — they wrap, since they must
-be read whole. ITAM's own settings pages (API keys, scheduled tasks,
-invitations) have their own `TruncatedText` with the bound on the cell; the
-prepared Users and Roles pages bound their text with the template's
-`LongText` and `DataTable`.
+be read whole. ITAM's own settings pages (the invitations) have their own
+`TruncatedText` with the bound on the cell; the Users list is the
+template's `DataTable`.
 
 ## What a list is in
 

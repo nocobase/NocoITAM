@@ -9,8 +9,9 @@
 // Users page, after NocoCRM's (2026-10-24).
 import { MailPlusIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 
+import { INVITE_PARAM, useListLink } from './dialog-param.js';
 import { Button } from '#components/ui/button';
 import { useUserPermission } from '../hooks.js';
 import { useAdminText } from '../common/hooks.js';
@@ -19,7 +20,7 @@ import { Invitations } from './invitations.js';
 /** The page header's Invite button, beside New user. */
 export function InviteUsersButton(): ReactElement | null {
   const { text } = useAdminText();
-  const location = useLocation();
+  const link = useListLink();
   const canInvite = useUserPermission('invite');
   const canAssign = useUserPermission('assign-role');
   if (!canInvite || !canAssign) return null;
@@ -27,7 +28,7 @@ export function InviteUsersButton(): ReactElement | null {
     <Button
       variant='outline'
       nativeButton={false}
-      render={<Link to={{ pathname: 'invite', search: location.search }} />}
+      render={<Link to={link(INVITE_PARAM, '1')} />}
     >
       <MailPlusIcon />
       {text('users.invite')}

@@ -23,6 +23,7 @@ export function QueryProvider({ children }: PropsWithChildren): ReactElement {
   useEffect(() => {
     registerErrorTranslator((key, options) => t(key, options ?? {}));
   }, [t]);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [client] = useState(
     () =>
       new QueryClient({

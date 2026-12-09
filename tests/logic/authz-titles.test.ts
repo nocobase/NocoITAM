@@ -71,7 +71,7 @@ describe('the authorization catalog’s titles', () => {
       lookup(
         zhCN,
         (
-          devices?.actions.find((action) => action.name === name)?.title as {
+          devices!.actions.find((action) => action.name === name)!.title as {
             key: string;
           }
         ).key,
@@ -81,7 +81,7 @@ describe('the authorization catalog’s titles', () => {
     expect(title('transfer')).toBe('调拨');
     expect(title('loan')).toBe('借出');
     expect(title('export')).toBe('导出');
-    expect(lookup(zhCN, (devices?.title as { key: string }).key)).toBe('设备');
+    expect(lookup(zhCN, (devices!.title as { key: string }).key)).toBe('设备');
   });
 
   it('titles every Collection and the settings item', () => {

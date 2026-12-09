@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatFrFR from '../extensions/nocobase-agent-chat/locales/fr-FR.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/fr-FR.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/fr-FR.js';
 import adminFrFR from './admin/fr-FR.js';
 import systemFrFR from './system/fr-FR.js';
 
@@ -10,9 +9,6 @@ const frFR: AppResource = {
   ...agentChatFrFR,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminFrFR,
 
   appearance: {
@@ -54,6 +50,10 @@ const frFR: AppResource = {
     signOut: 'Se déconnecter',
     signingOut: 'Déconnexion…',
     signOutFailed: 'Impossible de se déconnecter. Veuillez réessayer.',
+  },
+  inbox: {
+    views: { todo: 'Suggestions de l’IA', all: 'Notifications' },
+    tabs: { info: 'Notifications' },
   },
   navigation: {
     ...systemFrFR.navigation,
@@ -2684,21 +2684,36 @@ const frFR: AppResource = {
   },
   settings: {
     ...systemFrFR.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: 'Journaux de notifications',
-    notificationManagementDescription:
-      'Suivez l’envoi des notifications et consultez les modèles enregistrés avec des aperçus de contenu synthétique.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: 'Configuration métier' },
+    assignedRoles: 'Rôles attribués',
+    backToSource: 'Revenir à la page précédente',
+    disableTitle: "Désactiver l'utilisateur « {{name}} » ?",
+    disableHint:
+      'Cet utilisateur ne pourra plus se connecter et ses sessions en cours prendront fin.',
+    enableTitle: "Activer l'utilisateur « {{name}} » ?",
+    enableHint: 'Cet utilisateur pourra de nouveau se connecter.',
+    revokeTitle: 'Fermer les sessions de « {{name}} » ?',
+    revokeHint: 'Cet utilisateur devra se reconnecter.',
+    roleFilter: 'Filtrer par rôle',
+    allRoles: 'Tous les rôles',
+    roleFilterIncomplete:
+      'Choisissez à la fois une portée de rôle et un rôle, ou effacez les filtres.',
+    userSearch: "Rechercher par nom, nom d'utilisateur ou e-mail",
+    userActionSaved: {
+      disable: 'Utilisateur « {{name}} » désactivé',
+      enable: 'Utilisateur « {{name}} » activé',
+      revokeSessions: 'Sessions actives de « {{name}} » révoquées',
+    },
+    usersDescription: 'Gérer les comptes, les accès et les sessions actives.',
     itamModule: {
       title: 'Paramètres de la gestion des actifs',
       description:
         'Numérotation, seuils de rappel, synchronisation des appareils, processus d’approbation et réception d’après les bons de livraison.',
     },
-    apiKeysDescription:
-      'Clés permettant aux scripts et aux intégrations d’appeler l’API en votre nom.',
-    scheduledTasksDescription:
-      'Les tâches exécutées selon une planification, leurs dernières exécutions et leurs interrupteurs.',
     noRoleAccess:
       'Cet utilisateur peut se connecter et utiliser les fonctions de base du compte. Aucun accès métier ne lui est accordé par les rôles.',
     noAssignedRoles: 'Aucun rôle attribué',

@@ -1,4 +1,4 @@
-// Invite users (/settings/users/invite): addresses and the roles they will
+// Invite users (/settings/users?invite): addresses and the roles they will
 // hold. Each address is answered on its own: invited (with its link to copy
 // when no email could be sent, which the plugin returns only now), or
 // already an account. The link is never shown again, so the results stay in
@@ -29,6 +29,7 @@ import {
   userFailure,
   useUsersClient,
 } from './data.js';
+import { INVITE_PARAM, useListLink } from './dialog-param.js';
 import { RoleChecks } from './role-checks.js';
 
 const FORM_ID = 'settings-user-invite';
@@ -36,6 +37,7 @@ const MAX_ADDRESSES = 50;
 
 export default function InviteUsersDialog(): ReactElement {
   const { text } = useAdminText();
+  const link = useListLink();
   const client = useUsersClient();
   const queryClient = useQueryClient();
   const usersKey = useUsersKey();
@@ -108,6 +110,7 @@ export default function InviteUsersDialog(): ReactElement {
         results ? undefined : text('users.dialogs.inviteDescription')
       }
       className='sm:max-w-md'
+      closeTo={link(INVITE_PARAM, null)}
       formId={FORM_ID}
       submitLabel={text('invitations.send')}
       submit={submit}

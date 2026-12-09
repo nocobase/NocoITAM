@@ -36,38 +36,32 @@ The layout is the template's shadcn sidebar (`AppSidebar`, `NavigationMenu`)
 with two application changes: a menu group reads as a heading with its pages
 always listed (`sections` on `NavigationMenu`), and the search button sits
 beside the logo (`AppSidebar`'s `action`), falling back to an entry under
-待办 (`after`) when the sidebar is collapsed. 设置 is the template's settings shell (template 1.0.0-beta.92,
-2026-11-10; one page of ITAM's own tabs from 2026-10-16): one menu entry
-opening a home of cards by category (`client/pages/settings/shell-routes.ts`,
-`settings-home.tsx`), each card a module, a module of several views showing
-them as tabs (`SettingsModulePage`). ITAM's settings are registered in
-`settingsRoutes` in `client/routes.ts`: 业务配置, first on the home (its
-order changed in `shell-routes.ts`), holds 资产管理设置, ITAM's four
-configuration pages as one module's tabs (通用, MDM, 流程, 按送货单入库, in
-`client/pages/itam/settings/`), and, on a Demo Mode deployment only, 演示数据 (`client/lib/itam/demo-routes.ts`);
-账号与权限 NocoBase 3's prepared Users and
-Roles pages with the template's permission editor (2026-10-24, worded by
-`client/locales/system/settings-*.ts`; ITAM's additions in `accounts/`) and
-ITAM's own API keys page; 系统 notification management (its templates
-and delivery logs, see [the shell](shell.md)), scheduled tasks and the
-template's Database Explorer and Foundation's 功能与扩展. Moving them in changed only their
-place: each keeps its route name, its `/settings/...` address and its grant,
-and a card shows only to whoever its grant lets in. ITAM's API keys and
-scheduled tasks pages are built on the plugins' client APIs and worded
-through `admin.*` (`client/locales/admin/index.ts`); see [pages and interface
-conventions](itam-ui.md). AI is a section too, holding the Agents
-plugin's own pages; its model services page is at `/ai-models`, since
-`/models` is the asset models page.
+待办 (`after`) when the sidebar is collapsed. 设置 is the template's System
+settings (template 2.0.0-beta.13, 2026-12-09; its settings shell from
+template 1.0.0-beta.92, one page of ITAM's own tabs from 2026-10-16): one
+menu entry opening the first settings page the viewer may open, a settings
+menu by category on every settings page, and a module of several views as
+tabs (`SettingsModulePage`). ITAM adds one category, 业务配置 (first, in
+`client/routes.ts`), holding 资产管理设置, ITAM's four configuration pages
+as one module's tabs (通用, MDM, 流程, 按送货单入库, in
+`client/pages/itam/settings/`), and, on a Demo Mode deployment only, 演示数据
+(`client/lib/itam/demo-routes.ts`). The rest is the plugins' own pages:
+账号与权限 the Users plugin's (its list ITAM's, through a route override,
+with ITAM's additions in `accounts/`) and the Authorization plugin's roles
+and permissions; AI the Agents plugin's models, skills and usage, in ITAM's
+look; messages, automation and system the notification, scheduler,
+Database Explorer and Foundation pages. Each keeps its route name, its
+`/settings/...` address and its grant; see [the shell](shell.md).
 
 ## Interface languages
 
 The interface is offered in twelve languages: en-US, zh-CN, zh-TW, ja-JP, es-ES, pt-BR, fr-FR, de-DE, vi-VN and
 id-ID (2026-10-23), the codes the NocoBase plugins ship their own copy in, and ko-KR and ru-RU (2026-10-26), which
 the plugins do not ship yet: in those two, ITAM's own pages are translated and a plugin's pages (sign-in, users,
-roles, the Agent team, scheduled tasks) read in English until the plugin adds them. Each has, on the client, `client/locales/<L>.ts`
+roles, the Agents settings, scheduled tasks, notifications) read in English until the plugin adds them. Each has, on the client, `client/locales/<L>.ts`
 (the application's copy), `system/<L>.ts` and `system/settings-<L>.ts` (the template's), `admin/<L>.ts` (the settings
-pages; en-US and zh-CN are the pairs in `admin/index.ts`) and a file in each of `client/extensions/nocobase-agent-chat`,
-`nocobase-inbox` and `nocobase-device-approval`'s `locales/`, and on the server `server/locales/<L>.ts`; both
+pages; en-US and zh-CN are the pairs in `admin/index.ts`) and a file in each of `client/extensions/nocobase-agent-chat` and
+`nocobase-device-approval`'s `locales/`, and on the server `server/locales/<L>.ts`; both
 `index.ts` loaders list all twelve, and `pnpm nocobase locales check` holds them equal. That check reads every `.ts` file
 beside a loader as a language, which is why the settings copy lives in a folder. `AppResource` and the other locale
 types make a key missing from any language a type error, so a new string is written in all twelve. The calendar follows

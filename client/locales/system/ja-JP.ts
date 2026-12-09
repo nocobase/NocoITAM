@@ -1,7 +1,6 @@
 import settings from './settings-ja-JP.js';
 import type { SystemResource } from './en-US.js';
 import deviceApprovalJaJP from '#extensions/nocobase-device-approval/locales/ja-JP';
-import inboxJaJP from '#extensions/nocobase-inbox/locales/ja-JP';
 
 /** The Japanese copy of what the template ships; see `./en-US.ts`. */
 const systemJaJP: SystemResource = {
@@ -162,15 +161,6 @@ const systemJaJP: SystemResource = {
 
   // The UI Library block of the `/device` page; the keys below may reword it.
   ...deviceApprovalJaJP,
-  // The UI Library block of the `/inbox` page; the keys below may reword it.
-  ...inboxJaJP,
-  // The UI Library component of the header's inbox button.
-  'inboxButton.title': '受信トレイ',
-  'inboxButton.pending': '受信トレイ、対応待ち {{count}} 件',
-  'inboxButton.unread': '受信トレイ、未読 {{count}} 件',
-  'inboxButton.pendingHint':
-    'あなたの対応を待っているものが {{count}} 件あります。処理すると減ります。',
-  'inboxButton.unreadHint': '未読が {{count}} 件あります。読むと減ります。',
   'auth.welcome': 'おかえりなさい',
   'auth.loginDescription':
     'ユーザー名またはメールアドレスとパスワードでサインインしてください。',
@@ -253,6 +243,7 @@ const systemJaJP: SystemResource = {
   'status.routeFailedDescription':
     '{{packageName}} のルート {{label}} を読み込めませんでした。',
   shell: {
+    basedOnTemplate: '{{name}} テンプレート v{{version}} ベース',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
   },
@@ -510,6 +501,7 @@ const systemJaJP: SystemResource = {
     description: 'このアプリケーションのページに移動します。',
     breadcrumb: 'パンくずリスト',
     breadcrumbMore: '中間の階層を表示',
+    moreActions: 'その他の操作',
     back: '戻る',
     backTo: '{{label}} に戻る',
   },
@@ -532,6 +524,22 @@ const systemJaJP: SystemResource = {
     previousPage: '前のページへ',
     nextPage: '次のページへ',
     lastPage: '最後のページへ',
+    filter: '絞り込み',
+    conditionField: '項目',
+    conditionOp: '条件',
+    conditionValue: '値',
+    addCondition: '条件を追加',
+    removeCondition: '{{condition}} を削除',
+    ops: {
+      eq: '等しい',
+      ne: '等しくない',
+      contains: '含む',
+      gte: '以上',
+      lte: '以下',
+      empty: '空',
+      notEmpty: '空でない',
+    },
+    resizeColumn: 'ドラッグで列幅を変更、ダブルクリックで内容に合わせます',
   },
   datePicker: {
     placeholder: '日付を選択',

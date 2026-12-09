@@ -103,80 +103,11 @@ const adminViVN: AdminResource = {
     resentLink: 'Đã tạo liên kết mới; hãy sao chép để tự gửi',
     what: 'các lời mời',
   },
-  keys: {
-    headings: {
-      business: 'Thao tác nghiệp vụ',
-      administration: 'Quản trị',
-    },
-    levelFor: 'Phạm vi của "{{name}}"',
-    // The page's title, the menu entry's words (navigation).
-    title: 'Khóa API',
-    what: 'các khóa API của bạn',
-    description:
-      'Các khóa cho phép tập lệnh và tác tử gọi ứng dụng dưới danh nghĩa của bạn.',
-    new: 'Khóa API mới',
-    columns: {
-      name: 'Tên',
-      access: 'Quyền truy cập',
-      created: 'Ngày tạo',
-      expires: 'Hết hạn',
-      lastUsed: 'Lần dùng gần nhất',
-    },
-    full: 'Mọi việc tôi có thể làm',
-    limited: 'Chỉ những gì tôi chọn',
-    limitedCount: 'Có giới hạn ({{count}})',
-    neverUsed: 'Chưa từng dùng',
-    neverExpires: 'Không bao giờ',
-    days: '{{count}} ngày',
-    expired: 'Đã hết hạn',
-    fields: {
-      name: 'Tên',
-      description: 'Mô tả',
-      expires: 'Thời hạn',
-      access: 'Quyền truy cập',
-    },
-    levels: {
-      read: 'Đọc',
-      write: 'Đọc và ghi',
-      admin: 'Quản trị',
-    },
-    emptyTitle: 'Chưa có khóa API',
-    emptyBody:
-      'Hãy tạo một khóa để tập lệnh hoặc tác tử gọi ứng dụng dưới danh nghĩa của bạn.',
-    emptyNoCreate: 'Bạn không được tạo khóa API; hãy hỏi quản trị viên.',
-    secretTitle: 'Sao chép khóa mới của bạn',
-    secretWarning: 'Hãy sao chép ngay: khóa sẽ không được hiển thị lại.',
-    secretLabel: 'Khóa API',
-    rotatedTitle: 'Khóa bí mật mới cho "{{name}}"',
-    rotate: 'Xoay vòng',
-    delete: 'Xóa',
-    errors: {
-      name: 'Hãy nhập tên',
-      tooLong: 'Tối đa {{max}} ký tự',
-      access: 'Hãy chọn ít nhất một quyền',
-      creation: 'Bạn không được tạo khóa API.',
-    },
-    toasts: {
-      created: 'Đã tạo khóa API "{{name}}"',
-      rotated: 'Đã xoay vòng "{{name}}"',
-      deleted: 'Đã xóa khóa API "{{name}}"',
-    },
-    confirm: {
-      rotateTitle: 'Xoay vòng "{{name}}"?',
-      rotateBody:
-        'Một khóa bí mật mới thay thế khóa hiện tại, khóa hiện tại ngừng hoạt động ngay lập tức.',
-      deleteTitle: 'Xóa khóa API "{{name}}"?',
-      deleteBody:
-        'Mọi thứ đang dùng khóa này sẽ ngừng hoạt động ngay lập tức. Không thể hoàn tác.',
-    },
-  },
   // How a permission set's permissions drawer names this application's Collections
   // and their operations; see `./index.ts`.
   pages: {
     itamSettings:
       'Cài đặt: Chung, MDM, Quy trình, Nhận hàng từ phiếu giao hàng, Dữ liệu demo; Hướng dẫn nghiệp vụ',
-    scheduledTasks: 'Cài đặt: Tác vụ định kỳ',
-    runnerAgents: 'Agent (từ runner)',
   },
   authz: {
     settings: 'Cài đặt ITAM',
@@ -263,118 +194,12 @@ const adminViVN: AdminResource = {
       },
     },
   },
-  schedules: {
-    // The page's title, the menu entry's words (navigation).
-    title: 'Tác vụ định kỳ',
-    what: 'các tác vụ định kỳ',
-    whatOne: 'tác vụ định kỳ này',
-    description:
-      'Các tác vụ định kỳ của ứng dụng và kết quả các lần chạy của chúng.',
-    columns: {
-      task: 'Tác vụ',
-      schedule: 'Lịch chạy',
-      status: 'Trạng thái',
-      lastRun: 'Lần chạy trước',
-      nextRun: 'Lần chạy tiếp theo',
-      runs: 'Số lần chạy',
-      on: 'Bật',
-    },
-    switchFor: 'Chạy "{{title}}"',
-    status: {
-      active: 'Đang hoạt động',
-      paused: 'Đã tạm dừng',
-      inactive: 'Không hoạt động',
-    },
-    target: {
-      disabled: 'Đích đã tắt',
-      missing: 'Thiếu đích',
-      invalid: 'Đích không hợp lệ',
-    },
-    resumed: 'Đã tiếp tục "{{title}}"',
-    paused: 'Đã tạm dừng "{{title}}"',
-    inactiveHint: 'Ứng dụng không còn định nghĩa tác vụ này.',
-    fields: {
-      key: 'Khóa',
-      schedule: 'Lịch chạy',
-      timezone: 'Múi giờ',
-      target: 'Đích',
-      status: 'Trạng thái',
-      runs: 'Số lần chạy',
-      succeeded: 'Số lần thành công',
-      lastRun: 'Lần chạy trước',
-      nextRun: 'Lần chạy tiếp theo',
-    },
-    history: 'Lịch sử chạy',
-    historyEmpty: 'Tác vụ này chưa chạy lần nào.',
-    started: 'Bắt đầu',
-    finished: 'Kết thúc',
-    reason: 'Lý do',
-    cap: 'Chỉ hiển thị {{count}} tác vụ đầu tiên.',
-    emptyTitle: 'Không có tác vụ định kỳ',
-    emptyBody: 'Ứng dụng và các plugin của nó không định nghĩa tác vụ nào.',
-    occurrence: {
-      pending: 'Đang chờ',
-      running: 'Đang chạy',
-      waiting: 'Đang chờ kết quả',
-      succeeded: 'Thành công',
-      failed: 'Thất bại',
-      skipped: 'Đã bỏ qua',
-      cancelled: 'Đã hủy',
-      timed_out: 'Hết thời gian',
-      triggered: 'Đã kích hoạt',
-    },
-  },
   notificationTemplates: {
-    intro:
-      'Các thông báo hệ thống tự gửi: mỗi loại được gửi khi nào, ai nhận và nội dung ở từng ngôn ngữ. Không thể thay đổi gì ở đây.',
-    search: 'Tìm kiếm',
-    searchPlaceholder: 'Tên hoặc mô tả',
-    category: 'Danh mục',
-    channel: 'Kênh',
-    all: 'Tất cả',
-    empty: 'Chưa có thông báo nào được đăng ký.',
-    whatOne: 'mẫu thông báo này',
-    when: 'Khi nào gửi',
-    who: 'Ai nhận',
-    conditions: 'Điều kiện gửi',
-    language: 'Ngôn ngữ',
-    source: 'Cung cấp bởi',
-    channels: 'Kênh gửi',
-    channelsHint:
-      'Đã thiết lập và đã bật không có nghĩa là kết nối chắc chắn hoạt động.',
-    channelState: {
-      configured: 'Đã thiết lập',
-      unconfigured: 'Chưa thiết lập',
-      enabled: 'Đã bật',
-      disabled: 'Đã tắt',
-      unknown: 'Không rõ',
-    },
-    variables: 'Biến',
-    preview: 'Xem trước',
-    previewLanguage: 'Ngôn ngữ xem trước',
-    previewAllLanguages:
-      'Email này gồm tất cả các ngôn ngữ cùng lúc; mọi người nhận đều nhận cùng một nội dung.',
-    example: 'Ví dụ',
-    definition: 'Mẫu gốc',
-    synthetic:
-      'Dữ liệu mẫu hư cấu. Xem trước không gửi gì và không thay đổi gì.',
-    html: 'Bản HTML',
-    channelTypes: {
-      'in-app': 'Trong ứng dụng',
-      email: 'Email',
-    },
-    contributors: {
-      itam: 'NocoITAM',
-      users: 'Người dùng',
-    },
     categories: {
-      accounts: 'Tài khoản',
       devices: 'Thiết bị',
       people: 'Nhân sự',
       comments: 'Bình luận',
     },
-    always:
-      'Không bao giờ gửi cho người có thao tác gây ra thông báo, và mỗi người nhận chỉ nhận một lần.',
     itamLanguage:
       'Bằng ngôn ngữ mặc định của ứng dụng, bất kể ngôn ngữ giao diện của người nhận; nội dung bình luận hiển thị đúng như khi viết.',
     items: {
@@ -422,22 +247,6 @@ const adminViVN: AdminResource = {
           actor: 'Người viết bình luận.',
           title: 'Bản ghi được bình luận.',
           text: 'Nội dung bình luận, rút gọn, giữ nguyên lời người viết.',
-        },
-      },
-      usersInvitation: {
-        name: 'Lời mời người dùng',
-        trigger:
-          'Quản trị viên mời ai đó hoặc gửi lại lời mời, và chọn gửi qua email.',
-        recipients: 'Địa chỉ email của người được mời.',
-        rule: 'Được gửi với mọi lời mời gửi qua email; không có công tắc để tắt.',
-        language:
-          'Một email gồm tất cả ngôn ngữ được hỗ trợ, tiêu đề bằng tiếng Anh; đổi ngôn ngữ xem trước không làm thay đổi nội dung.',
-        variables: {
-          app: 'Tên ứng dụng.',
-          inviter: 'Người gửi lời mời.',
-          items: 'Vai trò hoặc quyền truy cập được cấp.',
-          date: 'Thời điểm lời mời hết hạn.',
-          url: 'Liên kết mời dùng một lần; bản xem trước dùng liên kết hư cấu.',
         },
       },
     },

@@ -46,6 +46,9 @@ import {
   SelectItem,
 } from '#components/ui/select';
 import { ConfirmAction, SettingsError } from './shared.js';
+import InviteUsersDialog from './accounts/invite.js';
+import ResetPasswordDialog from './accounts/password.js';
+import { INVITE_PARAM, PASSWORD_PARAM } from './accounts/dialog-param.js';
 // Application change (ITAM, 2026-10-24, after NocoCRM's): inviting by email
 // with the pending invitations, resetting a password and deleting, which this
 // prepared page leaves out (accounts/user-extras.tsx,
@@ -174,6 +177,9 @@ export default function UsersPage(): ReactElement {
   const { t } = useTranslation();
   const { params, setParams, active } = useListLocation();
   const location = useLocation();
+  // ITAM's dialogs over the list are opened by the address's own
+  // parameters (accounts/dialog-param.ts).
+  const dialogParams = new URLSearchParams(location.search);
   const listPath = useResolvedPath('.').pathname;
   const searchRef = useRef<HTMLInputElement>(null);
   const previousPathRef = useRef(location.pathname);
@@ -558,7 +564,17 @@ export default function UsersPage(): ReactElement {
         {/* Application change (ITAM): the invitations not yet accepted. */}
         <PendingInvitations />
       </PageContainer>
+      {/* The plugin's New user dialog and Edit user drawer (its child
+          routes); ITAM's Invite and Reset password, opened by the list's
+          search parameters (accounts/dialog-param.ts). */}
       <Outlet context={{ reload }} />
+      {dialogParams.has(INVITE_PARAM) ? <InviteUsersDialog /> : null}
+      {dialogParams.get(PASSWORD_PARAM) ? (
+        <ResetPasswordDialog
+          userId={dialogParams.get(PASSWORD_PARAM) ?? ''}
+          reload={reload}
+        />
+      ) : null}
     </>
   );
 }

@@ -873,7 +873,7 @@ describe('onboarding', () => {
     });
     // By name, not by id.
     expect(
-      (changed?.payload.removed as { label: string }[])[0]?.label,
+      (changed!.payload.removed as { label: string }[])[0]?.label,
     ).not.toBe('model-wd22tb4');
   });
 

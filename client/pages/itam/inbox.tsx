@@ -1,7 +1,16 @@
+import {
+  InboxPage as InboxBlock,
+  infoCategory,
+  todayCategory,
+  type InboxCollectionCategory,
+  type InboxCollectionInput,
+  type InboxCollectionState,
+  type InboxRegistry,
+} from '@nocobase/app-plugin-notification-in-app/client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { MonitorCheck, Recycle, ShoppingCart, Sparkles } from 'lucide-react';
 import { lazy, useEffect, useMemo, useRef, type ReactElement } from 'react';
-import { useNavigate } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { ApprovalReviewCard } from '@/components/itam/ai/approval-review';
 import {
@@ -13,7 +22,7 @@ import {
   itamInboxSource,
   itamNoticeRenderer,
 } from '@/components/itam/inbox-notices';
-import { noticePath } from '@/lib/itam/inbox-notices';
+import { ItamInboxTabs } from '@/components/itam/inbox-tabs';
 import { PagePane, RecordPane } from '@/components/itam/record-drawer';
 import { OpenFullPageContext } from '@/lib/itam/detail-chrome';
 import { Badge } from '@/components/ui/badge';
@@ -28,33 +37,23 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useInbox, type AgentRun } from '@/lib/itam/agents';
 import { relativeTime } from '@/lib/itam/format';
 import { cn } from '@/lib/utils';
-import { InboxPage as InboxBlock } from '#extensions/nocobase-inbox/inbox-page';
-import type {
-  InboxEntry,
-  InboxCollectionCategory,
-  InboxCollectionInput,
-  InboxCollectionState,
-} from '#extensions/nocobase-inbox/model';
-import {
-  infoCategory,
-  type InboxRegistry,
-} from '#extensions/nocobase-inbox/registry';
 
 /**
- * 收件箱 (2026-10-16, after NocoCRM's
- * `pages/inbox.tsx`): the UI Library's inbox block
- * over the in-app notification plugin, first in the menu, its count the
- * runs waiting on the reader. Its two views are AI 建议 (first, the
- * default, shown only while there is one) and 通知 — the block's To do and
- * All, relabelled — with NocoCRM's application changes to the block. Application change: its registry adds the
- * work agents' suggestions waiting on the reader — 审批审阅's reviews — to
- * the To do view, as a collection category read from ITAM's API, listed
- * waiting first and then those handled lately, decided on the right with
- * the same card as on the request's page. The template's own decision
- * category is left out: nothing in ITAM sends a notice of kind decision.
- * `/notifications`, where the bell led, opens here. ITAM's own
- * notifications show the record they are about beside the list, at the
- * comment they concern (`inbox-notices.ts`, 2026-10-16, after NocoCRM's).
+ * 收件箱 (2026-10-16, after NocoCRM's `pages/inbox.tsx`): the in-app
+ * notification plugin's inbox page (since template 2.0; a copy of the UI
+ * Library's inbox block before), its count in the menu the runs waiting on
+ * the reader. Its two views are AI 建议 (first, the default, shown only
+ * while there is one) and 通知 — the plugin's To do and All, relabelled —
+ * as tabs over the list (`ItamInboxTabs`) in place of the plugin's rail.
+ * Application change: its registry adds the work agents' suggestions
+ * waiting on the reader — 审批审阅's reviews and MDM 跟进 — to the To do
+ * view, as a collection category read from ITAM's API, listed waiting first
+ * and then those handled lately, decided on the right with the same card as
+ * on the request's page. The plugin's decision category is left out:
+ * nothing in ITAM sends a notice of kind decision. `/notifications`, where
+ * the bell led, opens here. ITAM's own notifications show the record they
+ * are about under the detail pane's header, at the comment they concern
+ * (`inbox-notices.ts`).
  */
 
 const REVIEWS_CATEGORY = 'itam-reviews';
@@ -63,30 +62,72 @@ const REVIEW_PARAM = 'review';
 export default function InboxPage(): ReactElement {
   const { t } = useTranslation();
   const label = t('agentInbox.category');
-  const navigate = useNavigate();
+  const inbox = useInbox();
+  const suggestions = reviewItems(inbox.data);
+  const shown = suggestions.length > 0;
   const registry = useMemo<InboxRegistry>(
     () => ({
       renderers: [itamNoticeRenderer],
       feeds: [],
-      categories: [reviewsCategory(label), infoCategory],
+      categories: [
+        ...(shown ? [reviewsCategory(label)] : []),
+        todayCategory,
+        infoCategory,
+      ],
     }),
-    [label],
+    [shown, label],
   );
-  // On a phone, whose list and pane take turns, a notification opens the
-  // record's own page, at the comment it is about.
-  const selectParams = (entry: InboxEntry): void => {
-    const path = noticePath(entry);
-    if (!path || !window.matchMedia?.('(max-width: 767px)').matches) return;
-    setTimeout(() => void navigate(path));
-  };
-  // No line under the heading, as NocoCRM's inbox has none.
+  const [params] = useSearchParams();
+  // Opened without a view, from the menu, on the suggestions for whoever
+  // has any (the plugin's default is All, which the tabs name `view=all`);
+  // an address picking a notification (`item`) stays on it.
+  if (shown && !params.has('view') && !params.has('item')) {
+    const next = new URLSearchParams(params);
+    next.set('view', 'todo');
+    return <Navigate replace to={{ search: `?${next.toString()}` }} />;
+  }
+  const waiting = suggestions.filter(
+    (run) => run.status === 'pending' || (run.leftToDo ?? 0) > 0,
+  ).length;
   return (
-    <InboxBlock
-      registry={registry}
-      source={itamInboxSource}
-      selectParams={selectParams}
-      description=''
-    />
+    // The views are ITAM's two tabs over the list (the list's footer, which
+    // the plugin draws in the bar at the list's top), so the plugin's rail
+    // and the list's kind filter, everything in that bar but the tabs, are
+    // hidden; without suggestions there are no tabs, and the kind filter's
+    // bar goes too. Application change: the plugin's InboxPage has no
+    // option for either, so this rests on its rail's test id and on the
+    // footer sharing the filter's bar; recheck after a plugin update.
+    <div className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-itam-inbox-tabs])>:not([data-itam-inbox-tabs])]:hidden [&_div:has(>[data-itam-inbox-tabs])]:border-b-0 [&_div:has(>[data-itam-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-itam-inbox-tabs]))]:hidden'>
+      {/* The categories are fixed for a mounted inbox, whose collections are
+          hooks: a change remounts it. No line under the heading, as
+          NocoCRM's inbox has none. */}
+      <InboxBlock
+        key={shown ? 'suggestions' : 'notifications'}
+        registry={registry}
+        source={itamInboxSource}
+        title={t('navigation.inbox')}
+        description=''
+        listFooter={
+          shown ? (
+            <ItamInboxTabs registry={registry} waiting={waiting} />
+          ) : undefined
+        }
+      />
+    </div>
+  );
+}
+
+/**
+ * The runs the inbox lists. An MDM 跟进 run again is listed among the
+ * handled, as replaced (2026-10-21): the card goes down there rather than
+ * out of sight. One replaced before it worked anything out says nothing
+ * (2026-10-22): it is left out.
+ */
+function reviewItems(
+  data: ReturnType<typeof useInbox>['data'],
+): readonly AgentRun[] {
+  return [...(data?.open ?? []), ...(data?.handled ?? [])].filter(
+    (run) => run.status !== 'superseded' || run.result !== null,
   );
 }
 
@@ -121,19 +162,9 @@ function useReviewsCollection({
   params,
 }: InboxCollectionInput): InboxCollectionState {
   const inbox = useInbox();
-  // An MDM 跟进 run again is listed among the handled, as replaced
-  // (2026-10-21): the card goes down there rather than out of sight.
   // Each MDM 跟进 its own entry, the reader's devices' and the asset
   // managers' apart: they were one for a day (2026-10-21).
-  // One replaced before it worked anything out says nothing (2026-10-22):
-  // it is left out.
-  const items = useMemo(
-    () =>
-      [...(inbox.data?.open ?? []), ...(inbox.data?.handled ?? [])].filter(
-        (run) => run.status !== 'superseded' || run.result !== null,
-      ),
-    [inbox.data],
-  );
+  const items = useMemo(() => reviewItems(inbox.data), [inbox.data]);
   const chosen = filter.kind === REVIEWS_CATEGORY;
   // Beside the list on a wide screen, the first suggestion stands open
   // before any pick, as the inbox's first item does; narrow, the list and
@@ -165,10 +196,8 @@ function useReviewsCollection({
     // ones stays in reach when nothing waits.
     count: items.length,
     loaded: !inbox.isLoading,
-    // What waits on the reader, counted on the AI 建议 tab.
-    waiting: items.filter(
-      (run) => run.status === 'pending' || (run.leftToDo ?? 0) > 0,
-    ).length,
+    // What waits on the reader is counted on the AI 建议 tab
+    // (ItamInboxTabs), the plugin's counting only its in-app items.
     group: list,
     list,
   };

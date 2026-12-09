@@ -1,8 +1,11 @@
+import {
+  authorizationPages,
+  registeredPluginRoutes,
+} from '../helpers/plugin-routes.js';
 import packageMetadata from '../../package.json' with { type: 'json' };
 import { createAuthenticatedClientRenderer } from '../helpers/authenticated-client.js';
 import { resolveAppClientContributions } from '@nocobase/app-client/plugins';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { expect, it } from 'vitest';
@@ -18,8 +21,11 @@ const { routes } = resolveAppClientContributions([
   {
     packageName: packageMetadata.name,
     source: 'application',
+    // Application change (ITAM): its own routes, with its 业务配置 category.
     routes: createApplicationRoutes(),
   },
+  registeredPluginRoutes('@nocobase/app-plugin-users'),
+  authorizationPages(),
 ]);
 
 function Shell({ children }: { children: ReactNode }) {
@@ -51,79 +57,45 @@ function mount(
   );
 }
 
-// The settings home on ITAM's own routes (template 1.0.0-beta.92,
-// 2026-11-10), after the template's checks.
-const hrefs = (region: HTMLElement) =>
-  within(region)
-    .getAllByRole('link')
-    .map((card) => card.getAttribute('href'));
-
-it('groups the modules an administrator may open into categories of cards that open by keyboard', async () => {
-  const user = userEvent.setup();
+// ITAM's 业务配置 comes first (order 50), so an administrator lands on its
+// asset management settings.
+it('opens the first system settings page an administrator may open', async () => {
   await mount();
-  const account = await screen.findByRole('region', {
-    name: 'Accounts and permissions',
-  });
-  expect(hrefs(account)).toEqual([
-    '/main/settings/users',
-    '/main/settings/roles',
-    '/main/settings/api-keys',
-  ]);
-  expect(
-    hrefs(screen.getByRole('region', { name: 'Business configuration' })),
-  ).toEqual(['/main/settings/itam']);
-  expect(hrefs(screen.getByRole('region', { name: 'System' }))).toEqual([
-    '/main/settings/notifications/templates',
-    '/main/settings/scheduled-tasks',
-    '/main/settings/database-explorer',
-  ]);
-  // A card says what its module is for.
-  expect(within(account).getAllByRole('link')[0].textContent).toMatch(
-    /^Users.+/,
-  );
-  // No AI category: ITAM's agents live in the sidebar.
-  expect(screen.getAllByRole('region')).toHaveLength(3);
-  within(account).getAllByRole('link')[1].focus();
-  await user.keyboard('{Enter}');
   await waitFor(() =>
     expect(screen.getByRole('status', { name: 'Route' })).toHaveTextContent(
-      '/settings/roles',
+      '/settings/itam',
     ),
   );
 });
 
-it('shows a restricted viewer only what they may open', async () => {
+it('opens a restricted viewer on the first page they may open', async () => {
   await mount({
     member: true,
     grants: [
       {
-        resource: { type: 'settings', id: 'authorization.permission-sets' },
+        resource: { type: 'settings', id: 'authorization.default-access' },
         actions: [{ action: 'read' }],
       },
     ],
   });
-  const account = await screen.findByRole('region', {
-    name: 'Accounts and permissions',
-  });
-  expect(screen.getAllByRole('region')).toHaveLength(1);
-  // API keys are everyone's own.
-  expect(hrefs(account)).toEqual([
-    '/main/settings/roles',
-    '/main/settings/api-keys',
-  ]);
+  await waitFor(() =>
+    expect(screen.getByRole('status', { name: 'Route' })).toHaveTextContent(
+      '/settings/default-access',
+    ),
+  );
 });
 
-it('leaves a viewer without grants their own API keys', async () => {
+it('explains when there is nothing to manage', async () => {
   await mount({ member: true, locale: 'zh-CN' });
-  const account = await screen.findByRole('region', { name: '账号与权限' });
-  expect(hrefs(account)).toEqual(['/main/settings/api-keys']);
-  expect(screen.getByRole('heading', { name: '系统设置' })).toBeVisible();
+  expect(await screen.findByText('暂时没有你可以管理的设置。')).toBeVisible();
+  expect(screen.queryByRole('status', { name: 'Route' })).toBeNull();
 });
 
-it('links the Settings breadcrumb back to the home from a module view', async () => {
+it('links the System settings breadcrumb back to the home from a module view', async () => {
   await mount({}, '/settings/roles');
   const trail = await screen.findByRole('navigation', { name: 'Breadcrumb' });
   expect(
     await within(trail).findByRole('link', { name: 'System settings' }),
   ).toHaveAttribute('href', '/main/settings');
+  expect(within(trail).getByText('Roles & permissions')).toBeVisible();
 });

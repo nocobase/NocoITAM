@@ -1,24 +1,37 @@
-// Reset password (/settings/users/:userId/password): a new password, typed
+// Reset password (/settings/users?password=<user id>): a new password, typed
 // twice, for the user loaded afresh.
 import { useSubmission, useToaster } from '@nocobase/app-client';
+import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useMemo, useState, type ReactElement } from 'react';
-import { useParams } from 'react-router';
 import { z } from 'zod';
 
 import { FormDialog, TextField } from '../common/shared.js';
 import { errorStatus, useAdminText, useFormState } from '../common/hooks.js';
 import { useUser, userFailure, useUsersClient } from './data.js';
 import { useUserBlock } from './loaded-user.js';
+import { PASSWORD_PARAM, useListLink } from './dialog-param.js';
 
 const FORM_ID = 'settings-user-password';
 
-export default function ResetPasswordDialog(): ReactElement {
+export default function ResetPasswordDialog({
+  userId,
+  reload,
+}: {
+  readonly userId: string;
+  /** Refreshes the Users list the dialog opened over. */
+  readonly reload: () => void;
+}): ReactElement {
   const { text } = useAdminText();
-  const { userId = '' } = useParams();
+  const link = useListLink();
   const client = useUsersClient();
   const toaster = useToaster();
   const { user, error, retry } = useUser(userId);
-  const { blocked, closeLabel, markGone } = useUserBlock(user, error, retry);
+  const { blocked, closeLabel, markGone } = useUserBlock(
+    user,
+    error,
+    retry,
+    reload,
+  );
   const schema = useMemo(
     () =>
       z
@@ -34,7 +47,11 @@ export default function ResetPasswordDialog(): ReactElement {
   );
   const form = useFormState(schema, { password: '', confirm: '' }, FORM_ID);
   const [rootError, setRootError] = useState<string>();
-  const reset = useSubmission();
+  const { session } = useAuthentication();
+  // One operation key per reset, so a repeated Save cannot send it twice.
+  const submission = useSubmission({
+    scope: `${session?.user.id}:settings:user-password:${userId}`,
+  });
 
   async function submit(): Promise<boolean> {
     if (!user) return false;
@@ -42,11 +59,13 @@ export default function ResetPasswordDialog(): ReactElement {
     if (!values) return false;
     setRootError(undefined);
     try {
-      // Operation key: the Users plugin's password reset joins the receipt transaction (template beta.84).
-      const done = await reset.run({ id: user.id }, async (key) => {
-        await client.resetPassword(user.id, values.password, key);
-        return true;
-      });
+      const done = await submission.run(
+        { id: user.id, password: values.password },
+        async (key) => {
+          await client.resetPassword(user.id, values.password, key);
+          return true;
+        },
+      );
       if (!done) return false;
       toaster.show({
         type: 'success',
@@ -65,6 +84,7 @@ export default function ResetPasswordDialog(): ReactElement {
 
   return (
     <FormDialog
+      closeTo={link(PASSWORD_PARAM, null)}
       title={text('users.dialogs.passwordTitle')}
       description={
         user

@@ -1,10 +1,12 @@
 {
   "extends": "@nocobase/dev-config/tsconfig/node-tooling.json",
   "compilerOptions": {
+    "incremental": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
   "include": [
     "vite.config.ts",
+    "oxlint.config.ts",
     "cli/**/*.ts",
     // Application change (ITAM): development scripts such as `data-reset.ts`,
     // which must stay out of the server build.

@@ -1,10 +1,8 @@
 import type { ManagedUser } from '@nocobase/app-plugin-users/client/user-client';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { useOutletContext } from 'react-router';
 
 import { LoadFailure, FieldsSkeleton } from '../common/shared.js';
 import { useAdminText } from '../common/hooks.js';
-import type { UsersOutletContext } from './data.js';
 
 /**
  * What a user overlay shows instead of its form until the user has loaded afresh: a skeleton, the failure, or — when
@@ -15,6 +13,8 @@ export function useUserBlock(
   user: ManagedUser | null | undefined,
   error: unknown,
   retry: () => void,
+  /** Refreshes the Users list the overlay opened over. */
+  reload: () => void,
 ): {
   readonly blocked: ReactNode | undefined;
   /** The close button's label: back to the list once the user is known to be gone. */
@@ -23,7 +23,6 @@ export function useUserBlock(
   readonly markGone: () => void;
 } {
   const { text } = useAdminText();
-  const { reload } = useOutletContext<UsersOutletContext>();
   const [deleted, setDeleted] = useState(false);
   const gone = user === null || deleted;
   useEffect(() => {

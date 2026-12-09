@@ -65,7 +65,20 @@ const STALE_PAGES = new Set([
   'onboarding-kits',
   // 供需分析, added and removed on 2026-10-23.
   'supply-demand',
+  // 定时任务, ITAM's own page until template 2.0.0-beta.13 (2026-12-09):
+  // the scheduler plugin's page and API check its settings item instead,
+  // which `SCHEDULER_SETTINGS` below gives whoever held this page.
+  'scheduler.schedules',
 ]);
+
+/**
+ * The scheduler plugin's settings item (`scheduler.schedules`): `read` shows
+ * its page in System settings › Automation, `manage` pauses and resumes a
+ * task. Both IT roles had the page, which let them do both, so they keep it,
+ * as does any set an administrator gave the page.
+ */
+const SCHEDULER_SETTINGS = 'scheduler.schedules';
+const SCHEDULER_ROLES = new Set(['itam-it-support', 'itam-asset-manager']);
 
 /**
  * Permission sets the application no longer has. Employees stopped signing
@@ -490,13 +503,12 @@ const IT_PAGES: readonly string[] = [
  * Manager minus approving and deleting (2026-10-05). 报表 went to the
  * Asset Manager alone on 2026-09-27, because it reads costs across the
  * register and IT support could not read costs; once it could, keeping the
- * page from it guarded nothing. A set seeded in between lacks 报表 and
- * 定时任务, which this tops up.
+ * page from it guarded nothing. A set seeded in between lacks 报表, which
+ * this tops up; 定时任务 is the scheduler's settings item now.
  */
 const IT_ROLE_PAGES: readonly string[] = [
   ...IT_PAGES,
   'reports',
-  'scheduler.schedules',
   // Granted by its own seed (`202609130004_seed_itam_p5_grants`), which
   // used to give it to the Asset Manager alone.
   'itam-settings',
@@ -564,6 +576,13 @@ export async function reconcileGrants(
         ? { key: `users.roles.${set.key}`, ns: 'itam' }
         : set.title;
     if (title !== set.title) changed = true;
+    const scheduler =
+      SCHEDULER_ROLES.has(set.key) ||
+      set.grants.some(
+        (entry) =>
+          entry.resource.type === 'page' &&
+          entry.resource.id === SCHEDULER_SETTINGS,
+      );
     const grants = set.grants.flatMap((entry) => {
       const normalized = normalizeGrantFields(entry);
       if (normalized.changed) changed = true;
@@ -616,6 +635,20 @@ export async function reconcileGrants(
           action,
           policy: everything,
         })),
+      });
+      changed = true;
+    }
+    if (
+      scheduler &&
+      !grants.some(
+        (grant) =>
+          grant.resource.type === 'settings' &&
+          grant.resource.id === SCHEDULER_SETTINGS,
+      )
+    ) {
+      grants.push({
+        resource: { type: 'settings', id: SCHEDULER_SETTINGS },
+        actions: [{ action: 'read' }, { action: 'manage' }],
       });
       changed = true;
     }

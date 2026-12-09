@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatKoKR from '../extensions/nocobase-agent-chat/locales/ko-KR.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ko-KR.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/ko-KR.js';
 import adminKoKR from './admin/ko-KR.js';
 import systemKoKR from './system/ko-KR.js';
 
@@ -10,9 +9,6 @@ const koKR: AppResource = {
   ...agentChatKoKR,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminKoKR,
 
   appearance: {
@@ -54,6 +50,10 @@ const koKR: AppResource = {
     signOut: '로그아웃',
     signingOut: '로그아웃하는 중…',
     signOutFailed: '로그아웃할 수 없습니다. 다시 시도하십시오.',
+  },
+  inbox: {
+    views: { todo: 'AI 제안', all: '알림' },
+    tabs: { info: '알림' },
   },
   navigation: {
     ...systemKoKR.navigation,
@@ -2620,21 +2620,35 @@ const koKR: AppResource = {
   },
   settings: {
     ...systemKoKR.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: '알림 로그',
-    notificationManagementDescription:
-      '알림 발송 현황을 추적하고, 등록된 알림 템플릿과 합성 콘텐츠 미리보기를 확인합니다.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: '업무 구성' },
+    assignedRoles: '할당된 역할',
+    backToSource: '이전 페이지로 돌아가기',
+    disableTitle: '사용자 "{{name}}"을(를) 비활성화하시겠습니까?',
+    disableHint: '이 사용자는 로그인할 수 없게 되며 기존 세션은 종료됩니다.',
+    enableTitle: '사용자 "{{name}}"을(를) 활성화하시겠습니까?',
+    enableHint: '이 사용자가 다시 로그인할 수 있게 됩니다.',
+    revokeTitle: '"{{name}}"의 세션을 해제하시겠습니까?',
+    revokeHint: '이 사용자는 다시 로그인해야 합니다.',
+    roleFilter: '역할로 필터',
+    allRoles: '모든 역할',
+    roleFilterIncomplete:
+      '역할 범위와 역할을 모두 선택하거나 필터를 지우십시오.',
+    userSearch: '이름, 사용자 이름 또는 이메일 검색',
+    userActionSaved: {
+      disable: '사용자 "{{name}}"을(를) 비활성화했습니다',
+      enable: '사용자 "{{name}}"을(를) 활성화했습니다',
+      revokeSessions: '"{{name}}"의 활성 세션을 해제했습니다',
+    },
+    usersDescription: '계정, 접근 권한, 활성 세션을 관리합니다.',
     itamModule: {
       title: '자산 관리 설정',
       description:
         '번호 규칙, 알림 기준값, 기기 동기화, 승인 흐름, 납품서로 입고.',
     },
-    apiKeysDescription:
-      '스크립트와 통합이 사용자 본인으로 API를 호출할 수 있게 하는 키입니다.',
-    scheduledTasksDescription:
-      '일정에 따라 실행되는 작업, 최근 실행 내역과 켜기/끄기 스위치입니다.',
     noRoleAccess:
       '이 사용자는 계속 로그인하여 계정 기본 기능을 사용할 수 있습니다. 역할에 따른 업무 접근 권한은 없습니다.',
     noAssignedRoles: '할당된 역할 없음',

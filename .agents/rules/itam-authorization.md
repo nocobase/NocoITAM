@@ -65,34 +65,30 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   listed `markLeft` and `correctStatus` under PEOPLE and DEVICES in Chinese
   too. A new operation or Collection needs its key in both languages;
   `tests/logic/authz-titles.test.ts` fails without it.
-- The role editor is the template's (Settings → 角色, 2026-10-24, after
-  NocoCRM's; ITAM's own 权限集 page until then), and it shows **only what the
-  application opts into**: `permissionWorkspaceSelection` in
-  `client/pages/settings/permission-workspace.ts` lists every
-  `itam.<collection>` composite with all its operations — a new operation
-  goes there too, or nobody can grant or see it;
-  `tests/logic/itam-permission-workspace.test.ts` holds the list equal to
-  the server's — and the settings items: `itam.settings` (read, update),
-  `authorization.permission-sets` and `agents.services`. The template shows a
-  settings item only when a route checks it, and ITAM's settings tabs check
-  the page grant `itam-settings` while their API checks `itam.settings`, so
-  a settings entry may name the routes that configure it (`routes`, an
-  application change). Collection grants (`main.<collection>` read, create,
-  update, delete with their fields) are not in the catalogue the editor
-  draws and pass through a save untouched, as they did on the old page.
-  Page grants are drawn as the menu's tree; those checked under the
-  `settings` route — `itam-settings` (also checked by 业务指导) and
-  `scheduler.schedules` — under 配置权限 instead. A page grant whose routes
-  have no menu title of their own is named in
-  `client/pages/settings/page-permission-titles.ts` by route name
-  (`admin.pages.*`); `tests/client/page-permission-titles.test.ts` fails on
-  one without a name. Nothing stored changed: page grant ids, the set keys
+- The role editor is the Authorization plugin's page (System settings →
+  角色与权限, template 2.0.0-beta.13, 2026-12-09; the template's copied page
+  from 2026-10-24, ITAM's own 权限集 page before), and it shows **only what
+  the application opts into**: `permissionWorkspace` in
+  `client/pages/settings/permission-workspace.ts`, given to `authorization()`
+  in `client/plugins.ts`, lists every `itam.<collection>` composite with all
+  its operations — a new operation goes there too, or nobody can grant or
+  see it; `tests/logic/itam-permission-workspace.test.ts` holds the list
+  equal to the server's. The settings items are placed by their owners on
+  the server: ITAM's `itam.settings` (read, update) by
+  `server/providers/itam/index.ts` (`authz.ui.place`), the plugins' own
+  (`authorization.permission-sets`, `scheduler.schedules`, the Agents
+  plugin's) by the plugins. Collection grants (`main.<collection>` read,
+  create, update, delete with their fields) are not in the catalogue the
+  editor draws and pass through a save untouched. Page grants are drawn as
+  the menu's tree; `itam-settings`, checked by ITAM's settings tabs and by
+  业务指导, is named in `client/pages/settings/page-permission-titles.ts` by
+  route name (`admin.pages.*`); `tests/client/page-permission-titles.test.ts`
+  fails on a page grant without a name. 定时任务 was a page grant
+  (`scheduler.schedules`) until 2026-12-09 and is the scheduler's settings
+  item (read, manage) since; `reconcile-grants.ts` gives it to whoever held
+  the page. Nothing else stored changed: page grant ids, the set keys
   `itam-it-support` / `itam-asset-manager` and their translated titles are
-  as they were. Known gap: the users plugin's standard role scope labels
-  itself with `page.roles` in its own namespace, which its 2.0 no longer
-  ships, so the user form's role field reads "Permission sets" in every
-  language until the plugin is fixed (NocoCRM avoids it with a role scope
-  of its own).
+  as they were.
 - An `itam.<collection>` operation grants **no readable field of its own**
   (`resourceOf` in `authz-resources.ts` declares `.read([])`). It used to
   grant the Collection's whole field list, reasoning that a response is

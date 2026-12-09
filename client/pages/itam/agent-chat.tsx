@@ -89,6 +89,7 @@ export default function AgentChatPage(): ReactElement {
   // opened (the router keeps it as `idx`), so 收起 returns there past the
   // conversations opened since; opened first, or with no place, the
   // workbench.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [cameAt] = useState<number | null>(() => {
     const idx = (window.history.state as { idx?: unknown } | null)?.idx;
     return typeof idx === 'number' ? idx : null;

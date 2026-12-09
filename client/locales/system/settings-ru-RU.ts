@@ -1,13 +1,18 @@
 import type { LocaleResource } from '@nocobase/i18n';
 import type settingsEnUS from './settings-en-US.js';
 
-// The template's Settings copy (client/locales/system/settings-en-US.ts): the
-// prepared Users and Roles pages and the permission editor, in ru-RU.
+// The template's Settings copy (client/locales/system/settings-en-US.ts) in ru-RU.
 const settings: LocaleResource<typeof settingsEnUS> = {
-  notificationManagementDescription:
-    'Просмотр зарегистрированных шаблонов уведомлений и предпросмотра с синтетическим содержимым.',
-  notificationTemplates: 'Шаблоны уведомлений',
-  notificationManagement: 'Управление уведомлениями',
+  workflows: {
+    title: 'Управление процессами',
+    description: 'Просмотр определений процессов и истории выполнения.',
+    definitions: 'Определения',
+    executions: 'Выполнения',
+    managementHint:
+      'В репозитории проекта опишите Агенту процесс, который нужно создать, изменить или удалить.',
+    documentation: 'Открыть документацию',
+    emptyExecutions: 'Выполнений процессов пока нет.',
+  },
   listChanged: 'Список изменился. Повторите попытку.',
   setup: {
     title: 'Предварительные условия',
@@ -25,23 +30,22 @@ const settings: LocaleResource<typeof settingsEnUS> = {
     invalid:
       'Не удалось проверить это условие. Попросите сопровождающего приложения проверить его конфигурацию.',
   },
-  roleFilterIncomplete:
-    'Выберите и область ролей, и роль или сбросьте фильтры.',
-  backToSource: 'Вернуться на предыдущую страницу',
-  roleFilter: 'Фильтр по роли',
-  allRoles: 'Все роли',
-
   permissionManagement: 'Управление разрешениями',
   defaultAccess: {
+    kindBusiness: 'business operations',
+    kindTable: 'data table',
+    kindLabel: '{{title}} ({{kind}})',
     noResourcesShort: 'Нет настраиваемых объектов',
     scopeInvalid:
       'Выберите допустимую область данных или заполните условия фильтра.',
-
     deleteChanged:
       'Это правило изменено или удалено. Список обновлён — проверьте его перед удалением.',
     filterDescription:
       'Примените условия к черновику правила, затем сохраните правило, чтобы они вступили в силу.',
-    fieldLabels: { name: 'Название', id: 'ID' },
+    fieldLabels: {
+      name: 'Название',
+      id: 'ID',
+    },
     delete: 'Удалить',
     title: 'Области данных по умолчанию',
     description:
@@ -106,46 +110,36 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   deleteUsers: 'Удаление пользователей',
   resetUserPassword: 'Сброс пароля',
   assignRole: 'Назначение ролей',
-
-  assignedRoles: 'Назначенные роли',
   actionSaved: 'Доступ для «{{name}}» обновлён',
-  userActionSaved: {
-    disable: 'Пользователь «{{name}}» отключён',
-    enable: 'Пользователь «{{name}}» включён',
-    revokeSessions: 'Активные сеансы «{{name}}» отозваны',
-  },
-
   identityConflict:
     'Этот адрес эл. почты или имя пользователя уже используется.',
   signInAgain: 'Войти снова',
-  passwordPolicy: 'Пароль не соответствует текущей политике паролей.',
-
   reload: 'Перезагрузить роль',
   title: 'Системные настройки',
-  home: {
-    description:
-      'Учётные записи, разрешения, бизнес-настройки и системные возможности — всё здесь.',
-    empty: 'Доступных вам настроек пока нет.',
+  back: 'Назад',
+  navigation: 'Навигация по настройкам',
+  personal: {
+    title: 'Личные настройки',
+    navigation: 'Навигация по личным настройкам',
+    empty: 'Личных настроек пока нет.',
+    appearance: {
+      title: 'Предпочтения',
+      description:
+        'Те же параметры, что «Язык» и «Тема» в меню учётной записи; они действуют для вас в этом браузере.',
+    },
   },
-  categories: {
-    account: 'Учётные записи и разрешения',
-    business: 'Бизнес-настройки',
-    ai: 'ИИ',
-    system: 'Система',
+  home: {
+    empty: 'Доступных вам настроек пока нет.',
   },
   permissionManagementDescription:
     'Определите, что каждая роль может открывать и делать и какие данные ей видны.',
   users: 'Пользователи',
   roles: 'Роли и разрешения',
-  usersDescription:
-    'Управление учётными записями, доступом и активными сеансами.',
   rolesDescription:
     'Определите, к чему у каждой роли есть доступ и что она может делать.',
-  userSearch: 'Поиск по имени, имени пользователя или эл. почте',
   roleSearch: 'Поиск по названию роли',
   newUser: 'Новый пользователь',
   editUserFor: 'Изменить: {{name}}',
-  editUser: 'Изменить пользователя',
   newRole: 'Новая роль',
   editRole: 'Изменить роль',
   name: 'Имя',
@@ -165,15 +159,9 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   noResults: 'Ничего не найдено',
   clearHint: 'Измените запрос или сбросьте фильтры.',
   noUsers: 'Пользователей пока нет',
-  noRoleAccess:
-    'Этот пользователь по-прежнему может входить в систему и пользоваться основными функциями учётной записи. Роли не дают доступа к бизнес-данным.',
-  noAssignedRoles: 'Роли не назначены',
   noRoles: 'Ролей пока нет',
   create: 'Создать',
   edit: 'Изменить',
-  selectRoles: 'Выберите роли',
-  searchRoles: 'Поиск ролей',
-  noRolesFound: 'Роли не найдены.',
   save: 'Сохранить',
   cancel: 'Отмена',
   saving: 'Сохранение…',
@@ -181,20 +169,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   enable: 'Включить',
   disable: 'Отключить',
   revokeSessions: 'Отозвать сеансы',
-  disableTitle: 'Отключить пользователя «{{name}}»?',
-  disableHint:
-    'Пользователь не сможет войти, а текущие сеансы будут завершены.',
-  enableTitle: 'Включить пользователя «{{name}}»?',
-  enableHint: 'Пользователь снова сможет входить в систему.',
-  revokeTitle: 'Отозвать сеансы «{{name}}»?',
-  revokeHint: 'Пользователю потребуется войти снова.',
-  revokeRoleTitle: 'Отозвать роли у «{{name}}»?',
-  revokeRoleHint: 'Доступ, выданный перечисленными ролями, будет удалён.',
   created: 'Пользователь «{{name}}» создан',
   saved: '«{{name}}» сохранено',
   rolesSaved: 'Роли «{{name}}» обновлены',
   required: 'Заполните это поле',
-  invalidEmail: 'Введите корректный адрес эл. почты',
   protected: 'Защищённая',
   custom: 'Пользовательская',
   protectedHint:
@@ -226,6 +204,13 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   configurationPermissionsHint:
     'Управление доступом и действиями для системных настроек, управления пользователями и бизнес-конфигурации. Показаны только реально существующие функции приложения.',
   permissionSearch: 'Поиск категорий, групп или разрешений',
+  permissionAll: 'Все',
+  permissionGranted: 'Разрешено',
+  permissionUngranted: 'Не разрешено',
+  permissionStatus: 'Статус доступа',
+  permissionClearSearch: 'Очистить поиск',
+  permissionCollapseAll: 'Свернуть все',
+  permissionExpandAll: 'Развернуть все',
   enabledOnly: 'Только включённые',
   noPermissions: 'Нет настраиваемых разрешений',
   permissionEmptyHint:
@@ -278,14 +263,99 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       $notEmpty: 'Не пусто',
     },
   },
+  copyOfRole: '{{name}} (copy)',
+  selectRole: 'Select a role',
+  duplicateRole: 'Duplicate as new role',
+  discardChanges: 'Discard changes',
+  unrestrictedRole: 'All permissions',
+  openPage: 'Open page',
+  escalation: {
+    roles:
+      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
+    users:
+      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
+  },
+  permissionEditor: {
+    menusTab: 'Page access',
+    objectsTab: 'Operations',
+    settingsTab: 'System settings',
+    tabCount: '{{count}} / {{total}}',
+    noMenus: 'No pages',
+    emptyPage:
+      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
+    openView: 'Turn on “{{action}}”',
+    opensWith: 'Shown with “{{action}}”',
+    attention_one: '{{count}} page needs attention',
+    attention_other: '{{count}} pages need attention',
+    attention_few: '{{count}} pages need attention',
+    attention_many: '{{count}} pages need attention',
+    objects: 'Operations',
+    search: 'Search objects or operations',
+    clearSearch: 'Clear search',
+    noResults: 'No matching objects or operations',
+    empty:
+      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
+    objectEnabled: '{{enabled}} of {{total}} on',
+    objectOff: 'Off',
+    enableAll: 'Включить все',
+    viewOnly: 'Только просмотр',
+    disableAll: 'Выключить все',
+    sameAsView: 'Same as view ({{scope}})',
+    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
+    needsView: 'Needs {{object}} view',
+    scopeFor: 'Data scope of {{action}}',
+    scopeForSlot: '{{action}}: {{scope}}',
+    managed: 'Managed by the application',
+    unrestrictedTitle: 'All permissions (unrestricted)',
+    unrestrictedDescription:
+      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
+    confirmDisable_one:
+      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
+    confirmDisable_other:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirmDisable_few:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirmDisable_many:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirm: 'Turn off',
+    dismiss: 'Dismiss',
+    noticeScopeReset_one:
+      '{{actions}} now follows the view scope ({{view}}) again.',
+    noticeScopeReset_other:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeScopeReset_few:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeScopeReset_many:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
+    noticeStaysOff: '{{action}} stays off.',
+    noticeTurnOnFirst_one:
+      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
+    noticeTurnOnFirst_other:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeTurnOnFirst_few:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeTurnOnFirst_many:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeManagedRequirement_one:
+      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_other:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_few:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_many:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedDependent_one:
+      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
+    noticeManagedDependent_other:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+    noticeManagedDependent_few:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+    noticeManagedDependent_many:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+  },
   recordScope: 'Область записей',
   levelFor: 'Область для «{{name}}»',
-  permissionAll: 'Все',
-  permissionGranted: 'Разрешено',
-  permissionUngranted: 'Не разрешено',
-  permissionStatus: 'Статус доступа',
-  permissionClearSearch: 'Очистить поиск',
-  permissionCollapseAll: 'Свернуть все',
-  permissionExpandAll: 'Развернуть все',
 };
+
 export default settings;

@@ -313,7 +313,7 @@ describe('MDM follow-up', () => {
     const next = await settled(() => latest('owner:mia:checks'));
     expect(next.id).not.toBe(mine.id);
     expect(
-      (next.result?.items as { kind: string; subject: string }[]).map(
+      (next.result!.items as { kind: string; subject: string }[]).map(
         (item) => [item.kind, item.subject],
       ),
     ).toEqual([['statusMismatch', spare]]);
@@ -326,7 +326,7 @@ describe('MDM follow-up', () => {
     const mine = await settled(() => latest('owner:mia:checks'));
     // Nothing to carry out: a note each, no plan.
     expect(mine.result).toMatchObject({ planId: null });
-    expect((mine.result?.notes as string[]).length).toBe(2);
+    expect((mine.result!.notes as string[]).length).toBe(2);
     await followUp().dismiss(mine.id, 'mia');
     const anns = await settled(() => latest('shared:ann:unregistered'));
     // Not settled while a noted item is still listed (2026-10-22).
@@ -493,7 +493,7 @@ describe('MDM follow-up', () => {
     const again = await settled(() => latest('shared:ann:unregistered'));
     expect(again.id).not.toBe(anns.id);
     expect(
-      (again.result?.items as { subject: string }[]).map(
+      (again.result!.items as { subject: string }[]).map(
         (item) => item.subject,
       ),
     ).toContain(record.id);
@@ -527,7 +527,7 @@ describe('MDM follow-up', () => {
       started.map((run) => [run.subjectId, run.trigger, run.startedById]),
     ).toEqual([['owner:mia:checks', 'asked', 'mia']]);
     const mine = await settled(() => latest('owner:mia:checks'));
-    expect((mine.result?.items as unknown[]).length).toBeGreaterThan(0);
+    expect((mine.result!.items as unknown[]).length).toBeGreaterThan(0);
 
     // Ann, an asset manager, gets the records nobody owns; Mia's stays.
     // Zoe, the other asset manager, gets them again too (2026-10-22).

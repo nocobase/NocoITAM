@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatJaJP from '../extensions/nocobase-agent-chat/locales/ja-JP.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ja-JP.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/ja-JP.js';
 import adminJaJP from './admin/ja-JP.js';
 import systemJaJP from './system/ja-JP.js';
 
@@ -10,9 +9,6 @@ const jaJP: AppResource = {
   ...agentChatJaJP,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminJaJP,
 
   appearance: {
@@ -54,6 +50,10 @@ const jaJP: AppResource = {
     signOut: 'サインアウト',
     signingOut: 'サインアウトしています…',
     signOutFailed: 'サインアウトできませんでした。もう一度お試しください。',
+  },
+  inbox: {
+    views: { todo: 'AI の提案', all: '通知' },
+    tabs: { info: '通知' },
   },
   navigation: {
     ...systemJaJP.navigation,
@@ -2646,21 +2646,36 @@ const jaJP: AppResource = {
   },
   settings: {
     ...systemJaJP.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: '通知ログ',
-    notificationManagementDescription:
-      '通知の配信状況を追跡し、登録済みの通知テンプレートと合成コンテンツのプレビューを確認します。',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: '業務設定' },
+    assignedRoles: '割り当て済みのロール',
+    backToSource: '前のページに戻る',
+    disableTitle: 'ユーザー「{{name}}」を無効にしますか？',
+    disableHint:
+      'このユーザーはログインできなくなり、既存のセッションは終了します。',
+    enableTitle: 'ユーザー「{{name}}」を有効にしますか？',
+    enableHint: 'このユーザーは再びログインできるようになります。',
+    revokeTitle: '「{{name}}」のセッションを取り消しますか？',
+    revokeHint: 'このユーザーは再ログインが必要になります。',
+    roleFilter: 'ロールで絞り込む',
+    allRoles: 'すべてのロール',
+    roleFilterIncomplete:
+      'ロールの範囲とロールの両方を選ぶか、フィルターをクリアしてください。',
+    userSearch: '名前、ユーザー名、メールアドレスを検索',
+    userActionSaved: {
+      disable: 'ユーザー「{{name}}」を無効にしました',
+      enable: 'ユーザー「{{name}}」を有効にしました',
+      revokeSessions: '「{{name}}」のアクティブなセッションを取り消しました',
+    },
+    usersDescription: 'アカウント、アクセス、有効なセッションを管理します。',
     itamModule: {
       title: '資産管理の設定',
       description:
         '採番ルール、通知のしきい値、デバイス同期、承認フロー、納品書からの入荷。',
     },
-    apiKeysDescription:
-      'スクリプトや連携があなたとして API を呼び出すためのキー。',
-    scheduledTasksDescription:
-      'スケジュールに従って実行されるタスク、最近の実行状況とオン／オフ。',
     noRoleAccess:
       'このユーザーは引き続きサインインしてアカウントの基本機能を使用できます。ロールによる業務アクセス権はありません。',
     noAssignedRoles: 'ロール未割り当て',

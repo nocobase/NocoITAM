@@ -1,7 +1,6 @@
 import type { AppResource } from './en-US.js';
 import agentChatViVN from '../extensions/nocobase-agent-chat/locales/vi-VN.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/vi-VN.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/vi-VN.js';
 import adminViVN from './admin/vi-VN.js';
 import systemViVN from './system/vi-VN.js';
 
@@ -10,9 +9,6 @@ const viVN: AppResource = {
   ...agentChatViVN,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
-  // The notification logs block's copy
-  // (client/extensions/nocobase-notification-logs-ui).
-  ...notificationLogsUi,
   admin: adminViVN,
 
   appearance: {
@@ -54,6 +50,10 @@ const viVN: AppResource = {
     signOut: 'Đăng xuất',
     signingOut: 'Đang đăng xuất…',
     signOutFailed: 'Không thể đăng xuất. Vui lòng thử lại.',
+  },
+  inbox: {
+    views: { todo: 'Gợi ý của AI', all: 'Thông báo' },
+    tabs: { info: 'Thông báo' },
   },
   navigation: {
     ...systemViVN.navigation,
@@ -2636,21 +2636,37 @@ const viVN: AppResource = {
   },
   settings: {
     ...systemViVN.settings,
-    // The Notification management module's logs view, named as the
-    // notification-logs-ui block names it, and its description
-    // (client/routes.ts, 2026-11-10).
-    notificationLogs: 'Nhật ký thông báo',
-    notificationManagementDescription:
-      'Theo dõi việc gửi thông báo, xem các mẫu thông báo đã đăng ký và bản xem trước nội dung tổng hợp.',
+    // ITAM's own settings category (client/routes.ts) and the Users
+    // list's wording (client/pages/settings/users.tsx, which replaces
+    // the plugin's list), which the template's copy left with its Users
+    // pages in 2.0.
+    categories: { business: 'Cấu hình nghiệp vụ' },
+    assignedRoles: 'Vai trò đã gán',
+    backToSource: 'Quay lại trang trước',
+    disableTitle: 'Tắt người dùng "{{name}}"?',
+    disableHint:
+      'Người dùng này sẽ không thể đăng nhập và các phiên hiện có sẽ kết thúc.',
+    enableTitle: 'Bật người dùng "{{name}}"?',
+    enableHint: 'Người dùng này sẽ có thể đăng nhập lại.',
+    revokeTitle: 'Thu hồi các phiên của "{{name}}"?',
+    revokeHint: 'Người dùng này sẽ cần đăng nhập lại.',
+    roleFilter: 'Lọc theo vai trò',
+    allRoles: 'Tất cả vai trò',
+    roleFilterIncomplete:
+      'Hãy chọn cả phạm vi vai trò và vai trò, hoặc xóa bộ lọc.',
+    userSearch: 'Tìm tên, tên người dùng hoặc email',
+    userActionSaved: {
+      disable: 'Đã tắt người dùng "{{name}}"',
+      enable: 'Đã bật người dùng "{{name}}"',
+      revokeSessions: 'Đã thu hồi các phiên đang hoạt động của "{{name}}"',
+    },
+    usersDescription:
+      'Quản lý tài khoản, quyền truy cập và các phiên đang hoạt động.',
     itamModule: {
       title: 'Cài đặt quản lý tài sản',
       description:
         'Quy tắc đánh số, ngưỡng nhắc nhở, đồng bộ thiết bị, quy trình phê duyệt và nhận hàng từ phiếu giao hàng.',
     },
-    apiKeysDescription:
-      'Khóa cho phép script và tích hợp gọi API dưới danh nghĩa của bạn.',
-    scheduledTasksDescription:
-      'Các tác vụ chạy theo lịch, những lần chạy gần nhất và công tắc bật/tắt.',
     noRoleAccess:
       'Người dùng này vẫn có thể đăng nhập và sử dụng các chức năng cơ bản của tài khoản. Vai trò không cấp quyền truy cập nghiệp vụ.',
     noAssignedRoles: 'Chưa gán vai trò',

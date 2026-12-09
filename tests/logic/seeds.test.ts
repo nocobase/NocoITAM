@@ -581,6 +581,35 @@ describe('ITAM seeds', () => {
     });
   });
 
+  // 定时任务 was ITAM's own page behind a page grant until template
+  // 2.0.0-beta.13; the scheduler plugin's page and API check its settings
+  // item, so whoever held the page keeps the tasks (2026-12-09).
+  it('moves the scheduled tasks page grant to the scheduler settings item', async () => {
+    const schedulerPage = {
+      resource: { type: 'page', id: 'scheduler.schedules' },
+      actions: [{ action: 'access' }],
+    };
+    const updated = new Map<string, unknown[]>();
+    await reconcileGrants({
+      list: async () => [
+        { key: 'itam-asset-manager', grants: [schedulerPage] },
+        { key: 'custom', grants: [schedulerPage] },
+        { key: 'other', grants: [] },
+      ],
+      update: async (key: string, set: { grants: unknown[] }) => {
+        updated.set(key, set.grants);
+      },
+    } as never);
+    for (const key of ['itam-asset-manager', 'custom']) {
+      expect(updated.get(key)).not.toContainEqual(schedulerPage);
+      expect(updated.get(key)).toContainEqual({
+        resource: { type: 'settings', id: 'scheduler.schedules' },
+        actions: [{ action: 'read' }, { action: 'manage' }],
+      });
+    }
+    expect(updated.has('other')).toBe(false);
+  });
+
   it('strips operations and resources the application no longer declares', async () => {
     const grant = (actions: readonly string[], id = 'itam.entitlements') => ({
       resource: { type: 'composite', id },
