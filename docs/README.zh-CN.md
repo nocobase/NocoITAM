@@ -53,20 +53,19 @@ https://github.com/user-attachments/assets/7eecabd4-8088-4bb5-89be-ee224686e0a7
 从 https://github.com/nocobase/NocoITAM 安装 NocoITAM 并启动，按仓库的 AGENTS.md 和 README 操作，界面和初始数据用中文。
 ```
 
-**手动安装。** 需要 Node.js 24 或更高版本和 pnpm 10（`corepack enable`）。数据默认存在一个 SQLite 文件里，也可以用 PostgreSQL 和 MySQL。
+**手动安装。** 需要 Node.js 24 或更高版本和 pnpm 11（`corepack enable`）。数据默认存在一个 SQLite 文件里，也可以用 PostgreSQL 和 MySQL。
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm nocobase config set i18n.defaultLocale=zh-CN
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=zh-CN APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true` 在第一次启动时加入示例数据：一家约四十人的公司，带有设备、库存和授权，采购单、维修、盘点和处置，以及演示用的 Intune 和 Jamf 平台。示例数据使用台账的默认语言：默认语言是中文时为简体中文，否则为英文。它只加入一次，之后启动都保持原样；正式使用时，换一个新数据库，不带它启动。
 
-`i18n.defaultLocale=zh-CN` 让初始的分类、地点、部门和业务指导用中文写入，币种和时区为人民币和上海，要在第一次 `pnpm dev` 之前设置。
+`APP_DEFAULT_LOCALE=zh-CN` 把默认语言设为简体中文，初始的分类、地点、部门和业务指导用中文写入，币种和时区为人民币和上海。默认语言本来是英文。`APP_DEFAULT_LOCALE` 只对这一次启动有效；要一直以简体中文为默认语言，在 `config.yml` 中设置 `i18n.defaultLocale: zh-CN`。每个人也可以在账号菜单中切换自己的界面语言。
 
 ### 2. 登录
 
@@ -74,7 +73,7 @@ APP_SAMPLE_DATA=true pnpm dev
 
 ### 3. 配置 AI 模型
 
-在 **Agent 团队 → 模型** 里添加一个模型服务并填入密钥，比如 DeepSeek、OpenAI、Claude、Gemini 或通义千问。资产管家和各个 Agent 需要它，其他功能都不需要。
+在 **系统设置 → AI → 模型服务** 里添加一个模型服务并填入密钥，比如 DeepSeek、OpenAI、Claude、Gemini 或通义千问。资产管家和各个 Agent 需要它，其他功能都不需要。
 
 [使用指南](guide.md)（英文）介绍上手步骤、演示账号、角色、Agent、配置（AI、MDM、数据库）、部署和开发。
 

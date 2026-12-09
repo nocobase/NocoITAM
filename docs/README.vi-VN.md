@@ -53,17 +53,19 @@ Chỉ muốn xem thử? [Dùng thử trực tuyến](https://solutions.nocobase.
 Cài đặt NocoITAM từ https://github.com/nocobase/NocoITAM và khởi chạy, làm theo AGENTS.md và README của kho mã.
 ```
 
-**Cài thủ công.** Bạn cần Node.js 24 trở lên và pnpm 10 (`corepack enable`). Dữ liệu mặc định được lưu trong một tệp SQLite; PostgreSQL và MySQL cũng dùng được.
+**Cài thủ công.** Bạn cần Node.js 24 trở lên và pnpm 11 (`corepack enable`). Dữ liệu mặc định được lưu trong một tệp SQLite; PostgreSQL và MySQL cũng dùng được.
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=vi-VN APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true` thêm dữ liệu mẫu ở lần khởi chạy đầu tiên: một công ty khoảng bốn mươi người cùng thiết bị, tồn kho và bản quyền, đơn mua, sửa chữa, kiểm kê và thanh lý, cùng các nền tảng Intune và Jamf mẫu. Dữ liệu dùng ngôn ngữ mặc định của sổ đăng ký: tiếng Trung giản thể nếu ngôn ngữ đó là tiếng Trung, còn lại là tiếng Anh. Dữ liệu chỉ được thêm một lần, các lần khởi chạy sau giữ nguyên; khi bắt đầu dùng thật, hãy khởi chạy không kèm biến này trên một cơ sở dữ liệu mới.
+
+`APP_DEFAULT_LOCALE=vi-VN` đặt tiếng Việt làm ngôn ngữ mặc định. Nếu không đặt, ngôn ngữ mặc định là tiếng Anh. `APP_DEFAULT_LOCALE` chỉ có hiệu lực cho lần khởi chạy đó; để luôn dùng tiếng Việt làm ngôn ngữ mặc định, đặt `i18n.defaultLocale: vi-VN` trong `config.yml`. Mỗi người cũng có thể đổi ngôn ngữ của mình trong menu tài khoản.
 
 ### 2. Đăng nhập
 
@@ -71,7 +73,7 @@ Mở địa chỉ `Local:` mà `pnpm dev` in ra, thường là `http://127.0.0.1
 
 ### 3. Thiết lập mô hình AI
 
-Thêm một dịch vụ mô hình cùng khóa của nó tại **Đội tác tử → Mô hình**, chẳng hạn DeepSeek, OpenAI, Claude, Gemini hoặc Qwen. Quản gia Tài sản và các tác tử cần nó; mọi tính năng khác vẫn chạy mà không cần.
+Thêm một dịch vụ mô hình cùng khóa của nó tại **Cài đặt hệ thống → AI → Mô hình**, chẳng hạn DeepSeek, OpenAI, Claude, Gemini hoặc Qwen. Quản gia Tài sản và các tác tử cần nó; mọi tính năng khác vẫn chạy mà không cần.
 
 [Hướng dẫn](guide.md) (tiếng Anh) trình bày các bước tiếp theo, tài khoản mẫu, vai trò, tác tử, cấu hình (AI, MDM, cơ sở dữ liệu), triển khai và phát triển.
 

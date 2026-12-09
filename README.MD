@@ -53,7 +53,7 @@ Just want a look? [Try it online](https://solutions.nocobase.com/itam/): you're 
 Install NocoITAM from https://github.com/nocobase/NocoITAM and start it, following its AGENTS.md and README.
 ```
 
-**By hand.** You need Node.js 24 or later and pnpm 10 (`corepack enable`). The data goes into a SQLite file by default; PostgreSQL and MySQL work too.
+**By hand.** You need Node.js 24 or later and pnpm 11 (`corepack enable`). The data goes into a SQLite file by default; PostgreSQL and MySQL work too.
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
@@ -65,7 +65,7 @@ APP_SAMPLE_DATA=true pnpm dev
 
 `APP_SAMPLE_DATA=true` adds the sample data on the first start: a company of about forty people with its devices, stock and licences, orders, repairs, stocktakes and disposals, and demo Intune and Jamf platforms. It is in the register's default language: Simplified Chinese when that language is Chinese, English otherwise. It is added once, and later starts leave it as it is; start without it, on a new database, when you start for real.
 
-For a register set up in Chinese, run `pnpm nocobase config set i18n.defaultLocale=zh-CN` before the first `pnpm dev`.
+The default language is English. To make it Simplified Chinese, set `i18n.defaultLocale: zh-CN` in `config.yml` before the first start, so the starting categories, locations, departments and business guidance are written in Chinese, with yuan and Shanghai time; putting `APP_DEFAULT_LOCALE=zh-CN` before the command does the same for that start only. Each person can also switch their own language in the account menu.
 
 ### 2. Sign in
 
@@ -73,7 +73,7 @@ Open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/ma
 
 ### 3. Set up an AI model
 
-Add a model service with its key on **Agent team → Models**, such as DeepSeek, OpenAI, Claude, Gemini or Qwen. Asset Steward and the agents need it; everything else works without it.
+Add a model service with its key on **System settings → AI → Model services**, such as DeepSeek, OpenAI, Claude, Gemini or Qwen. Asset Steward and the agents need it; everything else works without it.
 
 The [guide](docs/guide.md) covers the first steps, the demo accounts, roles, the agents, configuration (AI, MDM, databases), deployment and development.
 

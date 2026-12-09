@@ -53,17 +53,19 @@ Envie de jeter un œil ? [Essayer en ligne](https://solutions.nocobase.com/itam/
 Installe NocoITAM depuis https://github.com/nocobase/NocoITAM et démarre-le, en suivant le AGENTS.md et le README du dépôt.
 ```
 
-**À la main.** Il vous faut Node.js 24 ou plus récent et pnpm 10 (`corepack enable`). Les données vont par défaut dans un fichier SQLite ; PostgreSQL et MySQL fonctionnent aussi.
+**À la main.** Il vous faut Node.js 24 ou plus récent et pnpm 11 (`corepack enable`). Les données vont par défaut dans un fichier SQLite ; PostgreSQL et MySQL fonctionnent aussi.
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=fr-FR APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true` ajoute les données d’exemple au premier démarrage : une entreprise d’une quarantaine de personnes avec ses appareils, son stock et ses licences, des commandes, des réparations, des inventaires et des mises au rebut, ainsi que des plateformes Intune et Jamf de démonstration. Elles sont dans la langue par défaut du registre : chinois simplifié si cette langue est le chinois, anglais sinon. Elles ne sont ajoutées qu’une fois, et les démarrages suivants n’y touchent pas ; quand vous démarrez pour de bon, démarrez sans la variable, sur une nouvelle base de données.
+
+`APP_DEFAULT_LOCALE=fr-FR` définit le français comme langue par défaut. Sans ce réglage, la langue par défaut est l’anglais. `APP_DEFAULT_LOCALE` ne vaut que pour ce démarrage ; pour garder le français comme langue par défaut, définissez `i18n.defaultLocale: fr-FR` dans `config.yml`. Chacun peut aussi changer sa propre langue dans le menu du compte.
 
 ### 2. Se connecter
 
@@ -71,7 +73,7 @@ Ouvrez l’adresse `Local:` qu’affiche `pnpm dev`, en général `http://127.0.
 
 ### 3. Configurer un modèle d’IA
 
-Ajoutez un service de modèle avec sa clé dans **Équipe d’agents → Modèles**, par exemple DeepSeek, OpenAI, Claude, Gemini ou Qwen. L’Intendant des actifs et les agents en ont besoin ; tout le reste fonctionne sans.
+Ajoutez un service de modèle avec sa clé dans **Paramètres système → AI → Modèles**, par exemple DeepSeek, OpenAI, Claude, Gemini ou Qwen. L’Intendant des actifs et les agents en ont besoin ; tout le reste fonctionne sans.
 
 Le [guide](guide.md) (en anglais) couvre les étapes suivantes, les comptes de démonstration, les rôles, les agents, la configuration (IA, MDM, bases de données), le déploiement et le développement.
 

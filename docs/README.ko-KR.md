@@ -53,17 +53,19 @@ https://github.com/user-attachments/assets/7bccd7f4-c4c7-4a2f-8579-d6b7fb1b0a44
 https://github.com/nocobase/NocoITAM 에서 NocoITAM을 설치하고 실행해 줘. 저장소의 AGENTS.md와 README를 따라 줘.
 ```
 
-**직접 설치.** Node.js 24 이상과 pnpm 10(`corepack enable`)이 필요합니다. 데이터는 기본적으로 SQLite 파일에 저장되며, PostgreSQL과 MySQL도 사용할 수 있습니다.
+**직접 설치.** Node.js 24 이상과 pnpm 11(`corepack enable`)이 필요합니다. 데이터는 기본적으로 SQLite 파일에 저장되며, PostgreSQL과 MySQL도 사용할 수 있습니다.
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=ko-KR APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true`를 붙이면 처음 시작할 때 샘플 데이터가 추가됩니다. 약 40명 규모의 회사와 그 기기, 재고, 라이선스, 구매 주문, 수리, 실사, 폐기, 그리고 데모용 Intune과 Jamf 플랫폼이 들어갑니다. 언어는 대장의 기본 언어를 따르며, 중국어이면 중국어 간체, 그 밖에는 영어입니다. 한 번만 추가되고 이후 시작할 때는 그대로 유지됩니다. 실제로 사용할 때는 새 데이터베이스에서 이 설정 없이 시작합니다.
+
+`APP_DEFAULT_LOCALE=ko-KR`은 기본 언어를 한국어로 설정합니다. 이 설정이 없으면 기본 언어는 영어입니다. `APP_DEFAULT_LOCALE`은 그 한 번의 시작에만 적용됩니다. 한국어를 계속 기본 언어로 쓰려면 `config.yml`에서 `i18n.defaultLocale: ko-KR`을 설정하세요. 각 사용자는 계정 메뉴에서 자신의 언어를 바꿀 수도 있습니다.
 
 ### 2. 로그인
 
@@ -71,7 +73,7 @@ APP_SAMPLE_DATA=true pnpm dev
 
 ### 3. AI 모델 설정
 
-**에이전트 팀 → 모델**에서 DeepSeek, OpenAI, Claude, Gemini, Qwen 같은 모델 서비스를 키와 함께 추가합니다. 자산 관리 에이전트와 각 에이전트에 필요하며, 나머지 기능은 없어도 동작합니다.
+**시스템 설정 → AI → 모델**에서 DeepSeek, OpenAI, Claude, Gemini, Qwen 같은 모델 서비스를 키와 함께 추가합니다. 자산 관리 에이전트와 각 에이전트에 필요하며, 나머지 기능은 없어도 동작합니다.
 
 [가이드](guide.md)(영어)에서 이후 단계, 데모 계정, 역할, 에이전트, 설정(AI, MDM, 데이터베이스), 배포와 개발을 설명합니다.
 

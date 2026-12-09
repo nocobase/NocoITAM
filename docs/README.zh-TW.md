@@ -53,17 +53,19 @@ https://github.com/user-attachments/assets/09f70917-4811-4bf2-b3a3-f65dbbb4c999
 從 https://github.com/nocobase/NocoITAM 安裝 NocoITAM 並啟動，依照儲存庫的 AGENTS.md 和 README 操作。
 ```
 
-**手動安裝。** 需要 Node.js 24 或更新版本和 pnpm 10（`corepack enable`）。資料預設存在一個 SQLite 檔案裡，也可以用 PostgreSQL 和 MySQL。
+**手動安裝。** 需要 Node.js 24 或更新版本和 pnpm 11（`corepack enable`）。資料預設存在一個 SQLite 檔案裡，也可以用 PostgreSQL 和 MySQL。
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=zh-TW APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true` 在第一次啟動時加入範例資料：一家約四十人的公司，帶有設備、庫存和授權，採購單、維修、盤點和處置，以及示範用的 Intune 和 Jamf 平台。範例資料使用清冊的預設語言：預設語言是中文時為簡體中文，否則為英文。它只加入一次，之後啟動都保持原樣；正式使用時，換一個新資料庫，不帶它啟動。
+
+`APP_DEFAULT_LOCALE=zh-TW` 把預設語言設為繁體中文。沒有這個設定時，預設語言是英文。`APP_DEFAULT_LOCALE` 只對這一次啟動有效；要一直以繁體中文為預設語言，在 `config.yml` 中設定 `i18n.defaultLocale: zh-TW`。每個人也可以在帳號選單中切換自己的介面語言。
 
 ### 2. 登入
 
@@ -71,7 +73,7 @@ APP_SAMPLE_DATA=true pnpm dev
 
 ### 3. 設定 AI 模型
 
-在 **Agent 團隊 → 模型** 裡新增一個模型服務並填入金鑰，例如 DeepSeek、OpenAI、Claude、Gemini 或通義千問。資產管家和各個 Agent 需要它，其他功能都不需要。
+在 **系統設定 → AI → 模型** 裡新增一個模型服務並填入金鑰，例如 DeepSeek、OpenAI、Claude、Gemini 或通義千問。資產管家和各個 Agent 需要它，其他功能都不需要。
 
 [使用指南](guide.md)（英文）介紹後續步驟、示範帳號、角色、Agent、設定（AI、MDM、資料庫）、部署和開發。
 

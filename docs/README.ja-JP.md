@@ -53,17 +53,19 @@ https://github.com/user-attachments/assets/029e8ee4-50c3-4bd3-9eac-5ad4dfccd014
 https://github.com/nocobase/NocoITAM から NocoITAM をインストールして起動してください。リポジトリの AGENTS.md と README に従ってください。
 ```
 
-**手動でインストール。** Node.js 24 以降と pnpm 10（`corepack enable`）が必要です。データは既定で SQLite ファイルに保存されます。PostgreSQL と MySQL も使えます。
+**手動でインストール。** Node.js 24 以降と pnpm 11（`corepack enable`）が必要です。データは既定で SQLite ファイルに保存されます。PostgreSQL と MySQL も使えます。
 
 ```bash
 git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=ja-JP APP_SAMPLE_DATA=true pnpm dev
 ```
 
 `APP_SAMPLE_DATA=true` を付けると、初回起動時にサンプルデータが追加されます。約 40 人の会社とそのデバイス、在庫、ライセンス、発注、修理、棚卸し、廃棄、デモ用の Intune と Jamf のプラットフォームが入ります。言語は台帳の既定の言語に従い、中国語なら簡体字中国語、それ以外は英語です。追加されるのは一度だけで、その後の起動では変更されません。本番で使い始めるときは、新しいデータベースでこの設定を付けずに起動します。
+
+`APP_DEFAULT_LOCALE=ja-JP` は既定の言語を日本語に設定します。この設定がなければ既定の言語は英語です。`APP_DEFAULT_LOCALE` はその起動にだけ効きます。日本語を既定の言語のままにするには、`config.yml` で `i18n.defaultLocale: ja-JP` を設定します。各ユーザーはアカウントメニューで自分の言語を切り替えることもできます。
 
 ### 2. サインイン
 
@@ -71,7 +73,7 @@ APP_SAMPLE_DATA=true pnpm dev
 
 ### 3. AI モデルを設定
 
-**エージェントチーム → モデル** で、DeepSeek、OpenAI、Claude、Gemini、Qwen などのモデルサービスをキーとともに追加します。資産管理エージェントと各エージェントに必要です。それ以外の機能はなくても動きます。
+**システム設定 → AI → モデル** で、DeepSeek、OpenAI、Claude、Gemini、Qwen などのモデルサービスをキーとともに追加します。資産管理エージェントと各エージェントに必要です。それ以外の機能はなくても動きます。
 
 [ガイド](guide.md)（英語）では、その後の手順、デモアカウント、ロール、エージェント、設定（AI、MDM、データベース）、デプロイ、開発を説明しています。
 
