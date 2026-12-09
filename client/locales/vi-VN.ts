@@ -2916,7 +2916,8 @@ const viVN: AppResource = {
     },
     demo: {
       title: 'Dữ liệu demo',
-      cardDescription: 'Dữ liệu demo của trang demo này và việc đặt lại hằng ngày.',
+      cardDescription:
+        'Dữ liệu demo của trang demo này và việc đặt lại hằng ngày.',
     },
     emptyTitle: 'Không có cài đặt nào',
     emptyDescription:

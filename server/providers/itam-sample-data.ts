@@ -31,8 +31,12 @@ export default class ItamSampleDataProvider extends ServiceProvider<Application>
 }
 
 /** The dataset's language: Chinese for a Chinese installation, English otherwise. */
-export function sampleDataLanguage(defaultLocale: string | undefined): DemoLanguage {
-  return (defaultLocale ?? '').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US';
+export function sampleDataLanguage(
+  defaultLocale: string | undefined,
+): DemoLanguage {
+  return (defaultLocale ?? '').toLowerCase().startsWith('zh')
+    ? 'zh-CN'
+    : 'en-US';
 }
 
 async function buildSampleData(app: Application): Promise<void> {
@@ -41,7 +45,9 @@ async function buildSampleData(app: Application): Promise<void> {
   if ((await demo.status()).generated) return;
   const owner = await initialAdministrator(app);
   if (!owner)
-    throw new Error('Sample data needs an administrator to own it; none found.');
+    throw new Error(
+      'Sample data needs an administrator to own it; none found.',
+    );
   await demo.generate(
     owner,
     sampleDataLanguage(
@@ -54,7 +60,9 @@ async function buildSampleData(app: Application): Promise<void> {
  * The administrator the installation made (`users.initialAdmin`), else the
  * earliest enabled account holding the root Permission Set.
  */
-async function initialAdministrator(app: Application): Promise<string | undefined> {
+async function initialAdministrator(
+  app: Application,
+): Promise<string | undefined> {
   const rootSet =
     app.config?.get<{ permissionSets?: { rootSet?: string } }>('authorization')
       ?.permissionSets?.rootSet ?? 'root';

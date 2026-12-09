@@ -2951,7 +2951,8 @@ const idID: AppResource = {
     },
     demo: {
       title: 'Data demo',
-      cardDescription: 'Data demo situs demo ini dan pengaturan ulang hariannya.',
+      cardDescription:
+        'Data demo situs demo ini dan pengaturan ulang hariannya.',
     },
     emptyTitle: 'Tidak ada pengaturan',
     emptyDescription:

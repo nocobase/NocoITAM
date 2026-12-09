@@ -2974,7 +2974,8 @@ const frFR: AppResource = {
     },
     demo: {
       title: 'Données de démonstration',
-      cardDescription: 'Les données de démonstration de ce site et leur réinitialisation quotidienne.',
+      cardDescription:
+        'Les données de démonstration de ce site et leur réinitialisation quotidienne.',
     },
     emptyTitle: 'Aucun paramètre disponible',
     emptyDescription:

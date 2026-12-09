@@ -2974,7 +2974,8 @@ const deDE: AppResource = {
     },
     demo: {
       title: 'Demodaten',
-      cardDescription: 'Die Demodaten dieser Demo-Website und ihr tägliches Zurücksetzen.',
+      cardDescription:
+        'Die Demodaten dieser Demo-Website und ihr tägliches Zurücksetzen.',
     },
     emptyTitle: 'Keine Einstellungen verfügbar',
     emptyDescription:

@@ -491,9 +491,9 @@ describe('CSV import / export and demo data', () => {
     expect(second.status).toBe(422);
     expect(await second.json()).toMatchObject({ code: 'DEMO_IMPORTING' });
     expect((await first).status).toBe(200);
-    expect(await data<{ generated: boolean }>(await demoStatus())).toMatchObject(
-      { generated: true },
-    );
+    expect(
+      await data<{ generated: boolean }>(await demoStatus()),
+    ).toMatchObject({ generated: true });
     // And once it is there, until it is cleared.
     const again = await generateDemo({ language: 'en-US' });
     expect(again.status).toBe(422);
@@ -1266,9 +1266,7 @@ describe('CSV import / export and demo data', () => {
         .where('type', '=', 'onboardingKitChanged')
         .execute();
     expect((await kitEvents()).length).toBeGreaterThan(0);
-    const cleared = await data<{ generated: boolean }>(
-      await clearDemo(),
-    );
+    const cleared = await data<{ generated: boolean }>(await clearDemo());
     expect(await onSeeded()).toEqual([]);
     expect(await kitEvents()).toEqual([]);
     expect(

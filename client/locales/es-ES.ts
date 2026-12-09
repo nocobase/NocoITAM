@@ -2979,7 +2979,8 @@ const esES: AppResource = {
     },
     demo: {
       title: 'Datos de demostración',
-      cardDescription: 'Los datos de demostración de este sitio y su restablecimiento diario.',
+      cardDescription:
+        'Los datos de demostración de este sitio y su restablecimiento diario.',
     },
     emptyTitle: 'No hay configuración disponible',
     emptyDescription:

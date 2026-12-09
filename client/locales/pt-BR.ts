@@ -2961,7 +2961,8 @@ const ptBR: AppResource = {
     },
     demo: {
       title: 'Dados de demonstração',
-      cardDescription: 'Os dados de demonstração deste site e sua redefinição diária.',
+      cardDescription:
+        'Os dados de demonstração deste site e sua redefinição diária.',
     },
     emptyTitle: 'Nenhuma configuração disponível',
     emptyDescription:

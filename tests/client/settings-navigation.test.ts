@@ -137,10 +137,7 @@ describe('ITAM settings navigation', () => {
     const routes = resolve();
     // 业务配置 comes first (ITAM's order, 2026-11-10).
     expect(catalog(routes)).toEqual([
-      [
-        'settingsBusiness',
-        [['itamSettings', '/settings/itam']],
-      ],
+      ['settingsBusiness', [['itamSettings', '/settings/itam']]],
       [
         'settingsAccount',
         [
@@ -185,10 +182,7 @@ describe('ITAM settings navigation', () => {
     const denied = new Set([routeKey(find(routes, 'itam-settings'))]);
     expect(
       catalog(routes, denied).find(([name]) => name === 'settingsBusiness'),
-    ).toEqual([
-      'settingsBusiness',
-      [['itamSettings', '/settings/mdm']],
-    ]);
+    ).toEqual(['settingsBusiness', [['itamSettings', '/settings/mdm']]]);
   });
 
   // ITAM sends notifications of its own, so the module is always there,
