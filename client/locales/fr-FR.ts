@@ -1042,7 +1042,7 @@ const frFR: AppResource = {
         disabled:
           'Les suggestions d’arrivée sont désactivées dans les paramètres',
         unavailable:
-          'L’Intendant des actifs n’est pas disponible : vérifiez les modèles sous Équipe d’agents → Modèles',
+          'L’Intendant des actifs n’est pas disponible : vérifiez les modèles sous Paramètres système → AI → Modèles',
         notJoiner:
           'L’Intendant des actifs ne choisit que pour les arrivants pas encore équipés',
         noOwner: 'Désignez d’abord un responsable de l’arrivée',
@@ -1297,7 +1297,7 @@ const frFR: AppResource = {
         '{{account}} peut encore se connecter à ITAM et doit être désactivé manuellement.',
       accountDisable: 'Le désactiver',
       accountAskAdmin:
-        'Demandez à un administrateur de la plateforme de le désactiver sous Paramètres → Utilisateurs.',
+        'Demandez à un administrateur de la plateforme de le désactiver sous Paramètres système → Utilisateurs.',
       accountDisabled: 'La connexion {{account}} est désactivée',
       accountDisabledOnLeaving:
         'La connexion {{account}} a été désactivée automatiquement au départ',
@@ -2869,7 +2869,7 @@ const frFR: AppResource = {
       conflict:
         'Quelqu’un d’autre a modifié ce paramètre entre-temps et la dernière version est chargée. Vos modifications sont conservées ; enregistrez à nouveau pour la remplacer.',
       noApprovers:
-        'Personne ne peut être choisi comme approbateur, la soumission est donc impossible pour l’instant. Demandez à un administrateur de vérifier les approbateurs sous Paramètres → Processus, ou l’approbation dans les jeux de permissions.',
+        'Personne ne peut être choisi comme approbateur, la soumission est donc impossible pour l’instant. Demandez à un administrateur de vérifier les approbateurs sous Paramètres système → Paramètres de la gestion des actifs → Processus, ou l’approbation dans les jeux de permissions.',
     },
     receiptAgent: {
       title: 'Réception d’après les bons de livraison',
@@ -2979,7 +2979,7 @@ const frFR: AppResource = {
     ai: {
       title: 'Assistant IA',
       description:
-        'Ce que fait l’Intendant des actifs en arrière-plan ; les repères métier sont sous Équipe d’agents → Repères métier, son modèle et ce qu’il peut faire sous Équipe d’agents → Agents, les services de modèles sous Équipe d’agents → Modèles.',
+        'Ce que fait l’Intendant des actifs en arrière-plan ; les repères métier sont sous Équipe d’agents → Repères métier, les services de modèles sous Paramètres système → AI → Modèles.',
       onboardingAdvice: 'Suggestions d’arrivée',
       onboardingAdviceHint:
         'Sur la carte d’arrivée d’un arrivant, son responsable de l’arrivée peut demander à l’Intendant des actifs de choisir en arrière-plan appareils, accessoires et sièges dans le stock, avec un motif pour chacun, puis de les confirmer ou les modifier. Désactivé, il ne les prépare que dans une conversation.',
@@ -3502,7 +3502,7 @@ const frFR: AppResource = {
       },
     },
     unavailable:
-      'L’IA n’est pas disponible : vérifiez les modèles sous Équipe d’agents → Modèles',
+      'L’IA n’est pas disponible : vérifiez les modèles sous Paramètres système → AI → Modèles',
     openChat: 'Ouvrir la conversation IA',
     closeChat: 'Fermer la conversation IA',
     sendFailed:

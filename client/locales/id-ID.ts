@@ -1042,7 +1042,7 @@ const idID: AppResource = {
       notStarted: {
         disabled: 'Saran onboarding dinonaktifkan di pengaturan',
         unavailable:
-          'Penjaga Aset tidak tersedia: periksa model di Tim agen → Model',
+          'Penjaga Aset tidak tersedia: periksa model di Pengaturan sistem → AI → Model',
         notJoiner:
           'Penjaga Aset hanya memilih untuk karyawan baru yang belum dilengkapi',
         noOwner: 'Tetapkan penanggung jawab onboarding terlebih dahulu',
@@ -1292,7 +1292,7 @@ const idID: AppResource = {
         '{{account}} masih dapat masuk ke ITAM dan perlu dinonaktifkan secara manual.',
       accountDisable: 'Nonaktifkan',
       accountAskAdmin:
-        'Minta administrator platform menonaktifkannya di Pengaturan → Pengguna.',
+        'Minta administrator platform menonaktifkannya di Pengaturan sistem → Pengguna.',
       accountDisabled: 'Akses masuk {{account}} dinonaktifkan',
       accountDisabledOnLeaving:
         'Akses masuk {{account}} dinonaktifkan otomatis saat keluar',
@@ -2849,7 +2849,7 @@ const idID: AppResource = {
       conflict:
         'Orang lain mengubah pengaturan ini sementara itu dan versi terbaru telah dimuat. Perubahan Anda tetap ada; simpan lagi untuk menggantinya.',
       noApprovers:
-        'Tidak ada yang dapat dipilih sebagai penyetuju, sehingga untuk sementara tidak dapat diajukan. Minta administrator memeriksa penyetuju di Pengaturan → Alur, atau wewenang persetujuan di set izin.',
+        'Tidak ada yang dapat dipilih sebagai penyetuju, sehingga untuk sementara tidak dapat diajukan. Minta administrator memeriksa penyetuju di Pengaturan sistem → Pengaturan manajemen aset → Alur, atau wewenang persetujuan di set izin.',
     },
     receiptAgent: {
       title: 'Penerimaan dari surat jalan',
@@ -2956,7 +2956,7 @@ const idID: AppResource = {
     ai: {
       title: 'Asisten AI',
       description:
-        'Apa yang dikerjakan Penjaga Aset di latar belakang; panduan bisnis ada di Tim agen → Panduan bisnis, model dan kewenangannya di Tim agen → Agen, layanan model di Tim agen → Model.',
+        'Apa yang dikerjakan Penjaga Aset di latar belakang; panduan bisnis ada di Tim agen → Panduan bisnis, layanan model di Pengaturan sistem → AI → Model.',
       onboardingAdvice: 'Saran onboarding',
       onboardingAdviceHint:
         'Pada kartu onboarding karyawan baru, penanggung jawab onboarding dapat meminta Penjaga Aset memilih perangkat, aksesori, dan kursi dari stok di latar belakang, beserta alasan masing-masing, lalu mengonfirmasi atau mengubahnya. Jika dinonaktifkan, persiapan hanya dilakukan dalam percakapan.',
@@ -3471,7 +3471,8 @@ const idID: AppResource = {
         reports: { summary: 'Ringkas kondisi aset saat ini' },
       },
     },
-    unavailable: 'AI tidak tersedia: periksa model di Tim agen → Model',
+    unavailable:
+      'AI tidak tersedia: periksa model di Pengaturan sistem → AI → Model',
     openChat: 'Buka obrolan AI',
     closeChat: 'Tutup obrolan AI',
     sendFailed: 'Pertanyaan tidak dapat dikirim. Coba lagi dari obrolan.',

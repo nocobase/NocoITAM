@@ -1043,7 +1043,7 @@ const esES: AppResource = {
         disabled:
           'Las sugerencias de incorporación están desactivadas en la configuración',
         unavailable:
-          'Custodio de Activos no está disponible: revise los modelos en Equipo de agentes → Modelos',
+          'Custodio de Activos no está disponible: revise los modelos en Configuración del sistema → AI → Modelos',
         notJoiner:
           'Custodio de Activos solo elige para incorporaciones que aún no están equipadas',
         noOwner: 'Asigne primero un responsable de la incorporación',
@@ -1301,7 +1301,7 @@ const esES: AppResource = {
         '{{account}} todavía puede iniciar sesión en ITAM y hay que desactivarlo manualmente.',
       accountDisable: 'Desactivarlo',
       accountAskAdmin:
-        'Pida a un administrador de la plataforma que lo desactive en Configuración → Usuarios.',
+        'Pida a un administrador de la plataforma que lo desactive en Configuración del sistema → Usuarios.',
       accountDisabled: 'El inicio de sesión {{account}} está desactivado',
       accountDisabledOnLeaving:
         'El inicio de sesión {{account}} se desactivó automáticamente al salir',
@@ -2873,7 +2873,7 @@ const esES: AppResource = {
       conflict:
         'Otra persona ha cambiado esta configuración mientras tanto y se ha cargado la última versión. Sus cambios se conservan; guarde de nuevo para sustituirla.',
       noApprovers:
-        'No se puede elegir a nadie como aprobador, por lo que por ahora no se puede enviar. Pida a un administrador que revise los aprobadores en Configuración → Flujos, o el permiso de aprobación en los conjuntos de permisos.',
+        'No se puede elegir a nadie como aprobador, por lo que por ahora no se puede enviar. Pida a un administrador que revise los aprobadores en Configuración del sistema → Configuración de la gestión de activos → Flujos, o el permiso de aprobación en los conjuntos de permisos.',
     },
     receiptAgent: {
       title: 'Recepción desde albaranes',
@@ -2984,7 +2984,7 @@ const esES: AppResource = {
     ai: {
       title: 'Asistente de IA',
       description:
-        'Lo que hace Custodio de Activos en segundo plano; la guía de negocio está en Equipo de agentes → Guía de negocio, su modelo y lo que puede hacer en Equipo de agentes → Agentes, y los servicios de modelos en Equipo de agentes → Modelos.',
+        'Lo que hace Custodio de Activos en segundo plano; la guía de negocio está en Equipo de agentes → Guía de negocio, y los servicios de modelos en Configuración del sistema → AI → Modelos.',
       onboardingAdvice: 'Sugerencias de incorporación',
       onboardingAdviceHint:
         'En la tarjeta de incorporación de una nueva persona, su responsable de incorporación puede pedir a Custodio de Activos que elija en segundo plano dispositivos, accesorios y puestos entre las existencias, con un motivo para cada uno, y luego confirmarlos o cambiarlos. Desactivado, solo los prepara en una conversación.',
@@ -3506,7 +3506,7 @@ const esES: AppResource = {
       },
     },
     unavailable:
-      'La IA no está disponible: revise los modelos en Equipo de agentes → Modelos',
+      'La IA no está disponible: revise los modelos en Configuración del sistema → AI → Modelos',
     openChat: 'Abrir el chat de IA',
     closeChat: 'Cerrar el chat de IA',
     sendFailed:

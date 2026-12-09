@@ -34,7 +34,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   stored encrypted, so `secrets.keys` must be configured) and puts the
   method skills of `ai/skills/` in the plugin's library (`library.ts`,
   copied into `dist` by the build hook; marker `agents-skills-v1`, so what
-  an administrator changes on Agent 团队 → 技能 is kept). The skills are
+  an administrator changes on 系统设置 → AI → 技能 is kept). The skills are
   written in English (2026-10-29); the model still answers in the AI working
   language. A library skill still word for word a version ITAM shipped is
   brought up to the current SKILL.md at start (`refreshShippedSkills`, by
@@ -300,7 +300,7 @@ triage.tsx`, under the description) fills only what is still empty,
   ITAM writes for the work (`workRun` in `ai-model.ts`,
   `workInstructions` in `server/providers/itam-agents/work-agents.ts`), and
   its method is its skill in the library (`WORK_SKILLS` in `skill.ts`),
-  which administrators edit on Agent 团队 → 技能. Each run
+  which administrators edit on 系统设置 → AI → 技能. Each run
   is a row of `itamAgentRuns` (migration `202610160001_agent_runs`,
   `server/providers/itam/agent-runs.ts`): running → pending with its
   structured result, or failed with a reason code shown where the result

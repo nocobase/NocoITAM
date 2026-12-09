@@ -12,7 +12,7 @@ import type { AgentName } from '../itam/agent-runs.js';
  * model and instructions an administrator could change; 1.0 keeps no online
  * agents (2026-10-20), so the work asks the default chat model with the
  * instructions below and reads its method skill from the library
- * (`readSkill`), still edited on Agent 团队 → 技能.
+ * (`readSkill`), still edited on 系统设置 → AI → 技能.
  */
 export const WORK_AGENTS: Readonly<
   Record<

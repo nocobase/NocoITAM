@@ -1057,7 +1057,7 @@ const messages = {
       notStarted: {
         disabled: 'Onboarding suggestions are switched off in the settings',
         unavailable:
-          'Asset Steward is not available: check the models under Agent team → Models',
+          'Asset Steward is not available: check the models under System settings → AI → Model services',
         notJoiner: 'Asset Steward chooses only for joiners not yet equipped',
         noOwner: 'Give them an onboarding owner first',
         nothingToChoose:
@@ -1311,7 +1311,7 @@ const messages = {
         '{{account}} can still sign in to ITAM and needs disabling by hand.',
       accountDisable: 'Disable it',
       accountAskAdmin:
-        'Ask a platform administrator to disable it under Settings → Users.',
+        'Ask a platform administrator to disable it under System settings → Users.',
       accountDisabled: 'Sign-in {{account}} is disabled',
       accountDisabledOnLeaving:
         'Sign-in {{account}} was disabled automatically on leaving',
@@ -2858,7 +2858,7 @@ const messages = {
       conflict:
         'Someone else changed this setting meanwhile and the latest version is loaded. Your changes are kept; save again to replace it.',
       noApprovers:
-        'Nobody can be chosen as the approver, so it cannot be submitted for now. Ask an administrator to check the approvers under Settings → Flows, or the approval in the permission sets.',
+        'Nobody can be chosen as the approver, so it cannot be submitted for now. Ask an administrator to check the approvers under System settings → Asset management settings → Flows, or the approval in the permission sets.',
     },
     receiptAgent: {
       title: 'Receiving from delivery notes',
@@ -2963,7 +2963,7 @@ const messages = {
     ai: {
       title: 'AI assistant',
       description:
-        'What Asset Steward does in the background; the business guidance is under Agent team → Business guidance, its model and what it may do under Agent team → Agents, the model services under Agent team → Models.',
+        'What Asset Steward does in the background; the business guidance is under Agent team → Business guidance, the model services under System settings → AI → Model services.',
       onboardingAdvice: 'Onboarding suggestions',
       onboardingAdviceHint:
         "On a joiner's onboarding card, their onboarding owner can ask Asset Steward to choose devices, accessories and seats from stock in the background, with a reason for each, then confirm or change them. Off, it prepares them only in a conversation.",
@@ -3478,7 +3478,8 @@ const messages = {
         reports: { summary: 'Sum up where the assets stand' },
       },
     },
-    unavailable: 'AI is unavailable: check the models in Agent team → Models',
+    unavailable:
+      'AI is unavailable: check the models in System settings → AI → Model services',
     openChat: 'Open the AI chat',
     closeChat: 'Close the AI chat',
     sendFailed: 'The question could not be sent. Try again from the chat.',
@@ -3491,7 +3492,7 @@ const messages = {
     assistantName: 'Asset Steward',
     assistantDescription:
       'Looks things up across the IT asset register and proposes changes as plans you confirm.',
-    // The business actions an agent may be given (Agent 团队 → Agent).
+    // The business actions an agent may be given (the agents page this plugin version no longer has).
     agentActions: {
       records: 'IT assets',
       view: 'Read the asset register',

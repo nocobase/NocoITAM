@@ -1032,7 +1032,8 @@ const zhCN: AppResource = {
         '让资产管家按现在的库存再挑一次，结果替换上面这段。已经预留的不会变。',
       notStarted: {
         disabled: '入职建议已在设置中关闭',
-        unavailable: '资产管家现在不可用：请在「Agent 团队 → 模型」检查模型',
+        unavailable:
+          '资产管家现在不可用：请在「系统设置 → AI → 模型服务」检查模型',
         notJoiner: '只为还没配齐的新人挑选',
         noOwner: '先给他指定入职负责人',
         nothingToChoose: '没有可挑的：每一项的候选都只有一个或没有',
@@ -1263,7 +1264,7 @@ const zhCN: AppResource = {
       accountActiveTitle: '登录账号仍可使用',
       accountActive: '{{account}} 仍可登录 ITAM，需要手动停用。',
       accountDisable: '去停用',
-      accountAskAdmin: '请平台管理员在 设置 → 用户 中停用。',
+      accountAskAdmin: '请平台管理员在「系统设置 → 用户管理」中停用。',
       accountDisabled: '登录账号 {{account}} 已停用',
       accountDisabledOnLeaving: '登录账号 {{account}} 已随离职自动停用',
       leftMine_one: '离职时持有的资产快照，其中未处理的 {{count}} 项由你负责：',
@@ -2683,7 +2684,7 @@ const zhCN: AppResource = {
       conflict:
         '其他人刚改过这项设置，已载入最新版本。你的修改还在，确认后再保存一次。',
       noApprovers:
-        '没有可选的审批人，暂时无法提交审批。请联系管理员检查「设置 → 流程」中的可选审批人，或权限集里的审批权限。',
+        '没有可选的审批人，暂时无法提交审批。请联系管理员检查「系统设置 → 资产管理设置 → 流程」中的可选审批人，或权限集里的审批权限。',
     },
     receiptAgent: {
       title: '按送货单入库',
@@ -2781,7 +2782,7 @@ const zhCN: AppResource = {
     ai: {
       title: 'AI 助手',
       description:
-        '资产管家在后台做的事；业务指导在「Agent 团队 → 业务指导」，它的模型和能做的事在「Agent 团队 → Agent」中配置，模型服务在「Agent 团队 → 模型」',
+        '资产管家在后台做的事；业务指导在「Agent 团队 → 业务指导」，模型服务在「系统设置 → AI → 模型服务」',
       onboardingAdvice: '入职建议',
       onboardingAdviceHint:
         '入职负责人可以在新人的入职配备卡片上点「挑选」，资产管家在后台从库存里为新人挑选设备、配件和授权并写明理由，由他确认或更换。关闭后只在对话中准备。',
@@ -3264,7 +3265,7 @@ const zhCN: AppResource = {
         reports: { summary: '总结一下当前的资产情况' },
       },
     },
-    unavailable: 'AI 暂不可用：请在「Agent 团队 → 模型」检查模型',
+    unavailable: 'AI 暂不可用：请在「系统设置 → AI → 模型服务」检查模型',
     openChat: '打开 AI 对话',
     closeChat: '收起 AI 对话',
     sendFailed: '问题没能发出，请在对话里重试。',
@@ -3276,7 +3277,7 @@ const zhCN: AppResource = {
     assistantName: '资产管家',
     assistantDescription:
       '在 IT 资产台账里查找信息，把修改整理成计划，由你确认后执行。',
-    // The business actions an agent may be given (Agent 团队 → Agent).
+    // The business actions an agent may be given (the agents page this plugin version no longer has).
     agentActions: {
       records: 'IT 资产',
       view: '读取资产台账',

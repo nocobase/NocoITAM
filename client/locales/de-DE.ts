@@ -1048,7 +1048,7 @@ const deDE: AppResource = {
         disabled:
           'Onboarding-Vorschläge sind in den Einstellungen ausgeschaltet',
         unavailable:
-          'Asset Steward ist nicht verfügbar: Prüfen Sie die Modelle unter Agententeam → Modelle',
+          'Asset Steward ist nicht verfügbar: Prüfen Sie die Modelle unter Systemeinstellungen → AI → Modelle',
         notJoiner:
           'Asset Steward wählt nur für neue Mitarbeitende, die noch nicht ausgestattet sind',
         noOwner: 'Legen Sie zuerst eine/n Onboarding-Verantwortliche/n fest',
@@ -1307,7 +1307,7 @@ const deDE: AppResource = {
         '{{account}} kann sich noch bei ITAM anmelden und muss manuell deaktiviert werden.',
       accountDisable: 'Deaktivieren',
       accountAskAdmin:
-        'Bitten Sie eine Plattform-Administration, sie unter Einstellungen → Benutzer zu deaktivieren.',
+        'Bitten Sie eine Plattform-Administration, sie unter Systemeinstellungen → Benutzer zu deaktivieren.',
       accountDisabled: 'Anmeldung {{account}} ist deaktiviert',
       accountDisabledOnLeaving:
         'Anmeldung {{account}} wurde beim Austritt automatisch deaktiviert',
@@ -2872,7 +2872,7 @@ const deDE: AppResource = {
       conflict:
         'Jemand anderes hat diese Einstellung inzwischen geändert, die neueste Version wurde geladen. Ihre Änderungen bleiben erhalten; speichern Sie erneut, um sie zu ersetzen.',
       noApprovers:
-        'Niemand kann als freigebende Person gewählt werden, daher kann derzeit nichts eingereicht werden. Bitten Sie eine Administration, die Freigebenden unter Einstellungen → Abläufe oder die Freigabe in den Berechtigungssätzen zu prüfen.',
+        'Niemand kann als freigebende Person gewählt werden, daher kann derzeit nichts eingereicht werden. Bitten Sie eine Administration, die Freigebenden unter Systemeinstellungen → Einstellungen des Asset-Managements → Abläufe oder die Freigabe in den Berechtigungssätzen zu prüfen.',
     },
     receiptAgent: {
       title: 'Wareneingang per Lieferschein',
@@ -2979,7 +2979,7 @@ const deDE: AppResource = {
     ai: {
       title: 'KI-Assistent',
       description:
-        'Was Asset Steward im Hintergrund tut; die fachliche Anleitung steht unter Agententeam → Fachliche Anleitung, sein Modell und was er darf unter Agententeam → Agenten, die Modelldienste unter Agententeam → Modelle.',
+        'Was Asset Steward im Hintergrund tut; die fachliche Anleitung steht unter Agententeam → Fachliche Anleitung, die Modelldienste unter Systemeinstellungen → AI → Modelle.',
       onboardingAdvice: 'Onboarding-Vorschläge',
       onboardingAdviceHint:
         'Auf der Onboarding-Karte neuer Mitarbeitender kann die Onboarding-verantwortliche Person Asset Steward im Hintergrund Geräte, Zubehör und Plätze aus dem Bestand auswählen lassen, jeweils mit Begründung, und diese dann bestätigen oder ändern. Ausgeschaltet bereitet er sie nur in einer Unterhaltung vor.',
@@ -3501,7 +3501,7 @@ const deDE: AppResource = {
       },
     },
     unavailable:
-      'KI ist nicht verfügbar: Prüfen Sie die Modelle unter Agententeam → Modelle',
+      'KI ist nicht verfügbar: Prüfen Sie die Modelle unter Systemeinstellungen → AI → Modelle',
     openChat: 'KI-Chat öffnen',
     closeChat: 'KI-Chat schließen',
     sendFailed:

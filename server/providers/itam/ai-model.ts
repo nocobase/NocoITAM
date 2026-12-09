@@ -20,7 +20,7 @@ import { BusinessRuleError } from './errors.js';
  * `generate` has no structured output of its own — and asked once more when
  * it is not.
  *
- * The model is the default chat model of Agent 团队 → 模型 (Agents plugin
+ * The model is the default chat model of 系统设置 → AI → 模型服务 (Agents plugin
  * 1.0, 2026-10-20: the plugin keeps no online agents any more, so Asset
  * Steward's and the work agents' own models went with them), else the first
  * an enabled service offers. None means the assistant is unavailable, and
@@ -51,7 +51,7 @@ export async function itamModel(
  * A work agent's model and instructions (2026-10-16, work-agents.ts): the
  * default chat model and the instructions ITAM writes for the work; null
  * when there is no model to ask. Their method is the skill of the plugin's
- * library (`readSkill`), which administrators edit on Agent 团队 → 技能.
+ * library (`readSkill`), which administrators edit on 系统设置 → AI → 技能.
  */
 export async function workRun(
   container: ServiceResolver,

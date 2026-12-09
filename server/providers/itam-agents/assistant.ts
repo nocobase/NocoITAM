@@ -262,7 +262,7 @@ export function registerAssistant(
   );
   tool(
     ITAM_TOOLS.skill,
-    `One of ITAM's method skills, as the administrator keeps it on Agent 团队 → 技能: ${METHOD_SKILLS.join(', ')}. Read the one a task calls for before starting it.`,
+    `One of ITAM's method skills, as the administrator keeps it on System settings → AI → Skills: ${METHOD_SKILLS.join(', ')}. Read the one a task calls for before starting it.`,
     z.object({ name: z.enum(METHOD_SKILLS) }),
     async ({ name }) => ({ name, content: await readSkill(container, name) }),
   );
@@ -348,7 +348,7 @@ export async function assistantBinding(
 
 /**
  * The enabled chat models, as `service/model`, the default chat model of
- * Agent 团队 → 模型 first: the one a new conversation answers with.
+ * 系统设置 → AI → 模型服务 first: the one a new conversation answers with.
  */
 async function chatModels(agents: Agents): Promise<string[]> {
   try {

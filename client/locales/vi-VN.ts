@@ -1039,7 +1039,7 @@ const viVN: AppResource = {
       notStarted: {
         disabled: 'Gợi ý tiếp nhận nhân viên mới đang tắt trong cài đặt',
         unavailable:
-          'Quản gia Tài sản không khả dụng: hãy kiểm tra mô hình tại Đội tác tử → Mô hình',
+          'Quản gia Tài sản không khả dụng: hãy kiểm tra mô hình tại Cài đặt hệ thống → AI → Mô hình',
         notJoiner:
           'Quản gia Tài sản chỉ chọn cho nhân viên mới chưa được trang bị',
         noOwner: 'Hãy chỉ định người phụ trách tiếp nhận trước',
@@ -1290,7 +1290,7 @@ const viVN: AppResource = {
         '{{account}} vẫn có thể đăng nhập ITAM và cần được vô hiệu hóa thủ công.',
       accountDisable: 'Vô hiệu hóa',
       accountAskAdmin:
-        'Hãy nhờ quản trị viên nền tảng vô hiệu hóa tại Cài đặt → Người dùng.',
+        'Hãy nhờ quản trị viên nền tảng vô hiệu hóa tại Cài đặt hệ thống → Người dùng.',
       accountDisabled: 'Đăng nhập {{account}} đã bị vô hiệu hóa',
       accountDisabledOnLeaving:
         'Đăng nhập {{account}} đã tự động bị vô hiệu hóa khi nghỉ việc',
@@ -2819,7 +2819,7 @@ const viVN: AppResource = {
       conflict:
         'Người khác đã thay đổi cài đặt này trong lúc bạn sửa và phiên bản mới nhất đã được tải. Các thay đổi của bạn vẫn được giữ; hãy lưu lại để ghi đè.',
       noApprovers:
-        'Không có ai có thể được chọn làm người phê duyệt nên tạm thời không thể gửi. Hãy nhờ quản trị viên kiểm tra người phê duyệt tại Cài đặt → Quy trình, hoặc quyền phê duyệt trong bộ quyền.',
+        'Không có ai có thể được chọn làm người phê duyệt nên tạm thời không thể gửi. Hãy nhờ quản trị viên kiểm tra người phê duyệt tại Cài đặt hệ thống → Cài đặt quản lý tài sản → Quy trình, hoặc quyền phê duyệt trong bộ quyền.',
     },
     receiptAgent: {
       title: 'Nhận hàng từ phiếu giao hàng',
@@ -2922,7 +2922,7 @@ const viVN: AppResource = {
     ai: {
       title: 'Trợ lý AI',
       description:
-        'Những việc Quản gia Tài sản làm ở chế độ nền; hướng dẫn nghiệp vụ nằm tại Đội tác tử → Hướng dẫn nghiệp vụ, mô hình và quyền hạn tại Đội tác tử → Tác tử, dịch vụ mô hình tại Đội tác tử → Mô hình.',
+        'Những việc Quản gia Tài sản làm ở chế độ nền; hướng dẫn nghiệp vụ nằm tại Đội tác tử → Hướng dẫn nghiệp vụ, dịch vụ mô hình tại Cài đặt hệ thống → AI → Mô hình.',
       onboardingAdvice: 'Gợi ý tiếp nhận nhân viên mới',
       onboardingAdviceHint:
         'Trên thẻ tiếp nhận của nhân viên mới, người phụ trách tiếp nhận có thể nhờ Quản gia Tài sản chọn thiết bị, phụ kiện và suất sử dụng từ tồn kho ở chế độ nền, kèm lý do cho từng mục, rồi xác nhận hoặc thay đổi. Khi tắt, việc chuẩn bị chỉ diễn ra trong cuộc trò chuyện.',
@@ -3436,7 +3436,7 @@ const viVN: AppResource = {
       },
     },
     unavailable:
-      'AI không khả dụng: hãy kiểm tra mô hình tại Đội tác tử → Mô hình',
+      'AI không khả dụng: hãy kiểm tra mô hình tại Cài đặt hệ thống → AI → Mô hình',
     openChat: 'Mở trò chuyện AI',
     closeChat: 'Đóng trò chuyện AI',
     sendFailed: 'Không thể gửi câu hỏi. Hãy thử lại từ khung trò chuyện.',

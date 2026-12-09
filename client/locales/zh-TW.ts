@@ -1022,7 +1022,8 @@ const zhTW: AppResource = {
         '讓資產管家依目前的庫存再挑選一次，結果會取代上面這段。已預留的不會變動。',
       notStarted: {
         disabled: '入職建議已在設定中關閉',
-        unavailable: '資產管家目前無法使用：請到「Agent 團隊 → 模型」檢查模型',
+        unavailable:
+          '資產管家目前無法使用：請到「系統設定 → AI → 模型」檢查模型',
         notJoiner: '只為尚未配齊的新進人員挑選',
         noOwner: '請先為他指定入職負責人',
         nothingToChoose: '沒有可挑選的：每一項的候選都只有一個或沒有',
@@ -1248,7 +1249,7 @@ const zhTW: AppResource = {
       accountActiveTitle: '登入帳號仍可使用',
       accountActive: '{{account}} 仍可登入 ITAM，需要手動停用。',
       accountDisable: '前往停用',
-      accountAskAdmin: '請平台管理員在 設定 → 使用者 中停用。',
+      accountAskAdmin: '請平台管理員在「系統設定 → 使用者」中停用。',
       accountDisabled: '登入帳號 {{account}} 已停用',
       accountDisabledOnLeaving: '登入帳號 {{account}} 已隨離職自動停用',
       leftMine_one: '離職時持有的資產快照，其中未處理的 {{count}} 項由你負責：',
@@ -2653,7 +2654,7 @@ const zhTW: AppResource = {
       conflict:
         '其他人剛修改過此設定，已載入最新版本。你的修改仍在，確認後請再儲存一次。',
       noApprovers:
-        '沒有可選的簽核人，暫時無法送出簽核。請聯絡管理員檢查「設定 → 流程」中的可選簽核人，或權限集中的簽核權限。',
+        '沒有可選的簽核人，暫時無法送出簽核。請聯絡管理員檢查「系統設定 → 資產管理設定 → 流程」中的可選簽核人，或權限集中的簽核權限。',
     },
     receiptAgent: {
       title: '依送貨單入庫',
@@ -2750,7 +2751,7 @@ const zhTW: AppResource = {
     ai: {
       title: 'AI 助理',
       description:
-        '資產管家在背景執行的工作；業務指引在「Agent 團隊 → 業務指引」，它的模型和能做的事在「Agent 團隊 → Agent」中設定，模型服務在「Agent 團隊 → 模型」',
+        '資產管家在背景執行的工作；業務指引在「Agent 團隊 → 業務指引」，模型服務在「系統設定 → AI → 模型」',
       onboardingAdvice: '入職建議',
       onboardingAdviceHint:
         '入職負責人可以在新進人員的入職配備卡片上按「挑選」，資產管家會在背景從庫存中為新進人員挑選設備、配件和授權並寫明理由，由負責人確認或更換。關閉後只在對話中準備。',
@@ -3228,7 +3229,7 @@ const zhTW: AppResource = {
         reports: { summary: '總結一下目前的資產情況' },
       },
     },
-    unavailable: 'AI 暫時無法使用：請到「Agent 團隊 → 模型」檢查模型',
+    unavailable: 'AI 暫時無法使用：請到「系統設定 → AI → 模型」檢查模型',
     openChat: '開啟 AI 對話',
     closeChat: '收合 AI 對話',
     sendFailed: '問題未能送出，請在對話中重試。',

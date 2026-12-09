@@ -1039,7 +1039,7 @@ const ptBR: AppResource = {
         disabled:
           'As sugestões de admissão estão desativadas nas configurações',
         unavailable:
-          'O Guardião de Ativos não está disponível: verifique os modelos em Equipe de agentes → Modelos',
+          'O Guardião de Ativos não está disponível: verifique os modelos em Configurações do sistema → AI → Modelos',
         notJoiner:
           'O Guardião de Ativos escolhe apenas para admitidos ainda não equipados',
         noOwner: 'Defina primeiro um responsável pela admissão',
@@ -1296,7 +1296,7 @@ const ptBR: AppResource = {
         '{{account}} ainda consegue entrar no ITAM e precisa ser desativado manualmente.',
       accountDisable: 'Desativar',
       accountAskAdmin:
-        'Peça a um administrador da plataforma para desativá-lo em Configurações → Usuários.',
+        'Peça a um administrador da plataforma para desativá-lo em Configurações do sistema → Usuários.',
       accountDisabled: 'O acesso {{account}} está desativado',
       accountDisabledOnLeaving:
         'O acesso {{account}} foi desativado automaticamente no desligamento',
@@ -2858,7 +2858,7 @@ const ptBR: AppResource = {
       conflict:
         'Outra pessoa alterou esta configuração nesse meio-tempo e a versão mais recente foi carregada. Suas alterações foram mantidas; salve novamente para substituí-la.',
       noApprovers:
-        'Ninguém pode ser escolhido como aprovador, então não é possível enviar por enquanto. Peça a um administrador para verificar os aprovadores em Configurações → Fluxos, ou a permissão de aprovação nos conjuntos de permissões.',
+        'Ninguém pode ser escolhido como aprovador, então não é possível enviar por enquanto. Peça a um administrador para verificar os aprovadores em Configurações do sistema → Configurações da gestão de ativos → Fluxos, ou a permissão de aprovação nos conjuntos de permissões.',
     },
     receiptAgent: {
       title: 'Recebimento por notas de entrega',
@@ -2966,7 +2966,7 @@ const ptBR: AppResource = {
     ai: {
       title: 'Assistente de IA',
       description:
-        'O que o Guardião de Ativos faz em segundo plano; as orientações de negócio ficam em Equipe de agentes → Orientações de negócio, o modelo dele e o que ele pode fazer em Equipe de agentes → Agentes, e os serviços de modelo em Equipe de agentes → Modelos.',
+        'O que o Guardião de Ativos faz em segundo plano; as orientações de negócio ficam em Equipe de agentes → Orientações de negócio, e os serviços de modelo em Configurações do sistema → AI → Modelos.',
       onboardingAdvice: 'Sugestões de admissão',
       onboardingAdviceHint:
         'No cartão de admissão de um admitido, o responsável pela admissão pode pedir ao Guardião de Ativos que escolha, em segundo plano, dispositivos, acessórios e assentos no estoque, com um motivo para cada um, e depois confirmar ou alterar. Desativado, ele só prepara isso em uma conversa.',
@@ -3484,7 +3484,7 @@ const ptBR: AppResource = {
       },
     },
     unavailable:
-      'A IA não está disponível: verifique os modelos em Equipe de agentes → Modelos',
+      'A IA não está disponível: verifique os modelos em Configurações do sistema → AI → Modelos',
     openChat: 'Abrir o chat de IA',
     closeChat: 'Fechar o chat de IA',
     sendFailed:

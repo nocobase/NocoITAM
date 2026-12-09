@@ -111,7 +111,7 @@ async function call<T>(
   const target = await access(container);
   if (!target)
     throw new BusinessRuleError(
-      'Web search needs a DeepSeek model service (Agent 团队 → 模型)',
+      'Web search needs a DeepSeek model service (System settings → AI → Model services)',
       'WEB_SEARCH_UNAVAILABLE',
     );
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
