@@ -78,7 +78,6 @@ describe('ITAM settings navigation', () => {
         'settings-permission-sets',
         'settings-api-keys',
         'settings-scheduled-tasks',
-        'itam-settings-sample-data',
       ].map((name) => {
         const route = find(routes, name);
         return [name, route.path, route.authz];
@@ -108,7 +107,6 @@ describe('ITAM settings navigation', () => {
           action: 'access',
         },
       ],
-      ['itam-settings-sample-data', '/settings/demo', ITAM_SETTINGS],
     ]);
   });
 
@@ -131,7 +129,6 @@ describe('ITAM settings navigation', () => {
       '/settings/users/create',
       '/settings/roles/itam-it-support/edit',
       '/settings/api-keys',
-      '/settings/demo',
     ])
       expect(selectedNavigationId(routes, path)).toBe(entry);
   });
@@ -140,13 +137,7 @@ describe('ITAM settings navigation', () => {
     const routes = resolve();
     // 业务配置 comes first (ITAM's order, 2026-11-10).
     expect(catalog(routes)).toEqual([
-      [
-        'settingsBusiness',
-        [
-          ['itamSettings', '/settings/itam'],
-          ['itam-settings-sample-data', '/settings/demo'],
-        ],
-      ],
+      ['settingsBusiness', [['itamSettings', '/settings/itam']]],
       [
         'settingsAccount',
         [
@@ -172,7 +163,6 @@ describe('ITAM settings navigation', () => {
         'itam-settings-mdm',
         'itam-settings-flows',
         'itam-settings-receipt-agent',
-        'itam-settings-sample-data',
         'settings-users',
         'settings-roles',
         'settings-permission-sets',
@@ -192,13 +182,7 @@ describe('ITAM settings navigation', () => {
     const denied = new Set([routeKey(find(routes, 'itam-settings'))]);
     expect(
       catalog(routes, denied).find(([name]) => name === 'settingsBusiness'),
-    ).toEqual([
-      'settingsBusiness',
-      [
-        ['itamSettings', '/settings/mdm'],
-        ['itam-settings-sample-data', '/settings/demo'],
-      ],
-    ]);
+    ).toEqual(['settingsBusiness', [['itamSettings', '/settings/mdm']]]);
   });
 
   // ITAM sends notifications of its own, so the module is always there,

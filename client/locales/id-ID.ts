@@ -2951,42 +2951,8 @@ const idID: AppResource = {
     },
     demo: {
       title: 'Data demo',
-      cardDescription: 'Impor atau setel ulang data demo perusahaan fiktif.',
-      description:
-        'Perusahaan fiktif, dalam bahasa Mandarin atau Inggris: perangkat, stok, lisensi, pembelian, perbaikan, stock opname, dan penghapusan, dengan beberapa masalah yang disengaja (pinjaman terlambat, lisensi melebihi alokasi, perbedaan stock opname, karyawan keluar yang masih memegang laptop), bertanggal relatif terhadap hari impor. Menghapus hanya menghapus apa yang dibuat oleh impor.',
-      generate: 'Impor data demo',
-      generating: 'Mengimpor…',
-      generateTitle: 'Impor data demo?',
-      generateDescription:
-        'Catatan ditambahkan ke basis data saat ini, bertanggal relatif terhadap hari ini, bersama akun demo yang tercantum di bawah. Tidak ada data yang diubah, dan impor dapat dihapus lagi dari sini.',
-      generated: 'Data demo diimpor',
-      clear: 'Hapus data demo',
-      clearTitle: 'Hapus data demo?',
-      clearDescription:
-        'Setiap catatan yang dibuat oleh impor dihapus bersama akun demo, termasuk perubahan yang dilakukan sejak itu. Catatan yang Anda buat sendiri tetap ada.',
-      cleared: 'Data demo dihapus',
-      none: 'Belum ada data demo yang diimpor.',
-      present: 'Data demo diimpor pada {{date}}: {{count}} catatan.',
-      language: 'Bahasa data demo',
-      languages: { 'zh-CN': '中文（简体）', 'en-US': 'English' },
-      accounts: 'Akun demo',
-      accountsHint:
-        'Setelah diimpor, masuk sebagai salah satu akun ini untuk melihat sistem sesuai peran tersebut.',
-      username: 'Nama pengguna',
-      name: 'Nama',
-      role: 'Peran',
-      password: 'Kata sandi',
-      roles: {
-        'itam-asset-manager': 'Pengelola aset TI',
-        'itam-it-support': 'Dukungan TI',
-        leaver: 'Dukungan TI (keluar saat impor; akses masuk dinonaktifkan)',
-      },
-      banner:
-        'Belum ada data demo. Impor perusahaan contoh untuk mencoba pembelian, penyerahan, perbaikan, stock opname, dan offboarding dengan catatan yang realistis.',
-      importing: 'Mengimpor data demo…',
-      failed: 'Impor tidak selesai: {{message}}',
-      bannerAction: 'Impor data demo',
-      bannerDismiss: 'Tutup',
+      cardDescription:
+        'Data demo situs demo ini dan pengaturan ulang hariannya.',
     },
     emptyTitle: 'Tidak ada pengaturan',
     emptyDescription:

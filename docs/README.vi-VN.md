@@ -60,18 +60,16 @@ git clone https://github.com/nocobase/NocoITAM.git
 cd NocoITAM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_SAMPLE_DATA=true` thêm dữ liệu mẫu ở lần khởi chạy đầu tiên: một công ty khoảng bốn mươi người cùng thiết bị, tồn kho và bản quyền, đơn mua, sửa chữa, kiểm kê và thanh lý, cùng các nền tảng Intune và Jamf mẫu. Dữ liệu dùng ngôn ngữ mặc định của sổ đăng ký: tiếng Trung giản thể nếu ngôn ngữ đó là tiếng Trung, còn lại là tiếng Anh. Dữ liệu chỉ được thêm một lần, các lần khởi chạy sau giữ nguyên; khi bắt đầu dùng thật, hãy khởi chạy không kèm biến này trên một cơ sở dữ liệu mới.
 
 ### 2. Đăng nhập
 
 Mở địa chỉ `Local:` mà `pnpm dev` in ra, thường là `http://127.0.0.1:13000/main/`, rồi đăng nhập bằng `nocobase` với mật khẩu `admin123`.
 
-### 3. Nhập dữ liệu mẫu
-
-Biểu ngữ ở đầu trang sẽ gợi ý, hoặc mở **Cài đặt → Dữ liệu demo**. Dữ liệu này mang đến một công ty khoảng bốn mươi người cùng thiết bị, tồn kho và bản quyền, đơn mua, sửa chữa, kiểm kê và thanh lý, cùng các nền tảng Intune và Jamf mẫu; xóa nó ở cùng trang khi bạn bắt đầu dùng thật.
-
-### 4. Thiết lập mô hình AI
+### 3. Thiết lập mô hình AI
 
 Thêm một dịch vụ mô hình cùng khóa của nó tại **Đội tác tử → Mô hình**, chẳng hạn DeepSeek, OpenAI, Claude, Gemini hoặc Qwen. Quản gia Tài sản và các tác tử cần nó; mọi tính năng khác vẫn chạy mà không cần.
 

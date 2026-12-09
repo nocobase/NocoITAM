@@ -18,8 +18,12 @@ const card = {
   componentLoader: () => import('../../pages/itam/settings/demo.js'),
 } as const;
 
-/** The settings card and its route share the deployment's published flag. */
-export const demoManagementRoutes = demoModeRoutes([
+/**
+ * The card and its route exist on a Demo Mode deployment only (the
+ * deployment's published flag); an ordinary installation gets the story as
+ * sample data and has no demo data page (2026-12-09, as NocoCRM).
+ */
+export const demoSettingsRoutes = demoModeRoutes([
   {
     ...card,
     name: 'itam-settings-demo',
@@ -29,18 +33,3 @@ export const demoManagementRoutes = demoModeRoutes([
     },
   },
 ]);
-
-// Ordinary installations retain ITAM's existing sample importer at the same URL.
-// Only the dedicated management route uses the plugin's settings permissions.
-export const demoSettingsRoutes = demoManagementRoutes.length
-  ? demoManagementRoutes
-  : [
-      {
-        ...card,
-        name: 'itam-settings-sample-data',
-        authz: {
-          resource: { type: 'page' as const, id: 'itam-settings' },
-          action: 'access',
-        },
-      },
-    ];

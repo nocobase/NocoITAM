@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { agentRunServiceToken } from '../../server/providers/itam/agent-runs.js';
 import { approvalServiceToken } from '../../server/providers/itam/approvals.js';
 import { deviceSyncServiceToken } from '../../server/providers/itam/device-sync.js';
+import {
+  demoServiceToken,
+  type DemoLanguage,
+} from '../../server/providers/itam/demo.js';
 import type { OperationContext } from '../../server/providers/itam/devices.js';
 import type { Row } from '../../server/providers/itam/collection-query.js';
 import { dataRoutes } from '../../server/routes/itam/data.js';
@@ -13,7 +17,7 @@ import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
 import { purchaseOrderRoutes } from '../../server/routes/itam/purchase-orders.js';
-import { createTestApp, json, type TestApp } from '../support/test-app.js';
+import { createTestApp, type TestApp } from '../support/test-app.js';
 import { timeLimit } from '../support/test-database.js';
 
 // No model may be asked while the demo is imported.
@@ -47,21 +51,10 @@ describe('the demo’s AI suggestions', () => {
     (typeof row.result === 'string'
       ? JSON.parse(row.result)
       : row.result) as Record<string, unknown>;
-  const generate = async (language: string) => {
-    await app.request('/api/itam/demo/generate', {
-      ...json({ language }),
-      ...manager,
-    });
-    for (;;) {
-      const status = (await (
-        await app.request('/api/itam/demo', manager)
-      ).json()) as {
-        data: { importing: unknown; failure: { message: string } | null };
-      };
-      if (status.data.failure) throw new Error(status.data.failure.message);
-      if (!status.data.importing) return;
-      await new Promise((done) => setTimeout(done, 20));
-    }
+  const generate = async (language: DemoLanguage) => {
+    await app.container
+      .resolve(demoServiceToken)
+      .generate(manager.user, language);
   };
 
   beforeEach(async () => {
@@ -214,10 +207,7 @@ describe('the demo’s AI suggestions', () => {
         summary: '',
       });
       await stray('deviceSync', 'shared:mia', null);
-      expect(
-        (await app.request('/api/itam/demo/clear', { ...json({}), ...manager }))
-          .status,
-      ).toBe(200);
+      await app.container.resolve(demoServiceToken).clear(manager.user);
       expect(await rows('itamAgentRuns')).toEqual([]);
       expect(await rows('itamPlans')).toEqual([]);
       expect(await rows('onboardingRuns')).toEqual([]);

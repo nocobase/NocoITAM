@@ -12,7 +12,6 @@ import {
   SearchHeaderButton,
   SearchNavButton,
 } from '@/components/itam/global-search';
-import { DemoBanner } from '@/components/itam/demo-banner';
 import { RecordDrawerProvider } from '@/components/itam/record-drawer';
 import { useNavigationCounts } from '@/lib/itam/navigation-counts';
 import { useLiveWork } from '@/lib/itam/live-work';
@@ -135,10 +134,6 @@ export function AppLayout({ routes }: AppLayoutProps): ReactElement {
                   </div>
                   <HeaderActions />
                 </LayoutHeader>
-                {/* Application change (ITAM): the demo-data banner, under the
-                    header and above the page, offered to whoever may import
-                    it while none is (after NocoCRM's). */}
-                <DemoBanner />
                 <div className='relative flex min-h-0 flex-1'>
                   {/* Application change (ITAM, 2026-10-16, as NocoCRM
                       does): the brand tint and watermark on the workbench

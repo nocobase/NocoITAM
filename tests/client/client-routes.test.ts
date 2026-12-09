@@ -239,8 +239,8 @@ describe('app client routes', () => {
       // everyone's; each module checks what it checked as a tab of ITAM's
       // former settings page. 业务配置 first (ITAM's order, 2026-11-10):
       // ITAM's four tabs, the grant its settings always had.
-      // 报废流程 (2026-10-18) is one of them. Then the demo data.
-      'itam-settings',
+      // 报废流程 (2026-10-18) is one of them. The demo data has a page on a
+      // Demo Mode deployment only (2026-12-09), behind the plugin's grant.
       'itam-settings',
       'itam-settings',
       'itam-settings',

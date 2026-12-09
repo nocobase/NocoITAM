@@ -63,13 +63,7 @@ describe('default Foundation integration', () => {
         category.modules.map(({ route, target }) => [route.name, target.path]),
       ]),
     ).toEqual([
-      [
-        'settingsBusiness',
-        [
-          ['itamSettings', '/settings/itam'],
-          ['itam-settings-sample-data', '/settings/demo'],
-        ],
-      ],
+      ['settingsBusiness', [['itamSettings', '/settings/itam']]],
       [
         'settingsAccount',
         [

@@ -4,6 +4,7 @@ import type { ApplicationServiceProviderConstructor } from '@nocobase/app-server
 
 import ItamProvider from './itam/index.js';
 import ItamDemoModeProvider from './itam-demo-mode.js';
+import ItamSampleDataProvider from './itam-sample-data.js';
 import ItamSchedulesProvider from './itam-schedules.js';
 import ItamAgentsProvider from './itam-agents/index.js';
 
@@ -39,6 +40,7 @@ const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   NotificationManagementProvider,
   ItamProvider,
   ItamDemoModeProvider,
+  ItamSampleDataProvider,
   ItamSchedulesProvider,
   ItamAgentsProvider,
 ];

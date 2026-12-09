@@ -44,7 +44,7 @@ them as tabs (`SettingsModulePage`). ITAM's settings are registered in
 `settingsRoutes` in `client/routes.ts`: 业务配置, first on the home (its
 order changed in `shell-routes.ts`), holds 资产管理设置, ITAM's four
 configuration pages as one module's tabs (通用, MDM, 流程, 按送货单入库, in
-`client/pages/itam/settings/`), and 演示数据 (`client/lib/itam/demo-routes.ts`);
+`client/pages/itam/settings/`), and, on a Demo Mode deployment only, 演示数据 (`client/lib/itam/demo-routes.ts`);
 账号与权限 NocoBase 3's prepared Users and
 Roles pages with the template's permission editor (2026-10-24, worded by
 `client/locales/system/settings-*.ts`; ITAM's additions in `accounts/`) and

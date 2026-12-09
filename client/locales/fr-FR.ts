@@ -2975,43 +2975,7 @@ const frFR: AppResource = {
     demo: {
       title: 'Données de démonstration',
       cardDescription:
-        'Importer ou réinitialiser les données de démonstration de l’entreprise fictive.',
-      description:
-        'Une entreprise fictive, en chinois ou en anglais : appareils, stock, droits d’utilisation, achats, réparations, inventaires et mises au rebut, avec quelques problèmes volontaires (prêts en retard, un droit d’utilisation surattribué, un écart d’inventaire, un partant qui détient encore un portable), datés par rapport au jour de l’import. L’effacement ne retire que ce que l’import a créé.',
-      generate: 'Importer les données de démonstration',
-      generating: 'Import…',
-      generateTitle: 'Importer les données de démonstration ?',
-      generateDescription:
-        'Les fiches sont ajoutées à la base de données actuelle, datées par rapport à aujourd’hui, avec les comptes de démonstration listés ci-dessous. Rien d’existant n’est modifié, et l’import peut être retiré d’ici.',
-      generated: 'Données de démonstration importées',
-      clear: 'Effacer les données de démonstration',
-      clearTitle: 'Effacer les données de démonstration ?',
-      clearDescription:
-        'Toutes les fiches créées par l’import sont supprimées avec les comptes de démonstration, y compris les modifications apportées depuis. Les fiches que vous avez créées vous-même restent.',
-      cleared: 'Données de démonstration effacées',
-      none: 'Aucune donnée de démonstration n’a été importée.',
-      present:
-        'Données de démonstration importées le {{date}} : {{count}} fiches.',
-      language: 'Langue des données de démonstration',
-      languages: { 'zh-CN': '中文（简体）', 'en-US': 'English' },
-      accounts: 'Comptes de démonstration',
-      accountsHint:
-        'Une fois l’import effectué, connectez-vous avec l’un de ces comptes pour voir le système sous ce rôle.',
-      username: 'Identifiant',
-      name: 'Nom',
-      role: 'Rôle',
-      password: 'Mot de passe',
-      roles: {
-        'itam-asset-manager': 'Gestionnaire des actifs informatiques',
-        'itam-it-support': 'Support informatique',
-        leaver: 'Support informatique (part à l’import ; connexion désactivée)',
-      },
-      banner:
-        'Pas encore de données de démonstration. Importez une entreprise exemple pour essayer achats, attributions, réparations, inventaires et départs avec des fiches réalistes.',
-      importing: 'Import des données de démonstration…',
-      failed: 'L’import n’a pas abouti : {{message}}',
-      bannerAction: 'Importer les données de démonstration',
-      bannerDismiss: 'Ignorer',
+        'Les données de démonstration de ce site et leur réinitialisation quotidienne.',
     },
     emptyTitle: 'Aucun paramètre disponible',
     emptyDescription:

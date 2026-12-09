@@ -8,6 +8,7 @@ import {
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
 import { demoDataToken } from '@nocobase/app-plugin-demo-mode/server/tokens';
+import { sampleDataToken } from '@nocobase/app-server/sample-data';
 import { createStandaloneServer } from '../../server/standalone.js';
 import { timeLimit } from '../support/test-database.js';
 
@@ -50,6 +51,13 @@ test(
     const session = await (await admin.fetch('/auth/get-session')).json();
     const actorId = String(session.user.id);
     const data = testApp.application.container.resolve(demoDataToken);
+    // The plugin's dataset builds the story here, not the sample data.
+    expect(
+      testApp.application.container
+        .resolve(sampleDataToken)
+        .registrations()
+        .map((registration) => registration.name),
+    ).not.toContain('itam/demo');
     const generated = await data.importNow(actorId, 'en-US');
     expect(generated.failure).toBeNull();
     expect(generated.present).toBe(true);
@@ -95,7 +103,6 @@ test(
       ['POST', '/itam/devices', {}],
       ['PATCH', `/itam/devices/${device.id}`, { name: 'Not saved' }],
       ['DELETE', `/itam/devices/${device.id}`, {}],
-      ['POST', '/itam/demo/generate', {}],
       ['POST', '/agents/conversations', {}],
       ['POST', '/assistant/plans', {}],
       [

@@ -2916,42 +2916,8 @@ const viVN: AppResource = {
     },
     demo: {
       title: 'Dữ liệu demo',
-      cardDescription: 'Nhập hoặc đặt lại dữ liệu demo của công ty hư cấu.',
-      description:
-        'Một công ty hư cấu, bằng tiếng Trung hoặc tiếng Anh: thiết bị, tồn kho, quyền sử dụng, mua sắm, sửa chữa, kiểm kê và thanh lý, kèm một số vấn đề cố ý (cho mượn quá hạn, quyền sử dụng bị cấp vượt, chênh lệch kiểm kê, người nghỉ việc vẫn giữ laptop), với ngày tháng tính theo ngày nhập. Xóa chỉ gỡ những gì do lần nhập tạo ra.',
-      generate: 'Nhập dữ liệu demo',
-      generating: 'Đang nhập…',
-      generateTitle: 'Nhập dữ liệu demo?',
-      generateDescription:
-        'Các hồ sơ được thêm vào cơ sở dữ liệu hiện tại, với ngày tháng tính từ hôm nay, cùng các tài khoản demo liệt kê bên dưới. Không có gì hiện có bị thay đổi, và có thể gỡ lần nhập này tại đây.',
-      generated: 'Đã nhập dữ liệu demo',
-      clear: 'Xóa dữ liệu demo',
-      clearTitle: 'Xóa dữ liệu demo?',
-      clearDescription:
-        'Mọi hồ sơ do lần nhập tạo ra sẽ bị xóa cùng các tài khoản demo, kể cả những thay đổi đã thực hiện trên chúng. Hồ sơ do bạn tự tạo vẫn được giữ.',
-      cleared: 'Đã xóa dữ liệu demo',
-      none: 'Chưa nhập dữ liệu demo.',
-      present: 'Dữ liệu demo đã nhập ngày {{date}}: {{count}} hồ sơ.',
-      language: 'Ngôn ngữ dữ liệu demo',
-      languages: { 'zh-CN': '中文（简体）', 'en-US': 'English' },
-      accounts: 'Tài khoản demo',
-      accountsHint:
-        'Sau khi nhập, hãy đăng nhập bằng một trong các tài khoản này để xem hệ thống dưới vai trò đó.',
-      username: 'Tên đăng nhập',
-      name: 'Tên',
-      role: 'Vai trò',
-      password: 'Mật khẩu',
-      roles: {
-        'itam-asset-manager': 'Quản lý tài sản CNTT',
-        'itam-it-support': 'Hỗ trợ CNTT',
-        leaver: 'Hỗ trợ CNTT (nghỉ việc khi nhập; đăng nhập bị vô hiệu hóa)',
-      },
-      banner:
-        'Chưa có dữ liệu demo. Hãy nhập một công ty mẫu để thử mua sắm, cấp phát, sửa chữa, kiểm kê và thủ tục nghỉ việc với hồ sơ thực tế.',
-      importing: 'Đang nhập dữ liệu demo…',
-      failed: 'Lần nhập chưa hoàn tất: {{message}}',
-      bannerAction: 'Nhập dữ liệu demo',
-      bannerDismiss: 'Bỏ qua',
+      cardDescription:
+        'Dữ liệu demo của trang demo này và việc đặt lại hằng ngày.',
     },
     emptyTitle: 'Không có cài đặt nào',
     emptyDescription:
