@@ -2,6 +2,9 @@ import type { ImportExportResource } from './en-US.js';
 
 const deDE: ImportExportResource = {
   export: 'CSV exportieren',
+  exportVisible_one: 'Sichtbare Spalte ({{count}})',
+  exportVisible_other: 'Sichtbare Spalten ({{count}})',
+  exportAll: 'Alle Felder',
   import: 'CSV importieren',
   importTitle: '{{object}} importieren',
   step1: 'Wählen Sie eine CSV-Datei.',

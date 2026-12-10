@@ -37,6 +37,9 @@ import { nameOf, referenceNames } from './reference-names.js';
  * exporting `read`, as the routes this replaced decided. Returns the
  * function that removes them again, for the provider's `shutdown()`.
  */
+/** Fields a record carries for the application, not for its reader. */
+const INTERNAL_COLUMNS: ReadonlySet<string> = new Set(['id', 'path']);
+
 export function registerItamImportExport(
   container: ServiceContainer,
 ): () => void {
@@ -109,9 +112,12 @@ export function registerItamImportExport(
               Object.keys(result.data[0] ?? {}),
             conditions,
           );
+          // Every field, when no columns are asked for, means every field a
+          // person reads: the record's id and a tree's path are the
+          // application's own, and an import reads neither (2026-12-10).
           const columns = requested
             ? requested.filter((column) => readable.includes(column))
-            : readable;
+            : readable.filter((column) => !INTERNAL_COLUMNS.has(column));
           // References export as the names the pages show (a model, a
           // location, a person), which is also what an import accepts; a
           // collection the caller may not read keeps its ids.

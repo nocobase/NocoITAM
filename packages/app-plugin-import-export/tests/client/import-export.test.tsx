@@ -240,6 +240,36 @@ describe('ImportExport', () => {
     );
   });
 
+  it('offers the list’s columns or every field when the list passes its columns', async () => {
+    const saved = catchDownloads();
+    const columnsAsked: (string | undefined)[] = [];
+    await renderWithApp(
+      <ImportExport collection='products' columns={['code', 'kind']} />,
+      {
+        plugins: [importExport()],
+        fetch: answerApi((call) => {
+          const query = call.query as Record<string, string> | undefined;
+          columnsAsked.push(query?.columns);
+          return {
+            data: { fileName: 'products', columns: ['code'], rows: [] },
+          };
+        }),
+      },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Visible columns (2)' }),
+    );
+    await waitFor(() => expect(saved).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'All fields' }),
+    );
+    await waitFor(() => expect(saved).toHaveLength(2));
+    // Every field is the server's default: no columns are asked for.
+    expect(columnsAsked).toEqual(['code,kind', undefined]);
+  });
+
   it('shows the refusal the server answers, worded by the application', async () => {
     await renderWithApp(
       <ImportExport

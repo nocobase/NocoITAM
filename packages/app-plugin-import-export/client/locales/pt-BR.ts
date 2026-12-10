@@ -2,6 +2,9 @@ import type { ImportExportResource } from './en-US.js';
 
 const ptBR: ImportExportResource = {
   export: 'Exportar CSV',
+  exportVisible_one: 'Coluna visível ({{count}})',
+  exportVisible_other: 'Colunas visíveis ({{count}})',
+  exportAll: 'Todos os campos',
   import: 'Importar CSV',
   importTitle: 'Importar {{object}}',
   step1: 'Escolha um arquivo CSV.',

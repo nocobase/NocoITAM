@@ -2,6 +2,9 @@ import type { ImportExportResource } from './en-US.js';
 
 const koKR: ImportExportResource = {
   export: 'CSV 내보내기',
+  exportVisible_one: '표시된 열({{count}}개)',
+  exportVisible_other: '표시된 열({{count}}개)',
+  exportAll: '모든 필드',
   import: 'CSV 가져오기',
   importTitle: '{{object}} 가져오기',
   step1: 'CSV 파일을 선택합니다.',

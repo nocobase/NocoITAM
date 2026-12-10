@@ -268,6 +268,14 @@ describe('CSV import / export and demo data', () => {
     ).text();
     expect(withModel).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
     expect(withModel).toContain('MacBook Pro 14');
+    // Every field, when none are asked for, is every field a person reads.
+    const everything = await data<{ columns: string[] }>(
+      await get('exports/devices'),
+    );
+    expect(everything.columns).toEqual(
+      expect.arrayContaining(['deviceNo', 'serialNo', 'modelId']),
+    );
+    expect(everything.columns).not.toContain('id');
     // Employees export nothing they cannot read.
     expect((await get('exports/devices', employee)).status).toBe(403);
     expect(

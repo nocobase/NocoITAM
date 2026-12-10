@@ -2,6 +2,9 @@ import type { ImportExportResource } from './en-US.js';
 
 const zhCN: ImportExportResource = {
   export: '导出 CSV',
+  exportVisible_one: '当前列（{{count}} 列）',
+  exportVisible_other: '当前列（{{count}} 列）',
+  exportAll: '全部字段',
   import: '导入 CSV',
   importTitle: '导入{{object}}',
   step1: '选择 CSV 文件。',

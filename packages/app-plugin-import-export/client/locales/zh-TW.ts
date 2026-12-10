@@ -2,6 +2,9 @@ import type { ImportExportResource } from './en-US.js';
 
 const zhTW: ImportExportResource = {
   export: '匯出 CSV',
+  exportVisible_one: '目前欄位（{{count}} 欄）',
+  exportVisible_other: '目前欄位（{{count}} 欄）',
+  exportAll: '全部欄位',
   import: '匯入 CSV',
   importTitle: '匯入{{object}}',
   step1: '選擇 CSV 檔案。',

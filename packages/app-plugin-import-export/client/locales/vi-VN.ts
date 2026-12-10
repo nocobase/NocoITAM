@@ -2,6 +2,9 @@ import type { ImportExportResource } from './en-US.js';
 
 const viVN: ImportExportResource = {
   export: 'Xuất CSV',
+  exportVisible_one: 'Các cột đang hiển thị ({{count}})',
+  exportVisible_other: 'Các cột đang hiển thị ({{count}})',
+  exportAll: 'Tất cả các trường',
   import: 'Nhập CSV',
   importTitle: 'Nhập {{object}}',
   step1: 'Chọn một tệp CSV.',

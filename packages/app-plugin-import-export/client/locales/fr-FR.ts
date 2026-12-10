@@ -2,6 +2,9 @@ import type { ImportExportResource } from './en-US.js';
 
 const frFR: ImportExportResource = {
   export: 'Exporter en CSV',
+  exportVisible_one: 'Colonne visible ({{count}})',
+  exportVisible_other: 'Colonnes visibles ({{count}})',
+  exportAll: 'Tous les champs',
   import: 'Importer un CSV',
   importTitle: 'Importer : {{object}}',
   step1: 'Choisissez un fichier CSV.',

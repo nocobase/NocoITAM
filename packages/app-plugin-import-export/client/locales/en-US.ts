@@ -2,6 +2,9 @@ import type { LocaleResource } from '@nocobase/i18n';
 
 const enUS = {
   export: 'Export CSV',
+  exportVisible_one: 'Visible column ({{count}})',
+  exportVisible_other: 'Visible columns ({{count}})',
+  exportAll: 'All fields',
   import: 'Import CSV',
   importTitle: 'Import {{object}}',
   step1: 'Choose a CSV file.',

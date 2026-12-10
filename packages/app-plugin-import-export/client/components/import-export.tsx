@@ -13,6 +13,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog.js';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu.js';
 import { Label } from './ui/label.js';
 import {
   Select,
@@ -53,7 +59,10 @@ export interface ImportExportProps {
    * the person sees; the application's own query parameters.
    */
   readonly exportQuery?: Readonly<Record<string, string | undefined>>;
-  /** The columns to export, such as the list's visible ones; all readable ones when left out. */
+  /**
+   * The list's visible columns. Given, the export button offers them or
+   * every field the caller may read; left out, it exports every field.
+   */
   readonly columns?: readonly string[];
   /** Shows the export button. The server checks again. */
   readonly canExport?: boolean;
@@ -169,7 +178,8 @@ export function ImportExport({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<unknown>();
   if (!canExport && !canImport) return null;
-  const runExport = async () => {
+  /** Exports `only` these columns, or every field the caller may read. */
+  const runExport = async (only?: readonly string[]) => {
     const query = Object.fromEntries(
       Object.entries(exportQuery).filter((entry): entry is [string, string] =>
         Boolean(entry[1]),
@@ -177,7 +187,7 @@ export function ImportExport({
     );
     const { data } = await api.request<{ data: RecordExportData }>({
       path: `importExport/exports/${collection}`,
-      query: { ...query, ...(columns ? { columns: columns.join(',') } : {}) },
+      query: { ...query, ...(only ? { columns: only.join(',') } : {}) },
     });
     // Written in the reader's language: the fields by their labels, the
     // values as they read them.
@@ -196,25 +206,55 @@ export function ImportExport({
       `${data.fileName}.csv`,
     );
   };
+  const exportWith = (only: readonly string[] | undefined) => {
+    setExporting(true);
+    setExportError(undefined);
+    void runExport(only)
+      .catch((failure: unknown) => setExportError(failure))
+      .finally(() => setExporting(false));
+  };
   return (
     <>
       {canExport ? (
-        <Button
-          variant='outline'
-          size='icon'
-          aria-label={t('export')}
-          title={t('export')}
-          disabled={exporting}
-          onClick={() => {
-            setExporting(true);
-            setExportError(undefined);
-            void runExport()
-              .catch((failure: unknown) => setExportError(failure))
-              .finally(() => setExporting(false));
-          }}
-        >
-          <Download />
-        </Button>
+        columns ? (
+          // The list's columns are what the reader sees; every field is
+          // what a file meant for another system, or for importing back,
+          // needs.
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant='outline'
+                  size='icon'
+                  aria-label={t('export')}
+                  title={t('export')}
+                  disabled={exporting}
+                >
+                  <Download />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align='end'>
+              <DropdownMenuItem onClick={() => exportWith(columns)}>
+                {t('exportVisible', { count: columns.length })}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportWith(undefined)}>
+                {t('exportAll')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Button
+            variant='outline'
+            size='icon'
+            aria-label={t('export')}
+            title={t('export')}
+            disabled={exporting}
+            onClick={() => exportWith(undefined)}
+          >
+            <Download />
+          </Button>
+        )
       ) : null}
       {exportError ? (
         <span role='alert' className='text-sm text-destructive'>

@@ -2,6 +2,11 @@ import type { ImportExportResource } from './en-US.js';
 
 const ruRU: ImportExportResource = {
   export: 'Экспорт CSV',
+  exportVisible_one: 'Видимые столбцы ({{count}})',
+  exportVisible_few: 'Видимые столбцы ({{count}})',
+  exportVisible_many: 'Видимые столбцы ({{count}})',
+  exportVisible_other: 'Видимые столбцы ({{count}})',
+  exportAll: 'Все поля',
   import: 'Импорт CSV',
   importTitle: 'Импорт: {{object}}',
   step1: 'Выберите файл CSV.',

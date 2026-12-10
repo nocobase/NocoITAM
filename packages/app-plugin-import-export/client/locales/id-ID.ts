@@ -2,6 +2,9 @@ import type { ImportExportResource } from './en-US.js';
 
 const idID: ImportExportResource = {
   export: 'Ekspor CSV',
+  exportVisible_one: 'Kolom yang tampil ({{count}})',
+  exportVisible_other: 'Kolom yang tampil ({{count}})',
+  exportAll: 'Semua bidang',
   import: 'Impor CSV',
   importTitle: 'Impor {{object}}',
   step1: 'Pilih file CSV.',

@@ -25,7 +25,7 @@ From a server provider's `boot()`, resolve `importExportToken` from `@nocobase/a
 
 ## Render the component
 
-Import `ImportExport` from `@nocobase/app-plugin-import-export/client/components/import-export` and place it in the list's toolbar. Pass `collection`, the list's filter as `exportQuery` (the application's own query parameters, which `export.rows` reads), the visible `columns`, `canImport` and `canExport` from the application's permissions, and `onImported` to refresh the list. The buttons are hidden by these flags; the server checks again.
+Import `ImportExport` from `@nocobase/app-plugin-import-export/client/components/import-export` and place it in the list's toolbar. Pass `collection`, the list's filter as `exportQuery` (the application's own query parameters, which `export.rows` reads), the visible `columns` (given, the export button opens a menu: those columns or every field the caller may read; left out, it exports every field), `canImport` and `canExport` from the application's permissions, and `onImported` to refresh the list. The buttons are hidden by these flags; the server checks again.
 
 Pass what the reader calls things, from the application's translations and field definitions, so files are in their language both ways:
 
