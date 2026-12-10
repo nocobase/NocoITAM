@@ -20,7 +20,7 @@ const zhTW: ImportExportResource = {
   mappingField: '欄位',
   mappingColumn: '檔案中的欄',
   groupedRows:
-    '同一「{{field}}」的多列合併為一筆記錄：第一列填寫單據本身，每一列是一筆明細。',
+    '同一「{{field}}」的多列合併為一筆記錄：第一列填寫單據本身，每一列是一筆明細。不對應這一欄時，每一列是一筆記錄。',
   byName: '依{{collection}}名稱比對',
   notMapped: '未對應',
   creates_one: '新增 {{count}} 筆',

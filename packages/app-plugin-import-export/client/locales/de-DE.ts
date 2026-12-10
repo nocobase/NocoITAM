@@ -21,7 +21,7 @@ const deDE: ImportExportResource = {
   mappingField: 'Feld',
   mappingColumn: 'Spalte in der Datei',
   groupedRows:
-    'Zeilen mit gleichem Wert in „{{field}}“ bilden einen Datensatz: Die erste Zeile beschreibt den Beleg, jede Zeile ist eine Position.',
+    'Zeilen mit gleichem Wert in „{{field}}“ bilden einen Datensatz: Die erste Zeile beschreibt den Beleg, jede Zeile ist eine Position. Ohne diese Spalte ist jede Zeile ein eigener Datensatz.',
   byName: 'über den Namen ({{collection}}) zugeordnet',
   notMapped: 'Nicht zugeordnet',
   creates_one: '{{count}} anzulegen',

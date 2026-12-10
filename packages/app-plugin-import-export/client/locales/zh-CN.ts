@@ -20,7 +20,7 @@ const zhCN: ImportExportResource = {
   mappingField: '字段',
   mappingColumn: '文件中的列',
   groupedRows:
-    '同一“{{field}}”的多行合并为一条记录：第一行填单据本身，每一行是一条明细。',
+    '同一“{{field}}”的多行合并为一条记录：第一行填单据本身，每一行是一条明细。不映射这一列时，每行是一条记录。',
   byName: '按{{collection}}名称匹配',
   notMapped: '未映射',
   creates_one: '新增 {{count}} 条',

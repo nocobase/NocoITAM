@@ -104,13 +104,16 @@ function assemble(
   group: RecordImportGroup,
   fields: readonly RecordImportField[],
   rows: RecordImportRow[],
+  rowPerRecord: boolean,
 ): GroupedRecord[] {
   const headerFields = fields.filter(
     (field) => field.key !== group.by && !(field.key in group.lines),
   );
   const groups = new Map<string, GroupedRecord>();
   for (const row of [...rows]) {
-    const key = asText(row.values[group.by]);
+    // Without a grouping column every row is a record of one line, keyed
+    // by its line so the report can still name it.
+    const key = rowPerRecord ? `#${row.line}` : asText(row.values[group.by]);
     if (!key) continue;
     const problems: RecordImportProblem[] = [];
     const existing = groups.get(key);
@@ -364,6 +367,9 @@ async function analyse<Access>(
   // require is checked once the group is assembled.
   const perGroup = (key: string) =>
     Boolean(group) && key !== group?.by && !(key in (group?.lines ?? {}));
+  // A file without the grouping column holds one record per row
+  // (2026-12-10): the key is then not asked for.
+  const rowPerRecord = Boolean(group && !mapping[group.by]);
   const table = parseCsv(csv);
   const references = new Map<string, Map<string, string>>();
   for (const field of fields) {
@@ -398,7 +404,11 @@ async function analyse<Access>(
       const column = mapping[field.key];
       const cell = column ? (raw[column] ?? '').trim() : '';
       if (!cell) {
-        if (field.required && !perGroup(field.key))
+        if (
+          field.required &&
+          !perGroup(field.key) &&
+          !(rowPerRecord && field.key === group?.by)
+        )
           problems.push(
             problem('required', `${field.key}: required`, field.key),
           );
@@ -446,7 +456,7 @@ async function analyse<Access>(
   });
 
   if (group) {
-    const groups = assemble(group, fields, rows);
+    const groups = assemble(group, fields, rows, rowPerRecord);
     settleGroups(rows, groups);
     if (options.check && definition.checkGroup)
       for (const entry of groups) {

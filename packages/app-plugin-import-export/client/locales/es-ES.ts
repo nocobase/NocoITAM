@@ -21,7 +21,7 @@ const esES: ImportExportResource = {
   mappingField: 'Campo',
   mappingColumn: 'Columna del archivo',
   groupedRows:
-    'Las filas que comparten «{{field}}» forman un registro: la primera fila indica el documento y cada fila es una línea.',
+    'Las filas que comparten «{{field}}» forman un registro: la primera fila indica el documento y cada fila es una línea. Sin esa columna, cada fila es un registro propio.',
   byName: 'asociado por nombre de {{collection}}',
   notMapped: 'Sin asignar',
   creates_one: '{{count}} por crear',

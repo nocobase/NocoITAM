@@ -21,7 +21,7 @@ const frFR: ImportExportResource = {
   mappingField: 'Champ',
   mappingColumn: 'Colonne du fichier',
   groupedRows:
-    'Les lignes partageant une valeur « {{field}} » forment une seule fiche : la première ligne décrit le document, chaque ligne en est une ligne.',
+    'Les lignes partageant une valeur « {{field}} » forment une seule fiche : la première ligne décrit le document, chaque ligne en est une ligne. Sans cette colonne, chaque ligne est une fiche à part.',
   byName: 'rapproché par nom de {{collection}}',
   notMapped: 'Non associé',
   creates_one: '{{count}} à créer',

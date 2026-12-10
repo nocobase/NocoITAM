@@ -20,7 +20,7 @@ const enUS = {
   mappingField: 'Field',
   mappingColumn: 'Column in the file',
   groupedRows:
-    'Rows sharing a "{{field}}" make one record: the first row states the document, every row is a line.',
+    'Rows sharing a "{{field}}" make one record: the first row states the document, every row is a line. Without that column, each row is a record of its own.',
   byName: 'matched by {{collection}} name',
   notMapped: 'Not mapped',
   creates_one: '{{count}} to create',

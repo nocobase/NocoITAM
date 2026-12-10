@@ -333,6 +333,27 @@ describe('grouped imports', () => {
     ]);
   });
 
+  it('makes one record per row when the key column is not mapped', async () => {
+    const { definition, groups } = grouped();
+    const { orderKey: _unmapped, ...withoutKey } = mapping;
+    const report = await commitImport(
+      definition,
+      ['supplier,item,qty', 'Acme,Pen,2', 'Beta,Desk,1', ',Lamp,1'].join('\n'),
+      withoutKey,
+      access,
+    );
+    // Each row states its own document, so the last, with no supplier, fails.
+    expect(report.rows.map((row) => [row.status, messages(row)])).toEqual([
+      ['created', []],
+      ['created', []],
+      ['error', ['supplier: required']],
+    ]);
+    expect(groups).toEqual([
+      { header: { supplier: 'Acme' }, lines: [{ name: 'Pen', quantity: 2 }] },
+      { header: { supplier: 'Beta' }, lines: [{ name: 'Desk', quantity: 1 }] },
+    ]);
+  });
+
   it('writes no part of a group whose row fails or contradicts the first', async () => {
     const { definition, groups } = grouped();
     const report = await commitImport(

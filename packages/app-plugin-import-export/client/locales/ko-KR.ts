@@ -21,7 +21,7 @@ const koKR: ImportExportResource = {
   mappingField: '필드',
   mappingColumn: '파일의 열',
   groupedRows:
-    '"{{field}}" 값이 같은 행은 하나의 레코드가 됩니다. 첫 행이 문서 본문이고, 각 행이 품목입니다.',
+    '"{{field}}" 값이 같은 행은 하나의 레코드가 됩니다. 첫 행이 문서 본문이고, 각 행이 품목입니다. 이 열을 연결하지 않으면 각 행이 하나의 레코드가 됩니다.',
   byName: '{{collection}} 이름으로 대조',
   notMapped: '매핑 안 됨',
   creates_one: '신규 {{count}}건',

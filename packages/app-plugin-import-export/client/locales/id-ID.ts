@@ -22,7 +22,7 @@ const idID: ImportExportResource = {
   mappingField: 'Field',
   mappingColumn: 'Kolom di file',
   groupedRows:
-    'Baris dengan "{{field}}" yang sama membentuk satu catatan: baris pertama menyatakan dokumennya, setiap baris adalah satu baris rincian.',
+    'Baris dengan "{{field}}" yang sama membentuk satu catatan: baris pertama menyatakan dokumennya, setiap baris adalah satu baris rincian. Tanpa kolom itu, setiap baris menjadi satu catatan tersendiri.',
   byName: 'dicocokkan berdasarkan nama {{collection}}',
   notMapped: 'Tidak dipetakan',
   creates_one: '{{count}} akan dibuat',

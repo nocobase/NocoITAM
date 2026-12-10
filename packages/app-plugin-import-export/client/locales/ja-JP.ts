@@ -21,7 +21,7 @@ const jaJP: ImportExportResource = {
   mappingField: '項目',
   mappingColumn: 'ファイルの列',
   groupedRows:
-    '同じ「{{field}}」を持つ行は 1 件のレコードになります。最初の行が書類本体、各行が明細になります。',
+    '同じ「{{field}}」を持つ行は 1 件のレコードになります。最初の行が書類本体、各行が明細になります。この列を対応付けない場合は、1 行が 1 件のレコードになります。',
   byName: '{{collection}}の名前で照合',
   notMapped: '未対応付け',
   creates_one: '新規 {{count}} 件',

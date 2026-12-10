@@ -536,7 +536,9 @@ function ImportWizard({
                     >
                       <span>
                         {fieldLabel(field.key)}
-                        {field.required ? (
+                        {/* The grouping column may be left out: each row
+                            is then a record of its own. */}
+                        {field.required && field.key !== preview.groupBy ? (
                           <span className='text-destructive'> *</span>
                         ) : null}
                       </span>

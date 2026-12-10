@@ -21,7 +21,7 @@ const ptBR: ImportExportResource = {
   mappingField: 'Campo',
   mappingColumn: 'Coluna no arquivo',
   groupedRows:
-    'Linhas com o mesmo "{{field}}" formam um registro: a primeira linha descreve o documento, cada linha é uma linha do documento.',
+    'Linhas com o mesmo "{{field}}" formam um registro: a primeira linha descreve o documento, cada linha é uma linha do documento. Sem essa coluna, cada linha é um registro próprio.',
   byName: 'associado pelo nome em {{collection}}',
   notMapped: 'Não mapeado',
   creates_one: '{{count}} a criar',

@@ -20,7 +20,7 @@ const viVN: ImportExportResource = {
   mappingField: 'Trường',
   mappingColumn: 'Cột trong tệp',
   groupedRows:
-    'Các dòng có chung "{{field}}" tạo thành một hồ sơ: dòng đầu tiên ghi thông tin chứng từ, mỗi dòng là một dòng chi tiết.',
+    'Các dòng có chung "{{field}}" tạo thành một hồ sơ: dòng đầu tiên ghi thông tin chứng từ, mỗi dòng là một dòng chi tiết. Không ghép cột đó thì mỗi dòng là một hồ sơ riêng.',
   byName: 'khớp theo tên {{collection}}',
   notMapped: 'Chưa ghép',
   creates_one: '{{count}} sẽ tạo',
