@@ -111,23 +111,45 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `notification.channels` in-app entry in `config.yml` to deliver.
 - `pnpm` 11 prints "Already up to date" on stdout before a script runs; a
   script whose stdout another program parses must pass `--silent`.
-- CSV in and out goes through `server/providers/itam/csv.ts`; an importable
-  collection is an entry in `IMPORT_SPECS` (`imports.ts`) naming its fields,
-  header aliases and the reference collections resolved by name, plus its
-  name in `IMPORTABLE` (`client/lib/itam/data.ts`). The client wizard is
-  generic (`client/components/itam/import-export.tsx`), so a new collection
-  needs no client code. A spec with `group` builds one record from several
-  rows — purchase orders do, one row per line: `by` names the column the rows
-  share (the file's own order number; the application still assigns its own),
-  `lines` maps row fields to the child input's keys, and every other field is
-  read from the group's first row, where a later row may repeat it but not
-  contradict it. A grouped import creates only — there is no key to match an
-  existing document on — and a group whose row fails is not written at all,
-  because an order missing one of its lines is wrong in a way nobody sees.
-  `commitGroups` writes the document through its service and the lines
-  through `setLines` with `unrestricted()`, since the route authorized
-  `create` on the collection and the draft being filled is the one this same
-  call just created.
+- CSV in and out runs on the import-export plugin, `packages/app-plugin-import-export`
+  (2026-12-10, extracted from ITAM so NocoCRM can take it): the plugin owns
+  the CSV, the preview / validate / commit pipeline, the routes under
+  `/api/importExport` and the wizard; ITAM registers its collections with it in
+  `server/providers/itam/import-export.ts` from `ItamProvider.boot`, and
+  `shutdown` releases them. Every
+  listable collection exports (`read` on it, the caller's readable columns,
+  references as names); an importable one is an entry in `IMPORT_SPECS`
+  (`imports.ts`) naming its fields, header aliases and the reference
+  collections resolved by name, plus its name in `IMPORTABLE`
+  (`client/components/itam/import-export.tsx`), and importing needs
+  `create`. `createItamImports` writes each row through the domain
+  services. The client's `ImportExport` wraps the plugin's
+  component of the same name with ITAM's permissions, labels and query refresh,
+  so a new collection needs no client code. Keep ITAM's names out of the
+  plugin; a change there is shared with every application that takes it.
+  A spec with `group` builds one record from several rows — purchase
+  orders do, one row per line: `by` names the column the rows share (the
+  file's own order number; the application still assigns its own), `lines`
+  maps row fields to the child input's keys, and every other field is read
+  from the group's first row, where a later row may repeat it but not
+  contradict it. A grouped import creates only — there is no key to match
+  an existing document on — and a group whose row fails is not written at
+  all, because an order missing one of its lines is wrong in a way nobody
+  sees. Its `createGroup` is `procurement.createWithLines`: the order and
+  its lines in one transaction, the lines under `unrestricted()` since the
+  route authorized `create` and the draft is the one this call created. A
+  refused line rolls the order back and spends no order number (creating
+  then deleting did, 2026-12-10).
+  Validation runs ITAM's own rules too, through the plugin's `check` /
+  `checkGroup` (2026-12-10): master data through `masterData.checkCreate`
+  (`create`'s checks, without writing); devices, stock and entitlements by
+  `createWithin` in a transaction that is then rolled back; purchase orders
+  by `createWithLines` with `dryRun`, then each line alone to say which
+  lines the service refuses. A row matching an existing record is checked
+  by its write. Files are in the reader's language both ways: the client
+  passes the list's `fields` so headers, options, dates and yes / no use
+  the app's labels, the import reads those labels back, and a service's
+  refusal (`rejected`) is worded through `translateServerMessage`.
 - Files under `public/` are served at the application base path; reference
   them with `resolveAppUrl('/samples/…')`, never a literal `/main/…`.
 - Datetime columns are text since the sqlite driver became

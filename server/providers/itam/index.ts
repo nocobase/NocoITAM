@@ -84,7 +84,8 @@ import {
   LIFECYCLE_JOB_SCOPE,
   lifecycleRuntimeToken,
 } from './lifecycles.js';
-import { createImportService, importServiceToken } from './imports.js';
+import { registerItamImportExport } from './import-export.js';
+import { importExportToken } from '@nocobase/app-plugin-import-export/server/tokens';
 import {
   createProcurementService,
   procurementServiceToken,
@@ -163,7 +164,6 @@ export {
   attachmentServiceToken,
   demoServiceToken,
   historyServiceToken,
-  importServiceToken,
   itamNotifierToken,
   maintenanceServiceToken,
   procurementServiceToken,
@@ -379,6 +379,9 @@ export default class ItamProvider extends ServiceProvider<Application> {
   private lifecycleJobs: LifecycleJobs | undefined;
   /** Releases ITAM's notification templates (template 1.0.0-beta.92). */
   private releaseTemplates: (() => void)[] = [];
+
+  /** Removes ITAM's collections from the import-export plugin. */
+  private releaseImportExport: (() => void) | undefined;
 
   private effectJobs(): LifecycleJobs | undefined {
     const container = this.app.container;
@@ -664,16 +667,6 @@ export default class ItamProvider extends ServiceProvider<Application> {
         history: container.resolve(historyServiceToken),
         devices: container.resolve(deviceServiceToken),
         lifecycles: container.resolve(lifecycleRuntimeToken),
-      }),
-    );
-    container.singleton(importServiceToken, () =>
-      createImportService({
-        database: container.resolve(databaseManagerToken),
-        masterData: container.resolve(masterDataServiceToken),
-        devices: container.resolve(deviceServiceToken),
-        stock: container.resolve(stockServiceToken),
-        entitlements: container.resolve(entitlementServiceToken),
-        procurement: container.resolve(procurementServiceToken),
       }),
     );
     container.singleton(maintenanceServiceToken, () =>
@@ -970,10 +963,15 @@ export default class ItamProvider extends ServiceProvider<Application> {
 
   public override async shutdown(): Promise<void> {
     for (const release of this.releaseTemplates.splice(0)) release();
+    this.releaseImportExport?.();
+    this.releaseImportExport = undefined;
     await this.lifecycleJobs?.shutdown();
   }
 
   public override boot(): Promise<void> {
+    // CSV import and export of ITAM's lists, through the import-export plugin.
+    if (this.app.container.has(importExportToken))
+      this.releaseImportExport = registerItamImportExport(this.app.container);
     // The sealed client secrets of device sync connections, for `nocobase
     // secrets status` and `secrets rotate` (2026-10-15).
     if (this.app.container.has(secretsServiceToken))

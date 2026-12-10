@@ -21,7 +21,6 @@ export {
   repairServiceToken,
   demoServiceToken,
   historyServiceToken,
-  importServiceToken,
   maintenanceServiceToken,
   procurementServiceToken,
   documentReaderToken,

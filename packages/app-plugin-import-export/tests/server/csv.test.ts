@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+
+import { parseCsv, toCsv } from '../../server/csv.js';
+
+describe('CSV', () => {
+  it('reads quoted fields, doubled quotes, embedded newlines, CRLF and a BOM', () => {
+    const table = parseCsv(
+      '\uFEFFName,Notes\r\n"Acme, Inc.","said ""hi""\ntwice"\r\nBeta,\r\n\r\n',
+    );
+    expect(table.columns).toEqual(['Name', 'Notes']);
+    expect(table.rows).toEqual([
+      { Name: 'Acme, Inc.', Notes: 'said "hi"\ntwice' },
+      { Name: 'Beta', Notes: '' },
+    ]);
+  });
+
+  it('writes what it reads back', () => {
+    const rows = [
+      { name: 'Acme, Inc.', notes: 'said "hi"\ntwice' },
+      { name: 'Beta', notes: '' },
+    ];
+    const csv = toCsv(['name', 'notes'], rows);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(parseCsv(csv).rows).toEqual(rows);
+  });
+
+  it('writes numbers, booleans and objects, and nothing for a missing cell', () => {
+    expect(toCsv(['a', 'b', 'c', 'd'], [{ a: 1, b: true, c: { x: 1 } }])).toBe(
+      '\uFEFFa,b,c,d\n1,true,"{""x"":1}",\n',
+    );
+  });
+});

@@ -92,6 +92,19 @@ const placed = (values: Readonly<Record<string, unknown>>) =>
 const received = (values: Readonly<Record<string, unknown>>) =>
   Boolean(values.receivedAt);
 
+/**
+ * The fields a purchase order import reads that are not the order's own: a
+ * line's type, so the file may state it as the reader calls it.
+ */
+export const PO_LINE_IMPORT_FIELDS: readonly FieldDefinition[] = [
+  {
+    key: 'itemType',
+    label: 'fields.itemType',
+    type: 'select',
+    options: options('lineItemType', LINE_ITEM_TYPES),
+  },
+];
+
 export const PO_FIELDS: readonly FieldDefinition[] = [
   {
     key: 'orderNo',

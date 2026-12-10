@@ -1,0 +1,49 @@
+import type { ImportExportResource } from './en-US.js';
+
+const frFR: ImportExportResource = {
+  export: 'Exporter en CSV',
+  import: 'Importer un CSV',
+  importTitle: 'Importer : {{object}}',
+  step1: 'Choisissez un fichier CSV.',
+  step2: 'Associez les colonnes et validez ; rien n’est écrit avant l’import.',
+  step3: 'Les lignes ont été écrites.',
+  file: 'Fichier CSV',
+  fileLoaded: '{{name}} · {{rows}} lignes',
+  mapping: 'Correspondance des colonnes',
+  groupedRows:
+    'Les lignes partageant une valeur « {{field}} » forment une seule fiche : la première ligne décrit le document, chaque ligne en est une ligne.',
+  byName: 'rapproché par nom de {{collection}}',
+  notMapped: 'Non associé',
+  creates_one: '{{count}} à créer',
+  creates_other: '{{count}} à créer',
+  updates_one: '{{count}} à mettre à jour',
+  updates_other: '{{count}} à mettre à jour',
+  errors_one: '{{count}} ligne en erreur',
+  errors_other: '{{count}} lignes en erreur',
+  downloadErrors: 'Télécharger les lignes en erreur',
+  line: 'Ligne',
+  problem: 'Problème',
+  committed: 'Import terminé.',
+  validate: 'Valider',
+  commit_one: 'Importer {{count}} enregistrement',
+  commit_other: 'Importer {{count}} enregistrements',
+  close: 'Fermer',
+  cancel: 'Annuler',
+  problems: {
+    required: '{{field}} est obligatoire',
+    notANumber: '{{field}} : « {{value}} » n’est pas un nombre',
+    notADate: '{{field}} : « {{value}} » n’est pas une date (YYYY-MM-DD)',
+    notAnOption: '{{field}} : « {{value}} » ne fait pas partie de {{options}}',
+    unknownItems: '{{field}} : inconnu : {{value}}',
+    noMatch: '{{field}} : aucun élément de {{collection}} nommé « {{value}} »',
+    duplicate: '{{field}} : « {{value}} » figure aussi à la ligne {{line}}',
+    differs:
+      '{{field}} diffère de la première ligne de « {{group}} » (ligne {{line}})',
+    groupFailed: '« {{group}} » non importé : la ligne {{line}} est en erreur',
+    exists: 'Cet enregistrement existe déjà',
+    cannotCreate:
+      'Cette importation ne met à jour que des enregistrements existants',
+  },
+};
+
+export default frFR;

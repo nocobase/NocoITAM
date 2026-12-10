@@ -22,6 +22,7 @@ import file from '@nocobase/app-plugin-file/server';
 import mail from '@nocobase/app-plugin-mail/server';
 import agents from '@nocobase/app-plugin-agents/server';
 import demoMode from '@nocobase/app-plugin-demo-mode/server';
+import importExport from '@nocobase/app-plugin-import-export/server';
 
 const serverPlugins: AppServerPlugins = defineServerPlugins([
   concurrency,
@@ -44,6 +45,7 @@ const serverPlugins: AppServerPlugins = defineServerPlugins([
   foundation,
   agents,
   demoMode,
+  importExport,
 ]);
 
 export default serverPlugins;

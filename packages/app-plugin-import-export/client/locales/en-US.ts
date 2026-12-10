@@ -1,0 +1,53 @@
+import type { LocaleResource } from '@nocobase/i18n';
+
+const enUS = {
+  export: 'Export CSV',
+  import: 'Import CSV',
+  importTitle: 'Import {{object}}',
+  step1: 'Choose a CSV file.',
+  step2: 'Map the columns and validate; nothing is written until you import.',
+  step3: 'Rows were written.',
+  file: 'CSV file',
+  fileLoaded: '{{name}} · {{rows}} rows',
+  mapping: 'Column mapping',
+  groupedRows:
+    'Rows sharing a "{{field}}" make one record: the first row states the document, every row is a line.',
+  byName: 'matched by {{collection}} name',
+  notMapped: 'Not mapped',
+  creates_one: '{{count}} to create',
+  creates_other: '{{count}} to create',
+  updates_one: '{{count}} to update',
+  updates_other: '{{count}} to update',
+  errors_one: '{{count}} row with errors',
+  errors_other: '{{count}} rows with errors',
+  downloadErrors: 'Download error rows',
+  line: 'Line',
+  problem: 'Problem',
+  committed: 'Import finished.',
+  validate: 'Validate',
+  commit_one: 'Import {{count}} record',
+  commit_other: 'Import {{count}} records',
+  close: 'Close',
+  cancel: 'Cancel',
+  problems: {
+    required: '{{field}} is required',
+    notANumber: '{{field}}: "{{value}}" is not a number',
+    notADate: '{{field}}: "{{value}}" is not a date (YYYY-MM-DD)',
+    notAnOption: '{{field}}: "{{value}}" is not one of {{options}}',
+    unknownItems: '{{field}}: unknown {{value}}',
+    noMatch: '{{field}}: no {{collection}} named "{{value}}"',
+    duplicate: '{{field}}: "{{value}}" also appears on line {{line}}',
+    differs:
+      '{{field}} differs from the first row of "{{group}}" (line {{line}})',
+    groupFailed: '"{{group}}" not imported: line {{line}} has a problem',
+    exists: 'This record already exists',
+    cannotCreate: 'This import only updates existing records',
+  },
+};
+
+/**
+ * English is the source of truth for this plugin's locale shape.
+ */
+export type ImportExportResource = LocaleResource<typeof enUS>;
+
+export default enUS;

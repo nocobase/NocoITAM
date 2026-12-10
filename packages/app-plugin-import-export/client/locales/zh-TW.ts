@@ -1,0 +1,47 @@
+import type { ImportExportResource } from './en-US.js';
+
+const zhTW: ImportExportResource = {
+  export: '匯出 CSV',
+  import: '匯入 CSV',
+  importTitle: '匯入{{object}}',
+  step1: '選擇 CSV 檔案。',
+  step2: '對應欄位並驗證；按下匯入前不會寫入任何資料。',
+  step3: '資料已寫入。',
+  file: 'CSV 檔案',
+  fileLoaded: '{{name}} · {{rows}} 列',
+  mapping: '欄位對應',
+  groupedRows:
+    '同一「{{field}}」的多列合併為一筆記錄：第一列填寫單據本身，每一列是一筆明細。',
+  byName: '依{{collection}}名稱比對',
+  notMapped: '未對應',
+  creates_one: '新增 {{count}} 筆',
+  creates_other: '新增 {{count}} 筆',
+  updates_one: '更新 {{count}} 筆',
+  updates_other: '更新 {{count}} 筆',
+  errors_one: '{{count}} 列有錯誤',
+  errors_other: '{{count}} 列有錯誤',
+  downloadErrors: '下載錯誤列',
+  line: '列',
+  problem: '問題',
+  committed: '匯入完成。',
+  validate: '驗證',
+  commit_one: '匯入 {{count}} 筆',
+  commit_other: '匯入 {{count}} 筆',
+  close: '關閉',
+  cancel: '取消',
+  problems: {
+    required: '{{field}}為必填',
+    notANumber: '{{field}}：「{{value}}」不是數字',
+    notADate: '{{field}}：「{{value}}」不是日期（YYYY-MM-DD）',
+    notAnOption: '{{field}}：「{{value}}」不在可選值中（{{options}}）',
+    unknownItems: '{{field}}：未知的{{value}}',
+    noMatch: '{{field}}：沒有名為「{{value}}」的{{collection}}',
+    duplicate: '{{field}}：「{{value}}」與第 {{line}} 列重複',
+    differs: '{{field}}與「{{group}}」的第一列（第 {{line}} 列）不一致',
+    groupFailed: '「{{group}}」未匯入：第 {{line}} 列有錯誤',
+    exists: '此記錄已存在',
+    cannotCreate: '此匯入只能更新既有記錄',
+  },
+};
+
+export default zhTW;

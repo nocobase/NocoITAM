@@ -24,6 +24,7 @@ import file from '@nocobase/app-plugin-file/client';
 import mail from '@nocobase/app-plugin-mail/client';
 import agents from '@nocobase/app-plugin-agents/client';
 import demoMode from '@nocobase/app-plugin-demo-mode/client';
+import importExport from '@nocobase/app-plugin-import-export/client';
 
 const auditLabels = defineClientPlugin({
   packageName: '@nocobase/audit',
@@ -71,6 +72,7 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
     chatPath: '/agent-chat',
   }),
   demoMode(),
+  importExport(),
 ]);
 
 export default clientPlugins;

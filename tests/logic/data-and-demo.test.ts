@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { importExportToken } from '@nocobase/app-plugin-import-export/server/tokens';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +7,6 @@ import {
   maintenanceServiceToken,
   numberingServiceToken,
 } from '../../server/providers/index.js';
-import { parseCsv, toCsv } from '../../server/providers/itam/csv.js';
 import type { CommentInput } from '../../server/providers/itam/comments.js';
 import {
   createDemoService,
@@ -31,13 +31,17 @@ import { workbenchServiceToken } from '../../server/providers/itam/workbench.js'
 import { addDays, today } from '../../server/providers/itam/dates.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { disposalRoutes } from '../../server/routes/itam/disposals.js';
-import { dataRoutes } from '../../server/routes/itam/data.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
 import { purchaseOrderRoutes } from '../../server/routes/itam/purchase-orders.js';
 import { stockRoutes } from '../../server/routes/itam/stock.js';
 import { workbenchRoutes } from '../../server/routes/itam/workbench.js';
-import { createTestApp, json, type TestApp } from '../support/test-app.js';
+import {
+  createTestApp,
+  json,
+  type TestApp,
+  importExportRoutes,
+} from '../support/test-app.js';
 import { timeLimit } from '../support/test-database.js';
 
 // Full-story imports exercise the real services and exceed the default 30-second budget.
@@ -47,17 +51,39 @@ vi.setConfig({ testTimeout: timeLimit(120_000) });
 const manager = { user: 'mia', role: 'manager' as const };
 const employee = { user: 'li', role: 'employee' as const };
 
+/** CSV import and export run on the import-export plugin's routes, the rest on ITAM's. */
+const apiPath = (path: string): string =>
+  /^(imports|exports)\//.test(path)
+    ? `/api/importExport/${path}`
+    : `/api/itam/${path}`;
+
+/** An import's row report, as the import-export plugin answers it. */
+interface Report {
+  creates: number;
+  errors: number;
+  rows: {
+    line: number;
+    status: string;
+    id?: string;
+    problems: { code: string; field?: string; message: string }[];
+  }[];
+}
+
+/** A row's problems in English. */
+const messages = (row: Report['rows'][number] | undefined) =>
+  row?.problems.map((problem) => problem.message);
+
 describe('CSV import / export and demo data', () => {
   let app: TestApp;
   const post = (
     path: string,
     body: Record<string, unknown> = {},
     who: { user: string; role: 'employee' | 'support' | 'manager' } = manager,
-  ) => app.request(`/api/itam/${path}`, { ...json(body), ...who });
+  ) => app.request(apiPath(path), { ...json(body), ...who });
   const get = (
     path: string,
     who: { user: string; role: 'employee' | 'support' | 'manager' } = manager,
-  ) => app.request(`/api/itam/${path}`, who);
+  ) => app.request(apiPath(path), who);
   const data = async <T = Record<string, unknown>>(
     response: Response,
   ): Promise<T> => ((await response.json()) as { data: T }).data;
@@ -91,7 +117,7 @@ describe('CSV import / export and demo data', () => {
       purchaseOrderRoutes,
       stockRoutes,
       workbenchRoutes,
-      dataRoutes,
+      importExportRoutes,
     ])
       await app.mount(routes);
   });
@@ -100,17 +126,14 @@ describe('CSV import / export and demo data', () => {
     await app.destroy();
   });
 
-  it('parses and writes CSV with quotes, commas and newlines', () => {
-    const table = parseCsv(
-      '﻿name,notes\r\n"Acme, Inc.","multi\nline"\r\nplain,""\r\n',
+  it('takes its lists off the import-export plugin when it stops', async () => {
+    const other = await createTestApp();
+    const registry = other.container.resolve(importExportToken);
+    expect(registry.names()).toEqual(
+      expect.arrayContaining(['devices', 'people', 'purchaseOrders']),
     );
-    expect(table.columns).toEqual(['name', 'notes']);
-    expect(table.rows).toEqual([
-      { name: 'Acme, Inc.', notes: 'multi\nline' },
-      { name: 'plain', notes: '' },
-    ]);
-    const csv = toCsv(['name', 'notes'], table.rows);
-    expect(parseCsv(csv).rows).toEqual(table.rows);
+    await other.destroy();
+    expect(registry.names()).toEqual([]);
   });
 
   it('imports people, their status following the dates in the file', async () => {
@@ -189,12 +212,15 @@ describe('CSV import / export and demo data', () => {
     const validated = await data<{
       creates: number;
       errors: number;
-      rows: { line: number; errors: string[] }[];
+      rows: Report['rows'];
     }>(await step('devices', 'validate', devicesCsv));
     expect(validated.creates).toBe(2);
     expect(validated.errors).toBe(2);
-    expect(validated.rows[2]?.errors[0]).toContain('modelId');
-    expect(validated.rows[3]?.errors).toEqual(
+    expect(validated.rows[2]?.problems[0]).toMatchObject({
+      code: 'noMatch',
+      field: 'modelId',
+    });
+    expect(messages(validated.rows[3])).toEqual(
       expect.arrayContaining([
         expect.stringContaining('duplicated'),
         expect.stringContaining('YYYY-MM-DD'),
@@ -221,18 +247,27 @@ describe('CSV import / export and demo data', () => {
       ((await (await get('devices')).json()) as { total: number }).total,
     ).toBe(2);
 
-    const exported = await get(
-      'exports/devices?filter[status]=inStock&columns=deviceNo,serialNo,purchasePrice',
+    const exported = await data<{
+      columns: string[];
+      rows: Record<string, unknown>[];
+    }>(
+      await get(
+        'exports/devices?filter[status]=inStock&columns=deviceNo,serialNo,purchasePrice',
+      ),
     );
-    expect(exported.status).toBe(200);
-    const text = await exported.text();
-    expect(text).toContain('AS-100');
-    expect(text).toContain('12000');
+    expect(exported.columns).toEqual(['deviceNo', 'serialNo', 'purchasePrice']);
+    expect(exported.rows).toContainEqual(
+      expect.objectContaining({ deviceNo: 'AS-100' }),
+    );
+    expect(exported.rows.map((row) => Number(row.purchasePrice))).toContain(
+      12000,
+    );
     // References export as names, the way the pages and an import read them.
     const withModel = await (
       await get('exports/devices?columns=deviceNo,modelId,locationId')
     ).text();
     expect(withModel).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+    expect(withModel).toContain('MacBook Pro 14');
     // Employees export nothing they cannot read.
     expect((await get('exports/devices', employee)).status).toBe(403);
     expect(
@@ -284,12 +319,20 @@ describe('CSV import / export and demo data', () => {
       unitPrice: 'price',
     });
 
+    // Validating writes nothing, and spends no order number.
+    expect(
+      await data<{ creates: number; errors: number }>(
+        await step('purchaseOrders', 'validate', csv),
+      ),
+    ).toMatchObject({ creates: 2, errors: 0 });
     const committed = await data<{
       creates: number;
       errors: number;
       rows: { line: number; status: string; id?: string }[];
     }>(await step('purchaseOrders', 'commit', csv));
     expect(committed.errors).toBe(0);
+    // Two orders, however many rows.
+    expect(committed.creates).toBe(2);
     // Every row is a line, and the two rows of PO-A land on one order.
     expect(committed.rows.map((row) => row.status)).toEqual([
       'created',
@@ -325,40 +368,62 @@ describe('CSV import / export and demo data', () => {
     ].join('\n');
     const validated = await data<{
       errors: number;
-      rows: { line: number; errors: string[] }[];
+      rows: Report['rows'];
     }>(await step('purchaseOrders', 'validate', conflicting));
     expect(validated.errors).toBe(3);
-    expect(validated.rows[1]?.errors[0]).toContain('reason');
-    expect(validated.rows[0]?.errors[0]).toContain('not imported');
-    expect(validated.rows[2]?.errors[0]).toContain('quantity');
+    expect(validated.rows.map((row) => row.problems[0]?.code)).toEqual([
+      'groupFailed',
+      'differs',
+      'notANumber',
+    ]);
+    expect(validated.rows[1]?.problems[0]?.field).toBe('reason');
     expect(
       ((await (await get('purchase-orders')).json()) as { total: number })
         .total,
     ).toBe(2);
 
     // A line the order service refuses (an accessory line on a laptop model)
-    // passes validation and fails only when the lines are written. The order
-    // created just before is removed again, so the group leaves nothing
-    // behind, while the next group still lands.
+    // is found when the file is validated, on its own line, and takes its
+    // order with it; the next order still lands.
     const mismatched = [
       'Order No,reason,itemType,model,qty',
       'PO-E,newHire,device,T14,1',
       'PO-E,newHire,accessory,T14,1',
       'PO-F,project,accessory,USB-C Dock,3',
     ].join('\n');
-    const partial = await data<{
-      errors: number;
-      rows: { line: number; status: string; errors?: string[] }[];
-    }>(await step('purchaseOrders', 'commit', mismatched));
+    const checked = await data<Report>(
+      await step('purchaseOrders', 'validate', mismatched),
+    );
+    expect(checked).toMatchObject({ creates: 1, errors: 2 });
+    expect(checked.rows.map((row) => row.problems)).toEqual([
+      [expect.objectContaining({ code: 'groupFailed' })],
+      [
+        {
+          code: 'rejected',
+          field: 'itemType',
+          message: "The line type does not match the model's category",
+        },
+      ],
+      [],
+    ]);
+    const partial = await data<Report>(
+      await step('purchaseOrders', 'commit', mismatched),
+    );
     expect(partial.rows.map((row) => row.status)).toEqual([
       'error',
       'error',
       'created',
     ]);
-    expect(partial.rows[1]?.errors?.[0]).toContain("model's category");
-    const after = await data<{ id: string }[]>(await get('purchase-orders'));
+    const after = await data<{ id: string; orderNo: string }[]>(
+      await get('purchase-orders?sort=createdAt&order=asc'),
+    );
     expect(after).toHaveLength(3);
     expect(after.map((order) => order.id)).toContain(partial.rows[2]?.id);
+    // Neither the checks nor the refused order spent a number.
+    const numbers = after.map((order) =>
+      Number(order.orderNo.replace(/\D/g, '')),
+    );
+    expect(numbers).toEqual([numbers[0], numbers[0]! + 1, numbers[0]! + 2]);
   });
 
   it('shows the demo’s platforms as connected and syncs them from the demo', async () => {

@@ -11,7 +11,9 @@ import { Hono, type MiddlewareHandler } from 'hono';
 
 import { ITAM_RESOURCES } from '../../server/providers/itam/authz-resources.js';
 import { findItamCollection } from '../../server/providers/itam/collections.js';
+import importExport from '@nocobase/app-plugin-import-export/server';
 import ItamProvider from '../../server/providers/itam/index.js';
+import { registerItamImportExport } from '../../server/providers/itam/import-export.js';
 import { createTestDatabase, type TestDatabase } from './test-database.js';
 
 /**
@@ -81,6 +83,11 @@ interface NotificationSendInput {
   };
 }
 
+/** A route contribution the test app mounts under `/api`. */
+export interface TestRouteContribution {
+  createRouter(app: Application): Hono | Promise<Hono>;
+}
+
 export interface TestApp {
   readonly container: ServiceContainer;
   readonly db: TestDatabase;
@@ -91,10 +98,7 @@ export interface TestApp {
     path: string,
     init?: RequestInit & { readonly user?: string; readonly role?: TestRole },
   ): Promise<Response>;
-  mount(
-    contribution: { createRouter(app: Application): Hono | Promise<Hono> },
-    prefix?: string,
-  ): Promise<void>;
+  mount(contribution: TestRouteContribution, prefix?: string): Promise<void>;
   destroy(): Promise<void>;
 }
 
@@ -282,6 +286,11 @@ export async function createTestApp(
 
   const app = { container } as unknown as Application;
   new ItamProvider(app).register();
+  // The import-export plugin and ITAM's collections on it, which the providers'
+  // boot registers in the application and its shutdown releases, as destroy does.
+  for (const Provider of importExport.serviceProviders ?? [])
+    new Provider(app).register();
+  const releaseImportExport = registerItamImportExport(container);
 
   const root = new Hono();
   root.onError((error, context) => {
@@ -311,7 +320,10 @@ export async function createTestApp(
         },
       });
     },
-    destroy: () => db.destroy(),
+    destroy: async () => {
+      releaseImportExport();
+      await db.destroy();
+    },
   };
 }
 
@@ -320,3 +332,7 @@ export const json = (body: unknown): RequestInit => ({
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+/** The import-export plugin's routes, `/api/importExport/*`, which ITAM's CSV import and export run on. */
+export const importExportRoutes: TestRouteContribution = (importExport.routes ??
+  [])[0] as TestRouteContribution;

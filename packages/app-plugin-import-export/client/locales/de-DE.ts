@@ -1,0 +1,49 @@
+import type { ImportExportResource } from './en-US.js';
+
+const deDE: ImportExportResource = {
+  export: 'CSV exportieren',
+  import: 'CSV importieren',
+  importTitle: '{{object}} importieren',
+  step1: 'Wählen Sie eine CSV-Datei.',
+  step2: 'Spalten zuordnen und prüfen; geschrieben wird erst beim Import.',
+  step3: 'Zeilen wurden geschrieben.',
+  file: 'CSV-Datei',
+  fileLoaded: '{{name}} · {{rows}} Zeilen',
+  mapping: 'Spaltenzuordnung',
+  groupedRows:
+    'Zeilen mit gleichem Wert in „{{field}}“ bilden einen Datensatz: Die erste Zeile beschreibt den Beleg, jede Zeile ist eine Position.',
+  byName: 'über den Namen ({{collection}}) zugeordnet',
+  notMapped: 'Nicht zugeordnet',
+  creates_one: '{{count}} anzulegen',
+  creates_other: '{{count}} anzulegen',
+  updates_one: '{{count}} zu aktualisieren',
+  updates_other: '{{count}} zu aktualisieren',
+  errors_one: '{{count}} Zeile mit Fehlern',
+  errors_other: '{{count}} Zeilen mit Fehlern',
+  downloadErrors: 'Fehlerzeilen herunterladen',
+  line: 'Zeile',
+  problem: 'Problem',
+  committed: 'Import abgeschlossen.',
+  validate: 'Prüfen',
+  commit_one: '{{count}} Datensatz importieren',
+  commit_other: '{{count}} Datensätze importieren',
+  close: 'Schließen',
+  cancel: 'Abbrechen',
+  problems: {
+    required: '{{field}} ist erforderlich',
+    notANumber: '{{field}}: „{{value}}“ ist keine Zahl',
+    notADate: '{{field}}: „{{value}}“ ist kein Datum (YYYY-MM-DD)',
+    notAnOption: '{{field}}: „{{value}}“ ist keiner der Werte {{options}}',
+    unknownItems: '{{field}}: unbekannt: {{value}}',
+    noMatch: '{{field}}: kein Eintrag in {{collection}} namens „{{value}}“',
+    duplicate: '{{field}}: „{{value}}“ steht auch in Zeile {{line}}',
+    differs:
+      '{{field}} weicht von der ersten Zeile von „{{group}}“ ab (Zeile {{line}})',
+    groupFailed:
+      '„{{group}}“ nicht importiert: Zeile {{line}} hat einen Fehler',
+    exists: 'Dieser Datensatz existiert bereits',
+    cannotCreate: 'Dieser Import aktualisiert nur vorhandene Datensätze',
+  },
+};
+
+export default deDE;
