@@ -1,6 +1,7 @@
 import { useApiClient } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
-import { Download, Upload } from 'lucide-react';
+import { cn } from 'cn';
+import { Download, FileUp, Upload } from 'lucide-react';
 import { useEffect, useState, type ReactElement } from 'react';
 
 import { Badge } from './ui/badge.js';
@@ -337,6 +338,7 @@ function ImportWizard({
   const [fields, setFields] = useState<readonly RecordImportField[]>();
   const [csv, setCsv] = useState<string>();
   const [fileName, setFileName] = useState<string>();
+  const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<RecordImportPreview>();
   const [mapping, setMapping] = useState<Record<string, string | undefined>>(
     {},
@@ -461,25 +463,51 @@ function ImportWizard({
           <DialogDescription>{t(`step${step}`)}</DialogDescription>
         </DialogHeader>
         <div className='space-y-4'>
-          <div className='grid gap-1.5'>
-            <Label htmlFor='record-import-file'>{t('file')}</Label>
+          {/* The browser's own file input shows its own words in its own
+              language; a drop zone in the reader's language replaces it. */}
+          <label
+            htmlFor='record-import-file'
+            className={cn(
+              'flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center transition-colors hover:bg-muted/50',
+              dragging && 'border-primary bg-muted/50',
+              !fields && 'pointer-events-none opacity-50',
+            )}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              const file = event.dataTransfer.files[0];
+              if (file && fields) load(file);
+            }}
+          >
+            <FileUp className='mb-1 size-5 text-muted-foreground' />
+            <span className='text-sm font-medium'>
+              {fileName && preview
+                ? t('fileLoaded', { name: fileName, rows: preview.total })
+                : t('chooseFile')}
+            </span>
+            <span className='text-xs text-muted-foreground'>
+              {fileName ? t('replaceFile') : t('dropHint')}
+            </span>
             <input
               id='record-import-file'
               type='file'
               accept='.csv,text/csv'
-              className='text-sm'
+              aria-label={t('file')}
+              className='sr-only'
               disabled={!fields}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file) load(file);
+                // The same file chosen again, after it was edited, loads again.
+                event.target.value = '';
               }}
             />
-            {fileName && preview ? (
-              <p className='text-xs text-muted-foreground'>
-                {t('fileLoaded', { name: fileName, rows: preview.total })}
-              </p>
-            ) : null}
-          </div>
+          </label>
           {preview?.groupBy ? (
             // A document import: the reader has to know that repeating the
             // key is how a second line is added, not a second record.

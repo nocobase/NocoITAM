@@ -8,11 +8,15 @@ const deDE: ImportExportResource = {
   exportLines: 'Nach Positionen (eine Zeile je Position)',
   import: 'CSV importieren',
   importTitle: '{{object}} importieren',
-  step1: 'Wählen Sie eine CSV-Datei.',
+  step1:
+    'Die erste Zeile enthält die Spaltennamen; im nächsten Schritt ordnen Sie sie Feldern zu.',
   step2: 'Spalten zuordnen und prüfen; geschrieben wird erst beim Import.',
   step3: 'Zeilen wurden geschrieben.',
   file: 'CSV-Datei',
   fileLoaded: '{{name}} · {{rows}} Zeilen',
+  chooseFile: 'CSV-Datei auswählen',
+  dropHint: 'Klicken zum Auswählen oder Datei hierher ziehen',
+  replaceFile: 'Klicken, um eine andere Datei zu wählen',
   mapping: 'Spaltenzuordnung',
   groupedRows:
     'Zeilen mit gleichem Wert in „{{field}}“ bilden einen Datensatz: Die erste Zeile beschreibt den Beleg, jede Zeile ist eine Position.',

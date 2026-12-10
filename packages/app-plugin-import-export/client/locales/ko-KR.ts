@@ -8,12 +8,15 @@ const koKR: ImportExportResource = {
   exportLines: '명세별(명세 1건당 1행)',
   import: 'CSV 가져오기',
   importTitle: '{{object}} 가져오기',
-  step1: 'CSV 파일을 선택합니다.',
+  step1: '첫 행은 열 이름입니다. 다음 단계에서 열을 필드에 연결합니다.',
   step2:
     '열을 매핑하고 검증합니다. 가져오기 전까지는 데이터가 기록되지 않습니다.',
   step3: '데이터를 기록했습니다.',
   file: 'CSV 파일',
   fileLoaded: '{{name}} · {{rows}}행',
+  chooseFile: 'CSV 파일 선택',
+  dropHint: '클릭해 선택하거나 여기로 끌어다 놓으세요',
+  replaceFile: '클릭해 다른 파일 선택',
   mapping: '열 매핑',
   groupedRows:
     '"{{field}}" 값이 같은 행은 하나의 레코드가 됩니다. 첫 행이 문서 본문이고, 각 행이 품목입니다.',

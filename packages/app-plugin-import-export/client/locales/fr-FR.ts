@@ -8,11 +8,15 @@ const frFR: ImportExportResource = {
   exportLines: 'Par ligne de détail (une ligne par article)',
   import: 'Importer un CSV',
   importTitle: 'Importer : {{object}}',
-  step1: 'Choisissez un fichier CSV.',
+  step1:
+    'La première ligne contient les noms de colonnes ; vous les associez ensuite aux champs.',
   step2: 'Associez les colonnes et validez ; rien n’est écrit avant l’import.',
   step3: 'Les lignes ont été écrites.',
   file: 'Fichier CSV',
   fileLoaded: '{{name}} · {{rows}} lignes',
+  chooseFile: 'Choisir un fichier CSV',
+  dropHint: 'Cliquez pour choisir ou déposez un fichier ici',
+  replaceFile: 'Cliquez pour choisir un autre fichier',
   mapping: 'Correspondance des colonnes',
   groupedRows:
     'Les lignes partageant une valeur « {{field}} » forment une seule fiche : la première ligne décrit le document, chaque ligne en est une ligne.',

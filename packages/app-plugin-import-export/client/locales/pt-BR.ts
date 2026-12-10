@@ -8,11 +8,15 @@ const ptBR: ImportExportResource = {
   exportLines: 'Por item (uma linha por item)',
   import: 'Importar CSV',
   importTitle: 'Importar {{object}}',
-  step1: 'Escolha um arquivo CSV.',
+  step1:
+    'A primeira linha traz os nomes das colunas; em seguida você as associa aos campos.',
   step2: 'Mapeie as colunas e valide; nada é gravado até você importar.',
   step3: 'As linhas foram gravadas.',
   file: 'Arquivo CSV',
   fileLoaded: '{{name}} · {{rows}} linhas',
+  chooseFile: 'Escolher um arquivo CSV',
+  dropHint: 'Clique para escolher ou solte um arquivo aqui',
+  replaceFile: 'Clique para escolher outro arquivo',
   mapping: 'Mapeamento de colunas',
   groupedRows:
     'Linhas com o mesmo "{{field}}" formam um registro: a primeira linha descreve o documento, cada linha é uma linha do documento.',

@@ -8,12 +8,16 @@ const idID: ImportExportResource = {
   exportLines: 'Per rincian (satu baris per rincian)',
   import: 'Impor CSV',
   importTitle: 'Impor {{object}}',
-  step1: 'Pilih file CSV.',
+  step1:
+    'Baris pertama berisi nama kolom; berikutnya Anda mencocokkannya dengan field.',
   step2:
     'Petakan kolom dan validasi; tidak ada yang ditulis sampai Anda mengimpor.',
   step3: 'Baris telah ditulis.',
   file: 'File CSV',
   fileLoaded: '{{name}} · {{rows}} baris',
+  chooseFile: 'Pilih file CSV',
+  dropHint: 'Klik untuk memilih, atau seret file ke sini',
+  replaceFile: 'Klik untuk memilih file lain',
   mapping: 'Pemetaan kolom',
   groupedRows:
     'Baris dengan "{{field}}" yang sama membentuk satu catatan: baris pertama menyatakan dokumennya, setiap baris adalah satu baris rincian.',

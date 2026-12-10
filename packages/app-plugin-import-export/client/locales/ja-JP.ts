@@ -8,12 +8,15 @@ const jaJP: ImportExportResource = {
   exportLines: '明細ごと（明細 1 件 1 行）',
   import: 'CSV をインポート',
   importTitle: '{{object}}をインポート',
-  step1: 'CSV ファイルを選択します。',
+  step1: '1 行目は列名です。次の手順で列を項目に対応付けます。',
   step2:
     '列を対応付けて検証します。インポートするまでデータは書き込まれません。',
   step3: 'データを書き込みました。',
   file: 'CSV ファイル',
   fileLoaded: '{{name}} · {{rows}} 行',
+  chooseFile: 'CSV ファイルを選択',
+  dropHint: 'クリックして選択するか、ここにドロップ',
+  replaceFile: 'クリックして別のファイルを選択',
   mapping: '列の対応付け',
   groupedRows:
     '同じ「{{field}}」を持つ行は 1 件のレコードになります。最初の行が書類本体、各行が明細になります。',
