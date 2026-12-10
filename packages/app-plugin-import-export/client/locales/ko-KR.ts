@@ -18,6 +18,8 @@ const koKR: ImportExportResource = {
   dropHint: '클릭해 선택하거나 여기로 끌어다 놓으세요',
   replaceFile: '클릭해 다른 파일 선택',
   mapping: '열 매핑',
+  mappingField: '필드',
+  mappingColumn: '파일의 열',
   groupedRows:
     '"{{field}}" 값이 같은 행은 하나의 레코드가 됩니다. 첫 행이 문서 본문이고, 각 행이 품목입니다.',
   byName: '{{collection}} 이름으로 대조',

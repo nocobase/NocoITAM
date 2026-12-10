@@ -17,6 +17,8 @@ const viVN: ImportExportResource = {
   dropHint: 'Nhấp để chọn hoặc kéo tệp vào đây',
   replaceFile: 'Nhấp để chọn tệp khác',
   mapping: 'Ghép cột',
+  mappingField: 'Trường',
+  mappingColumn: 'Cột trong tệp',
   groupedRows:
     'Các dòng có chung "{{field}}" tạo thành một hồ sơ: dòng đầu tiên ghi thông tin chứng từ, mỗi dòng là một dòng chi tiết.',
   byName: 'khớp theo tên {{collection}}',

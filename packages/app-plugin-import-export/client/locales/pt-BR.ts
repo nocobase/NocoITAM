@@ -18,6 +18,8 @@ const ptBR: ImportExportResource = {
   dropHint: 'Clique para escolher ou solte um arquivo aqui',
   replaceFile: 'Clique para escolher outro arquivo',
   mapping: 'Mapeamento de colunas',
+  mappingField: 'Campo',
+  mappingColumn: 'Coluna no arquivo',
   groupedRows:
     'Linhas com o mesmo "{{field}}" formam um registro: a primeira linha descreve o documento, cada linha é uma linha do documento.',
   byName: 'associado pelo nome em {{collection}}',

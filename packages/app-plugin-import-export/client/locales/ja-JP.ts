@@ -18,6 +18,8 @@ const jaJP: ImportExportResource = {
   dropHint: 'クリックして選択するか、ここにドロップ',
   replaceFile: 'クリックして別のファイルを選択',
   mapping: '列の対応付け',
+  mappingField: '項目',
+  mappingColumn: 'ファイルの列',
   groupedRows:
     '同じ「{{field}}」を持つ行は 1 件のレコードになります。最初の行が書類本体、各行が明細になります。',
   byName: '{{collection}}の名前で照合',

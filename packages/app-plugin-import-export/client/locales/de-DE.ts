@@ -18,6 +18,8 @@ const deDE: ImportExportResource = {
   dropHint: 'Klicken zum Auswählen oder Datei hierher ziehen',
   replaceFile: 'Klicken, um eine andere Datei zu wählen',
   mapping: 'Spaltenzuordnung',
+  mappingField: 'Feld',
+  mappingColumn: 'Spalte in der Datei',
   groupedRows:
     'Zeilen mit gleichem Wert in „{{field}}“ bilden einen Datensatz: Die erste Zeile beschreibt den Beleg, jede Zeile ist eine Position.',
   byName: 'über den Namen ({{collection}}) zugeordnet',

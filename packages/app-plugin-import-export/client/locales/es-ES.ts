@@ -18,6 +18,8 @@ const esES: ImportExportResource = {
   dropHint: 'Haz clic para elegir o suelta un archivo aquí',
   replaceFile: 'Haz clic para elegir otro archivo',
   mapping: 'Asignación de columnas',
+  mappingField: 'Campo',
+  mappingColumn: 'Columna del archivo',
   groupedRows:
     'Las filas que comparten «{{field}}» forman un registro: la primera fila indica el documento y cada fila es una línea.',
   byName: 'asociado por nombre de {{collection}}',

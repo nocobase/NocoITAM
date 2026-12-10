@@ -18,6 +18,8 @@ const frFR: ImportExportResource = {
   dropHint: 'Cliquez pour choisir ou déposez un fichier ici',
   replaceFile: 'Cliquez pour choisir un autre fichier',
   mapping: 'Correspondance des colonnes',
+  mappingField: 'Champ',
+  mappingColumn: 'Colonne du fichier',
   groupedRows:
     'Les lignes partageant une valeur « {{field}} » forment une seule fiche : la première ligne décrit le document, chaque ligne en est une ligne.',
   byName: 'rapproché par nom de {{collection}}',

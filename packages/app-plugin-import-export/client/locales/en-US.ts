@@ -17,6 +17,8 @@ const enUS = {
   dropHint: 'Click to choose, or drop a file here',
   replaceFile: 'Click to choose another file',
   mapping: 'Column mapping',
+  mappingField: 'Field',
+  mappingColumn: 'Column in the file',
   groupedRows:
     'Rows sharing a "{{field}}" make one record: the first row states the document, every row is a line.',
   byName: 'matched by {{collection}} name',

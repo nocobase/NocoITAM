@@ -518,22 +518,33 @@ function ImportWizard({
           {preview ? (
             <div className='space-y-2'>
               <h3 className='text-sm font-medium'>{t('mapping')}</h3>
-              <div className='grid gap-2 sm:grid-cols-2'>
+              {/* One field per row, the field on the left and the file's
+                  column it reads on the right (2026-12-10). */}
+              <div className='divide-y rounded-lg border'>
+                <div className='grid grid-cols-2 gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground'>
+                  <span>{t('mappingField')}</span>
+                  <span>{t('mappingColumn')}</span>
+                </div>
                 {preview.fields.map((field) => (
-                  <div key={field.key} className='grid min-w-0 gap-1'>
-                    <Label htmlFor={`map-${field.key}`} className='text-xs'>
-                      {fieldLabel(field.key)}
-                      {field.required ? (
-                        <span className='text-destructive'> *</span>
-                      ) : null}
+                  <div
+                    key={field.key}
+                    className='grid grid-cols-2 items-center gap-3 px-3 py-2'
+                  >
+                    <Label
+                      htmlFor={`map-${field.key}`}
+                      className='flex min-w-0 flex-col items-start gap-0.5'
+                    >
+                      <span>
+                        {fieldLabel(field.key)}
+                        {field.required ? (
+                          <span className='text-destructive'> *</span>
+                        ) : null}
+                      </span>
                       {field.reference ? (
-                        <span className='text-muted-foreground'>
-                          {' '}
-                          (
+                        <span className='text-xs font-normal text-muted-foreground'>
                           {t('byName', {
                             collection: collectionLabel(field.reference),
                           })}
-                          )
                         </span>
                       ) : null}
                     </Label>

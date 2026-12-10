@@ -17,6 +17,8 @@ const zhCN: ImportExportResource = {
   dropHint: '点击选择，或把文件拖到这里',
   replaceFile: '点击更换文件',
   mapping: '列映射',
+  mappingField: '字段',
+  mappingColumn: '文件中的列',
   groupedRows:
     '同一“{{field}}”的多行合并为一条记录：第一行填单据本身，每一行是一条明细。',
   byName: '按{{collection}}名称匹配',

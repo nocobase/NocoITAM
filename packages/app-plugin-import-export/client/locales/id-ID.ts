@@ -19,6 +19,8 @@ const idID: ImportExportResource = {
   dropHint: 'Klik untuk memilih, atau seret file ke sini',
   replaceFile: 'Klik untuk memilih file lain',
   mapping: 'Pemetaan kolom',
+  mappingField: 'Field',
+  mappingColumn: 'Kolom di file',
   groupedRows:
     'Baris dengan "{{field}}" yang sama membentuk satu catatan: baris pertama menyatakan dokumennya, setiap baris adalah satu baris rincian.',
   byName: 'dicocokkan berdasarkan nama {{collection}}',

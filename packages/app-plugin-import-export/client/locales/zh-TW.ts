@@ -17,6 +17,8 @@ const zhTW: ImportExportResource = {
   dropHint: '點擊選擇，或把檔案拖到這裡',
   replaceFile: '點擊更換檔案',
   mapping: '欄位對應',
+  mappingField: '欄位',
+  mappingColumn: '檔案中的欄',
   groupedRows:
     '同一「{{field}}」的多列合併為一筆記錄：第一列填寫單據本身，每一列是一筆明細。',
   byName: '依{{collection}}名稱比對',
