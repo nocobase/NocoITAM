@@ -54,9 +54,14 @@ export function parseCsv(text: string): CsvTable {
   };
 }
 
+/**
+ * Writes `rows` by `columns`, with a byte order mark so Excel reads it as
+ * UTF-8. `header` is the first line when the columns go by other names.
+ */
 export function toCsv(
   columns: readonly string[],
   rows: readonly Readonly<Record<string, unknown>>[],
+  header: readonly string[] = columns,
 ): string {
   const escape = (value: unknown) => {
     const text =
@@ -69,7 +74,7 @@ export function toCsv(
             : JSON.stringify(value);
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
-  const lines = [columns.map(escape).join(',')];
+  const lines = [header.map(escape).join(',')];
   for (const row of rows)
     lines.push(columns.map((column) => escape(row[column])).join(','));
   return `\uFEFF${lines.join('\n')}\n`;

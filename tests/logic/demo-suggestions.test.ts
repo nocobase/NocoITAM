@@ -12,12 +12,15 @@ import {
 } from '../../server/providers/itam/demo.js';
 import type { OperationContext } from '../../server/providers/itam/devices.js';
 import type { Row } from '../../server/providers/itam/collection-query.js';
-import { dataRoutes } from '../../server/routes/itam/data.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
 import { purchaseOrderRoutes } from '../../server/routes/itam/purchase-orders.js';
-import { createTestApp, type TestApp } from '../support/test-app.js';
+import {
+  createTestApp,
+  type TestApp,
+  importExportRoutes,
+} from '../support/test-app.js';
 import { timeLimit } from '../support/test-database.js';
 
 // No model may be asked while the demo is imported.
@@ -65,7 +68,7 @@ describe('the demo’s AI suggestions', () => {
       deviceRoutes,
       entitlementRoutes,
       purchaseOrderRoutes,
-      dataRoutes,
+      importExportRoutes,
     ])
       await app.mount(routes);
     // The asset manager set's holders, as the authorization plugin lists them.

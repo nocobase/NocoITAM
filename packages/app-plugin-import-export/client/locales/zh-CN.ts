@@ -1,0 +1,47 @@
+import type { ImportExportResource } from './en-US.js';
+
+const zhCN: ImportExportResource = {
+  export: '导出 CSV',
+  import: '导入 CSV',
+  importTitle: '导入{{object}}',
+  step1: '选择 CSV 文件。',
+  step2: '映射列并校验；点击导入前不会写入任何数据。',
+  step3: '数据已写入。',
+  file: 'CSV 文件',
+  fileLoaded: '{{name}} · {{rows}} 行',
+  mapping: '列映射',
+  groupedRows:
+    '同一“{{field}}”的多行合并为一条记录：第一行填单据本身，每一行是一条明细。',
+  byName: '按{{collection}}名称匹配',
+  notMapped: '未映射',
+  creates_one: '新增 {{count}} 条',
+  creates_other: '新增 {{count}} 条',
+  updates_one: '更新 {{count}} 条',
+  updates_other: '更新 {{count}} 条',
+  errors_one: '{{count}} 行有错误',
+  errors_other: '{{count}} 行有错误',
+  downloadErrors: '下载错误行',
+  line: '行',
+  problem: '问题',
+  committed: '导入完成。',
+  validate: '校验',
+  commit_one: '导入 {{count}} 条',
+  commit_other: '导入 {{count}} 条',
+  close: '关闭',
+  cancel: '取消',
+  problems: {
+    required: '{{field}}必填',
+    notANumber: '{{field}}：“{{value}}”不是数字',
+    notADate: '{{field}}：“{{value}}”不是日期（YYYY-MM-DD）',
+    notAnOption: '{{field}}：“{{value}}”不在可选值中（{{options}}）',
+    unknownItems: '{{field}}：未知的{{value}}',
+    noMatch: '{{field}}：没有名为“{{value}}”的{{collection}}',
+    duplicate: '{{field}}：“{{value}}”与第 {{line}} 行重复',
+    differs: '{{field}}与“{{group}}”的第一行（第 {{line}} 行）不一致',
+    groupFailed: '“{{group}}”未导入：第 {{line}} 行有错误',
+    exists: '该记录已存在',
+    cannotCreate: '此导入只能更新已有记录',
+  },
+};
+
+export default zhCN;

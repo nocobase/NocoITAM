@@ -226,6 +226,16 @@ export interface MasterDataService {
     /** How it reached the record, e.g. `ai` for AI 整理 (2026-10-20). */
     origin?: HistoryOrigin,
   ): Promise<Row>;
+  /**
+   * Runs `create`'s checks without writing: what an import's validation
+   * asks of every new row, so a file is put right before anything is
+   * written (2026-12-10).
+   */
+  checkCreate(
+    collection: string,
+    input: Row,
+    conditions: DatabaseAuthorizationConditions,
+  ): Promise<void>;
   update(
     collection: string,
     id: string,
@@ -794,6 +804,40 @@ export function createMasterDataService(
       .execute();
   };
 
+  /**
+   * What `create` checks before it writes, and the input it then writes (a
+   * sub-category takes what its parent applies to).
+   */
+  const assertCreatable = async (
+    collection: string,
+    input: Row,
+    conditions: DatabaseAuthorizationConditions,
+  ): Promise<{ input: Row; parent: Row | undefined }> => {
+    require(collection);
+    assertInputFields(input, conditions.fieldAccess?.input ?? '*');
+    await assertUnique(collection, input);
+    assertDepreciation(collection, input);
+    const parent = await assertParent(collection, undefined, input.parentId);
+    // A sub-category inherits what its parent applies to; only roots choose.
+    const effective =
+      collection === 'categories' && parent
+        ? { ...input, appliesTo: parent.appliesTo }
+        : input;
+    await assertModelCategory(collection, effective);
+    // 在职状态 follows the dates on a create as well as an update: a
+    // person entered with a date already passed — a leaver recorded after
+    // the fact, or an import — was stored `active` and stayed so until the
+    // nightly job came round, which is long enough for the register to say
+    // somebody still works here when the file said otherwise.
+    if (collection === 'people' && 'employmentStatus' in effective) {
+      throw new ValidationError(
+        'Employment status follows the joining and leave dates and cannot be set directly',
+        'employmentStatus',
+      );
+    }
+    return { input: effective, parent };
+  };
+
   return {
     definition: (collection) => definitions.get(collection),
 
@@ -851,27 +895,17 @@ export function createMasterDataService(
       );
     },
 
-    async create(collection, input, actorId, conditions, origin) {
+    async checkCreate(collection, input, conditions) {
+      await assertCreatable(collection, input, conditions);
+    },
+
+    async create(collection, given, actorId, conditions, origin) {
       const definition = require(collection);
-      assertInputFields(input, conditions.fieldAccess?.input ?? '*');
-      await assertUnique(collection, input);
-      assertDepreciation(collection, input);
-      const parent = await assertParent(collection, undefined, input.parentId);
-      // A sub-category inherits what its parent applies to; only roots choose.
-      if (collection === 'categories' && parent)
-        input = { ...input, appliesTo: parent.appliesTo };
-      await assertModelCategory(collection, input);
-      // 在职状态 follows the dates on a create as well as an update: a
-      // person entered with a date already passed — a leaver recorded after
-      // the fact, or an import — was stored `active` and stayed so until the
-      // nightly job came round, which is long enough for the register to say
-      // somebody still works here when the file said otherwise.
-      if (collection === 'people' && 'employmentStatus' in input) {
-        throw new ValidationError(
-          'Employment status follows the joining and leave dates and cannot be set directly',
-          'employmentStatus',
-        );
-      }
+      const { input, parent } = await assertCreatable(
+        collection,
+        given,
+        conditions,
+      );
       const id = crypto.randomUUID();
       const now = new Date();
       const values: Record<string, unknown> = {

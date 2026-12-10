@@ -3,11 +3,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { ObservedDevice } from '../../server/providers/itam/device-sources.js';
 import { deviceSyncServiceToken } from '../../server/providers/itam/device-sync.js';
-import { dataRoutes } from '../../server/routes/itam/data.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { deviceSyncRoutes } from '../../server/routes/itam/device-sync.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
-import { createTestApp, json, type TestApp } from '../support/test-app.js';
+import {
+  createTestApp,
+  json,
+  type TestApp,
+  importExportRoutes,
+} from '../support/test-app.js';
 
 const manager = { user: 'mia', role: 'manager' as const };
 const employee = { user: 'eve', role: 'employee' as const };
@@ -43,6 +47,12 @@ const observed = (
  * The two places device sync reaches beyond its own page (2026-10-15): the
  * device list's 同步状态 filter and 最后同步 column, and a leaver's 归属 tab.
  */
+/** CSV import and export run on the import-export plugin's routes, the rest on ITAM's. */
+const apiPath = (path: string): string =>
+  /^(imports|exports)\//.test(path)
+    ? `/api/importExport/${path}`
+    : `/api/itam/${path}`;
+
 describe('device sync in the device list and on a leaver', () => {
   let app: TestApp;
   type Who = { user: string; role: 'employee' | 'manager' };
@@ -50,8 +60,7 @@ describe('device sync in the device list and on a leaver', () => {
     path: string,
     body?: Record<string, unknown>,
     who: Who = manager,
-  ) =>
-    app.request(`/api/itam/${path}`, { ...(body ? json(body) : {}), ...who });
+  ) => app.request(apiPath(path), { ...(body ? json(body) : {}), ...who });
   const created = async (path: string, body: Record<string, unknown>) => {
     const response = await request(path, body);
     if (response.status !== 201) throw new Error(await response.text());
@@ -71,7 +80,7 @@ describe('device sync in the device list and on a leaver', () => {
       masterDataRoutes,
       deviceRoutes,
       deviceSyncRoutes,
-      dataRoutes,
+      importExportRoutes,
     ])
       await app.mount(routes);
   });

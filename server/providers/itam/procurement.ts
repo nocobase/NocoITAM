@@ -17,6 +17,7 @@ import {
   compileAuthzScope,
   outputFields,
   pickFields,
+  unrestricted,
 } from './authz-filter.js';
 import {
   asText,
@@ -47,6 +48,9 @@ import type { ReceiptRunService } from './receipt-runs.js';
 import type { StockService } from './stock.js';
 import { addMonths, today } from './dates.js';
 import { OPEN_PURCHASE_ORDER_STATUSES } from './recovery.js';
+
+/** Rolls back a dry run's transaction once every check has passed. */
+class DryRun extends Error {}
 
 /**
  * Purchase orders: request → approval → order → receipt → stock-in. Receiving
@@ -158,6 +162,19 @@ export interface ProcurementService {
     conditions: DatabaseAuthorizationConditions,
     lineConditions?: DatabaseAuthorizationConditions,
   ): Promise<readonly Row[]>;
+  /**
+   * Creates a draft order with its lines in one transaction: a line the
+   * service refuses leaves no order behind and spends no order number. With
+   * `dryRun` it runs every check and writes nothing — an import validates
+   * its orders so (2026-12-10). Answers the order, or nothing on a dry run.
+   */
+  createWithLines(
+    input: Row,
+    lines: readonly LineInput[],
+    context: OperationContext,
+    conditions: DatabaseAuthorizationConditions,
+    options?: { readonly dryRun?: boolean },
+  ): Promise<Row | undefined>;
   /** Sends the order for approval; `approverId` is who is being asked. */
   submit(
     id: string,
@@ -354,6 +371,209 @@ export function createProcurementService(deps: {
   };
   const shape = (row: Row, conditions: DatabaseAuthorizationConditions): Row =>
     pickFields(row, outputFields(definition.fields, conditions));
+
+  /** Creates a draft order in `connection`'s transaction; answers its id. */
+  const createIn = async (
+    connection: DatabaseConnection,
+    input: Row,
+    context: OperationContext,
+  ): Promise<string> => {
+    const id = crypto.randomUUID();
+    const orderNo = await numbering.next('purchaseOrder', { connection });
+    const ownerId =
+      typeof input.ownerId === 'string' ? input.ownerId : context.actorId;
+    const now = new Date();
+    // Created through the lifecycle, which starts it as a draft and
+    // opens its log.
+    await lifecycles
+      .create(
+        PURCHASE_ORDER_LIFECYCLE,
+        {
+          ...input,
+          id,
+          orderNo,
+          ownerId,
+          estimatedTotal: 0,
+          currency:
+            input.currency ??
+            (await settings.get('general', connection)).currency,
+          createdById: context.actorId,
+          createdAt: now,
+          updatedAt: now,
+        },
+        { actor: { id: context.actorId }, transaction: connection },
+      )
+      .catch((error: unknown) => {
+        throw lifecycleRefusal(error);
+      });
+    // The event alone: a change-log "create" would repeat it.
+    await history.record(
+      {
+        subjectType: 'purchaseOrders',
+        subjectId: id,
+        type: 'created',
+        summary: 'Created as draft',
+        payload: { to: 'draft' },
+        ...context,
+      },
+      connection,
+    );
+    return id;
+  };
+
+  /**
+   * Replaces an order's lines in `connection`'s transaction; see
+   * `setLines`.
+   */
+  const setLinesIn = async (
+    connection: DatabaseConnection,
+    id: string,
+    lines: readonly LineInput[],
+    context: OperationContext,
+    conditions: DatabaseAuthorizationConditions,
+    lineConditions?: DatabaseAuthorizationConditions,
+  ): Promise<void> => {
+    const lineOutput = lineConditions?.fieldAccess?.output ?? '*';
+    const readableLineField = (field: string) =>
+      lineOutput === '*' || lineOutput.includes(field);
+    const order = await load(id, conditions, connection);
+    // What was approved is what arrives: once an order has been decided,
+    // its lines are fixed. Wrong lines mean cancelling it and asking
+    // again, so nobody can read an approval and find it no longer
+    // describes the order (decided 2026-09-26).
+    if (!UNDECIDED_STATUSES.has(String(order.status)))
+      throw new BusinessRuleError(
+        'Lines change only before the order is approved',
+        'INVALID_STATUS',
+      );
+    requireOwner(order, context);
+    const existing = await connection.query
+      .selectFrom('purchaseOrderLines')
+      .selectAll()
+      .where('purchaseOrderId', '=', id)
+      .execute<Row>();
+    const keep = new Set(
+      lines
+        .map((line) => line.id)
+        .filter((value): value is string => Boolean(value)),
+    );
+    for (const line of existing) {
+      if (!keep.has(String(line.id))) {
+        if (Number(line.receivedQuantity) > 0)
+          throw new BusinessRuleError(
+            'A line with receipts cannot be removed',
+            'LINE_RECEIVED',
+          );
+        await connection.query
+          .deleteFrom('purchaseOrderLines')
+          .where('id', '=', String(line.id))
+          .execute();
+      }
+    }
+    let sort = 0;
+    for (const line of lines) {
+      if (!Number.isInteger(line.quantity) || line.quantity < 1)
+        throw new ValidationError(
+          'quantity must be a positive integer',
+          'quantity',
+        );
+      if (
+        ['device', 'accessory', 'consumable', 'component'].includes(
+          line.itemType,
+        ) &&
+        !line.modelId
+      )
+        throw new ValidationError(
+          'modelId is required for hardware lines',
+          'modelId',
+        );
+      // A line's type is its model's kind: a dock ordered as a device
+      // would be approved and then refused when it arrives.
+      if (line.modelId) {
+        const model = await connection.query
+          .selectFrom('models')
+          .innerJoin('categories', 'categories.id', 'models.categoryId')
+          .select('categories.appliesTo as appliesTo')
+          .where('models.id', '=', line.modelId)
+          .executeTakeFirst<{ appliesTo: unknown }>();
+        if (!model) throw new ValidationError('Model not found', 'modelId');
+        if (model.appliesTo !== line.itemType)
+          throw new ValidationError(
+            "The line type does not match the model's category",
+            'itemType',
+          );
+      }
+      if (
+        ['perpetual', 'subscription'].includes(line.itemType) &&
+        !line.softwareProductId
+      )
+        throw new ValidationError(
+          'softwareProductId is required for software lines',
+          'softwareProductId',
+        );
+      const stated = {
+        itemType: line.itemType,
+        modelId: line.modelId ?? null,
+        softwareProductId: line.softwareProductId ?? null,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice ?? null,
+      };
+      // A field the caller cannot read is not theirs to write: stating a
+      // value for it is refused, and the null their client sends in place
+      // of the value it never received leaves the stored one alone.
+      const hidden = Object.keys(stated).filter(
+        (field) => !readableLineField(field),
+      );
+      const attempted = hidden.filter(
+        (field) => stated[field as keyof typeof stated] !== null,
+      );
+      if (attempted.length > 0) throw new UnauthorizedFieldsError(attempted);
+      const values = {
+        ...Object.fromEntries(
+          Object.entries(stated).filter(([field]) => !hidden.includes(field)),
+        ),
+        sort: sort++,
+        updatedAt: new Date(),
+      };
+      if (line.id && keep.has(line.id)) {
+        const current = existing.find((row) => row.id === line.id);
+        if (current && Number(current.receivedQuantity) > line.quantity)
+          throw new BusinessRuleError(
+            'Quantity is below what was received',
+            'LINE_RECEIVED',
+          );
+        await connection.query
+          .updateTable('purchaseOrderLines')
+          .set(values)
+          .where('id', '=', line.id)
+          .where('purchaseOrderId', '=', id)
+          .execute();
+      } else {
+        await connection.query
+          .insertInto('purchaseOrderLines')
+          .values({
+            ...values,
+            id: crypto.randomUUID(),
+            purchaseOrderId: id,
+            receivedQuantity: 0,
+            createdAt: new Date(),
+          })
+          .execute();
+      }
+    }
+    await recomputeTotals(connection, id);
+    await history.record(
+      {
+        subjectType: 'purchaseOrders',
+        subjectId: id,
+        type: 'linesChanged',
+        summary: 'Lines changed',
+        payload: { count: lines.length },
+        ...context,
+      },
+      connection,
+    );
+  };
 
   /**
    * Fires a transition in the operation's transaction (2026-10-19,
@@ -889,49 +1109,34 @@ export function createProcurementService(deps: {
 
     async create(input, context, conditions) {
       assertInputFields(input, conditions.fieldAccess?.input ?? '*');
-      const id = crypto.randomUUID();
-      await database.transaction(async (connection) => {
-        const orderNo = await numbering.next('purchaseOrder', { connection });
-        const ownerId =
-          typeof input.ownerId === 'string' ? input.ownerId : context.actorId;
-        const now = new Date();
-        // Created through the lifecycle, which starts it as a draft and
-        // opens its log.
-        await lifecycles
-          .create(
-            PURCHASE_ORDER_LIFECYCLE,
-            {
-              ...input,
-              id,
-              orderNo,
-              ownerId,
-              estimatedTotal: 0,
-              currency:
-                input.currency ??
-                (await settings.get('general', connection)).currency,
-              createdById: context.actorId,
-              createdAt: now,
-              updatedAt: now,
-            },
-            { actor: { id: context.actorId }, transaction: connection },
-          )
-          .catch((error: unknown) => {
-            throw lifecycleRefusal(error);
-          });
-        // The event alone: a change-log "create" would repeat it.
-        await history.record(
-          {
-            subjectType: 'purchaseOrders',
-            subjectId: id,
-            type: 'created',
-            summary: 'Created as draft',
-            payload: { to: 'draft' },
-            ...context,
-          },
-          connection,
-        );
-      });
+      const id = await database.transaction((connection) =>
+        createIn(connection, input, context),
+      );
       return shape((await findRaw(id)) ?? {}, conditions);
+    },
+
+    async createWithLines(input, lines, context, conditions, options) {
+      assertInputFields(input, conditions.fieldAccess?.input ?? '*');
+      try {
+        const id = await database.transaction(async (connection) => {
+          const created = await createIn(connection, input, context);
+          // The draft this call just created, so the caller's own scope on
+          // orders does not stand between them and its lines.
+          await setLinesIn(
+            connection,
+            created,
+            lines,
+            context,
+            unrestricted('purchaseOrders', 'update'),
+          );
+          if (options?.dryRun) throw new DryRun();
+          return created;
+        });
+        return shape((await findRaw(id)) ?? {}, conditions);
+      } catch (error) {
+        if (error instanceof DryRun) return undefined;
+        throw error;
+      }
     },
 
     async recordCompleted(values, actorId, at) {
@@ -1172,151 +1377,9 @@ export function createProcurementService(deps: {
     },
 
     async setLines(id, lines, context, conditions, lineConditions) {
-      const lineOutput = lineConditions?.fieldAccess?.output ?? '*';
-      const readableLineField = (field: string) =>
-        lineOutput === '*' || lineOutput.includes(field);
-      await database.transaction(async (connection) => {
-        const order = await load(id, conditions, connection);
-        // What was approved is what arrives: once an order has been decided,
-        // its lines are fixed. Wrong lines mean cancelling it and asking
-        // again, so nobody can read an approval and find it no longer
-        // describes the order (decided 2026-09-26).
-        if (!UNDECIDED_STATUSES.has(String(order.status)))
-          throw new BusinessRuleError(
-            'Lines change only before the order is approved',
-            'INVALID_STATUS',
-          );
-        requireOwner(order, context);
-        const existing = await connection.query
-          .selectFrom('purchaseOrderLines')
-          .selectAll()
-          .where('purchaseOrderId', '=', id)
-          .execute<Row>();
-        const keep = new Set(
-          lines
-            .map((line) => line.id)
-            .filter((value): value is string => Boolean(value)),
-        );
-        for (const line of existing) {
-          if (!keep.has(String(line.id))) {
-            if (Number(line.receivedQuantity) > 0)
-              throw new BusinessRuleError(
-                'A line with receipts cannot be removed',
-                'LINE_RECEIVED',
-              );
-            await connection.query
-              .deleteFrom('purchaseOrderLines')
-              .where('id', '=', String(line.id))
-              .execute();
-          }
-        }
-        let sort = 0;
-        for (const line of lines) {
-          if (!Number.isInteger(line.quantity) || line.quantity < 1)
-            throw new ValidationError(
-              'quantity must be a positive integer',
-              'quantity',
-            );
-          if (
-            ['device', 'accessory', 'consumable', 'component'].includes(
-              line.itemType,
-            ) &&
-            !line.modelId
-          )
-            throw new ValidationError(
-              'modelId is required for hardware lines',
-              'modelId',
-            );
-          // A line's type is its model's kind: a dock ordered as a device
-          // would be approved and then refused when it arrives.
-          if (line.modelId) {
-            const model = await connection.query
-              .selectFrom('models')
-              .innerJoin('categories', 'categories.id', 'models.categoryId')
-              .select('categories.appliesTo as appliesTo')
-              .where('models.id', '=', line.modelId)
-              .executeTakeFirst<{ appliesTo: unknown }>();
-            if (!model) throw new ValidationError('Model not found', 'modelId');
-            if (model.appliesTo !== line.itemType)
-              throw new ValidationError(
-                "The line type does not match the model's category",
-                'itemType',
-              );
-          }
-          if (
-            ['perpetual', 'subscription'].includes(line.itemType) &&
-            !line.softwareProductId
-          )
-            throw new ValidationError(
-              'softwareProductId is required for software lines',
-              'softwareProductId',
-            );
-          const stated = {
-            itemType: line.itemType,
-            modelId: line.modelId ?? null,
-            softwareProductId: line.softwareProductId ?? null,
-            quantity: line.quantity,
-            unitPrice: line.unitPrice ?? null,
-          };
-          // A field the caller cannot read is not theirs to write: stating a
-          // value for it is refused, and the null their client sends in place
-          // of the value it never received leaves the stored one alone.
-          const hidden = Object.keys(stated).filter(
-            (field) => !readableLineField(field),
-          );
-          const attempted = hidden.filter(
-            (field) => stated[field as keyof typeof stated] !== null,
-          );
-          if (attempted.length > 0)
-            throw new UnauthorizedFieldsError(attempted);
-          const values = {
-            ...Object.fromEntries(
-              Object.entries(stated).filter(
-                ([field]) => !hidden.includes(field),
-              ),
-            ),
-            sort: sort++,
-            updatedAt: new Date(),
-          };
-          if (line.id && keep.has(line.id)) {
-            const current = existing.find((row) => row.id === line.id);
-            if (current && Number(current.receivedQuantity) > line.quantity)
-              throw new BusinessRuleError(
-                'Quantity is below what was received',
-                'LINE_RECEIVED',
-              );
-            await connection.query
-              .updateTable('purchaseOrderLines')
-              .set(values)
-              .where('id', '=', line.id)
-              .where('purchaseOrderId', '=', id)
-              .execute();
-          } else {
-            await connection.query
-              .insertInto('purchaseOrderLines')
-              .values({
-                ...values,
-                id: crypto.randomUUID(),
-                purchaseOrderId: id,
-                receivedQuantity: 0,
-                createdAt: new Date(),
-              })
-              .execute();
-          }
-        }
-        await recomputeTotals(connection, id);
-        await history.record(
-          {
-            subjectType: 'purchaseOrders',
-            subjectId: id,
-            type: 'linesChanged',
-            summary: 'Lines changed',
-            payload: { count: lines.length },
-            ...context,
-          },
-          connection,
-        );
-      });
+      await database.transaction((connection) =>
+        setLinesIn(connection, id, lines, context, conditions, lineConditions),
+      );
       return this.lines(id);
     },
 

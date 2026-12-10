@@ -1,0 +1,57 @@
+import type { ImportExportResource } from './en-US.js';
+
+const ruRU: ImportExportResource = {
+  export: 'Экспорт CSV',
+  import: 'Импорт CSV',
+  importTitle: 'Импорт: {{object}}',
+  step1: 'Выберите файл CSV.',
+  step2:
+    'Сопоставьте столбцы и проверьте данные; до импорта ничего не записывается.',
+  step3: 'Строки записаны.',
+  file: 'Файл CSV',
+  fileLoaded: '{{name}} · строк: {{rows}}',
+  mapping: 'Сопоставление столбцов',
+  groupedRows:
+    'Строки с одинаковым значением «{{field}}» образуют одну запись: первая строка задаёт документ, каждая строка — позицию.',
+  byName: 'сопоставлено по названию ({{collection}})',
+  notMapped: 'Не сопоставлено',
+  creates_one: 'Создать: {{count}}',
+  creates_few: 'Создать: {{count}}',
+  creates_many: 'Создать: {{count}}',
+  creates_other: 'Создать: {{count}}',
+  updates_one: 'Обновить: {{count}}',
+  updates_few: 'Обновить: {{count}}',
+  updates_many: 'Обновить: {{count}}',
+  updates_other: 'Обновить: {{count}}',
+  errors_one: '{{count}} строка с ошибками',
+  errors_few: '{{count}} строки с ошибками',
+  errors_many: '{{count}} строк с ошибками',
+  errors_other: '{{count}} строки с ошибками',
+  downloadErrors: 'Скачать строки с ошибками',
+  line: 'Строка',
+  problem: 'Проблема',
+  committed: 'Импорт завершён.',
+  validate: 'Проверить',
+  commit_one: 'Импортировать {{count}} запись',
+  commit_few: 'Импортировать {{count}} записи',
+  commit_many: 'Импортировать {{count}} записей',
+  commit_other: 'Импортировать {{count}} записи',
+  close: 'Закрыть',
+  cancel: 'Отмена',
+  problems: {
+    required: '{{field}}: обязательное поле',
+    notANumber: '{{field}}: «{{value}}» — не число',
+    notADate: '{{field}}: «{{value}}» — не дата (YYYY-MM-DD)',
+    notAnOption: '{{field}}: «{{value}}» не входит в {{options}}',
+    unknownItems: '{{field}}: неизвестно: {{value}}',
+    noMatch: '{{field}}: в «{{collection}}» нет «{{value}}»',
+    duplicate: '{{field}}: «{{value}}» уже есть в строке {{line}}',
+    differs:
+      '{{field}} отличается от первой строки «{{group}}» (строка {{line}})',
+    groupFailed: '«{{group}}» не импортирован: в строке {{line}} ошибка',
+    exists: 'Эта запись уже существует',
+    cannotCreate: 'Этот импорт только обновляет существующие записи',
+  },
+};
+
+export default ruRU;

@@ -19,7 +19,6 @@ import {
   attachmentFileRoutes,
   attachmentLinkRoutes,
 } from './itam/attachments.js';
-import { dataRoutes } from './itam/data.js';
 import { purchaseOrderRoutes } from './itam/purchase-orders.js';
 import { entitlementRoutes } from './itam/entitlements.js';
 import { stockRoutes } from './itam/stock.js';
@@ -35,7 +34,6 @@ const routes: readonly AppRouteContribution<Application>[] = [
   aiRoutes,
   agentCommandRoutes,
   agentRoutes,
-  dataRoutes,
   masterDataRoutes,
   deviceRoutes,
   deviceSyncRoutes,

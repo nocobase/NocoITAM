@@ -1,0 +1,47 @@
+import type { ImportExportResource } from './en-US.js';
+
+const viVN: ImportExportResource = {
+  export: 'Xuất CSV',
+  import: 'Nhập CSV',
+  importTitle: 'Nhập {{object}}',
+  step1: 'Chọn một tệp CSV.',
+  step2: 'Ghép các cột và kiểm tra; chưa có gì được ghi cho đến khi bạn nhập.',
+  step3: 'Các dòng đã được ghi.',
+  file: 'Tệp CSV',
+  fileLoaded: '{{name}} · {{rows}} dòng',
+  mapping: 'Ghép cột',
+  groupedRows:
+    'Các dòng có chung "{{field}}" tạo thành một hồ sơ: dòng đầu tiên ghi thông tin chứng từ, mỗi dòng là một dòng chi tiết.',
+  byName: 'khớp theo tên {{collection}}',
+  notMapped: 'Chưa ghép',
+  creates_one: '{{count}} sẽ tạo',
+  creates_other: '{{count}} sẽ tạo',
+  updates_one: '{{count}} sẽ cập nhật',
+  updates_other: '{{count}} sẽ cập nhật',
+  errors_one: '{{count}} dòng có lỗi',
+  errors_other: '{{count}} dòng có lỗi',
+  downloadErrors: 'Tải các dòng lỗi xuống',
+  line: 'Dòng',
+  problem: 'Vấn đề',
+  committed: 'Đã nhập xong.',
+  validate: 'Kiểm tra',
+  commit_one: 'Nhập {{count}} bản ghi',
+  commit_other: 'Nhập {{count}} bản ghi',
+  close: 'Đóng',
+  cancel: 'Hủy',
+  problems: {
+    required: '{{field}} là bắt buộc',
+    notANumber: '{{field}}: "{{value}}" không phải là số',
+    notADate: '{{field}}: "{{value}}" không phải là ngày (YYYY-MM-DD)',
+    notAnOption: '{{field}}: "{{value}}" không thuộc {{options}}',
+    unknownItems: '{{field}}: không xác định: {{value}}',
+    noMatch: '{{field}}: không có {{collection}} nào tên "{{value}}"',
+    duplicate: '{{field}}: "{{value}}" cũng có ở dòng {{line}}',
+    differs: '{{field}} khác với dòng đầu tiên của "{{group}}" (dòng {{line}})',
+    groupFailed: '"{{group}}" không được nhập: dòng {{line}} có lỗi',
+    exists: 'Bản ghi này đã tồn tại',
+    cannotCreate: 'Lần nhập này chỉ cập nhật bản ghi đã có',
+  },
+};
+
+export default viVN;

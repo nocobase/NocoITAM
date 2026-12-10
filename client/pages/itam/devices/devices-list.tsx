@@ -528,6 +528,7 @@ function DevicesList(): ReactElement {
             />
             <ImportExport
               collection='devices'
+              fields={DEVICE_FIELDS}
               exportQuery={{
                 q,
                 // Exporting the devices Asset Steward found exports those devices.

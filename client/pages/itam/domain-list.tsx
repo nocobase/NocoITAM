@@ -394,6 +394,7 @@ function DomainList({
             />
             <ImportExport
               collection={domain.name}
+              fields={domain.fields}
               exportQuery={{
                 q,
                 sort: sortField,
