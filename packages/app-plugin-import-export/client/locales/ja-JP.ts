@@ -5,6 +5,7 @@ const jaJP: ImportExportResource = {
   exportVisible_one: '表示中の列（{{count}} 列）',
   exportVisible_other: '表示中の列（{{count}} 列）',
   exportAll: 'すべての項目',
+  exportLines: '明細ごと（明細 1 件 1 行）',
   import: 'CSV をインポート',
   importTitle: '{{object}}をインポート',
   step1: 'CSV ファイルを選択します。',

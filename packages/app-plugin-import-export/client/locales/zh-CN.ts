@@ -5,6 +5,7 @@ const zhCN: ImportExportResource = {
   exportVisible_one: '当前列（{{count}} 列）',
   exportVisible_other: '当前列（{{count}} 列）',
   exportAll: '全部字段',
+  exportLines: '按明细（每条明细一行）',
   import: '导入 CSV',
   importTitle: '导入{{object}}',
   step1: '选择 CSV 文件。',

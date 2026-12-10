@@ -659,6 +659,7 @@ const zhCN: AppResource = {
     neededBy: '需求日期',
     orderedAt: '下单日期',
     receivedAt: '实际到货日期',
+    receivedQuantity: '已到数量',
     poReason: '事由',
     reason: '原因',
     requesterUserId: '关联登录用户',

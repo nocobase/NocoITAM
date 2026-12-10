@@ -101,6 +101,8 @@ export function ImportExport({
       collection={collection}
       exportQuery={exportQuery}
       columns={columns}
+      // A purchase order's lines, as its import reads them.
+      lineExport={collection === 'purchaseOrders'}
       canExport
       canImport={IMPORTABLE.has(collection) && Boolean(permissions.create)}
       fieldLabel={fieldLabel}

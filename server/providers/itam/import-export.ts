@@ -16,6 +16,7 @@ import {
   type ItamContext,
 } from '../../routes/itam/http.js';
 import { outputFields } from './authz-filter.js';
+import type { Row } from './collection-query.js';
 import { findItamCollection } from './collections.js';
 import {
   deviceReviewServiceToken,
@@ -27,8 +28,15 @@ import { masterDataServiceToken } from './master-data.js';
 import { procurementServiceToken } from './procurement.js';
 import { stockServiceToken } from './stock.js';
 import { createDomainAccess, LISTABLE_COLLECTIONS } from './domains.js';
-import { createItamImports, IMPORT_SPECS } from './imports.js';
+import {
+  createItamImports,
+  IMPORT_SPECS,
+  type ItamImportAccess,
+} from './imports.js';
 import { nameOf, referenceNames } from './reference-names.js';
+
+/** Fields a record carries for the application, not for its reader. */
+const INTERNAL_COLUMNS: ReadonlySet<string> = new Set(['id', 'path']);
 
 /**
  * Registers ITAM's CSV import and export with the import-export plugin
@@ -37,16 +45,14 @@ import { nameOf, referenceNames } from './reference-names.js';
  * exporting `read`, as the routes this replaced decided. Returns the
  * function that removes them again, for the provider's `shutdown()`.
  */
-/** Fields a record carries for the application, not for its reader. */
-const INTERNAL_COLUMNS: ReadonlySet<string> = new Set(['id', 'path']);
-
 export function registerItamImportExport(
   container: ServiceContainer,
 ): () => void {
   const registry = container.resolve(importExportToken);
+  const database = container.resolve(databaseManagerToken);
   const domains = createDomainAccess(container);
   const imports = createItamImports({
-    database: container.resolve(databaseManagerToken),
+    database,
     masterData: container.resolve(masterDataServiceToken),
     devices: container.resolve(deviceServiceToken),
     stock: container.resolve(stockServiceToken),
@@ -76,10 +82,158 @@ export function registerItamImportExport(
     }
   };
 
+  /**
+   * The records the request's own filter selects, as the list shows them:
+   * a device list exported under its 同步状态 filter exports those devices
+   * (device sync, 2026-10-15).
+   */
+  const listed = async (
+    context: ItamContext,
+    collection: string,
+    conditions: DatabaseAuthorizationConditions,
+  ): Promise<readonly Row[]> => {
+    const options =
+      collection === 'devices'
+        ? await narrowBySyncState(
+            container.resolve(deviceReviewServiceToken),
+            parseListOptions(context),
+          )
+        : parseListOptions(context);
+    const result = await domains.list(
+      collection,
+      { ...options, page: 1, pageSize: 5000 },
+      conditions,
+    );
+    return result.data;
+  };
+
+  /**
+   * References export as the names the pages show (a model, a location, a
+   * person), which is also what an import accepts; a collection the caller
+   * may not read keeps its ids.
+   */
+  const namesOf = (
+    context: ItamContext,
+    rows: readonly Row[],
+    collection: string,
+  ) =>
+    referenceNames(database, rows, {
+      ownCollection: collection,
+      readable: async (other) =>
+        other === 'user' ||
+        other === collection ||
+        (await decideCollection(context, other, 'read').then(
+          () => true,
+          () => false,
+        )),
+    });
+
+  /**
+   * Purchase orders by line (2026-12-10): one row per line, the order's
+   * own columns repeated on each, in the columns the purchase order import
+   * reads — the order number as its grouping key — then what was received.
+   * A field the caller may not read, on the order or its lines (a price,
+   * for a role without cost access), is left out; an order without lines
+   * is one row of its own columns.
+   */
+  const orderLines = async (
+    context: ItamContext,
+    conditions: DatabaseAuthorizationConditions,
+  ) => {
+    const group = IMPORT_SPECS.purchaseOrders?.group;
+    if (!group) throw new Error('Purchase orders import by line');
+    const lineConditions = await decide(
+      context,
+      'purchaseOrderLines',
+      'export',
+    );
+    const orderReadable = outputFields(
+      findItamCollection('purchaseOrders')?.fields ?? [],
+      conditions,
+    );
+    const lineReadable = outputFields(
+      findItamCollection('purchaseOrderLines')?.fields ?? [],
+      lineConditions,
+    );
+    const headerColumns = (IMPORT_SPECS.purchaseOrders?.fields ?? [])
+      .map((field) => field.key)
+      .filter(
+        (key) =>
+          key !== group.by &&
+          !(key in group.lines) &&
+          orderReadable.includes(key),
+      );
+    const lineColumns = Object.keys(group.lines).filter((field) =>
+      lineReadable.includes(group.lines[field] ?? field),
+    );
+    const columns = [
+      group.by,
+      ...(orderReadable.includes('status') ? ['status'] : []),
+      ...headerColumns,
+      ...lineColumns,
+      ...(lineReadable.includes('receivedQuantity')
+        ? ['receivedQuantity']
+        : []),
+    ];
+    const orders = await listed(context, 'purchaseOrders', conditions);
+    const ids = orders.map((order) => String(order.id));
+    const lines: Row[] = [];
+    // In batches, under the database's limit on bound parameters.
+    for (let start = 0; start < ids.length; start += 500)
+      lines.push(
+        ...(await database
+          .query()
+          .selectFrom('purchaseOrderLines')
+          .selectAll()
+          .where('purchaseOrderId', 'in', ids.slice(start, start + 500))
+          .orderBy('sort')
+          .execute<Row>()),
+      );
+    const byOrder = new Map<string, Row[]>();
+    for (const line of lines) {
+      const key = String(line.purchaseOrderId);
+      byOrder.set(key, [...(byOrder.get(key) ?? []), line]);
+    }
+    const orderNames = await namesOf(context, orders, 'purchaseOrders');
+    const lineNames = await namesOf(context, lines, 'purchaseOrderLines');
+    const rows = orders.flatMap((order) => {
+      const own = {
+        [group.by]: order.orderNo,
+        ...Object.fromEntries(
+          ['status', ...headerColumns]
+            .filter((column) => columns.includes(column))
+            .map((column) => [
+              column,
+              nameOf(orderNames, order, column, 'purchaseOrders'),
+            ]),
+        ),
+      };
+      const its = byOrder.get(String(order.id)) ?? [];
+      if (its.length === 0) return [own];
+      return its.map((line) => ({
+        ...own,
+        ...Object.fromEntries(
+          [...lineColumns, 'receivedQuantity']
+            .filter((column) => columns.includes(column))
+            .map((column) => [
+              column,
+              nameOf(
+                lineNames,
+                line,
+                group.lines[column] ?? column,
+                'purchaseOrderLines',
+              ),
+            ]),
+        ),
+      }));
+    });
+    return { columns, rows };
+  };
+
   const releases: (() => void)[] = [];
   for (const collection of LISTABLE_COLLECTIONS) {
     const importable = Boolean(IMPORT_SPECS[collection]);
-    const release = registry.register({
+    const release = registry.register<ItamImportAccess>({
       name: collection,
       authorize: async (context, action) => ({
         conditions: await decide(context, collection, action),
@@ -93,23 +247,10 @@ export function registerItamImportExport(
       export: {
         rows: async (request, requested, { conditions }) => {
           const context = request as ItamContext;
-          // A device list exported under its 同步状态 filter exports those
-          // devices (device sync, 2026-10-15).
-          const options =
-            collection === 'devices'
-              ? await narrowBySyncState(
-                  container.resolve(deviceReviewServiceToken),
-                  parseListOptions(context),
-                )
-              : parseListOptions(context);
-          const result = await domains.list(
-            collection,
-            { ...options, page: 1, pageSize: 5000 },
-            conditions,
-          );
+          const records = await listed(context, collection, conditions);
           const readable = outputFields(
             findItamCollection(collection)?.fields ??
-              Object.keys(result.data[0] ?? {}),
+              Object.keys(records[0] ?? {}),
             conditions,
           );
           // Every field, when no columns are asked for, means every field a
@@ -118,26 +259,10 @@ export function registerItamImportExport(
           const columns = requested
             ? requested.filter((column) => readable.includes(column))
             : readable.filter((column) => !INTERNAL_COLUMNS.has(column));
-          // References export as the names the pages show (a model, a
-          // location, a person), which is also what an import accepts; a
-          // collection the caller may not read keeps its ids.
-          const names = await referenceNames(
-            container.resolve(databaseManagerToken),
-            result.data,
-            {
-              ownCollection: collection,
-              readable: async (other) =>
-                other === 'user' ||
-                other === collection ||
-                (await decideCollection(context, other, 'read').then(
-                  () => true,
-                  () => false,
-                )),
-            },
-          );
+          const names = await namesOf(context, records, collection);
           return {
             columns,
-            rows: result.data.map((row) =>
+            rows: records.map((row) =>
               Object.fromEntries(
                 columns.map((column) => [
                   column,
@@ -147,6 +272,12 @@ export function registerItamImportExport(
             ),
           };
         },
+        ...(collection === 'purchaseOrders'
+          ? {
+              lines: async (request, { conditions }) =>
+                orderLines(request as ItamContext, conditions),
+            }
+          : {}),
       },
     });
     releases.push(release);

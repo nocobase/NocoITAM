@@ -665,6 +665,7 @@ const idID: AppResource = {
     neededBy: 'Dibutuhkan paling lambat',
     orderedAt: 'Dipesan pada',
     receivedAt: 'Diterima pada',
+    receivedQuantity: 'Jumlah diterima',
     poReason: 'Alasan',
     reason: 'Alasan',
     requesterUserId: 'Pengguna login tertaut',

@@ -270,6 +270,31 @@ describe('ImportExport', () => {
     expect(columnsAsked).toEqual(['code,kind', undefined]);
   });
 
+  it('offers a document’s lines when the collection exports them', async () => {
+    const saved = catchDownloads();
+    const asked: unknown[] = [];
+    await renderWithApp(<ImportExport collection='orders' lineExport />, {
+      plugins: [importExport()],
+      fetch: answerApi((call) => {
+        asked.push(call.query);
+        return {
+          data: { fileName: 'orders-lines', columns: ['item'], rows: [] },
+        };
+      }),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    // No list columns: every field and by line.
+    expect(
+      (await screen.findAllByRole('menuitem')).map((item) => item.textContent),
+    ).toEqual(['All fields', 'By line (one row per line)']);
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'By line (one row per line)' }),
+    );
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]!.name).toBe('orders-lines.csv');
+    expect(asked).toEqual([{ layout: 'lines' }]);
+  });
+
   it('shows the refusal the server answers, worded by the application', async () => {
     await renderWithApp(
       <ImportExport

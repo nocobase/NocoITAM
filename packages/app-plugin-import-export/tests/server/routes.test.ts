@@ -83,6 +83,13 @@ describe('the import-export routes', () => {
           columns: ['month'],
           rows: [{ month: '2026-12' }],
         }),
+        lines: async (_request, access) => ({
+          columns: ['month', 'item'],
+          rows: [
+            { month: '2026-12', item: `Pens, for ${access.actor}`, secret: 1 },
+            { month: '2026-12', item: 'Paper' },
+          ],
+        }),
       },
     });
     router = new Hono();
@@ -223,6 +230,23 @@ describe('the import-export routes', () => {
     expect(await named.json()).toMatchObject({
       data: { fileName: 'monthly-report' },
     });
+  });
+
+  it('exports a document’s lines when the collection offers them', async () => {
+    const lines = await call('exports/reports?layout=lines', { user: 'bob' });
+    expect(await lines.json()).toEqual({
+      data: {
+        fileName: 'monthly-report-lines',
+        columns: ['month', 'item'],
+        rows: [
+          { month: '2026-12', item: 'Pens, for bob' },
+          { month: '2026-12', item: 'Paper' },
+        ],
+      },
+    });
+    const none = await call('exports/products?layout=lines', { user: 'bob' });
+    expect(none.status).toBe(404);
+    expect(await errorOf(none)).toBe('LINE_EXPORT_NOT_OFFERED');
   });
 
   it('declares every route in the API document', async () => {

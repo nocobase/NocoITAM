@@ -662,6 +662,7 @@ const viVN: AppResource = {
     neededBy: 'Cần trước ngày',
     orderedAt: 'Ngày đặt hàng',
     receivedAt: 'Ngày nhận hàng',
+    receivedQuantity: 'Số lượng đã nhận',
     poReason: 'Lý do',
     reason: 'Lý do',
     requesterUserId: 'Người dùng đăng nhập liên kết',

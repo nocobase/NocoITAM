@@ -652,6 +652,7 @@ const zhTW: AppResource = {
     neededBy: '需求日期',
     orderedAt: '下單日期',
     receivedAt: '實際到貨日期',
+    receivedQuantity: '已到數量',
     poReason: '事由',
     reason: '原因',
     requesterUserId: '關聯登入使用者',

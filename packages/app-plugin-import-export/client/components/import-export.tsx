@@ -64,6 +64,12 @@ export interface ImportExportProps {
    * every field the caller may read; left out, it exports every field.
    */
   readonly columns?: readonly string[];
+  /**
+   * Adds 按明细 to the export menu: one row per line of each document, as
+   * the collection's grouped import reads them. The collection registers
+   * `export.lines`.
+   */
+  readonly lineExport?: boolean;
   /** Shows the export button. The server checks again. */
   readonly canExport?: boolean;
   /** Shows the import button. The server checks again. */
@@ -163,6 +169,7 @@ export function ImportExport({
   collection,
   exportQuery = {},
   columns,
+  lineExport = false,
   canExport = true,
   canImport = false,
   fieldLabel = (key) => key,
@@ -178,8 +185,8 @@ export function ImportExport({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<unknown>();
   if (!canExport && !canImport) return null;
-  /** Exports `only` these columns, or every field the caller may read. */
-  const runExport = async (only?: readonly string[]) => {
+  /** Exports `only` these columns, every field the caller may read, or each document's lines. */
+  const runExport = async (only: readonly string[] | 'lines' | undefined) => {
     const query = Object.fromEntries(
       Object.entries(exportQuery).filter((entry): entry is [string, string] =>
         Boolean(entry[1]),
@@ -187,7 +194,14 @@ export function ImportExport({
     );
     const { data } = await api.request<{ data: RecordExportData }>({
       path: `importExport/exports/${collection}`,
-      query: { ...query, ...(only ? { columns: only.join(',') } : {}) },
+      query: {
+        ...query,
+        ...(only === 'lines'
+          ? { layout: 'lines' }
+          : only
+            ? { columns: only.join(',') }
+            : {}),
+      },
     });
     // Written in the reader's language: the fields by their labels, the
     // values as they read them.
@@ -206,7 +220,7 @@ export function ImportExport({
       `${data.fileName}.csv`,
     );
   };
-  const exportWith = (only: readonly string[] | undefined) => {
+  const exportWith = (only: readonly string[] | 'lines' | undefined) => {
     setExporting(true);
     setExportError(undefined);
     void runExport(only)
@@ -216,10 +230,10 @@ export function ImportExport({
   return (
     <>
       {canExport ? (
-        columns ? (
+        columns || lineExport ? (
           // The list's columns are what the reader sees; every field is
-          // what a file meant for another system, or for importing back,
-          // needs.
+          // what a file meant for another system needs; by line is a
+          // document's lines, the file its grouped import reads.
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -235,12 +249,19 @@ export function ImportExport({
               }
             />
             <DropdownMenuContent align='end'>
-              <DropdownMenuItem onClick={() => exportWith(columns)}>
-                {t('exportVisible', { count: columns.length })}
-              </DropdownMenuItem>
+              {columns ? (
+                <DropdownMenuItem onClick={() => exportWith(columns)}>
+                  {t('exportVisible', { count: columns.length })}
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem onClick={() => exportWith(undefined)}>
                 {t('exportAll')}
               </DropdownMenuItem>
+              {lineExport ? (
+                <DropdownMenuItem onClick={() => exportWith('lines')}>
+                  {t('exportLines')}
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (

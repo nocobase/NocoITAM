@@ -21,6 +21,7 @@ From a server provider's `boot()`, resolve `importExportToken` from `@nocobase/a
 - `import.match` names the fields that identify an existing record; `existing(match, access)` returns those records' ids and values, and a matching row calls `update` instead of `create`.
 - `import.group` builds one record from several rows (a document with lines); `createGroup(header, lines, access)` must write the document and all its lines in one transaction, or nothing — a document written in steps that is deleted again on failure still uses up whatever it allocated, such as a document number.
 - `import.check(values, access, id?)` and `checkGroup(header, lines, access)` run the application's own rules when the file is validated, without writing, so a row its service would refuse is reported before anything is written. A check that cannot be stated apart from the write can write in a transaction it then rolls back. Without them, those rules show only at commit.
+- `export.lines(request, access)`, for a collection with a grouped import, answers one row per line of each document the filter selects, in the columns that import reads; pass `lineExport` to the component to offer it in the export menu (`GET exports/{collection}?layout=lines`).
 - `export.rows(request, columns, access)` returns the records the request's own filter selects and only the columns the caller may read, references as names rather than ids. The client labels the cells; the server sends only the columns `rows` answered.
 
 ## Render the component

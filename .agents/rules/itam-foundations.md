@@ -150,6 +150,11 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   passes the list's `fields` so headers, options, dates and yes / no use
   the app's labels, the import reads those labels back, and a service's
   refusal (`rejected`) is worded through `translateServerMessage`.
+  The export menu offers the list's columns or every readable field (less
+  `id` and `path`); purchase orders also export by line (`orderLines` in
+  `import-export.ts`): one row per line in the import's columns, so the
+  file imports back as new orders, with the caller's line field access
+  (a role without cost access gets no unit price).
 - Files under `public/` are served at the application base path; reference
   them with `resolveAppUrl('/samples/…')`, never a literal `/main/…`.
 - Datetime columns are text since the sqlite driver became

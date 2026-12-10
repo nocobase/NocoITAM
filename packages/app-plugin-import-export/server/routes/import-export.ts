@@ -177,15 +177,28 @@ export const importExportRoutes: AppApiRouteContribution<AppPluginApplication> =
       async (context) => {
         const { collection, access } = context.get('importExport');
         const exporter = exportOf(collection);
-        const requested = context.req
-          .valid('query')
-          .columns?.split(',')
-          .map((column) => column.trim())
-          .filter(Boolean);
-        const table = await exporter.rows(context, requested, access);
+        const query = context.req.valid('query');
+        const fileName = exporter.fileName ?? collection.name;
+        let table;
+        if (query.layout === 'lines') {
+          if (!exporter.lines)
+            throw new ApiError({
+              status: 'NOT_FOUND',
+              reason: 'LINE_EXPORT_NOT_OFFERED',
+              domain,
+              message: `${collection.name} offers no export by line.`,
+            });
+          table = await exporter.lines(context, access);
+        } else {
+          const requested = query.columns
+            ?.split(',')
+            .map((column) => column.trim())
+            .filter(Boolean);
+          table = await exporter.rows(context, requested, access);
+        }
         return context.json({
           data: {
-            fileName: exporter.fileName ?? collection.name,
+            fileName: query.layout === 'lines' ? `${fileName}-lines` : fileName,
             columns: table.columns,
             // Only the columns the collection allowed: a row the
             // application read may hold more than the caller may see.

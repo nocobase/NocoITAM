@@ -7,6 +7,7 @@ const ruRU: ImportExportResource = {
   exportVisible_many: 'Видимые столбцы ({{count}})',
   exportVisible_other: 'Видимые столбцы ({{count}})',
   exportAll: 'Все поля',
+  exportLines: 'По позициям (строка на позицию)',
   import: 'Импорт CSV',
   importTitle: 'Импорт: {{object}}',
   step1: 'Выберите файл CSV.',

@@ -66,8 +66,13 @@ export const ImportInput: z.ZodType<{
 
 export const ExportQuery: z.ZodType<{
   columns?: string;
+  layout?: 'records' | 'lines';
   [parameter: string]: unknown;
 }> = z.looseObject({
+  layout: z.enum(['records', 'lines']).optional().meta({
+    description:
+      '`lines` exports one row per line of each document, as its grouped import reads them; `records` (the default) one row per record.',
+  }),
   columns: z.string().optional().meta({
     description:
       'Comma-separated columns to export; every readable column when left out. The other parameters are the application’s list filter.',

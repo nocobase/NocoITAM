@@ -5,6 +5,7 @@ const idID: ImportExportResource = {
   exportVisible_one: 'Kolom yang tampil ({{count}})',
   exportVisible_other: 'Kolom yang tampil ({{count}})',
   exportAll: 'Semua bidang',
+  exportLines: 'Per rincian (satu baris per rincian)',
   import: 'Impor CSV',
   importTitle: 'Impor {{object}}',
   step1: 'Pilih file CSV.',

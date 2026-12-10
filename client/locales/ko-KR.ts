@@ -658,6 +658,7 @@ const koKR: AppResource = {
     neededBy: '필요일',
     orderedAt: '주문일',
     receivedAt: '입고일',
+    receivedQuantity: '입고 수량',
     poReason: '사유',
     reason: '사유',
     requesterUserId: '연결된 로그인 사용자',

@@ -5,6 +5,7 @@ const ptBR: ImportExportResource = {
   exportVisible_one: 'Coluna visível ({{count}})',
   exportVisible_other: 'Colunas visíveis ({{count}})',
   exportAll: 'Todos os campos',
+  exportLines: 'Por item (uma linha por item)',
   import: 'Importar CSV',
   importTitle: 'Importar {{object}}',
   step1: 'Escolha um arquivo CSV.',

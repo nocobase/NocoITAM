@@ -5,6 +5,7 @@ const enUS = {
   exportVisible_one: 'Visible column ({{count}})',
   exportVisible_other: 'Visible columns ({{count}})',
   exportAll: 'All fields',
+  exportLines: 'By line (one row per line)',
   import: 'Import CSV',
   importTitle: 'Import {{object}}',
   step1: 'Choose a CSV file.',

@@ -664,6 +664,7 @@ const frFR: AppResource = {
     neededBy: 'Nécessaire pour le',
     orderedAt: 'Commandé le',
     receivedAt: 'Réceptionné le',
+    receivedQuantity: 'Quantité reçue',
     poReason: 'Motif',
     reason: 'Motif',
     requesterUserId: 'Utilisateur de connexion lié',

@@ -677,6 +677,7 @@ const messages = {
     neededBy: 'Needed by',
     orderedAt: 'Ordered on',
     receivedAt: 'Received on',
+    receivedQuantity: 'Received quantity',
     poReason: 'Reason',
     reason: 'Reason',
     requesterUserId: 'Linked login user',

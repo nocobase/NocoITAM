@@ -366,6 +366,48 @@ describe('CSV import / export and demo data', () => {
     );
     expect(lines).toHaveLength(2);
 
+    // By line: one row per line, in the columns the import reads, so the
+    // file imports back as new orders.
+    const byLine = await data<{
+      fileName: string;
+      columns: string[];
+      rows: Record<string, unknown>[];
+    }>(await get('exports/purchaseOrders?layout=lines'));
+    expect(byLine.fileName).toBe('purchaseOrders-lines');
+    expect(byLine.columns.slice(0, 3)).toEqual([
+      'orderKey',
+      'status',
+      'reason',
+    ]);
+    expect(byLine.columns).toEqual(
+      expect.arrayContaining(['itemType', 'modelId', 'quantity', 'unitPrice']),
+    );
+    const ofFirst = byLine.rows.filter(
+      (row) => row.orderKey === orders[0]?.orderNo,
+    );
+    expect(ofFirst).toEqual([
+      expect.objectContaining({
+        reason: 'newHire',
+        vendorId: 'Demo Supplier',
+        itemType: 'device',
+        modelId: 'T14',
+        quantity: 2,
+      }),
+      expect.objectContaining({ itemType: 'accessory', modelId: 'USB-C Dock' }),
+    ]);
+    const toCsv = (table: typeof byLine) =>
+      [
+        table.columns.join(','),
+        ...table.rows.map((row) =>
+          table.columns.map((column) => String(row[column] ?? '')).join(','),
+        ),
+      ].join('\n');
+    expect(
+      await data<{ creates: number; errors: number }>(
+        await step('purchaseOrders', 'validate', toCsv(byLine)),
+      ),
+    ).toMatchObject({ creates: 2, errors: 0 });
+
     // A row that contradicts its order fails, and takes the whole order with
     // it: an order missing one of its lines is wrong in a way nobody sees.
     const conflicting = [

@@ -661,6 +661,7 @@ const ptBR: AppResource = {
     neededBy: 'Necessário até',
     orderedAt: 'Pedido em',
     receivedAt: 'Recebido em',
+    receivedQuantity: 'Quantidade recebida',
     poReason: 'Motivo',
     reason: 'Motivo',
     requesterUserId: 'Usuário de login vinculado',

@@ -119,6 +119,14 @@ export interface RecordExportDefinition<Access> {
     columns: readonly string[] | undefined,
     access: Access,
   ): Promise<RecordExportTable>;
+  /**
+   * One row per line of each document the filter selects (a purchase
+   * order's lines), the document's own columns repeated on each: the file a
+   * grouped import reads, so it can be read line by line, or edited and
+   * imported as new documents. Offered when the client passes
+   * `lineExport`; the table answers only what the caller may read.
+   */
+  lines?(request: Context, access: Access): Promise<RecordExportTable>;
   /** The downloaded file's name without `.csv`; the collection's name by default. */
   readonly fileName?: string;
 }

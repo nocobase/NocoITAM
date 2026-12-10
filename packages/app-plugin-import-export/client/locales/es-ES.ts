@@ -5,6 +5,7 @@ const esES: ImportExportResource = {
   exportVisible_one: 'Columna visible ({{count}})',
   exportVisible_other: 'Columnas visibles ({{count}})',
   exportAll: 'Todos los campos',
+  exportLines: 'Por línea de detalle (una fila por línea)',
   import: 'Importar CSV',
   importTitle: 'Importar {{object}}',
   step1: 'Elija un archivo CSV.',

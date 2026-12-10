@@ -661,6 +661,7 @@ const jaJP: AppResource = {
     neededBy: '必要日',
     orderedAt: '発注日',
     receivedAt: '入荷日',
+    receivedQuantity: '入荷済み数量',
     poReason: '理由',
     reason: '理由',
     requesterUserId: '紐付けたサインインユーザー',

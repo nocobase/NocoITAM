@@ -665,6 +665,7 @@ const esES: AppResource = {
     neededBy: 'Necesario para',
     orderedAt: 'Pedido el',
     receivedAt: 'Recibido el',
+    receivedQuantity: 'Cantidad recibida',
     poReason: 'Motivo',
     reason: 'Motivo',
     requesterUserId: 'Usuario de inicio de sesión vinculado',

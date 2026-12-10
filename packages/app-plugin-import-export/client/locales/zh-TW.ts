@@ -5,6 +5,7 @@ const zhTW: ImportExportResource = {
   exportVisible_one: '目前欄位（{{count}} 欄）',
   exportVisible_other: '目前欄位（{{count}} 欄）',
   exportAll: '全部欄位',
+  exportLines: '按明細（每筆明細一列）',
   import: '匯入 CSV',
   importTitle: '匯入{{object}}',
   step1: '選擇 CSV 檔案。',

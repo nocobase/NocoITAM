@@ -5,6 +5,7 @@ const viVN: ImportExportResource = {
   exportVisible_one: 'Các cột đang hiển thị ({{count}})',
   exportVisible_other: 'Các cột đang hiển thị ({{count}})',
   exportAll: 'Tất cả các trường',
+  exportLines: 'Theo dòng chi tiết (mỗi dòng một mục)',
   import: 'Nhập CSV',
   importTitle: 'Nhập {{object}}',
   step1: 'Chọn một tệp CSV.',

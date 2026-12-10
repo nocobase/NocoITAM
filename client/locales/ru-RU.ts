@@ -698,6 +698,7 @@ const ruRU: AppResource = {
     neededBy: 'Нужно к',
     orderedAt: 'Дата заказа',
     receivedAt: 'Дата приёмки',
+    receivedQuantity: 'Получено',
     poReason: 'Причина',
     reason: 'Причина',
     requesterUserId: 'Связанный пользователь',

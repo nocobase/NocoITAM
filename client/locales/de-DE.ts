@@ -670,6 +670,7 @@ const deDE: AppResource = {
     neededBy: 'Benötigt bis',
     orderedAt: 'Bestellt am',
     receivedAt: 'Eingegangen am',
+    receivedQuantity: 'Erhaltene Menge',
     poReason: 'Anlass',
     reason: 'Grund',
     requesterUserId: 'Verknüpfter Anmeldebenutzer',

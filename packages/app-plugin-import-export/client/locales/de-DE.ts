@@ -5,6 +5,7 @@ const deDE: ImportExportResource = {
   exportVisible_one: 'Sichtbare Spalte ({{count}})',
   exportVisible_other: 'Sichtbare Spalten ({{count}})',
   exportAll: 'Alle Felder',
+  exportLines: 'Nach Positionen (eine Zeile je Position)',
   import: 'CSV importieren',
   importTitle: '{{object}} importieren',
   step1: 'Wählen Sie eine CSV-Datei.',
