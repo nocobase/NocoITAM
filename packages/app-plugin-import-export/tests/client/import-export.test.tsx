@@ -173,6 +173,8 @@ describe('ImportExport', () => {
     ).toBeTruthy();
     expect(screen.getByText('Worded: Kind is retired')).toBeTruthy();
     expect(screen.getByText('2 rows with errors')).toBeTruthy();
+    // Validated: the next step is the import, not another validation.
+    expect(screen.queryByRole('button', { name: 'Validate' })).toBeNull();
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Download error rows' }),

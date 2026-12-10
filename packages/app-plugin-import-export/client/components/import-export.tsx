@@ -559,13 +559,16 @@ function ImportWizard({
                         })),
                       ]}
                       value={mapping[field.key] ?? NONE}
-                      onValueChange={(value) =>
+                      onValueChange={(value) => {
                         setMapping((current) => ({
                           ...current,
                           [field.key]:
                             value === NONE ? undefined : String(value),
-                        }))
-                      }
+                        }));
+                        // The report was for the old mapping; importing
+                        // under the new one needs a new validation.
+                        setReport(undefined);
+                      }}
                     >
                       <SelectTrigger id={`map-${field.key}`} className='w-full'>
                         {/* A field no column feeds reads as empty. */}
@@ -649,9 +652,10 @@ function ImportWizard({
           <Button variant='outline' onClick={onClose} disabled={busy}>
             {committed ? t('close') : t('cancel')}
           </Button>
-          {csv && preview && !committed ? (
+          {/* Validate, then import: a report means the mapping was
+              validated, and changing it clears the report. */}
+          {csv && preview && !report && !committed ? (
             <Button
-              variant={report ? 'outline' : 'default'}
               disabled={busy}
               onClick={() =>
                 void run<RecordImportReport>('validate', { csv, mapping }).then(
