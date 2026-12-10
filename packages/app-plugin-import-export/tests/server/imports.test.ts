@@ -91,6 +91,21 @@ describe('validate and commit', () => {
     expect(written.created).toEqual([]);
   });
 
+  it('refuses a date that does not exist, in either spelling', async () => {
+    const { definition } = memoryImport();
+    const report = await validateImport(
+      definition,
+      'code,name,launched\nB-1,Pen,2026/13/45\nB-2,Ink,2026-02-30\nB-3,Cap,2028-02-29\n',
+      { code: 'code', name: 'name', launchedOn: 'launched' },
+      access,
+    );
+    expect(report.rows.map(messages)).toEqual([
+      ['launchedOn: expected YYYY-MM-DD (2026/13/45)'],
+      ['launchedOn: expected YYYY-MM-DD (2026-02-30)'],
+      [],
+    ]);
+  });
+
   it('says what each problem is with a code and what the wording names', async () => {
     const { definition } = memoryImport();
     const report = await validateImport(

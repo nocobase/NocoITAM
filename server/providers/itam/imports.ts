@@ -231,6 +231,10 @@ export const IMPORT_SPECS: Readonly<Record<string, ImportSpec>> = {
       ref('departmentId', 'departments', false, ['department']),
       en('ownership', ['owned', 'leased', 'borrowed', 'byod']),
       ref('vendorId', 'vendors', false, ['vendor', 'supplier']),
+      // A leased or borrowed device needs its lender and return date, or
+      // creating it is refused (2026-12-10).
+      ref('lenderVendorId', 'vendors', false, ['lender', 'lessor']),
+      date('returnDueDate', ['return due', 'return date']),
       date('purchaseDate'),
       num('purchasePrice', ['price', 'cost']),
       text('currency'),

@@ -207,6 +207,21 @@ const optionOf = (
 };
 
 /** Reads one cell by its field's type, or says why it cannot. */
+/** Whether `YYYY-MM-DD` names a day that exists (no 2026-02-30). */
+function isCalendarDate(iso: string): boolean {
+  const [year, month, day] = iso.split('-').map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 function readCell(
   field: RecordImportField,
   cell: string,
@@ -249,7 +264,9 @@ function readCell(
               .map((part, i) => (i === 0 ? part : part.padStart(2, '0')))
               .join('-')
           : undefined;
-      return iso
+      // The shape alone lets 2026-13-45 through to the database, whose
+      // refusal names no row; the date has to exist on the calendar.
+      return iso && isCalendarDate(iso)
         ? { value: iso }
         : {
             problem: problem(
