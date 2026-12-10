@@ -676,7 +676,7 @@ const deDE: AppResource = {
     requesterUserId: 'Verknüpfter Anmeldebenutzer',
     estimatedTotal: 'Gesamt',
     itemType: 'Positionsart',
-    orderKey: 'Bestellschlüssel in der Datei',
+    orderKey: 'Bestellnr.',
     item: 'Artikel',
     subtotal: 'Zwischensumme',
     received: 'Eingegangen',

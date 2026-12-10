@@ -668,7 +668,7 @@ const viVN: AppResource = {
     requesterUserId: 'Người dùng đăng nhập liên kết',
     estimatedTotal: 'Tổng',
     itemType: 'Loại mặt hàng',
-    orderKey: 'Mã đơn trong tệp',
+    orderKey: 'Số đơn',
     item: 'Mặt hàng',
     subtotal: 'Thành tiền',
     received: 'Đã nhận',

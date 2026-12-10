@@ -683,7 +683,7 @@ const messages = {
     requesterUserId: 'Linked login user',
     estimatedTotal: 'Total',
     itemType: 'Item type',
-    orderKey: 'Order key in the file',
+    orderKey: 'Order no.',
     item: 'Item',
     subtotal: 'Subtotal',
     received: 'Received',

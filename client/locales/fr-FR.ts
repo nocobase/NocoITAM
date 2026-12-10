@@ -670,7 +670,7 @@ const frFR: AppResource = {
     requesterUserId: 'Utilisateur de connexion lié',
     estimatedTotal: 'Total',
     itemType: 'Type d’article',
-    orderKey: 'Clé de commande dans le fichier',
+    orderKey: 'N° de commande',
     item: 'Article',
     subtotal: 'Sous-total',
     received: 'Réceptionné',

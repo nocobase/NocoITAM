@@ -671,7 +671,7 @@ const idID: AppResource = {
     requesterUserId: 'Pengguna login tertaut',
     estimatedTotal: 'Total',
     itemType: 'Jenis item',
-    orderKey: 'Kunci pesanan dalam file',
+    orderKey: 'No. pesanan',
     item: 'Item',
     subtotal: 'Subtotal',
     received: 'Diterima',

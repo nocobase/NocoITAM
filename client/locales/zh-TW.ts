@@ -658,7 +658,7 @@ const zhTW: AppResource = {
     requesterUserId: '關聯登入使用者',
     estimatedTotal: '總金額',
     itemType: '品項類型',
-    orderKey: '文件內單號',
+    orderKey: '採購單號',
     item: '品項',
     subtotal: '小計',
     received: '到貨入庫',

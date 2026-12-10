@@ -665,7 +665,7 @@ const zhCN: AppResource = {
     requesterUserId: '关联登录用户',
     estimatedTotal: '总金额',
     itemType: '物品类型',
-    orderKey: '文件内单号',
+    orderKey: '采购单号',
     item: '物品',
     subtotal: '小计',
     received: '到货入库',

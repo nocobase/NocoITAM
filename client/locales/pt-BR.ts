@@ -667,7 +667,7 @@ const ptBR: AppResource = {
     requesterUserId: 'Usuário de login vinculado',
     estimatedTotal: 'Total',
     itemType: 'Tipo de item',
-    orderKey: 'Chave do pedido no arquivo',
+    orderKey: 'Nº do pedido',
     item: 'Item',
     subtotal: 'Subtotal',
     received: 'Recebido',

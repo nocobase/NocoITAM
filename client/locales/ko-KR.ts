@@ -664,7 +664,7 @@ const koKR: AppResource = {
     requesterUserId: '연결된 로그인 사용자',
     estimatedTotal: '합계',
     itemType: '품목 유형',
-    orderKey: '파일 내 주문 키',
+    orderKey: '주문 번호',
     item: '품목',
     subtotal: '소계',
     received: '입고됨',

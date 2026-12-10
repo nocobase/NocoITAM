@@ -671,7 +671,7 @@ const esES: AppResource = {
     requesterUserId: 'Usuario de inicio de sesión vinculado',
     estimatedTotal: 'Total',
     itemType: 'Tipo de artículo',
-    orderKey: 'Clave del pedido en el archivo',
+    orderKey: 'N.º de orden',
     item: 'Artículo',
     subtotal: 'Subtotal',
     received: 'Recibido',

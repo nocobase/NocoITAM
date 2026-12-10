@@ -704,7 +704,7 @@ const ruRU: AppResource = {
     requesterUserId: 'Связанный пользователь',
     estimatedTotal: 'Итого',
     itemType: 'Тип позиции',
-    orderKey: 'Ключ заказа в файле',
+    orderKey: '№ заказа',
     item: 'Позиция',
     subtotal: 'Сумма',
     received: 'Принято',

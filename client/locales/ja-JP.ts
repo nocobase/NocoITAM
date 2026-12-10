@@ -667,7 +667,7 @@ const jaJP: AppResource = {
     requesterUserId: '紐付けたサインインユーザー',
     estimatedTotal: '合計金額',
     itemType: '品目の種類',
-    orderKey: 'ファイル内の注文番号',
+    orderKey: '発注番号',
     item: '品目',
     subtotal: '小計',
     received: '入荷済み',
