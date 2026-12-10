@@ -75,9 +75,9 @@ Buka alamat `Local:` yang ditampilkan `pnpm dev`, biasanya `http://127.0.0.1:130
 
 Tambahkan layanan model beserta kuncinya di **Pengaturan sistem → AI → Model**, misalnya DeepSeek, OpenAI, Claude, Gemini, atau Qwen. Penjaga Aset dan para agen memerlukannya; fitur lainnya berjalan tanpanya.
 
-[Panduan](guide.md) (bahasa Inggris) membahas langkah selanjutnya, akun demo, peran, agen, konfigurasi (AI, MDM, basis data), deployment, dan pengembangan.
+[Dokumentasi NocoITAM](https://docs.nocobase.com/apps/itam/) (bahasa Inggris) membahas langkah selanjutnya, akun demo, peran, agen, konfigurasi (AI, MDM, basis data), deployment, dan pengembangan.
 
-Untuk produksi, lihat [Deployment](guide.md#deployment); untuk PostgreSQL dan MySQL, lihat [Konfigurasi](guide.md#configuration).
+Untuk produksi, lihat [Deploy ke server](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server); untuk mengubah kode atau beralih ke versi baru, lihat [Pengembangan](https://docs.nocobase.com/apps/itam/development) dan [Upgrade](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## Lisensi
 

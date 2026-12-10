@@ -75,9 +75,9 @@ APP_DEFAULT_LOCALE=zh-TW APP_SAMPLE_DATA=true pnpm dev
 
 在 **系統設定 → AI → 模型** 裡新增一個模型服務並填入金鑰，例如 DeepSeek、OpenAI、Claude、Gemini 或通義千問。資產管家和各個 Agent 需要它，其他功能都不需要。
 
-[使用指南](guide.md)（英文）介紹後續步驟、示範帳號、角色、Agent、設定（AI、MDM、資料庫）、部署和開發。
+[NocoITAM 文件](https://docs.nocobase.com/apps/itam/)（英文）介紹後續步驟、示範帳號、角色、Agent、設定（AI、MDM、資料庫）、部署和開發。
 
-正式部署見[部署](guide.md#deployment)；使用 PostgreSQL 或 MySQL 見[設定](guide.md#configuration)。
+正式部署見[部署到伺服器](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server)；修改程式碼或升級到新版本見[開發](https://docs.nocobase.com/apps/itam/development)和[升級](https://docs.nocobase.com/apps/itam/upgrading)。
 
 ## 授權條款
 

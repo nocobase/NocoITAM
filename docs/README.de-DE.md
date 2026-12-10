@@ -75,9 +75,9 @@ APP_DEFAULT_LOCALE=de-DE APP_SAMPLE_DATA=true pnpm dev
 
 Fügen Sie unter **Systemeinstellungen → AI → Modelle** einen Modelldienst mit seinem Schlüssel hinzu, etwa DeepSeek, OpenAI, Claude, Gemini oder Qwen. Asset Steward und die Agenten brauchen ihn; alles andere funktioniert ohne.
 
-Der [Leitfaden](guide.md) (Englisch) beschreibt die nächsten Schritte, die Demokonten, Rollen, die Agenten, die Konfiguration (KI, MDM, Datenbanken), das Deployment und die Entwicklung.
+Die [NocoITAM-Dokumentation](https://docs.nocobase.com/apps/itam/) (Englisch) beschreibt die nächsten Schritte, die Demokonten, Rollen, die Agenten, die Konfiguration (KI, MDM, Datenbanken), das Deployment und die Entwicklung.
 
-Für den Produktivbetrieb siehe [Deployment](guide.md#deployment); für PostgreSQL und MySQL siehe [Konfiguration](guide.md#configuration).
+Für den Produktivbetrieb siehe [Auf einem Server bereitstellen](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server); zum Ändern des Codes und zum Wechsel auf eine neue Version siehe [Entwicklung](https://docs.nocobase.com/apps/itam/development) und [Upgrade](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## Lizenz
 
