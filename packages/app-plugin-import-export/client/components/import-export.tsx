@@ -566,7 +566,12 @@ function ImportWizard({
                       }
                     >
                       <SelectTrigger id={`map-${field.key}`} className='w-full'>
-                        <SelectValue />
+                        {/* A field no column feeds reads as empty. */}
+                        <SelectValue
+                          className={cn(
+                            !mapping[field.key] && 'text-muted-foreground',
+                          )}
+                        />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={NONE}>{t('notMapped')}</SelectItem>
