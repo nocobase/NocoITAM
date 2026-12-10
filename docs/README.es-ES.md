@@ -75,9 +75,9 @@ Abre la dirección `Local:` que muestra `pnpm dev`, normalmente `http://127.0.0.
 
 Añade un servicio de modelos con su clave en **Configuración del sistema → AI → Modelos**, como DeepSeek, OpenAI, Claude, Gemini o Qwen. El Custodio de Activos y los agentes lo necesitan; todo lo demás funciona sin él.
 
-La [guía](guide.md) (en inglés) cubre los siguientes pasos, las cuentas de demostración, los roles, los agentes, la configuración (IA, MDM, bases de datos), el despliegue y el desarrollo.
+La [documentación de NocoITAM](https://docs.nocobase.com/apps/itam/) (en inglés) cubre los siguientes pasos, las cuentas de demostración, los roles, los agentes, la configuración (IA, MDM, bases de datos), el despliegue y el desarrollo.
 
-Para producción, consulta [Despliegue](guide.md#deployment); para PostgreSQL y MySQL, consulta [Configuración](guide.md#configuration).
+Para producción, consulta [Desplegar en un servidor](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server); para cambiar el código o pasar a una versión nueva, consulta [Desarrollo](https://docs.nocobase.com/apps/itam/development) y [Actualización](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## Licencia
 

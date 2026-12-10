@@ -75,9 +75,9 @@ Mở địa chỉ `Local:` mà `pnpm dev` in ra, thường là `http://127.0.0.1
 
 Thêm một dịch vụ mô hình cùng khóa của nó tại **Cài đặt hệ thống → AI → Mô hình**, chẳng hạn DeepSeek, OpenAI, Claude, Gemini hoặc Qwen. Quản gia Tài sản và các tác tử cần nó; mọi tính năng khác vẫn chạy mà không cần.
 
-[Hướng dẫn](guide.md) (tiếng Anh) trình bày các bước tiếp theo, tài khoản mẫu, vai trò, tác tử, cấu hình (AI, MDM, cơ sở dữ liệu), triển khai và phát triển.
+[Tài liệu NocoITAM](https://docs.nocobase.com/apps/itam/) (tiếng Anh) trình bày các bước tiếp theo, tài khoản mẫu, vai trò, tác tử, cấu hình (AI, MDM, cơ sở dữ liệu), triển khai và phát triển.
 
-Triển khai thực tế, xem [Triển khai](guide.md#deployment); dùng PostgreSQL và MySQL, xem [Cấu hình](guide.md#configuration).
+Triển khai thực tế, xem [Triển khai lên máy chủ](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server); sửa mã nguồn hoặc nâng cấp lên phiên bản mới, xem [Phát triển](https://docs.nocobase.com/apps/itam/development) và [Nâng cấp](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## Giấy phép
 

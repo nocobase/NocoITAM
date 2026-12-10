@@ -75,9 +75,9 @@ APP_DEFAULT_LOCALE=ru-RU APP_SAMPLE_DATA=true pnpm dev
 
 Добавьте сервис моделей с ключом в разделе **Системные настройки → AI → Модели**, например DeepSeek, OpenAI, Claude, Gemini или Qwen. Он нужен Хранителю активов и агентам; всё остальное работает без него.
 
-В [руководстве](guide.md) (на английском) описаны дальнейшие шаги, демо-учётные записи, роли, агенты, настройка (ИИ, MDM, базы данных), развёртывание и разработка.
+В [документации NocoITAM](https://docs.nocobase.com/apps/itam/) (на английском) описаны дальнейшие шаги, демо-учётные записи, роли, агенты, настройка (ИИ, MDM, базы данных), развёртывание и разработка.
 
-Развёртывание в продакшене описано в разделе [Deployment](guide.md#deployment), работа с PostgreSQL и MySQL — в разделе [Configuration](guide.md#configuration).
+Развёртывание на сервере описано в разделе [Deploy to a server](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server), изменение кода и переход на новую версию — в разделах [Development](https://docs.nocobase.com/apps/itam/development) и [Upgrading](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## Лицензия
 

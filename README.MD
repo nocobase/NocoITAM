@@ -75,9 +75,9 @@ Open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/ma
 
 Add a model service with its key on **System settings → AI → Model services**, such as DeepSeek, OpenAI, Claude, Gemini or Qwen. Asset Steward and the agents need it; everything else works without it.
 
-The [guide](docs/guide.md) covers the first steps, the demo accounts, roles, the agents, configuration (AI, MDM, databases), deployment and development.
+The [NocoITAM documentation](https://docs.nocobase.com/apps/itam/) covers the first steps, the demo accounts, roles, the agents, configuration (AI, MDM, databases), deployment and development.
 
-For production, see [Deployment](docs/guide.md#deployment); to run on PostgreSQL or MySQL, see [Configuration](docs/guide.md#configuration).
+For production, see [Deploy to a server](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server); to change the code or move to a newer version, see [Development](https://docs.nocobase.com/apps/itam/development) and [Upgrading](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## License
 
