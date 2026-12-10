@@ -104,7 +104,6 @@ const zhTW: AppResource = {
     users: '使用者',
     roles: '角色',
     apiKeys: 'API 金鑰',
-    scheduledTasks: '排程任務',
     breadcrumb: '麵包屑',
     back: '返回',
     brandHome: 'NocoITAM 首頁',

@@ -104,7 +104,6 @@ const jaJP: AppResource = {
     users: 'ユーザー',
     roles: 'ロール',
     apiKeys: 'API キー',
-    scheduledTasks: 'スケジュールタスク',
     breadcrumb: 'パンくずリスト',
     back: '戻る',
     brandHome: 'NocoITAM ホーム',

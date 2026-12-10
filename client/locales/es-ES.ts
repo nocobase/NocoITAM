@@ -104,7 +104,6 @@ const esES: AppResource = {
     users: 'Usuarios',
     roles: 'Roles',
     apiKeys: 'Claves de API',
-    scheduledTasks: 'Tareas programadas',
     breadcrumb: 'Ruta de navegación',
     back: 'Volver',
     brandHome: 'Inicio de NocoITAM',

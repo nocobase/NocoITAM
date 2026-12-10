@@ -103,7 +103,6 @@ const ptBR: AppResource = {
     users: 'Usuários',
     roles: 'Funções',
     apiKeys: 'Chaves de API',
-    scheduledTasks: 'Tarefas agendadas',
     breadcrumb: 'Trilha de navegação',
     back: 'Voltar',
     brandHome: 'Início do NocoITAM',

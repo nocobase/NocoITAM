@@ -104,7 +104,6 @@ const frFR: AppResource = {
     users: 'Utilisateurs',
     roles: 'Rôles',
     apiKeys: 'Clés API',
-    scheduledTasks: 'Tâches planifiées',
     breadcrumb: 'Fil d’Ariane',
     back: 'Retour',
     brandHome: 'Accueil NocoITAM',

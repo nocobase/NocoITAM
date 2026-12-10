@@ -107,7 +107,6 @@ const zhCN: AppResource = {
     users: '用户',
     roles: '角色',
     apiKeys: 'API 密钥',
-    scheduledTasks: '定时任务',
     breadcrumb: '面包屑',
     back: '返回',
     brandHome: 'NocoITAM 首页',

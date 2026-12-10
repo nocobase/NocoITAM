@@ -104,7 +104,6 @@ const ruRU: AppResource = {
     users: 'Пользователи',
     roles: 'Роли',
     apiKeys: 'Ключи API',
-    scheduledTasks: 'Запланированные задачи',
     breadcrumb: 'Навигационная цепочка',
     back: 'Назад',
     brandHome: 'Главная NocoITAM',

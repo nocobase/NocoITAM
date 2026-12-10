@@ -104,7 +104,6 @@ const idID: AppResource = {
     users: 'Pengguna',
     roles: 'Peran',
     apiKeys: 'Kunci API',
-    scheduledTasks: 'Tugas terjadwal',
     breadcrumb: 'Jejak navigasi',
     back: 'Kembali',
     brandHome: 'Beranda NocoITAM',

@@ -104,7 +104,6 @@ const viVN: AppResource = {
     users: 'Người dùng',
     roles: 'Vai trò',
     apiKeys: 'Khóa API',
-    scheduledTasks: 'Tác vụ định kỳ',
     breadcrumb: 'Đường dẫn',
     back: 'Quay lại',
     brandHome: 'Trang chủ NocoITAM',

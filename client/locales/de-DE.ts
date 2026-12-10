@@ -104,7 +104,6 @@ const deDE: AppResource = {
     users: 'Benutzer',
     roles: 'Rollen',
     apiKeys: 'API-Schlüssel',
-    scheduledTasks: 'Geplante Aufgaben',
     breadcrumb: 'Brotkrümelnavigation',
     back: 'Zurück',
     brandHome: 'NocoITAM-Startseite',

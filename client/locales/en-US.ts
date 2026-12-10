@@ -118,7 +118,6 @@ const messages = {
     users: 'Users',
     roles: 'Roles',
     apiKeys: 'API keys',
-    scheduledTasks: 'Scheduled tasks',
     breadcrumb: 'Breadcrumb',
     back: 'Back',
     brandHome: 'NocoITAM home',

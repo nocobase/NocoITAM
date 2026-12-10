@@ -104,7 +104,6 @@ const koKR: AppResource = {
     users: '사용자',
     roles: '역할',
     apiKeys: 'API 키',
-    scheduledTasks: '예약 작업',
     breadcrumb: '이동 경로',
     back: '뒤로',
     brandHome: 'NocoITAM 홈',
