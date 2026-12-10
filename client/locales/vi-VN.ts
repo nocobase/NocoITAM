@@ -1221,7 +1221,7 @@ const viVN: AppResource = {
     material: 'Những gì bạn biết về nó',
     willSearch: 'AI sẽ tìm trên web để bổ sung thêm thông tin',
     cannotSearch:
-      'Không có dịch vụ mô hình DeepSeek để tìm trên web; AI chỉ dùng những gì nó biết',
+      'Mô hình mặc định không thể tìm trên web; AI chỉ dùng những gì nó biết',
     searching: 'AI đang tìm kiếm…',
     nothing:
       'AI chưa điền được biểu mẫu. Hãy bổ sung thêm chi tiết rồi thử lại.',
@@ -3469,8 +3469,7 @@ const viVN: AppResource = {
       itam_plan_ops: 'Đã đọc các thao tác kế hoạch có thể dùng',
       itam_plan_create: 'Đã đề xuất một kế hoạch',
       itam_read_skill: 'Đã đọc phương pháp',
-      itam_web_search: 'Đã tìm trên web',
-      itam_web_fetch: 'Đã đọc một trang web',
+      webSearch: 'Đã tìm trên web',
     },
     plans: {
       execute_one: 'Thực hiện',

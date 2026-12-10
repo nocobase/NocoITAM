@@ -8,7 +8,8 @@ import { ToolLine } from '@/components/itam/ai/tool-lines';
  * input and output. The names are the server's (`ITAM_TOOLS`,
  * `itam-agents/assistant.ts`). A proposed plan's card is not drawn here but
  * among the messages, from the conversation's plans (`chat-extensions.tsx`),
- * as it is for a plan an agent on a runner proposed.
+ * as it is for a plan an agent on a runner proposed. The web is the
+ * plugin's own \`webSearch\` tool, drawn by its own card (2026-12-10).
  */
 const TOOL_NAMES = [
   'itam_context',
@@ -22,9 +23,9 @@ const TOOL_NAMES = [
   'itam_plan_ops',
   'itam_plan_create',
   'itam_read_skill',
-  // The web, through DeepSeek's Search and Fetch APIs (2026-10-20).
-  'itam_web_search',
-  'itam_web_fetch',
+  // The Agents plugin's own web search (2026-12-10), drawn as a line too:
+  // ITAM's chat has no card for it.
+  'webSearch',
 ] as const;
 
 /** Every ITAM tool drawn as its line (`AIToolRendererProvider`). */

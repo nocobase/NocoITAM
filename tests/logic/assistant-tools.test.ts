@@ -143,11 +143,11 @@ describe('Asset Steward’s tools', () => {
     expect([...tools.keys()].sort()).toEqual(Object.values(ITAM_TOOLS).sort());
     if (!scope) throw new Error('no global scope');
     const given = await scope();
-    // No DeepSeek model service here, so no web tools (web-search.ts).
-    expect(given.tool).toEqual(
-      Object.values(ITAM_TOOLS).filter((name) => !name.startsWith('itam_web_')),
-    );
-    expect(given.systemPromptTemplate).toContain('There is no web search');
+    // The web is the plugin's own webSearch tool, which the Chat Agent's
+    // setting turns on: the scope neither adds a tool for it nor sets it.
+    expect(given.tool).toEqual(Object.values(ITAM_TOOLS));
+    expect(given).not.toHaveProperty('webSearch');
+    expect(given.systemPromptTemplate).toContain('`webSearch` tool');
     expect(given.model).toEqual(['cloud/large', 'cloud/small']);
     expect(given.systemPromptTemplate).toContain(
       'Laptops are replaced every four years.',

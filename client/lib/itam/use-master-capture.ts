@@ -29,7 +29,7 @@ export interface MasterCaptureState {
   readonly available: boolean;
   /** The categories a reading names are loaded, so one may start. */
   readonly ready: boolean;
-  /** Whether the reading searches the web: with a DeepSeek model service. */
+  /** Whether the reading searches the web: the default chat model can. */
   readonly searches: boolean;
   readonly busy: boolean;
   readonly mode: Mode | undefined;
@@ -53,8 +53,8 @@ export type MasterCaptureHandle = MasterCaptureState;
  * AI 整理 for a new model or software product (2026-10-06): what the reader
  * knows — a maker and a model, usually — goes to the model on the server
  * (`POST /itam/ai/read`, template 1.0.0-beta.64) under the product-lookup skill.
- * With a DeepSeek model service the server searches the web first and the
- * reading cites the pages it used (2026-10-20); otherwise it fills from what
+ * When the default chat model can search the web, the server searches first
+ * and the reading cites the pages it used (2026-10-20); otherwise it fills from what
  * the model reliably knows and marks the rest uncertain. The server checks the reading
  * (`/itam/master/:collection/capture/match`) before the form takes it. An
  * adjustment is the material, the form as it stands and what to change;

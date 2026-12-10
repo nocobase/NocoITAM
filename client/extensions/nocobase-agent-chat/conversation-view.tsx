@@ -63,6 +63,7 @@ import { MessageItem, PendingItem } from './message-item.js';
 // Application change (ITAM, Agents plugin 1.0): Asset Steward's name for
 // the plugin's native online agent (lib/itam/agent-text.ts).
 import { useAgentText } from '@/lib/itam/agent-text';
+import { useWebSearchFor } from '@/lib/itam/ai-chat';
 
 const NO_ITEMS: readonly ChatTimelineItem[] = [];
 
@@ -243,8 +244,17 @@ function ConversationBody({
     ? null
     : newConversationAgent(agents.data, panel.newAgentId);
 
-  // Leave default resolution on the server until a model is explicitly chosen.
-  const model = chosenModel;
+  // Application change (2026-12-10, after the plugin's own panel in Agents
+  // 2.0): a Chat Agent (`mode` online) is created as the plugin expects, with
+  // `agentId: 'online'` and its model as `selectedModel`, not with its own id,
+  // which the plugin sends to a runner and refuses there. Its model is the
+  // one chosen, else the Chat Agent's; with neither the server resolves it.
+  const chatTarget = target?.id === 'online' || target?.mode === 'online';
+  const model =
+    chosenModel ?? (chatTarget ? (target?.chatModel ?? null) : null);
+  // Asset Steward's scope gives its models, so the plugin does not apply the
+  // Chat Agent's web search itself: it is sent with the new conversation.
+  const searchFor = useWebSearchFor(panel.open && !conversation);
   const hasChatModels = Boolean(
     catalog.data?.some((service) =>
       service.models.some((item) => item.kind === 'chat'),
@@ -293,11 +303,16 @@ function ConversationBody({
   );
   const send = useSendMessage({
     conversationId,
-    agentId: conversation ? conversation.agent.id : (target?.id ?? null),
+    agentId: conversation
+      ? conversation.agent.id
+      : chatTarget
+        ? 'online'
+        : (target?.id ?? null),
     source,
     dispatch: messages.dispatch,
     onCreated: created,
-    ...(target?.id === 'online' && model ? { selectedModel: model } : {}),
+    ...(chatTarget && model ? { selectedModel: model } : {}),
+    webSearch: chatTarget && searchFor(model) ? true : undefined,
   });
 
   // Viewed: tell the server the agent's latest replies were read.

@@ -1244,7 +1244,7 @@ const messages = {
     material: 'What you know about it',
     willSearch: 'AI searches the web to fill in more details',
     cannotSearch:
-      'No DeepSeek model service to search the web; AI uses only what it knows',
+      'The default model cannot search the web; AI uses only what it knows',
     searching: 'AI is searching…',
     nothing: 'AI did not fill the form. Add more detail and try again.',
     filled: 'AI has filled the form. Check it before saving.',
@@ -3516,8 +3516,7 @@ const messages = {
       itam_plan_ops: 'Read the operations a plan may use',
       itam_plan_create: 'Proposed a plan',
       itam_read_skill: 'Read the method',
-      itam_web_search: 'Searched the web',
-      itam_web_fetch: 'Read a web page',
+      webSearch: 'Searched the web',
     },
     // A plan the assistant proposed, as its card in the conversation.
     plans: {

@@ -1215,7 +1215,7 @@ const jaJP: AppResource = {
     material: '分かっている情報',
     willSearch: 'AI が Web を検索して詳細を補完します',
     cannotSearch:
-      'Web 検索に使える DeepSeek モデルサービスがないため、AI は自身の知識だけで整理します',
+      '既定のモデルは Web を検索できないため、AI は自身の知識だけで整理します',
     searching: 'AI が検索しています…',
     nothing:
       'AI はフォームに入力できませんでした。情報を追加してもう一度お試しください。',
@@ -3467,8 +3467,7 @@ const jaJP: AppResource = {
       itam_plan_ops: '計画で使える操作を読み取りました',
       itam_plan_create: '計画を提案しました',
       itam_read_skill: '作業手順を読み取りました',
-      itam_web_search: 'Web を検索しました',
-      itam_web_fetch: 'Web ページを読み取りました',
+      webSearch: 'Web を検索しました',
     },
     plans: {
       execute_one: '実行',

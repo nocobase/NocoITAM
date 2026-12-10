@@ -1235,7 +1235,7 @@ const deDE: AppResource = {
     material: 'Was Sie darüber wissen',
     willSearch: 'Die KI durchsucht das Web nach weiteren Details',
     cannotSearch:
-      'Kein DeepSeek-Modelldienst für die Websuche; die KI nutzt nur ihr eigenes Wissen',
+      'Das Standardmodell kann nicht im Web suchen; die KI nutzt nur ihr eigenes Wissen',
     searching: 'KI sucht…',
     nothing:
       'Die KI hat das Formular nicht ausgefüllt. Ergänzen Sie Details und versuchen Sie es erneut.',
@@ -3536,8 +3536,7 @@ const deDE: AppResource = {
       itam_plan_ops: 'Für Pläne verfügbare Vorgänge gelesen',
       itam_plan_create: 'Plan vorgeschlagen',
       itam_read_skill: 'Methode gelesen',
-      itam_web_search: 'Web durchsucht',
-      itam_web_fetch: 'Webseite gelesen',
+      webSearch: 'Web durchsucht',
     },
     plans: {
       execute_one: 'Ausführen',

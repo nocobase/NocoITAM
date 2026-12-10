@@ -1224,7 +1224,7 @@ const idID: AppResource = {
     material: 'Yang Anda ketahui tentangnya',
     willSearch: 'AI mencari di web untuk melengkapi detail',
     cannotSearch:
-      'Tidak ada layanan model DeepSeek untuk mencari di web; AI hanya menggunakan pengetahuannya',
+      'Model default tidak dapat mencari di web; AI hanya menggunakan pengetahuannya',
     searching: 'AI sedang mencari…',
     nothing: 'AI tidak mengisi formulir. Tambahkan detail lalu coba lagi.',
     filled: 'AI telah mengisi formulir. Periksa sebelum menyimpan.',
@@ -3505,8 +3505,7 @@ const idID: AppResource = {
       itam_plan_ops: 'Membaca operasi yang dapat dipakai rencana',
       itam_plan_create: 'Mengusulkan rencana',
       itam_read_skill: 'Membaca metode',
-      itam_web_search: 'Mencari di web',
-      itam_web_fetch: 'Membaca halaman web',
+      webSearch: 'Mencari di web',
     },
     plans: {
       execute_one: 'Jalankan',

@@ -1213,7 +1213,7 @@ const koKR: AppResource = {
     material: '알고 있는 정보',
     willSearch: 'AI가 웹을 검색하여 세부 정보를 채웁니다',
     cannotSearch:
-      '웹 검색에 사용할 DeepSeek 모델 서비스가 없어 AI가 자체 지식만으로 정리합니다',
+      '기본 모델은 웹을 검색할 수 없어 AI가 자체 지식만으로 정리합니다',
     searching: 'AI가 검색하고 있습니다…',
     nothing:
       'AI가 양식을 채우지 못했습니다. 정보를 더 추가한 후 다시 시도하십시오.',
@@ -3441,8 +3441,7 @@ const koKR: AppResource = {
       itam_plan_ops: '계획에서 사용할 수 있는 작업을 읽었습니다',
       itam_plan_create: '계획을 제안했습니다',
       itam_read_skill: '작업 방법을 읽었습니다',
-      itam_web_search: '웹을 검색했습니다',
-      itam_web_fetch: '웹 페이지를 읽었습니다',
+      webSearch: '웹을 검색했습니다',
     },
     plans: {
       execute_one: '실행',

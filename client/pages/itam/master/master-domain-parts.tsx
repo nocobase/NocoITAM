@@ -592,7 +592,7 @@ function RefineManufacturerAction({
  * 完善 on a model's or software product's page: until 2026-10-21 it asked
  * Asset Steward in the chat (AI 补充 until 2026-10-20); now it opens the
  * record's own form, as a category's 完善 does (2026-10-21). The reading —
- * the web too, with a DeepSeek model service — checks and completes the
+ * the web too, when the default chat model can search — checks and completes the
  * record, the form marks 修改 where it differs, and saving writes it with
  * the AI tag in its history. For whoever may change the record, while a
  * model is there.

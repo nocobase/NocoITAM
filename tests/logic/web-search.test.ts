@@ -1,11 +1,10 @@
 // @vitest-environment node
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
+import type { WebSearchResult } from '@nocobase/app-plugin-agents/shared/web-search';
 import { ServiceContainer } from '@nocobase/service-provider';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  fetchPage,
-  PAGE_TEXT_MAX,
   searchWeb,
   webSearchAvailable,
 } from '../../server/providers/itam/web-search.js';
@@ -20,7 +19,7 @@ vi.mock('../../server/providers/itam/ai-model.js', async (importOriginal) => ({
     typeof import('../../server/providers/itam/ai-model.js')
   >()),
   openSession: async () => ({
-    model: { modelService: 'deepseek', model: 'deepseek-flash' },
+    model: { modelService: 'main', model: 'chat-1' },
     ask: async () => '',
     askJson: async (content: string) => {
       model.asked.push(content);
@@ -41,126 +40,114 @@ vi.mock('../../server/providers/itam/ai-model.js', async (importOriginal) => ({
   readSkill: async () => '',
 }));
 
-/** The Agents plugin as the web search reads it: one DeepSeek service, or none. */
-function agentsWith(provider: string) {
+type SearchRequest = {
+  model: { modelService: string; model: string };
+  queries: readonly string[];
+  source: string;
+};
+let searches: SearchRequest[];
+let answer: () => Promise<WebSearchResult>;
+/** Whether the model can search, read at each call. */
+let searching = true;
+
+/** The Agents plugin as the web search reads it: a model that can search, or not. */
+function agentsWith(canSearch: boolean) {
   return {
     models: {
       services: {
-        list: async () => [
-          {
-            name: 'main',
-            title: 'Main',
-            provider,
-            baseUrl: null,
-            apiKeySet: true,
-            enabled: true,
-            models: [{ kind: 'chat', value: 'chat-1', label: 'Chat' }],
-          },
-        ],
         defaults: async () => ({
           chat: null,
           effectiveChat: { modelService: 'main', model: 'chat-1' },
         }),
-        connectionFor: async () => ({
-          provider,
-          baseUrl: null,
-          apiKey: 'test-key',
-        }),
+        capabilities: async () => ({ webSearch: canSearch && searching }),
+      },
+      gateway: {
+        catalog: async () => ({ defaultModel: null }),
+        search: async (request: SearchRequest) => {
+          searches.push(request);
+          return answer();
+        },
       },
     },
   };
 }
 
-type Call = { url: string; init: RequestInit };
-let calls: Call[];
-let answer: { status: number; body: unknown };
+const found: WebSearchResult = {
+  results: [
+    {
+      query: 'Dell OptiPlex',
+      status: 'success',
+      findings: '- OptiPlex 7010 SFF, 3-year warranty.',
+      sources: [
+        { title: 'Dell', url: 'https://www.dell.com/optiplex-7010' },
+        { title: 'Dell again', url: 'https://www.dell.com/optiplex-7010' },
+        { title: '', url: 'ftp://files.example/a' },
+      ],
+    },
+    { query: 'Dell OptiPlex official', status: 'failed', reason: 'noEvidence' },
+  ],
+};
 
 beforeEach(() => {
-  calls = [];
-  answer = { status: 200, body: {} };
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    calls.push({ url, init });
-    return new Response(JSON.stringify(answer.body), {
-      status: answer.status,
-    });
-  });
+  searches = [];
+  searching = true;
+  answer = async () => found;
 });
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /**
- * Searching the web (2026-10-20) through DeepSeek's Search and Fetch APIs,
- * with the key of the Agents plugin's DeepSeek model service.
+ * Searching the web through the Agents plugin's native web search
+ * (2026-12-10), with ITAM's model when the plugin can search with it.
  */
 describe('web search', () => {
-  const container = (provider: string) => {
+  const container = (canSearch: boolean) => {
     const services = new ServiceContainer();
-    services.instance(agentsToken, agentsWith(provider) as never);
+    services.instance(agentsToken, agentsWith(canSearch) as never);
     return services;
   };
 
-  it('needs a DeepSeek model service', async () => {
-    expect(await webSearchAvailable(container('openai'))).toBe(false);
-    await expect(searchWeb(container('openai'), 'Dell')).rejects.toMatchObject({
+  it('needs a model the plugin can search with', async () => {
+    expect(await webSearchAvailable(container(false))).toBe(false);
+    await expect(searchWeb(container(false), ['Dell'])).rejects.toMatchObject({
       rule: 'WEB_SEARCH_UNAVAILABLE',
     });
-    expect(calls).toEqual([]);
-    expect(await webSearchAvailable(container('deepseek'))).toBe(true);
+    expect(searches).toEqual([]);
+    expect(await webSearchAvailable(container(true))).toBe(true);
   });
 
-  it('searches with the service key, the most relevant first', async () => {
-    answer.body = {
-      results: [
-        { title: 'Blog', url: 'https://blog.example/a', rerank_score: 0.9 },
-        {
-          title: 'Dell',
-          url: 'https://www.dell.com/optiplex-7010',
-          rerank_score: 2.1,
-          summary: 'OptiPlex 7010 SFF, 3-year warranty.',
-          content: 'x'.repeat(100),
-          authority: 4,
-          site_name: 'Dell',
-        },
-      ],
-    };
-    const results = await searchWeb(
-      container('deepseek'),
+  it("searches with ITAM's model and keeps what each query found, with its pages once", async () => {
+    const results = await searchWeb(container(true), [
       '  Dell   OptiPlex ',
+      'Dell OptiPlex',
+      'x'.repeat(200),
+    ]);
+    expect(searches[0]).toMatchObject({
+      model: { modelService: 'main', model: 'chat-1' },
+      queries: ['Dell OptiPlex', 'x'.repeat(128)],
+      source: 'agents.webSearch',
+    });
+    expect(results).toEqual([
       {
-        count: 3,
-        content: true,
-        contentMax: 10,
+        query: 'Dell OptiPlex',
+        findings: '- OptiPlex 7010 SFF, 3-year warranty.',
+        pages: [
+          {
+            title: 'Dell',
+            url: 'https://www.dell.com/optiplex-7010',
+            site: 'dell.com',
+          },
+        ],
       },
-    );
-    expect(calls[0].url).toBe('https://api.deepseek.com/v1/tools/search');
-    expect(new Headers(calls[0].init.headers).get('authorization')).toBe(
-      'Bearer test-key',
-    );
-    expect(JSON.parse(String(calls[0].init.body))).toEqual({
-      query: 'Dell OptiPlex',
-      count: 3,
-      need_content: true,
-    });
-    expect(results.map((row) => row.title)).toEqual(['Dell', 'Blog']);
-    expect(results[0]).toMatchObject({
-      site: 'Dell',
-      authority: 4,
-      summary: 'OptiPlex 7010 SFF, 3-year warranty.',
-      content: 'x'.repeat(10),
-    });
+    ]);
   });
 
-  it('reads a page, cut to its limit, and says why one could not be read', async () => {
-    answer.body = { title: 'Spec', content: 'y'.repeat(PAGE_TEXT_MAX + 5) };
-    const page = await fetchPage(container('deepseek'), 'https://dell.com/x');
-    expect(calls[0].url).toBe('https://api.deepseek.com/v1/tools/fetch');
-    expect(page.content).toHaveLength(PAGE_TEXT_MAX);
-
-    answer = { status: 402, body: { error: { message: 'balance' } } };
-    await expect(
-      searchWeb(container('deepseek'), 'Dell'),
-    ).rejects.toMatchObject({ rule: 'WEB_SEARCH_FAILED' });
+  it('says why a search could not run', async () => {
+    answer = () => Promise.reject(new Error('quota'));
+    await expect(searchWeb(container(true), ['Dell'])).rejects.toMatchObject({
+      rule: 'WEB_SEARCH_FAILED',
+    });
   });
 });
 
@@ -170,7 +157,7 @@ describe('AI 整理 of a model, with the web', () => {
   beforeEach(async () => {
     model.asked = [];
     app = await createTestApp({ seeds: true });
-    app.container.instance(agentsToken, agentsWith('deepseek') as never);
+    app.container.instance(agentsToken, agentsWith(true) as never);
     await app.mount(aiRoutes);
   });
   afterEach(async () => {
@@ -178,16 +165,6 @@ describe('AI 整理 of a model, with the web', () => {
   });
 
   it('hands the model what the search found, and keeps only the sources it found', async () => {
-    answer.body = {
-      results: [
-        {
-          title: 'Dell',
-          url: 'https://www.dell.com/optiplex-7010',
-          rerank_score: 2,
-          summary: 'OptiPlex 7010 SFF',
-        },
-      ],
-    };
     const response = await app.request('/api/itam/ai/read', {
       ...json({
         task: 'model',
@@ -203,10 +180,32 @@ describe('AI 整理 of a model, with the web', () => {
       data: { reading: { sources: { url: string }[] }; searched: boolean };
     };
     expect(data.searched).toBe(true);
+    expect(searches[0].queries).toEqual([
+      'Dell OptiPlex 7010 SFF',
+      'Dell OptiPlex 7010 SFF official specifications',
+    ]);
     expect(data.reading.sources.map((source) => source.url)).toEqual([
       'https://www.dell.com/optiplex-7010',
     ]);
     expect(model.asked[0]).toContain('"web":[');
     expect(model.asked[0]).toContain('This time you can use the web');
+  });
+
+  it('reads without the web when the default model cannot search', async () => {
+    searching = false;
+    const response = await app.request('/api/itam/ai/read', {
+      ...json({
+        task: 'model',
+        material: 'Dell OptiPlex 7010 SFF',
+        context: { categories: [] },
+        language: 'en-US',
+      }),
+      user: 'mia',
+      role: 'manager',
+    });
+    const { data } = (await response.json()) as { data: { searched: boolean } };
+    expect(data.searched).toBe(false);
+    expect(searches).toEqual([]);
+    expect(model.asked[0]).toContain('You cannot search the web this time');
   });
 });

@@ -11,7 +11,7 @@ export const AI_PATH = 'itam/ai';
  */
 export interface AiStatus {
   readonly available: boolean;
-  /** AI 整理 and Asset Steward can search the web (a DeepSeek service). */
+  /** AI 整理 can search the web: the default chat model can. */
   readonly webSearch?: boolean;
   /** The model a conversation answers with unless another is chosen. */
   readonly model: {

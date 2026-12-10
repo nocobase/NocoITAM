@@ -1188,7 +1188,7 @@ const zhTW: AppResource = {
     },
     material: '已知資訊',
     willSearch: 'AI 會上網搜尋以補充更多資訊',
-    cannotSearch: '沒有可用的 DeepSeek 模型服務，AI 只依自身知識整理',
+    cannotSearch: '預設模型不支援聯網搜尋，AI 只依自身知識整理',
     searching: 'AI 正在上網查詢…',
     nothing: 'AI 沒有填好表單，請補充資訊後再試。',
     filled: 'AI 已填好表單，請核對後儲存。',
@@ -3261,8 +3261,7 @@ const zhTW: AppResource = {
       itam_plan_ops: '讀取了計畫可用的操作',
       itam_plan_create: '提出了計畫',
       itam_read_skill: '讀取了工作方法',
-      itam_web_search: '搜尋了網頁',
-      itam_web_fetch: '讀取了網頁',
+      webSearch: '搜尋了網頁',
     },
     plans: {
       execute_one: '確認執行',

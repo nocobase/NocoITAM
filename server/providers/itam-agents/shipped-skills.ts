@@ -107,5 +107,7 @@ export const SHIPPED_SKILL_HASHES: Readonly<Record<string, readonly string[]>> =
     'product-lookup': [
       '83573d8816c30ce9bff766a3697c7d37b01e8ac9446ebc06bb422cf5490564f3',
       '7c361379a94b5338b33109475522115ddcafdb2c839cb70b22a0501eef0dc799',
+      // Replaced 2026-12-10, when the web became the plugin's webSearch.
+      '155f2613acb35a242e5ae38e7be2ce77466c0a98182da01676c66c6d2a32a220',
     ],
   };

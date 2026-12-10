@@ -1203,7 +1203,7 @@ const zhCN: AppResource = {
     },
     material: '已知信息',
     willSearch: 'AI 会联网搜索补充更多信息',
-    cannotSearch: '没有可用的 DeepSeek 模型服务，AI 只按自身知识整理',
+    cannotSearch: '默认模型不支持联网搜索，AI 只按自身知识整理',
     searching: 'AI 正在联网查询…',
     nothing: 'AI 没有填好表单，请补充信息后再试。',
     filled: 'AI 已填好表单，请核对后保存。',
@@ -3301,8 +3301,7 @@ const zhCN: AppResource = {
       itam_plan_ops: '读取了计划可用的操作',
       itam_plan_create: '提出了计划',
       itam_read_skill: '读取了工作方法',
-      itam_web_search: '搜索了网页',
-      itam_web_fetch: '读取了网页',
+      webSearch: '搜索了网页',
     },
     // A plan the assistant proposed, as its card in the conversation.
     plans: {

@@ -4,6 +4,7 @@ import {
   useChatAgents,
   useChatContextSource,
   useChatController,
+  useChatModels,
   useChatPanel,
   type ChatContextItem,
 } from '@nocobase/app-plugin-agents/client/chat';
@@ -60,6 +61,33 @@ export const ITAM_SOURCE = 'itam';
  */
 export const ITAM_AGENT = 'online';
 
+/**
+ * Whether a new conversation answering with `model` may search the web
+ * (2026-12-10): the plugin can search with the model and its Chat Agent
+ * may (its setting on 系统设置 → AI → Agent). Asset Steward's scope gives
+ * its models, so the plugin does not apply the Chat Agent's setting itself:
+ * the conversation is created with `webSearch` as its own panel does.
+ */
+export function useWebSearchFor(
+  enabled = true,
+): (model: ModelRef | null | undefined) => boolean {
+  const catalog = useChatModels(enabled, { chatAgents: true });
+  return useCallback(
+    (model) => {
+      if (!model) return false;
+      const option = catalog.data
+        ?.find((service) => service.name === model.modelService)
+        ?.models.find(
+          (item) => item.kind === 'chat' && item.value === model.model,
+        );
+      return Boolean(
+        option?.capabilities?.webSearch && option.agent?.webSearch !== false,
+      );
+    },
+    [catalog.data],
+  );
+}
+
 /** The page context a question is sent with: the given records only. */
 export function contextOf(
   route: string,
@@ -90,10 +118,15 @@ export function useStartConversation(): (input: {
   readonly model?: ModelRef;
 }) => Promise<string> {
   const controller = useChatController();
+  // The default chat model when none is given, so the web search it may do
+  // goes with it (`useWebSearchFor`).
+  const fallback = useAiStatus().data?.model ?? undefined;
+  const searchFor = useWebSearchFor();
   return useCallback(
-    ({ content, source, context, attachments = [], model }) =>
+    ({ content, source, context, attachments = [], model: given }) =>
       new Promise<string>((resolve, reject) => {
         const submissions = controller.submissions;
+        const model = given ?? fallback;
         // The submission's id, known once it is submitted below.
         const sent: { clientId: string | undefined } = { clientId: undefined };
         const done = (outcome: () => void) => {
@@ -140,6 +173,7 @@ export function useStartConversation(): (input: {
                     modelService: model.modelService,
                     model: model.model,
                   },
+                  ...(searchFor(model) ? { config: { webSearch: true } } : {}),
                 }
               : {}),
           },
@@ -150,7 +184,7 @@ export function useStartConversation(): (input: {
         }
         sent.clientId = submissions.snapshot().at(-1)?.clientId;
       }),
-    [controller],
+    [controller, fallback, searchFor],
   );
 }
 

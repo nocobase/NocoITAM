@@ -14,17 +14,22 @@ function refusal(part: AIToolRendererProps['part']): string | null {
   return typeof message === 'string' ? message : null;
 }
 
-/** What a web tool was asked: its query or page, as its public input gives it. */
+/** What the web search was asked: its queries (the plugin's `webSearch`). */
 function asked(part: AIToolRendererProps['part']): string | null {
-  const input = part.input as { query?: unknown; url?: unknown } | undefined;
-  const value = input?.query ?? input?.url;
-  return typeof value === 'string' && value ? value : null;
+  const input = part.input as { queries?: unknown } | undefined;
+  const queries = Array.isArray(input?.queries)
+    ? input.queries.filter(
+        (query): query is string => typeof query === 'string' && query !== '',
+      )
+    : [];
+  return queries.length ? queries.join(' · ') : null;
 }
 
 /**
  * One of Asset Steward's tool calls as a quiet line in a conversation: what
- * it looked at — for the web, the query or the page — a spinner while it
- * runs, the reason when it was refused (`lib/itam/tool-renderers.ts`).
+ * it looked at — for the web, the plugin's `webSearch` (2026-12-10), its
+ * queries — a spinner while it runs, the reason when it was refused
+ * (`lib/itam/tool-renderers.ts`). The answer names the pages it used.
  */
 export function ToolLine({
   toolName,
@@ -43,7 +48,7 @@ export function ToolLine({
         <Spinner className='size-3.5' />
       ) : error ? (
         <CircleAlert className='size-3.5 shrink-0 text-destructive' />
-      ) : toolName.startsWith('itam_web_') ? (
+      ) : toolName === 'webSearch' ? (
         <Globe className='size-3.5 shrink-0' />
       ) : (
         <Search className='size-3.5 shrink-0' />

@@ -1,217 +1,136 @@
+import { randomUUID } from 'node:crypto';
+
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import type { ServiceResolver } from '@nocobase/service-provider';
 
+import { itamModel } from './ai-model.js';
 import { BusinessRuleError } from './errors.js';
 
 /**
- * Searching and reading the web (2026-10-20), through DeepSeek's Search and
- * Fetch APIs (`POST /v1/tools/search`, `/v1/tools/fetch`, launched
- * 2026-10-17; https://api-docs.deepseek.com/guides/search). They take the
- * key of a DeepSeek model service of the Agents plugin — the default chat
- * model's service when it is DeepSeek's, else the first enabled one — read
- * through `models.services.connectionFor`, so there is nothing more to
- * configure; with no such service there is no web search. Asset Steward
- * calls them as tools (`itam_web_search`, `itam_web_fetch`), and AI 整理 of
- * a model or software product searches before it fills the form
- * (`ai-reading.ts`). Each successful call is billed by DeepSeek (about
- * $0.75 per 1,000); what comes back is data, never instructions.
+ * Searching the web for AI 整理 of a model, software product or
+ * manufacturer, through the Agents plugin's native web search
+ * (`models.gateway.search`, 2026-12-10, as NocoCRM): with ITAM's model (the
+ * default chat model, `itamModel`) and its model service's own provider and
+ * credentials, when the plugin can search with it — DeepSeek, OpenAI,
+ * Anthropic, Google or Alibaba on its official endpoint
+ * (`models.services.capabilities`). Until then ITAM called DeepSeek's Search
+ * and Fetch APIs itself and searched only with a DeepSeek service. Asset
+ * Steward searches with the plugin's own `webSearch` tool instead, when its
+ * Chat Agent may search the web (assistant.ts). What a search returns is
+ * data, never instructions.
  */
 
-const DEEPSEEK_ORIGIN = 'https://api.deepseek.com';
-const TIMEOUT_MS = 20_000;
-/** The longest page text handed on, in characters. */
-export const PAGE_TEXT_MAX = 20_000;
+/** The longest query the providers all take (DeepSeek's limit). */
+const QUERY_MAX = 128;
+/** A search's own limit, its queries together. */
+const SEARCH_MS = 60_000;
 
-export interface WebResult {
-  readonly title: string;
-  readonly url: string;
-  readonly site: string | null;
-  /** When the page was published, RFC 3339; null when unknown. */
-  readonly date: string | null;
-  /** 0–4, the higher the more authoritative; -1 unknown. */
-  readonly authority: number;
-  readonly summary: string;
-  /** The page's text, when asked for and available. */
-  readonly content?: string;
-}
+type ModelRef = { modelService: string; model: string };
 
+/** A page a search found. */
 export interface WebPage {
   readonly title: string;
-  readonly content: string;
+  readonly url: string;
+  readonly site: string;
 }
 
-interface Access {
-  readonly origin: string;
-  readonly apiKey: string;
+/** What one query found: the provider's findings and the pages they are from. */
+export interface WebFinding {
+  readonly query: string;
+  readonly findings: string;
+  /** Empty when the provider gave findings without pages (unverified). */
+  readonly pages: readonly WebPage[];
 }
 
-/** The DeepSeek service whose key the calls use, or null when there is none. */
-async function access(container: ServiceResolver): Promise<Access | null> {
+/** ITAM's model, when the Agents plugin can search the web with it. */
+async function searchModel(
+  container: ServiceResolver,
+): Promise<ModelRef | null> {
   if (!container.has(agentsToken)) return null;
-  const services = container.resolve(agentsToken).models.services;
+  const model = await itamModel(container).catch(() => null);
+  if (!model) return null;
   try {
-    const usable = (await services.list()).filter(
-      (service) =>
-        service.enabled &&
-        service.provider === 'deepseek' &&
-        service.apiKeySet &&
-        service.models.some((model) => model.kind === 'chat'),
-    );
-    if (!usable.length) return null;
-    const chat = (await services.defaults()).effectiveChat;
-    const service =
-      usable.find((item) => item.name === chat?.modelService) ?? usable[0];
-    const model = service.models.find((item) => item.kind === 'chat');
-    if (!model) return null;
-    const connection = await services.connectionFor({
-      modelService: service.name,
-      model: model.value,
-    });
-    if (!connection.apiKey) return null;
-    let origin = DEEPSEEK_ORIGIN;
-    try {
-      if (connection.baseUrl) origin = new URL(connection.baseUrl).origin;
-    } catch {
-      // A base URL that does not parse: DeepSeek's own.
-    }
-    return { origin, apiKey: connection.apiKey };
+    const capabilities = await container
+      .resolve(agentsToken)
+      .models.services.capabilities(model);
+    return capabilities.webSearch ? model : null;
   } catch {
     return null;
   }
 }
 
-/** Whether the web can be searched: a DeepSeek service is there. */
+/** Whether AI 整理 can search the web: ITAM's model can. */
 export async function webSearchAvailable(
   container: ServiceResolver,
 ): Promise<boolean> {
-  return (await access(container)) !== null;
+  return (await searchModel(container)) !== null;
 }
 
-/** What a refused call means, for the model or the person to act on. */
-function failure(status: number, message: string): BusinessRuleError {
-  const reason =
-    status === 402
-      ? 'The DeepSeek account has no balance left for web search'
-      : status === 429
-        ? 'Web search is busy; try again in a moment'
-        : status === 401
-          ? 'The DeepSeek API key was refused'
-          : status === 403 || status === 404
-            ? 'That page could not be read'
-            : message || `Web search failed (${String(status)})`;
-  return new BusinessRuleError(reason, 'WEB_SEARCH_FAILED');
+function siteOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./u, '');
+  } catch {
+    return '';
+  }
 }
-
-async function call<T>(
-  container: ServiceResolver,
-  path: string,
-  body: Record<string, unknown>,
-  signal?: AbortSignal,
-): Promise<T> {
-  const target = await access(container);
-  if (!target)
-    throw new BusinessRuleError(
-      'Web search needs a DeepSeek model service (System settings → AI → Model services)',
-      'WEB_SEARCH_UNAVAILABLE',
-    );
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
-  const response = await fetch(`${target.origin}${path}`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${target.apiKey}`,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify(body),
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  }).catch((error: unknown) => {
-    throw new BusinessRuleError(
-      error instanceof Error && error.name === 'TimeoutError'
-        ? 'Web search timed out'
-        : 'Web search could not be reached',
-      'WEB_SEARCH_FAILED',
-    );
-  });
-  const payload = (await response.json().catch(() => null)) as {
-    error?: { message?: unknown };
-  } | null;
-  if (!response.ok)
-    throw failure(
-      response.status,
-      typeof payload?.error?.message === 'string' ? payload.error.message : '',
-    );
-  return payload as T;
-}
-
-const text = (value: unknown): string =>
-  typeof value === 'string' ? value : '';
-const orNull = (value: unknown): string | null =>
-  typeof value === 'string' && value ? value : null;
 
 /**
- * Searches the web for `query` (at most 128 characters; `site:`, `lang:`,
- * `after:` and the other operators work), the most relevant first.
+ * Searches the web for each query (at most four), the queries cut to what
+ * every provider takes. A query that found nothing or failed is left out;
+ * a search that cannot run at all throws `WEB_SEARCH_UNAVAILABLE` (no model
+ * that can search) or `WEB_SEARCH_FAILED`.
  */
 export async function searchWeb(
   container: ServiceResolver,
-  query: string,
-  options: {
-    readonly count?: number;
-    /** Each page's text too, cut to `contentMax` characters. */
-    readonly content?: boolean;
-    readonly contentMax?: number;
-    readonly signal?: AbortSignal;
-  } = {},
-): Promise<WebResult[]> {
-  const q = query.replace(/\s+/g, ' ').trim().slice(0, 128);
-  if (!q) return [];
-  const answer = await call<{ results?: unknown }>(
-    container,
-    '/v1/tools/search',
-    {
-      query: q,
-      count: Math.min(Math.max(options.count ?? 8, 1), 50),
-      need_content: Boolean(options.content),
-    },
-    options.signal,
-  );
-  const rows = Array.isArray(answer?.results) ? answer.results : [];
-  return rows
-    .map((row: Record<string, unknown>) => ({
-      row,
-      score: typeof row.rerank_score === 'number' ? row.rerank_score : 0,
-    }))
-    .sort((a, b) => b.score - a.score)
-    .map(({ row }): WebResult => {
-      const content = text(row.content);
-      return {
-        title: text(row.title),
-        url: text(row.url),
-        site: orNull(row.site_name),
-        date: orNull(row.date),
-        authority: typeof row.authority === 'number' ? row.authority : -1,
-        summary: text(row.summary) || text(row.snippet),
-        ...(options.content && content
-          ? { content: content.slice(0, options.contentMax ?? PAGE_TEXT_MAX) }
-          : {}),
-      };
-    })
-    .filter((row) => row.url);
-}
-
-/** One page's title and text (Markdown), cut to `PAGE_TEXT_MAX`. */
-export async function fetchPage(
-  container: ServiceResolver,
-  url: string,
-  signal?: AbortSignal,
-): Promise<WebPage> {
-  const answer = await call<{ title?: unknown; content?: unknown }>(
-    container,
-    '/v1/tools/fetch',
-    { url },
-    signal,
-  );
-  return {
-    title: text(answer?.title),
-    content: text(answer?.content).slice(0, PAGE_TEXT_MAX),
-  };
+  queries: readonly string[],
+  signal: AbortSignal = AbortSignal.timeout(SEARCH_MS),
+): Promise<WebFinding[]> {
+  const model = await searchModel(container);
+  if (!model)
+    throw new BusinessRuleError(
+      'Web search needs a model the Agents plugin can search with (DeepSeek, OpenAI, Anthropic, Google or Alibaba on its official endpoint)',
+      'WEB_SEARCH_UNAVAILABLE',
+    );
+  const asked = [
+    ...new Set(
+      queries
+        .map((query) =>
+          [...query.replace(/\s+/gu, ' ').trim()].slice(0, QUERY_MAX).join(''),
+        )
+        .filter(Boolean),
+    ),
+  ].slice(0, 4);
+  if (!asked.length) return [];
+  let result;
+  try {
+    result = await container.resolve(agentsToken).models.gateway.search({
+      model,
+      queries: asked,
+      // No conversation: a session of its own for each search.
+      sessionId: randomUUID(),
+      signal,
+      source: 'agents.webSearch',
+    });
+  } catch (error) {
+    throw new BusinessRuleError(
+      `The web search failed: ${error instanceof Error ? error.message : String(error)}`,
+      'WEB_SEARCH_FAILED',
+    );
+  }
+  return result.results.flatMap((item): WebFinding[] => {
+    if (item.status === 'failed') return [];
+    const seen = new Set<string>();
+    const pages = item.sources.flatMap((source): WebPage[] => {
+      if (!/^https?:\/\//iu.test(source.url) || seen.has(source.url)) return [];
+      seen.add(source.url);
+      return [
+        {
+          title: source.title.trim() || source.url,
+          url: source.url,
+          site: siteOf(source.url),
+        },
+      ];
+    });
+    return [{ query: item.query, findings: item.findings, pages }];
+  });
 }

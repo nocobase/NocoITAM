@@ -43,7 +43,13 @@ type Json =
 
 export type DemoConversationPart =
   | { readonly type: 'step-start' }
-  | { readonly type: 'tool'; readonly tool: string; readonly input: Json }
+  | {
+      readonly type: 'tool';
+      readonly tool: string;
+      readonly input: Json;
+      /** What it returned, for a tool whose card shows it (`webSearch`). */
+      readonly output?: Json;
+    }
   | { readonly type: 'text'; readonly text: string };
 
 export interface DemoConversationFixture {
@@ -440,7 +446,10 @@ export async function seedDemoConversations(options: {
             toolCallId: `call_demo_${crypto.randomUUID().slice(0, 12)}`,
             state: 'output-available',
             input: fillJson(part.input, values, missing),
-            output: OMITTED,
+            output:
+              part.output === undefined
+                ? OMITTED
+                : fillJson(part.output, values, missing),
           };
         return { type: 'step-start' };
       });

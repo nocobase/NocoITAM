@@ -518,10 +518,25 @@ export const ZH_CN: DemoConversationSet = {
             },
             {
               type: 'tool',
-              tool: 'itam_web_search',
+              tool: 'webSearch',
               input: {
-                query: 'USD to CNY exchange rate today',
-                count: 3,
+                queries: ['USD to CNY exchange rate today'],
+              },
+              output: {
+                results: [
+                  {
+                    query: 'USD to CNY exchange rate today',
+                    status: 'success',
+                    findings:
+                      '- 1 USD ≈ 6.69 CNY at the mid-market rate today.',
+                    sources: [
+                      {
+                        title: 'Wise 美元兑人民币',
+                        url: 'https://wise.com/zh-cn/currency-converter/cny-to-usd-rate',
+                      },
+                    ],
+                  },
+                ],
               },
             },
             {

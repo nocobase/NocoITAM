@@ -77,8 +77,8 @@ export const aiRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
         // The model too, so the ask box offers it first (Agents plugin 1.0:
         // the client's model catalog does not say which is the default).
         const model = await itamModel(app.container).catch(() => null);
-        // Whether AI 整理 and Asset Steward can search the web (a DeepSeek
-        // model service, web-search.ts).
+        // Whether AI 整理 can search the web: the Agents plugin searches
+        // with the default chat model (web-search.ts).
         const webSearch = await webSearchAvailable(app.container);
         return context.json({
           data: { available: model !== null, model, webSearch },

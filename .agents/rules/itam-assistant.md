@@ -186,20 +186,35 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   the default chat model, which it also names so the ask box offers it
   first) and opens or starts conversations. Every AI shortcut on a page is blue text with a sparkle
   (`AiShortcut`), not a button.
-- **The web** (2026-10-20): DeepSeek's Search and Fetch APIs
-  (`server/providers/itam/web-search.ts`), with the key of a DeepSeek model
-  service of the plugin — the default chat model's service when it is
-  DeepSeek's, else the first enabled one — read through
-  `models.services.connectionFor`; with none there is no web search, and
-  `/itam/ai/status` says so (`webSearch`). Asset Steward gets
-  `itam_web_search` and `itam_web_fetch` only then (the global scope leaves
-  them out otherwise, and its prompt adds `WEB_GUIDE` or `NO_WEB_GUIDE` from
-  `skill.ts`); their public projection shows the query or page and the pages
-  found, never their text. AI 整理 of a model or software product searches
-  the material first and hands the results to the reading as `web` (the
-  first three with their text), told to cite them in `sources`; the server
-  keeps only sources the search found, and answers `searched`. Each
-  successful call is billed by DeepSeek (about $0.75 per 1,000). The
+- **The web** (2026-10-20; the Agents plugin's native web search since
+  2026-12-10, as NocoCRM): ITAM keeps no search of its own. Asset Steward
+  searches with the plugin's `webSearch` tool, in a conversation created
+  with `webSearch` on. Because the global scope gives Asset Steward's
+  models, the plugin does not apply a Chat Agent's own web-search setting,
+  so ITAM's client sends it, as the plugin's own panel does:
+  `useWebSearchFor` (`client/lib/itam/ai-chat.tsx`) is on when the model
+  can search (`capabilities.webSearch`) and its Chat Agent may
+  (`agent.webSearch`, on for new Chat Agents whose model can search), for
+  the panel (`extensions/nocobase-agent-chat/conversation-view.tsx`) and
+  `useStartConversation`. The scope leaves `webSearch` unset: set there, a
+  conversation with a model that cannot search is refused. The panel
+  creates a Chat Agent's conversation with `agentId: 'online'` and the
+  agent's model as `selectedModel`; with the Chat Agent's own id the plugin
+  sends it to a runner and refuses it (fixed the same day). The prompt's
+  `WEB_GUIDE` (`skill.ts`) covers having the tool and not having it, and
+  the call shows as one `ToolLine` with its queries (ITAM's chat has no
+  card for it). AI 整理 of a model, software product or
+  manufacturer searches through `models.gateway.search`
+  (`server/providers/itam/web-search.ts`) with ITAM's model (`itamModel`)
+  when `models.services.capabilities` says it can search (DeepSeek, OpenAI,
+  Anthropic, Google or Alibaba on an official endpoint); `/itam/ai/status`
+  says so (`webSearch`). Two queries, the material and the maker's own
+  pages, go to the reading as `web` (each query's `findings` and the
+  `pages` they come from), told to cite the pages in `sources`; the server
+  keeps only sources the search returned, and answers `searched`. There is
+  no reading of a page whole any more: the plugin returns findings and
+  sources only. ITAM's own `itam_web_search` and `itam_web_fetch`
+  (DeepSeek's Search and Fetch APIs, DeepSeek only) were removed then. The
   method skills name the runner's `itam …` commands; the work guide maps
   them to the tools, so an installed skill needs no edit.
 - ITAM's **own model calls** go through the plugin's model gateway

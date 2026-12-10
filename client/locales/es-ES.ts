@@ -1230,7 +1230,7 @@ const esES: AppResource = {
     material: 'Lo que sabe de él',
     willSearch: 'La IA busca en la web para completar más detalles',
     cannotSearch:
-      'No hay un servicio de modelos DeepSeek para buscar en la web; la IA usa solo lo que sabe',
+      'El modelo predeterminado no puede buscar en la web; la IA usa solo lo que sabe',
     searching: 'La IA está buscando…',
     nothing:
       'La IA no ha rellenado el formulario. Añada más detalles e inténtelo de nuevo.',
@@ -3541,8 +3541,7 @@ const esES: AppResource = {
       itam_plan_ops: 'Leyó las operaciones que puede usar un plan',
       itam_plan_create: 'Propuso un plan',
       itam_read_skill: 'Leyó el método',
-      itam_web_search: 'Buscó en la web',
-      itam_web_fetch: 'Leyó una página web',
+      webSearch: 'Buscó en la web',
     },
     plans: {
       execute_one: 'Ejecutar',
