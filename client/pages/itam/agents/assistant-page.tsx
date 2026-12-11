@@ -218,7 +218,8 @@ function AssistantSettings({
           </Field>
           <Field>
             <FieldLabel>{t('settings.ai.assistantDock')}</FieldLabel>
-            <div className='flex h-9 items-center'>
+            {/* The switch and what it does on one line. */}
+            <div className='flex min-h-9 items-center gap-3'>
               <Switch
                 aria-label={t('settings.ai.assistantDock')}
                 checked={dock}
@@ -227,10 +228,10 @@ function AssistantSettings({
                   edit();
                 }}
               />
+              <FieldDescription>
+                {t('settings.ai.assistantDockHint')}
+              </FieldDescription>
             </div>
-            <FieldDescription>
-              {t('settings.ai.assistantDockHint')}
-            </FieldDescription>
           </Field>
         </div>
         <div className='flex items-center justify-end gap-3'>
