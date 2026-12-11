@@ -322,6 +322,17 @@ div:has(> [data-testid='chat-agent']:only-child) {
   display: none;
 }
 
+/* Application change (ITAM, 2026-12-11): Asset Steward answers every
+   conversation, on the models its Agents page picks, so the chat offers no
+   choice of Chat Agent or model, in the panel's header or a composer: a new
+   conversation starts on the Steward's default (useStartConversation), one
+   under way keeps its model. The plugin has no option to leave the choice
+   out; to be proposed with the other chat changes. */
+[data-testid='chat-agent-picker'],
+[data-testid='chat-model-picker'] {
+  display: none !important;
+}
+
 /* Application change (ITAM, 2026-12-11): a process step the plugin has no
    detail for shows its tool's name beside its label (读取了业务概况
    itam_context); Asset Steward's labels say it already
