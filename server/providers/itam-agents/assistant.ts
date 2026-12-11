@@ -4,6 +4,7 @@ import type {
   OnlineAgentToolContext,
 } from '@nocobase/app-plugin-agents/server/online-agent';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
+import { newChatAgent } from '@nocobase/app-plugin-agents/shared/agents';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import { z, type ZodType } from 'zod';
 
@@ -283,6 +284,52 @@ export async function assistantBinding(
   return asJson({
     onlineAgent: { version: 1, kind: 'realtime', config, call: null },
   });
+}
+
+/**
+ * Asset Steward as a Chat Agent (2026-12-11): the Chat Agent of the default
+ * chat model, added when there is none, enabled, given Asset Steward's name
+ * and what it is good at, and made the team's default, so the chat panel
+ * offers it first and under that name rather than as "service · model". The demo sets it up when it is
+ * generated. Answers the model it stands for, or null without a chat model.
+ */
+export async function ensureStewardChatAgent(
+  agents: Agents,
+  steward: { readonly name: string; readonly description: string },
+  byUserId: string,
+): Promise<{ readonly modelService: string; readonly model: string } | null> {
+  const [first] = await chatModels(agents);
+  if (!first) return null;
+  const [modelService = '', ...rest] = first.split('/');
+  const model = rest.join('/');
+  const find = async () =>
+    (await agents.agents.list()).find(
+      (agent) =>
+        agent.chat?.modelService === modelService && agent.chat.model === model,
+    );
+  let agent = await find();
+  if (!agent) {
+    await agents.agents.createChatAgents(
+      { modelService, agents: [newChatAgent(model)] },
+      byUserId,
+    );
+    agent = await find();
+  }
+  if (!agent) return null;
+  const { name, description } = steward;
+  if (
+    agent.name !== name ||
+    agent.description !== description ||
+    agent.status !== 'enabled'
+  )
+    agent = await agents.agents.update(agent.id, byUserId, {
+      name,
+      description,
+      enabled: true,
+      expectedRevision: agent.revision,
+    });
+  await agents.chat.updateSettings(byUserId, { defaultAgentId: agent.id });
+  return { modelService, model };
 }
 
 /**

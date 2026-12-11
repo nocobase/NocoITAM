@@ -107,46 +107,38 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   step, so a plan proposed before reads as it did. Submitting, deciding, ordering,
   cancelling, executing a disposal and deleting are never plan steps — they
   stay on the pages.
-- The chat itself is the UI Library's `agent-chat` block in
-  `client/extensions/nocobase-agent-chat/` (written from the registry: the
-  CLI could not install it), around the shell through `AgentChatShell` in
-  `client/layouts/agent-chat.tsx`, and a full page at
-  `/agent-chat/:conversationId`. Plugin 1.0 messages are AI SDK
-  `UIMessage`s (text, `tool-*` and data parts; `appUIMessageText` for the
-  text), sent through the plugin's chat controller and streamed back; a
-  new conversation's model is chosen before its first message
-  (`NewChatChoice`). ITAM's ways of asking from outside the panel — the ask
-  box, the global search, a page's shortcut — start one through
-  `useStartConversation` (`ai-chat.tsx`), which submits through
+- The chat is the Agents plugin's own since 2026-12-11: its ✦ header
+  button, its panel docked beside the page (420px, a full-screen dialog on
+  a phone) and its conversation pages at `/agent-chat` (`chatPath` in
+  `client/plugins.ts`). Until then ITAM drew copies of its own — the UI
+  Library's `agent-chat` block in `client/extensions/nocobase-agent-chat/`,
+  laid out as NocoCRM's, a ✨ button that stayed disabled with the reason
+  when no model could answer, and a conversations page of its own — which
+  went with that change, taking Asset Steward's name in the panel's header
+  (the plugin names the Chat Agent), the composer closed on a Demo Mode
+  deployment and the hiding of the global search's answers from before
+  2026-12-11 from the history. ITAM adds to the plugin's panel through
+  `AgentChatShell` (`client/layouts/agent-chat.tsx`), which wraps the
+  layout and so the panel, an aside of it: its plan cards among a
+  conversation's messages (`ITAM_CHAT_EXTENSIONS`), Asset Steward's tool
+  calls as one line each (`ITAM_TOOL_RENDERERS`) and, on a Demo Mode
+  deployment, moving the panel off a conversation the reset removed
+  (`useDemoConversationFallback`). The record drawer moves left of the
+  docked panel (`.itam-record-drawer` in `client/styles.css`). Plugin
+  messages are AI SDK `UIMessage`s (text, `tool-*` and data parts;
+  `appUIMessageText` for the text), sent through the plugin's chat
+  controller and streamed back. ITAM's ways of asking from outside the
+  panel — the ask box, the global search, a page's shortcut — start one
+  through `useStartConversation` (`ai-chat.tsx`), which submits through
   `useChatController().submissions` as the composer does and resolves with
-  the conversation's id. It answers with the model the panel would
-  (2026-12-11; until then the default chat model, so a search question and
-  a panel conversation showed different model avatars): the one picked in
-  the panel, held in `client/lib/itam/chat-model.ts` rather than the view's
-  state, else the panel's Chat Agent's, else the default chat model. Since 2026-10-16 the panel looks
-  and sits as NocoCRM's does, through `Application change (ITAM)` edits to
-  the block: fixed at the window's right edge over the whole height, 28rem
-  (`chat-panel.tsx`, drawn by `AgentChatShell`), the header and page making
-  room for it from 1280px (`itam-page-main` / `itam-agent-panel-open` in
-  `client/styles.css`, the record drawer moving left of it through
-  `itam-record-drawer`) and lying over the page narrower, with no docked,
-  floating or expanded forms; its header one row — history, the agent's
-  round avatar, the title (still renamed in place) over "agent · what it
-  does", ⋯ (archive), new, the conversation's page, close — every button a
-  ghost icon with a tooltip (`panel-header.tsx`); the agent's reply plain
-  text with no avatar, name or bubble and the reader's message a grey
-  bubble, each with its time and a copy button on hover
-  (`message-item.tsx`); no greeting on a new conversation in the panel; and
-  the composer one line tall with a soft shadow, a focus ring and small round
-  buttons (`client/components/agent-composer.tsx`, its panel form). The
-  header's ✨ button (`AgentChatButton`) leads the header's actions in the
-  theme button's frame with the sparkle in the primary colour, toggles the
-  panel as ⌘J does — opening on the latest conversation when the panel holds
-  none, as on arriving (`useToggleAssistant` in `client/lib/itam/conversations.ts`,
-  2026-10-16; a new conversation being the panel's +) — the assistant's
-  only entry on a phone, where the UI Library's floating launcher
-  (`ChatFloatingButton`) is not mounted either (2026-11-03) — and while `/itam/ai/status` says the assistant cannot
-  answer stays, disabled, saying why (`ai.unavailable`). An ask box floats
+  the conversation's id. It answers with the model of the Chat Agent the
+  panel would start with (2026-12-11; until then the default chat model,
+  so a search question and a panel conversation showed different
+  avatars): the one picked or last used there (`newConversationAgent` with
+  the panel's `newAgentId` and `lastAgentId`), else the reader's or the
+  team's default Chat Agent, else the default chat model. A model picked
+  in the panel's composer without a Chat Agent is the panel's own and is
+  not followed. An ask box floats
   at the bottom of the main column (`AssistantDock` in
   `client/components/itam/ai/assistant-dock.tsx`, ported from NocoCRM's dock
   on 2026-10-16, mounted inside `<main>` in `app-layout.tsx`): one line
@@ -156,38 +148,16 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   of record the page offers, else `PAGE_QUESTIONS` by path; `ai.dock.q.*`).
   A question starts a new conversation about that record and opens the
   panel on it (`useAskAgent` in `client/lib/itam/ask.ts`). It hides on a
-  phone (below `useIsMobile`'s 768px; 2026-11-03, as NocoCRM's: its round
-  ✨ button there sat over the page's corner, and the header's button does
-  the same), while the panel is open, on the workbench, a conversation's page and
+  phone (below `useIsMobile`'s 768px; 2026-11-03, as NocoCRM's), while the
+  panel is open, on the workbench, a conversation's page and
   设置, and for everyone when 设置 → 通用 → AI 助手 switches it off
   (`ai.assistantDock`, on by default); its border is `.itam-ai-border` in
   `client/styles.css`, mixed in oklab since this theme's card colour carries
   a hue of 0. `Page` and `DetailPage` keep room at their foot for it. The
   generic detail page and the device page offer their record to the chat
   (`useAiPageContext` with `recordKindOf`, `client/lib/itam/record-kind.ts`)
-  so the box, and the panel's composer, know it. The conversations have a
-  page of their own (`client/pages/itam/agent-chat.tsx`, 2026-10-16, laid
-  out as NocoCRM's): `/agent-chat`, its heading over a rule with 收起 (back
-  to the page the reader came from, the conversation in the panel) and
-  新对话, the list in a column at the left and the conversation open beside
-  it; `/agent-chat/:conversationId` is a child route rendering nothing
-  (`route-address.tsx`), so the page stays mounted between conversations,
-  and `/agent-chat/new` starts one — the block's `ChatConversationPage`
-  takes a null conversation, and the first message moves the address
-  within the same route, so the view stays. The list is NocoCRM's
-  (`ConversationList` in `client/components/itam/ai/conversation-list.tsx`,
-  also the panel's history): each row the agent's avatar, the title, the
-  time and the latest message (`你：`, or the agent's name, first; the
-  plugin's list has no preview, so each row reads its last message), a dot
-  while a reply is unread, no search or filters; the archived ones behind
-  显示已归档 at its foot (`?archived=1`). With no conversation the page is an
-  empty state. The conversation fills the column under a header of the
-  avatar, the title (click to rename) over "Asset Steward · what it does" and a ⋯
-  menu (archive), over a rule, with no greeting on a new one; an archived
-  conversation shows 这个对话已归档。 and 取消归档 in place of the composer. The global search's 问 AI answers in its own
-  dialog on a conversation listed nowhere until the reader goes on asking
-  in it (2026-10-16; see the global search in `itam-ui.md`). It has no menu entry: the panel's history ends
-  in a link to it, and the panel's 全屏打开 lands there. A page offers what it
+  so the box, and the panel's composer, know it. The global search's 问 AI
+  answers in its own dialog (see the global search in `itam-ui.md`). A page offers what it
   shows through `useAiPageContext({ kind, id, label })`
   (`client/lib/itam/ai-chat.tsx`): the record's chip sits above the composer
   and `ask(prompt)` starts a conversation with it pinned. A page context
@@ -208,8 +178,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `useWebSearchFor` (`client/lib/itam/ai-chat.tsx`) is on when the model
   can search (`capabilities.webSearch`) and its Chat Agent may
   (`agent.webSearch`, on for new Chat Agents whose model can search), for
-  the panel (`extensions/nocobase-agent-chat/conversation-view.tsx`) and
-  `useStartConversation`. The scope leaves `webSearch` unset: set there, a
+  `useStartConversation` (the plugin's panel does the same for its own). The scope leaves `webSearch` unset: set there, a
   conversation with a model that cannot search is refused. The panel
   creates a Chat Agent's conversation with `agentId: 'online'` and the
   agent's model as `selectedModel`; with the Chat Agent's own id the plugin
@@ -710,17 +679,18 @@ document-text`, which reads only a file uploaded within the hour and
 - **On a Demo Mode deployment nothing can be sent to Asset Steward**
   (2026-10-25). The plugin refuses every write, and a new conversation is
   one (`DEMO_READ_ONLY`), so `useAgentReadiness` answers unavailable with
-  `ai.demoReadOnly`: the global search takes no question, and the
-  panel's and the conversation page's composers get `useDemoChatInput()`.
+  `ai.demoReadOnly`: the global search takes no question. The composers
+  are the plugin's since 2026-12-11 and no longer say so before a send
+  (ITAM's copies took `useDemoChatInput()` until then).
   The dock still takes one and opens the panel on a new conversation with
   it in the composer (`useAskDraft`), so a visitor sees the step up to the
   send. The conversations the demo comes with stay readable. A question the dock could not send now says why in a toast
   and stays in the box; before, the box stayed open on it without a word.
 - **Demo Mode opens on the demo's first conversation** (2026-10-25). The
   demo writes its conversations so the fixture's first (the leaver's, with
-  its plan) is the newest and heads the list. ✨ opens the latest when the
-  panel holds none, and on a Demo Mode deployment also when the one it was
-  left on is no longer the account's (`useToggleAssistant`); a panel
-  restored open on such a conversation moves to it as well
-  (`useDemoConversationFallback`, in `ItamChatPanel`). The daily reset and
+  its plan) is the newest and heads the list. A panel restored open on a
+  conversation that is no longer the account's moves to it
+  (`useDemoConversationFallback`, in `AgentChatShell`); the plugin's ✦
+  opens where the panel was left (ITAM's own ✨, until 2026-12-11, also
+  opened the latest when the panel held none). The daily reset and
   the account switcher made the remembered one gone more often than not.

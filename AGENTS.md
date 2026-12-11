@@ -38,7 +38,7 @@ client/lib/itam/              API hooks, field metadata, formatters, reference-n
 client/components/itam/       The shared UI kit (page header, data table, detail page, forms, …)
 client/pages/itam/            Pages; list / detail pages are the generic domain pages driven by a DomainConfig
                               (master data: masterDomain() in master/master-domain.tsx, from client/lib/itam/master-data.ts)
-client/layouts/agent-chat.tsx The Agents plugin's chat around the shell, and the header's assistant button
+client/layouts/agent-chat.tsx ITAM's plan cards and tool lines in the Agents plugin's own chat panel
 server/providers/itam-agents/ ITAM on the Agents plugin: Asset Steward's tools and scope, its actions, gate, skill, rules, page-context kinds
 server/routes/itam/agent-commands.ts  The `itam` commands an agent's run calls (`/api/assistant/*`) and the plans
 ai/skills/                    The method skills put into the Agents plugin's skill library at the first start

@@ -109,6 +109,12 @@ describe('the demo’s Asset Steward conversations', () => {
     await app.destroy();
   });
 
+  // Asset Steward's Chat Agent as the demo asked for it (2026-12-11): its
+  // name and who asked, the stand-in answering the model it stands for.
+  let stewards: { name: string; description: string; byUserId: string }[] = [];
+  beforeEach(() => {
+    stewards = [];
+  });
   const demoService = (withAgents: boolean) => {
     const resolve = app.container.resolve.bind(app.container);
     let created = 0;
@@ -143,6 +149,17 @@ describe('the demo’s Asset Steward conversations', () => {
         plans: resolve(planServiceToken),
         binding: async () => (withAgents ? binding : null),
         nextId: () => String(900_000_000 + (ids += 1)),
+        ...(withAgents
+          ? {
+              steward: async (
+                steward: { name: string; description: string },
+                byUserId: string,
+              ) => {
+                stewards.push({ ...steward, byUserId });
+                return { modelService: 'demo', model: 'demo-chat' };
+              },
+            }
+          : {}),
       },
     });
   };
@@ -198,11 +215,22 @@ describe('the demo’s Asset Steward conversations', () => {
           .sort((a, b) =>
             String(b.lastMessageAt).localeCompare(String(a.lastMessageAt)),
           )[0];
+        // Under Asset Steward's Chat Agent, named in the demo's language
+        // and set up for the importer, with its model.
+        expect(stewards).toEqual([
+          {
+            name: language === 'zh-CN' ? '资产管家' : 'Asset Steward',
+            description: expect.stringContaining(
+              language === 'zh-CN' ? '确认后执行' : 'plans you confirm',
+            ),
+            byUserId: 'mia',
+          },
+        ]);
         expect(conversations[0]).toMatchObject({
           source: 'panel',
           mode: 'online',
-          modelService: 'deepseek',
-          model: 'deepseek-flash',
+          modelService: 'demo',
+          model: 'demo-chat',
         });
 
         // Every placeholder filled: no `{{…}}`, and no record key left where
@@ -249,9 +277,13 @@ describe('the demo’s Asset Steward conversations', () => {
       await without.clear('mia');
 
       // The Chinese answers were given in yuan; the register is in dollars.
+      // Asset Steward's Chat Agent is set up all the same.
       const demo = demoService(true);
       await demo.generate('mia', 'zh-CN');
       expect(await rows('agConversations')).toEqual([]);
+      expect(stewards).toEqual([
+        expect.objectContaining({ name: '资产管家', byUserId: 'mia' }),
+      ]);
     },
     timeLimit(120_000),
   );
