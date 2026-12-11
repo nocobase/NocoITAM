@@ -82,6 +82,12 @@ export interface GlobalSearchSource {
   readonly label: string;
   readonly icon?: GlobalSearchIcon;
   readonly kind?: 'content' | 'navigation';
+  /**
+   * `row` lays a navigation source out as one line of buttons before
+   * anything is typed, such as a few create commands, so the list under it
+   * starts higher; the arrow keys move through the list, not the row.
+   */
+  readonly layout?: 'list' | 'row';
   /** The items for `term` (empty before anything is typed), found at once. */
   readonly items?: (term: string) => readonly GlobalSearchItem[];
   /** The items for a typed `term`, found by a request. */
@@ -523,8 +529,16 @@ function SearchPanel({
           after: navigation.flatMap(sourceSection),
         }
       : {
-          before: [...navigation.flatMap(sourceSection), ...recentSection],
+          before: [
+            ...navigation
+              .filter((source) => source.layout !== 'row')
+              .flatMap(sourceSection),
+            ...recentSection,
+          ],
           after: [],
+          rows: navigation
+            .filter((source) => source.layout === 'row')
+            .flatMap(sourceSection),
         };
     // `leave`, `t` and `search.remember` change with every render and do what they did.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -608,7 +622,8 @@ function SearchPanel({
     );
   };
 
-  const empty = !all.length && !showAsk;
+  const rows = sections.rows ?? [];
+  const empty = !all.length && !rows.length && !showAsk;
   return (
     <CommandRoot
       shouldFilter={false}
@@ -711,6 +726,32 @@ function SearchPanel({
           </p>
         ) : (
           <CommandList className='max-h-none p-1'>
+            {rows.map((section) => {
+              const Icon = section.icon;
+              return (
+                <div key={section.key} role='group' aria-label={section.label}>
+                  <div className='px-2 py-1.5 text-xs font-medium text-muted-foreground'>
+                    {section.label}
+                  </div>
+                  <div className='flex flex-wrap gap-1.5 px-2 pb-2'>
+                    {section.items.map((item) => (
+                      <button
+                        key={item.id}
+                        type='button'
+                        onClick={item.onSelect}
+                        className='inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-sm whitespace-nowrap transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0'
+                      >
+                        {item.icon ??
+                          (Icon ? (
+                            <Icon className='text-muted-foreground' />
+                          ) : null)}
+                        {item.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
             {empty ? (
               <CommandEmpty>
                 {typed

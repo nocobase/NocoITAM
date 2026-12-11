@@ -268,8 +268,8 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   else: pages and conversations were offered beside them (after Clarify's)
   and dropped the same day, 2026-12-11 — the sidebar lists the pages and
   the chat its conversations. Before anything is typed the box lists 新建
-  (the commands for what the reader may create, each opening its list with
-  `?new=1`) and 最近: the records this person opened lately, kept by the
+  (one line of buttons, `layout: 'row'`, for what the reader may create,
+  each opening its list with `?new=1`) and 最近: the records this person opened lately, kept by the
   plugin in this browser under `itam.search.recent.<userId>`. A record
   counts as opened when its detail page or the record drawer shows it
   (`useRememberRecord` in `client/lib/itam/search.ts`); it reopens in the

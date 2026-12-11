@@ -236,6 +236,34 @@ describe('GlobalSearchDialog', () => {
     );
   });
 
+  it('lays a row source out as buttons before anything is typed, outside the list', async () => {
+    const created: string[] = [];
+    const create: GlobalSearchSource = {
+      key: 'create',
+      label: 'Create',
+      kind: 'navigation',
+      layout: 'row',
+      items: (term) =>
+        term
+          ? []
+          : ['Device', 'Person'].map((title) => ({
+              id: title,
+              title,
+              onSelect: () => created.push(title),
+            })),
+    };
+    await renderWithApp(<Opened groups={[]} sources={[create, pages([])]} />, {
+      plugins: [globalSearch()],
+    });
+    const row = await screen.findByRole('group', { name: 'Create' });
+    expect(row.textContent).toBe('CreateDevicePerson');
+    // The arrows and Enter start on the list under it.
+    expect(screen.getAllByRole('option')[0]?.textContent).toBe('Devices');
+    fireEvent.click(screen.getByRole('button', { name: 'Person' }));
+    expect(created).toEqual(['Person']);
+    await waitFor(() => expect(screen.queryByText('Create')).toBeNull());
+  });
+
   it('opens a group’s list for every match', async () => {
     const listed: string[] = [];
     await renderWithApp(<Opened groups={groups([], listed)} />, {

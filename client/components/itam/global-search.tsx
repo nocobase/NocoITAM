@@ -65,21 +65,22 @@ export function GlobalSearchProvider({
 const CREATE_COMMANDS: readonly {
   readonly collection: string;
   readonly route: string;
+  /** What it creates, under the 新建 heading. */
   readonly label: string;
 }[] = [
-  { collection: 'devices', route: 'devices', label: 'devices.new' },
+  { collection: 'devices', route: 'devices', label: 'devices.object' },
   {
     collection: 'purchaseOrders',
     route: 'purchases',
-    label: 'procurement.new',
+    label: 'procurement.object',
   },
-  { collection: 'people', route: 'people', label: 'people.new' },
+  { collection: 'people', route: 'people', label: 'people.object' },
   {
     collection: 'entitlements',
     route: 'entitlements',
-    label: 'entitlements.new',
+    label: 'entitlements.object',
   },
-  { collection: 'repairs', route: 'repairs', label: 'repairs.new' },
+  { collection: 'repairs', route: 'repairs', label: 'repairs.object' },
 ];
 
 /** 新建: quick ways to create a record; asks who may create only while the search is open. */
@@ -110,6 +111,8 @@ function useCommandSource(open: boolean): GlobalSearchSource {
     key: 'commands',
     label: t('search.commands'),
     kind: 'navigation',
+    // A line of buttons, so the records opened lately start higher.
+    layout: 'row',
     // Only before anything is typed: words search records.
     items: (term) =>
       term
