@@ -1547,6 +1547,7 @@ function DocumentStrip({
         >
           <FileText className='size-4 shrink-0 text-muted-foreground' />
           <span className='min-w-0 truncate'>{file.name}</span>
+          {/* ui-component-exception: the small remove icon inside the chosen file chip */}
           <button
             type='button'
             className='rounded-sm text-muted-foreground hover:text-foreground disabled:opacity-50'

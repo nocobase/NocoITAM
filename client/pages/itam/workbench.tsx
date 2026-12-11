@@ -240,6 +240,7 @@ function WorkCounts({
     // under the pills set them above the switches' line.
     <nav className='flex min-w-0 flex-1 basis-80 items-center gap-1.5 max-md:-ml-6 max-md:overflow-x-auto max-md:py-0.5 max-md:pl-6 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:flex-wrap'>
       {cards.map((card) => (
+        // ui-component-exception: a pill-shaped to-do chip with its count badge
         <button
           key={card.key}
           type='button'
@@ -453,6 +454,7 @@ function WorkColumn({
             </div>
           ) : null}
           {folded > 0 ? (
+            // ui-component-exception: an inline Show more text action under the cards
             <button
               type='button'
               className='mx-1.5 w-fit text-xs text-link'
@@ -658,6 +660,7 @@ function RecordCard({
       <LeaverCard record={record} joining tagged={Boolean(record.origin)} />
     );
   return (
+    // ui-component-exception: a whole record card that opens the record
     <button
       type='button'
       onClick={() => {
@@ -757,6 +760,7 @@ function LeaverCard({
         ? t('workbench.work.leavesToday')
         : t('workbench.work.leavesIn', { count: -since });
   return (
+    // ui-component-exception: a whole record card that opens the record
     <button
       type='button'
       onClick={() => {
@@ -1080,6 +1084,7 @@ function AttentionBand(): ReactElement | null {
             )}
           </div>
           {folded > 0 ? (
+            // ui-component-exception: an inline Show more text row under the list on phones
             <button
               type='button'
               // Under the rows' hairline, as a row of its own.

@@ -441,6 +441,23 @@ neutral grey (`var(--muted)`), the same as the reference pickers' highlight:
 tinted in the brand it read as selected, and a green asset-type tag vanished
 into it.
 
+Template 3.0.0-beta.1 starts the chart series at `--primary` and then teal;
+ITAM keeps the earlier series (2026-12-11), because with the emerald brand the
+reports' first two colours (`report-section.tsx` takes `--chart-2`, then
+`--chart-1`) would both read as green.
+
+## The UI component check
+
+`pnpm lint` ends with `scripts/lint-ui.mjs` (template 3.0.0-beta.1), the
+development Skill's control and styling check over `client/pages/itam`. When a
+raw `<button>`, `<input>` or an arbitrary Tailwind value is deliberate — a
+whole clickable card, a text toggle inside a sentence, a file chip's ×, the
+purchase-order lines' drop line — it carries a
+`ui-component-exception: <why>` comment on the line before the element
+(`{/* … */}` among JSX children, `// …` after `return (` or `=> (`). One
+marker covers one finding, so an element with two findings is reworked until
+it has one (2026-12-11). Prefer the primitive in new code.
+
 ## Detail tabs and dates, after NocoCRM
 
 A detail page's tabs are drawn as NocoCRM's record pages draw theirs

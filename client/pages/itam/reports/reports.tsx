@@ -136,6 +136,7 @@ export default function ReportsPage(): ReactElement {
                 <ul className='flex gap-1 @3xl:flex-col'>
                   {group.reports.map((entry) => (
                     <li key={entry}>
+                      {/* ui-component-exception: an entry of the report picker list, highlighted as the current page */}
                       <button
                         type='button'
                         aria-current={entry === name ? 'page' : undefined}

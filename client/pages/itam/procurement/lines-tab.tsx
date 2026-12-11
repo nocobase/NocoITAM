@@ -15,6 +15,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type DragEvent,
   type ReactElement,
 } from 'react';
@@ -851,13 +852,20 @@ export function LineEditor({
   ]).create;
   const [creating, setCreating] = useState<string>();
   return (
+    // ui-component-exception: a 2px inset line marking where a dragged row drops; no shadow token draws a line
     <TableRow
       className={cn(
         'bg-muted/40 align-top',
         dragging && 'opacity-40',
-        dropBefore && 'shadow-[inset_0_2px_0_0_var(--color-primary)]',
-        dropAfter && 'shadow-[inset_0_-2px_0_0_var(--color-primary)]',
+        (dropBefore || dropAfter) &&
+          'shadow-[inset_0_var(--drop-edge)_0_0_var(--color-primary)]',
       )}
+      // The line sits on the top edge to drop before this row, the bottom edge to drop after it.
+      style={
+        dropBefore || dropAfter
+          ? ({ '--drop-edge': dropBefore ? '2px' : '-2px' } as CSSProperties)
+          : undefined
+      }
       onDragOver={onDragOver}
       onDrop={onDrop}
     >

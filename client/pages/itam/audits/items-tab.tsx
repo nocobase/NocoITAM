@@ -351,6 +351,7 @@ export default function AuditItemsTab(): ReactElement {
             ).map(([value, label, count], index) => (
               <span key={label} className='flex items-center gap-1'>
                 {index > 0 ? <span className='opacity-40'>|</span> : null}
+                {/* ui-component-exception: a compact text toggle inside the summary sentence; a Button would break the inline row */}
                 <button
                   type='button'
                   aria-pressed={progressFilter === value}
@@ -377,6 +378,7 @@ export default function AuditItemsTab(): ReactElement {
             {RESULT_FILTERS.map((value, index) => (
               <span key={value} className='flex items-center gap-1'>
                 {index > 0 ? <span className='opacity-40'>|</span> : null}
+                {/* ui-component-exception: a compact text toggle inside the summary sentence; a Button would break the inline row */}
                 <button
                   type='button'
                   aria-pressed={resultFilter === value}

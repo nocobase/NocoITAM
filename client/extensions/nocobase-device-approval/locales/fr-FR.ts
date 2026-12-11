@@ -2,6 +2,8 @@ import type { DeviceApprovalLocale } from './en-US.js';
 
 const frFR: DeviceApprovalLocale = {
   formFeedback: {
+    required: 'Renseignez ce champ.',
+    invalidValue: 'Vérifiez cette valeur.',
     field: 'Cette valeur a été refusée. Vérifiez-la et réessayez.',
     invalid: 'Vérifiez les champs signalés et réessayez.',
     failed:

@@ -2,6 +2,8 @@ import type { DeviceApprovalLocale } from './en-US.js';
 
 const zhTW: DeviceApprovalLocale = {
   formFeedback: {
+    required: '請填寫此欄位。',
+    invalidValue: '請檢查此值。',
     field: '此欄位的值未通過驗證，請檢查並修改後重試。',
     invalid: '請檢查標記的欄位後重試。',
     failed: '儲存失敗，已保留您的輸入，請重試。',

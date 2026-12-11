@@ -2,6 +2,8 @@ import type { DeviceApprovalLocale } from './en-US.js';
 
 const viVN: DeviceApprovalLocale = {
   formFeedback: {
+    required: 'Hãy điền trường này.',
+    invalidValue: 'Hãy kiểm tra giá trị này.',
     field: 'Giá trị này bị từ chối. Hãy kiểm tra và thử lại.',
     invalid: 'Hãy kiểm tra các trường được đánh dấu và thử lại.',
     failed: 'Không thể lưu. Dữ liệu bạn nhập vẫn được giữ lại. Hãy thử lại.',

@@ -660,6 +660,7 @@ function UnplacedNote({
       {vendor && onCreate ? (
         <>
           {' · '}
+          {/* ui-component-exception: an inline text action inside the vendor hint sentence */}
           <button
             type='button'
             className='text-info-foreground hover:underline'
