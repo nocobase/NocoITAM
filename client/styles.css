@@ -313,6 +313,15 @@ svg.lucide-bot-message-square {
   display: none;
 }
 
+/* Application change (ITAM, 2026-12-11): the Agents plugin repeats a
+   conversation's agent as a chip under its title, while the composer's picker
+   below names the same agent and switches it, the chip following. With
+   nothing else on that row (a Runner conversation adds its runner) the row is
+   left out. To be proposed to the plugin with the other chat changes. */
+div:has(> [data-testid='chat-agent']:only-child) {
+  display: none;
+}
+
 /* Legacy outline tags use the same filled treatment as neutral tags. */
 [data-slot='badge'][data-variant='outline'] {
   @apply bg-muted text-muted-foreground;
