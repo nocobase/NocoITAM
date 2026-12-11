@@ -265,6 +265,30 @@ body.itam-opening-row [role='menu'] {
   visibility: hidden;
 }
 
+/* Application change (ITAM, 2026-12-11): the Agents plugin adds and edits a
+   model service in a centred dialog, while it adds and edits an agent in a
+   drawer from the right. The service dialog (known by its `ag-service-*`
+   fields) is laid out as that drawer here: full height on the right, 640px
+   wide, sliding in. To be proposed to the plugin: open ServiceDialog in the
+   Sheet AgentDialog uses. */
+[data-slot='dialog-content']:has([id^='ag-service-']) {
+  inset: 0 0 0 auto;
+  translate: none;
+  width: 100%;
+  max-width: 640px;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  --tw-enter-scale: 1;
+  --tw-exit-scale: 1;
+  --tw-enter-translate-x: 2.5rem;
+  --tw-exit-translate-x: 2.5rem;
+}
+[data-slot='dialog-content']:has([id^='ag-service-'])
+  [data-slot='dialog-footer'] {
+  border-radius: 0;
+}
+
 /* Legacy outline tags use the same filled treatment as neutral tags. */
 [data-slot='badge'][data-variant='outline'] {
   @apply bg-muted text-muted-foreground;
