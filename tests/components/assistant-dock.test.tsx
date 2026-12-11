@@ -44,9 +44,13 @@ vi.mock('../../client/lib/itam/ask.js', () => ({
     `${model.modelService}/${model.model}`,
   useAgentReadiness: () =>
     state.demo
-      ? { state: 'unavailable', agent: { id: 'online' }, reason: 'demo' }
+      ? {
+          state: 'unavailable',
+          agent: { id: 'chat-1', mode: 'online' },
+          reason: 'demo',
+        }
       : state.ready
-        ? { state: 'ready', agent: { id: 'online' } }
+        ? { state: 'ready', agent: { id: 'chat-1', mode: 'online' } }
         : { state: 'unavailable', agent: null, reason: 'ai.unavailable' },
   useAskModels: () => ({ models: [], model: undefined, select: vi.fn() }),
   useAskAgent: () => state.ask,

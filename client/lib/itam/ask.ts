@@ -25,7 +25,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { AI_PATH, useAiStatus } from './ai.js';
 import {
   contextOf,
-  ITAM_AGENT,
+  itamChatAgent,
   ITAM_SOURCE,
   useStartConversation,
 } from './ai-chat.js';
@@ -60,8 +60,8 @@ export type AgentReadiness =
     };
 
 /**
- * Asset Steward, the native online agent ITAM's conversations go to
- * (`ITAM_AGENT`), and whether it can answer now: `/itam/ai/status` says
+ * The Chat Agent ITAM's conversations go to (`itamChatAgent`), as Asset
+ * Steward, and whether it can answer now: `/itam/ai/status` says
  * whether a usable model is there.
  */
 export function useAgentReadiness(): AgentReadiness {
@@ -72,7 +72,7 @@ export function useAgentReadiness(): AgentReadiness {
   const demo = useDemoMode();
   if (agents.isLoading || status.isLoading)
     return { state: 'loading', agent: null };
-  const agent = agents.data?.find((item) => item.id === ITAM_AGENT) ?? null;
+  const agent = itamChatAgent(agents.data);
   // A Demo Mode deployment refuses every write, a new conversation's too
   // (2026-10-25): the boxes say so rather than take a question they cannot
   // send. The conversations the demo comes with can still be read.

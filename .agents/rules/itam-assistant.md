@@ -20,7 +20,13 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   notes. Global rather than a named scope because the plugin's chat client
   creates a conversation with no scope of the application's choosing. A
   runner agent cannot take native tools, so ITAM's own ways of asking go to
-  `online` alone (`ITAM_AGENT` in `client/lib/itam/ai-chat.tsx`), and the
+  `online` alone (`ITAM_AGENT` in `client/lib/itam/ai-chat.tsx`). That is
+  only the id a conversation is created with: the plugin's catalog lists
+  each Chat Agent under its own id (`chat-…`) with `mode: 'online'`, so
+  whether ITAM can ask is decided by `itamChatAgent()` (the reader's
+  default Chat Agent, else the team's, else the first), never by looking
+  for the id `online` — which hid every AI entry point from template
+  2.0.0-beta.13 until 2026-12-11. The
   chat shows that agent as 资产管家 / Asset Steward (`useAgentText` in
   `client/lib/itam/agent-text.ts`, used by the chat block in place of the
   plugin's, which names it "Online agent" with no setting to change it).

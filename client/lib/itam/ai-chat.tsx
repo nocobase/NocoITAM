@@ -9,6 +9,7 @@ import {
   type ChatContextItem,
 } from '@nocobase/app-plugin-agents/client/chat';
 import type {
+  ChatAgent,
   ConversationSource,
   MessageAttachment,
   PageContext,
@@ -60,6 +61,27 @@ export const ITAM_SOURCE = 'itam';
  * ITAM's own ways of asking never go to one.
  */
 export const ITAM_AGENT = 'online';
+
+/**
+ * The Chat Agent a new ITAM conversation answers through, from the plugin's
+ * catalog: the reader's default, else the team's, else the first. Since
+ * Agents plugin 2.0 (template 2.0.0-beta.13) the catalog lists each Chat
+ * Agent under an id of its own (`chat-…`) with `mode: 'online'`;
+ * `ITAM_AGENT` is only the id a conversation is created with. Looking it
+ * up by that id found nothing, which hid every AI entry point that asks
+ * through `useItamAi` or `useAgentReadiness` until 2026-12-11.
+ */
+export function itamChatAgent(
+  agents: readonly ChatAgent[] | undefined,
+): ChatAgent | null {
+  const chat = agents?.filter((agent) => agent.mode === 'online') ?? [];
+  return (
+    chat.find((agent) => agent.isMyDefault) ??
+    chat.find((agent) => agent.isSystemDefault) ??
+    chat[0] ??
+    null
+  );
+}
 
 /**
  * Whether a new conversation answering with `model` may search the web
@@ -195,7 +217,7 @@ export function useItamAi(): ItamAi {
   const start = useStartConversation();
   const toaster = useToaster();
   const { t } = useTranslation();
-  const agent = agents.data?.find((item) => item.id === ITAM_AGENT) ?? null;
+  const agent = itamChatAgent(agents.data);
   const available = Boolean(panel.available && status.data?.available && agent);
 
   const ask = useCallback<ItamAi['ask']>(
