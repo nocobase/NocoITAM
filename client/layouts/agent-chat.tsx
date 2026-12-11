@@ -6,6 +6,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { ITAM_CHAT_EXTENSIONS } from '@/lib/itam/chat-extensions';
 import { useDemoConversationFallback } from '@/lib/itam/conversations';
+import { useKeepPanelAcrossReload } from '@/lib/itam/panel-reload';
 import {
   ITAM_TOOL_RENDERERS,
   useItamToolSteps,
@@ -20,7 +21,8 @@ import {
  * it reads ITAM's plan cards among a conversation's messages
  * (`ITAM_CHAT_EXTENSIONS`), the web search's line (`ITAM_TOOL_RENDERERS`)
  * and the names of Asset Steward's tools among the process steps
- * (`useItamToolSteps`) from here.
+ * (`useItamToolSteps`) from here. It also reopens the panel after a reload
+ * (`useKeepPanelAcrossReload`).
  */
 export function AgentChatShell({
   children,
@@ -32,6 +34,7 @@ export function AgentChatShell({
       <AIToolRendererProvider renderers={ITAM_TOOL_RENDERERS}>
         <ItamToolSteps />
         <DemoConversationFallback />
+        <KeepPanelAcrossReload />
         {children}
       </AIToolRendererProvider>
     </ChatExtensionsContext.Provider>
@@ -47,5 +50,11 @@ function ItamToolSteps(): null {
 /** On a Demo Mode deployment, moves the panel off a conversation the reset removed. */
 function DemoConversationFallback(): null {
   useDemoConversationFallback();
+  return null;
+}
+
+/** Reopens the panel after a reload if it was open. */
+function KeepPanelAcrossReload(): null {
+  useKeepPanelAcrossReload();
   return null;
 }
