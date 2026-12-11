@@ -26,6 +26,7 @@ import { registerAssistant } from './assistant.js';
 import {
   createReadSnapshots,
   registerContextKinds,
+  registerLinkKinds,
   type ReadSnapshots,
 } from './context.js';
 import { itamActionGate, itamAgentsAccess } from './gate.js';
@@ -80,6 +81,7 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
       this.app.container.resolve(readSnapshotsToken),
       this.app.publicBasePath.replace(/\/+$/, ''),
     );
+    registerLinkKinds(agents, this.app.container.resolve(readSnapshotsToken));
     // What became of a plan goes back to the conversation that proposed it,
     // and a plan MDM 跟进 proposed settles its suggestion (2026-10-17).
     const planNews = deliverPlanOutcome(agents, () =>

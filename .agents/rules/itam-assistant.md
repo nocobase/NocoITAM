@@ -130,7 +130,19 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   plugin's layout clears its own saved panel state on every mount, a reload
   included, so ITAM keeps a copy per person; 2026-12-11) and 全屏打开 in
   the history's header, which the plugin leaves out and does not let an
-  application replace (`HistoryOpenPage`, opening `/agent-chat`). The record drawer moves left of the
+  application replace (`HistoryOpenPage`, opening `/agent-chat`).
+  **What a conversation is tied to** (2026-12-11): every record kind of a
+  page context is also a link kind (`registerLinkKinds`,
+  `itam-agents/context.ts`, resolved by the same snapshot-gated reads; the
+  title leaves the number out, which the plugin shows apart). A new
+  conversation whose first message names ITAM records in its page context
+  is tied to them by its owner (`ConversationRecordLinks`,
+  `client/lib/itam/conversation-links.tsx`, on the plugin's submissions),
+  so the details' 关联工作 lists the record a page asked about. The plugin
+  heads a section with the kind's key and opens a link by loading its
+  address, and its options for both are not exported: the same component
+  names the sections from ITAM's strings and opens the records in the
+  record drawer. The record drawer moves left of the
   docked panel (`.itam-record-drawer` in `client/styles.css`). Plugin
   messages are AI SDK `UIMessage`s (text, `tool-*` and data parts;
   `appUIMessageText` for the text), sent through the plugin's chat

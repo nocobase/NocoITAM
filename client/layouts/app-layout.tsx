@@ -18,6 +18,7 @@ import {
   SearchNavButton,
 } from '@/components/itam/global-search';
 import { RecordDrawerProvider } from '@/components/itam/record-drawer';
+import { ConversationRecordLinks } from '@/lib/itam/conversation-links';
 import { useNavigationCounts } from '@/lib/itam/navigation-counts';
 import { useLiveWork } from '@/lib/itam/live-work';
 import { useItamQueryDefaults } from '@/lib/itam/query-defaults';
@@ -274,6 +275,9 @@ export function AppLayout({
                             {/* Inside the drawer's provider: a result opens in
                                 the drawer over the page the reader is on. */}
                             <GlobalSearchDialog />
+                            {/* Application change (ITAM): what a conversation
+                                is tied to, opened in the drawer. */}
+                            <ConversationRecordLinks />
                           </RecordDrawerProvider>
                         </Background>
                       </div>
