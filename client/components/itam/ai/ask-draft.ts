@@ -110,6 +110,7 @@ export function useAskDraft(
       ...(asked.agent ? { model: asked.agent.model } : {}),
       items: record ? [record] : [],
     })
+      .then(() => asked.reset())
       // Not even created: the question comes back to the box, and the
       // reader is told why (2026-10-25: a refused send used to leave the
       // box open on the question with no word of it).

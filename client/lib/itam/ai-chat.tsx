@@ -157,11 +157,27 @@ export function useStartConversation(): (input: {
     itamChatAgent(agents.data)?.chatModel ??
     status;
   const searchFor = useWebSearchFor();
+  const { rememberAgent } = panel;
   return useCallback(
     ({ content, source, context, attachments = [], model: given }) =>
       new Promise<string>((resolve, reject) => {
         const submissions = controller.submissions;
         const model = given ?? fallback;
+        // The Chat Agent the plugin files it under, by its model: remembered
+        // once it is created, as the plugin's panel remembers a new
+        // conversation's agent, so the next one anywhere starts with it
+        // (2026-12-11).
+        const agentId = model
+          ? chatAgents?.find(
+              (agent) =>
+                agent.chatModel?.modelService === model.modelService &&
+                agent.chatModel.model === model.model,
+            )?.id
+          : undefined;
+        const confirm = (id: string) => {
+          if (agentId) rememberAgent?.(agentId);
+          resolve(id);
+        };
         // The submission's id, known once it is submitted below.
         const sent: { clientId: string | undefined } = { clientId: undefined };
         const done = (outcome: () => void) => {
@@ -171,7 +187,7 @@ export function useStartConversation(): (input: {
         };
         const off = submissions.onUpdated((detail, record, created) => {
           if (created && record.clientId === sent.clientId)
-            done(() => resolve(detail.id));
+            done(() => confirm(detail.id));
         });
         const stop = submissions.subscribe(() => {
           const record = submissions
@@ -179,7 +195,7 @@ export function useStartConversation(): (input: {
             .find((item) => item.clientId === sent.clientId);
           if (!record) return;
           if (record.conversationId && record.status === 'confirmed')
-            done(() => resolve(record.conversationId as string));
+            done(() => confirm(record.conversationId as string));
           else if (
             ['creationUnknown', 'notSubmitted', 'rejected'].includes(
               record.status,
@@ -219,7 +235,7 @@ export function useStartConversation(): (input: {
         }
         sent.clientId = submissions.snapshot().at(-1)?.clientId;
       }),
-    [controller, fallback, searchFor],
+    [controller, fallback, searchFor, chatAgents, rememberAgent],
   );
 }
 

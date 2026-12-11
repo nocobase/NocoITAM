@@ -1,6 +1,7 @@
 import { createUuid, useToaster } from '@nocobase/app-client';
 import {
   chatKeys,
+  newConversationAgent,
   useChatAgents,
   useChatAttachments,
   useChatPanel,
@@ -95,60 +96,60 @@ export interface AskAgent {
   readonly model: ModelRef;
 }
 
-const AGENT_KEY = 'nocoitam:ask-agent';
-
 /**
  * The Chat Agents a question from a page may go to, as the panel's picker
- * offers them, and the one picked for the next conversation, which this
- * browser remembers; until one is picked, the reader's default, else the
- * team's (Asset Steward). Since 2026-12-11; until then the box offered the
- * services' chat models, the work model first, so a question went to
- * whichever Chat Agent answered with that model, another than Asset
- * Steward when the work model was not its own.
+ * offers them, and the one it goes to, by the plugin's own rule
+ * (`newConversationAgent`): the one picked for this question, else the one
+ * the reader's last new conversation went to, else their default, else the
+ * team's (Asset Steward). A conversation ITAM starts remembers its agent
+ * with the plugin (`useStartConversation`), so the box, the global search
+ * and the panel start from the same agent; `reset` drops this question's
+ * pick once it is sent.
+ *
+ * Since 2026-12-11. Until then the box offered the services' chat models,
+ * the work model first, so a question went to whichever Chat Agent
+ * answered with that model; for part of that day it remembered its own
+ * choice apart from the panel's.
  */
 export function useAskAgents(): {
   readonly agents: readonly AskAgent[];
   readonly agent: AskAgent | undefined;
   readonly select: (id: string) => void;
+  readonly reset: () => void;
 } {
   const panel = useChatPanel();
   const chatAgents = useChatAgents(panel.available);
-  const agents = useMemo(() => {
-    const online = (chatAgents.data ?? []).filter(
-      (item) => item.mode === 'online' && item.chatModel,
-    );
-    const first = itamChatAgent(online)?.id;
-    return [
-      ...online.filter((item) => item.id === first),
-      ...online.filter((item) => item.id !== first),
-    ].map((item): AskAgent => ({
-      id: item.id,
-      label: item.name,
-      model: {
-        modelService: item.chatModel!.modelService,
-        model: item.chatModel!.model,
-      },
-    }));
-  }, [chatAgents.data]);
-  const [id, setId] = useState(() => {
-    try {
-      return localStorage.getItem(AGENT_KEY) ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const select = useCallback((next: string): void => {
-    setId(next);
-    try {
-      localStorage.setItem(AGENT_KEY, next);
-    } catch {
-      // Storage may be unavailable; the choice then lasts for the page.
-    }
-  }, []);
+  const [picked, setPicked] = useState<string | null>(null);
+  const online = useMemo(
+    () =>
+      (chatAgents.data ?? []).filter(
+        (item) => item.mode === 'online' && item.chatModel,
+      ),
+    [chatAgents.data],
+  );
+  const agents = useMemo(
+    () =>
+      online.map((item): AskAgent => ({
+        id: item.id,
+        label: item.name,
+        model: {
+          modelService: item.chatModel!.modelService,
+          model: item.chatModel!.model,
+        },
+      })),
+    [online],
+  );
+  const chosen = newConversationAgent(
+    online,
+    picked,
+    panel.lastAgentId ?? null,
+  );
+  const reset = useCallback(() => setPicked(null), []);
   return {
     agents,
-    agent: agents.find((item) => item.id === id) ?? agents[0],
-    select,
+    agent: agents.find((item) => item.id === chosen?.id),
+    select: setPicked,
+    reset,
   };
 }
 

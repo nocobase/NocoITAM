@@ -50,7 +50,12 @@ vi.mock('../../client/lib/itam/ask.js', () => ({
       : state.ready
         ? { state: 'ready', agent: { id: 'chat-1', mode: 'online' } }
         : { state: 'unavailable', agent: null, reason: 'ai.unavailable' },
-  useAskAgents: () => ({ agents: [], agent: undefined, select: vi.fn() }),
+  useAskAgents: () => ({
+    agents: [],
+    agent: undefined,
+    select: vi.fn(),
+    reset: vi.fn(),
+  }),
   useAskAgent: () => state.ask,
   useAskFiles: () => ({
     files: [],
