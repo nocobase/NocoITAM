@@ -129,10 +129,10 @@ function AssistantSettings({
         {failure ? (
           <p className='text-sm text-destructive'>{failure.message}</p>
         ) : null}
-        {/* The three fields side by side, one row (2026-12-11); the ask box
+        {/* The fields two to a row (2026-12-11); the ask box
             is the `ai.assistantDock` setting (设置 → 通用 until then), saved
             by the same button. */}
-        <div className='grid gap-5 md:grid-cols-3 md:items-start'>
+        <div className='grid gap-5 md:grid-cols-2 md:items-start'>
           <Field>
             <FieldLabel>{t('agentsPage.assistant.models')}</FieldLabel>
             <Combobox
