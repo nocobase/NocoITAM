@@ -35,8 +35,8 @@ import {
  * File upload / download for ITAM attachments, plus the links between files
  * and records. The file plugin's routes are public by design; every path
  * they expose is listed here and put behind authentication. Linking a file
- * to a record requires the record's `update` grant; reading its attachments
- * requires `read`.
+ * to a record, or detaching it, requires the record's `update` grant; reading
+ * its attachments requires `read`.
  */
 export const ATTACHMENT_RESOURCE = 'itamAttachments';
 const ACCESS_PATH = '/uploads/itam';
@@ -276,11 +276,23 @@ export const attachmentLinkRoutes: AppRouteContribution<Application> =
       docs.write({
         summary: 'Detach a file from a record',
         operationId: 'unlinkItamAttachment',
+        description:
+          'Needs update on the Collection of the record the file is attached to, as attaching it does.',
+        errors: [404],
       }),
       async (context) => {
         try {
-          // The link's owner grant is checked through the collection the link
-          // belongs to; the service resolves it from the link itself.
+          // Detaching changes the record as attaching does, so it needs the
+          // same grant: `update` on the Collection of the link's owner.
+          const owner = await attachments.linkOwner(
+            context.req.param('linkId'),
+          );
+          const type = ownerType.safeParse(owner.ownerType);
+          if (!type.success || !(await allowed(context, type.data, 'update')))
+            return context.json(
+              { code: 'FORBIDDEN', message: 'Not allowed' },
+              403,
+            );
           await attachments.unlink(context.req.param('linkId'), {
             actorId: principalId(context),
           });
