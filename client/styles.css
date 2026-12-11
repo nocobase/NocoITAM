@@ -337,6 +337,28 @@ code[title^='itam_'] {
   display: none;
 }
 
+/* Application change (ITAM, 2026-12-11): the conversations page's list.
+   A row's second line holds only its status chips; empty (or holding only
+   the hidden 新回复 chip) it still took a gap under the title, which sat
+   9px from the top and 16px from the bottom. It is left out, and the row's
+   padding made even. The unread dot goes after the title rather than
+   before it, so every title starts at the same place. */
+[data-conversation] {
+  padding-bottom: --spacing(2.5);
+}
+[data-conversation]
+  > div:nth-child(2):not(:has(> :not(span.ml-auto))):not(
+    :has(> span.ml-auto > :not([data-itam-reply]))
+  ) {
+  display: none;
+}
+[data-conversation] [data-testid='session-unread'] {
+  order: 1;
+}
+[data-conversation] > div:first-child > :last-child {
+  order: 2;
+}
+
 /* Application change (ITAM, 2026-12-11): on the conversations page the
    list's 新对话 and 收起 buttons (36px, gap-2) sat further apart than the
    conversation header's beside them (新对话, 详情, 更多: icon-sm, gap-1).
