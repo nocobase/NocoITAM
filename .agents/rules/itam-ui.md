@@ -267,13 +267,12 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   menu icon. No model takes part. Typed words search records and nothing
   else: pages and conversations were offered beside them (after Clarify's)
   and dropped the same day, 2026-12-11 — the sidebar lists the pages and
-  the chat its conversations. Before anything is typed the box lists 新建
-  (one line of buttons, `layout: 'row'`, for what the reader may create,
-  each opening its list with `?new=1`) and 最近: the records this person opened lately, kept by the
-  plugin in this browser under `itam.search.recent.<userId>`. A record
+  the chat its conversations. Before anything is typed the box lists 最近 first: the records this person opened lately, kept by
+  the plugin in this browser under `itam.search.recent.<userId>`. A record
   counts as opened when its detail page or the record drawer shows it
   (`useRememberRecord` in `client/lib/itam/search.ts`); it reopens in the
-  drawer. The 问 AI side of the box's segmented
+  drawer. Under it, 新建 is one line of buttons (`layout: 'row'`) for what
+  the reader may create, each opening its list with `?new=1`. The 问 AI side of the box's segmented
   搜索 | 问 AI switch answers in the dialog (2026-10-16, as NocoCRM does;
   `SearchAnswer` in `client/components/itam/ai/search-answer.tsx`). Since
   2026-12-11 the question starts an ordinary ITAM conversation titled by

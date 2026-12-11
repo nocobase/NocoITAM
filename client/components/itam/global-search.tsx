@@ -111,7 +111,7 @@ function useCommandSource(open: boolean): GlobalSearchSource {
     key: 'commands',
     label: t('search.commands'),
     kind: 'navigation',
-    // A line of buttons, so the records opened lately start higher.
+    // A line of buttons under the records opened lately.
     layout: 'row',
     // Only before anything is typed: words search records.
     items: (term) =>

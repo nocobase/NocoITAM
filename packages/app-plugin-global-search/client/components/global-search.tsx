@@ -84,8 +84,8 @@ export interface GlobalSearchSource {
   readonly kind?: 'content' | 'navigation';
   /**
    * `row` lays a navigation source out as one line of buttons before
-   * anything is typed, such as a few create commands, so the list under it
-   * starts higher; the arrow keys move through the list, not the row.
+   * anything is typed, under the list, such as a few create commands; the
+   * arrow keys move through the list, not the row.
    */
   readonly layout?: 'list' | 'row';
   /** The items for `term` (empty before anything is typed), found at once. */
@@ -726,6 +726,16 @@ function SearchPanel({
           </p>
         ) : (
           <CommandList className='max-h-none p-1'>
+            {empty ? (
+              <CommandEmpty>
+                {typed
+                  ? records.loading
+                    ? t('loading')
+                    : t('noResults', { q: typed })
+                  : (hint ?? null)}
+              </CommandEmpty>
+            ) : null}
+            {shown.before.map(renderSection)}
             {rows.map((section) => {
               const Icon = section.icon;
               return (
@@ -752,16 +762,6 @@ function SearchPanel({
                 </div>
               );
             })}
-            {empty ? (
-              <CommandEmpty>
-                {typed
-                  ? records.loading
-                    ? t('loading')
-                    : t('noResults', { q: typed })
-                  : (hint ?? null)}
-              </CommandEmpty>
-            ) : null}
-            {shown.before.map(renderSection)}
             {showAsk ? (
               // Words the records do not contain may still be a question:
               // one step from here to asking it.
