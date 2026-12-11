@@ -65,22 +65,42 @@ export function GlobalSearchProvider({
 const CREATE_COMMANDS: readonly {
   readonly collection: string;
   readonly route: string;
-  /** What it creates, under the 新建 heading. */
+  /** What it creates, under the 新建 heading: the list's menu name. */
   readonly label: string;
 }[] = [
-  { collection: 'devices', route: 'devices', label: 'devices.object' },
+  { collection: 'devices', route: 'devices', label: 'navigation.devices' },
   {
-    collection: 'purchaseOrders',
-    route: 'purchases',
-    label: 'procurement.object',
+    collection: 'stockItems',
+    route: 'accessories',
+    label: 'navigation.accessories',
   },
-  { collection: 'people', route: 'people', label: 'people.object' },
+  {
+    collection: 'stockItems',
+    route: 'consumables',
+    label: 'navigation.consumables',
+  },
+  {
+    collection: 'stockItems',
+    route: 'components',
+    label: 'navigation.components',
+  },
   {
     collection: 'entitlements',
     route: 'entitlements',
-    label: 'entitlements.object',
+    label: 'navigation.entitlements',
   },
-  { collection: 'repairs', route: 'repairs', label: 'repairs.object' },
+  {
+    collection: 'purchaseOrders',
+    route: 'purchases',
+    label: 'navigation.procurement',
+  },
+  { collection: 'repairs', route: 'repairs', label: 'navigation.repairs' },
+  {
+    collection: 'disposals',
+    route: 'disposals',
+    label: 'navigation.disposals',
+  },
+  { collection: 'auditTasks', route: 'audits', label: 'navigation.audits' },
 ];
 
 /** 新建: quick ways to create a record; asks who may create only while the search is open. */
@@ -90,14 +110,17 @@ function useCommandSource(open: boolean): GlobalSearchSource {
   const api = useApi();
   // The same query `useCollectionPermissions` caches, so a list page opened
   // afterwards knows already.
+  const collections = [
+    ...new Set(CREATE_COMMANDS.map((command) => command.collection)),
+  ];
   const permissions = useQueries({
-    queries: CREATE_COMMANDS.map((command) => ({
-      queryKey: ['itam', 'permissions', command.collection, ['create']],
+    queries: collections.map((collection) => ({
+      queryKey: ['itam', 'permissions', collection, ['create']],
       queryFn: async () =>
         (
           await api.request<{ data: Record<string, boolean> }>({
             path: 'itam/settings/permissions',
-            query: { collection: command.collection, actions: 'create' },
+            query: { collection, actions: 'create' },
           })
         ).data,
       enabled: open,
@@ -105,7 +128,8 @@ function useCommandSource(open: boolean): GlobalSearchSource {
     })),
   });
   const allowed = CREATE_COMMANDS.filter(
-    (_command, index) => permissions[index]?.data?.create,
+    (command) =>
+      permissions[collections.indexOf(command.collection)]?.data?.create,
   );
   return {
     key: 'commands',
@@ -118,7 +142,7 @@ function useCommandSource(open: boolean): GlobalSearchSource {
       term
         ? []
         : allowed.map((command) => ({
-            id: command.collection,
+            id: command.route,
             title: t(command.label),
             icon: <Plus className='text-muted-foreground' />,
             onSelect: () => void navigate(`/${command.route}?new=1`),

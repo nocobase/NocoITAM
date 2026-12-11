@@ -34,6 +34,13 @@ const FILTERED_ROWS = 20;
 /** Records the box remembers as recently opened. */
 const RECENT_LIMIT = 8;
 
+/**
+ * The row the arrows are on, in the colours of the sidebar's current page
+ * (`sidebar-primary`), so the box points at a place the way the menu does.
+ */
+const SELECTED =
+  'data-selected:bg-sidebar-primary data-selected:text-sidebar-primary-foreground data-selected:[&_svg]:text-sidebar-primary-foreground';
+
 /** An icon component, as lucide-react's are. */
 export type GlobalSearchIcon = ComponentType<{ readonly className?: string }>;
 
@@ -593,6 +600,7 @@ function SearchPanel({
         {section.items.map((item) => (
           <CommandItem
             key={item.id}
+            className={SELECTED}
             value={`${section.key}:${item.id}`}
             onSelect={item.onSelect}
           >
@@ -611,7 +619,7 @@ function SearchPanel({
         {section.more ? (
           <CommandItem
             value={`${section.key}:all`}
-            className='text-muted-foreground'
+            className={cn('text-muted-foreground', SELECTED)}
             onSelect={section.more.onSelect}
           >
             <ArrowRight />
@@ -743,13 +751,13 @@ function SearchPanel({
                   <div className='px-2 py-1.5 text-xs font-medium text-muted-foreground'>
                     {section.label}
                   </div>
-                  <div className='flex flex-wrap gap-1.5 px-2 pb-2'>
+                  <div className='flex flex-wrap gap-1.5 px-2 pt-0.5 pb-2'>
                     {section.items.map((item) => (
                       <button
                         key={item.id}
                         type='button'
                         onClick={item.onSelect}
-                        className='inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-sm whitespace-nowrap transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0'
+                        className='inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2.5 text-[13px] whitespace-nowrap transition-colors outline-none hover:bg-sidebar-primary hover:text-sidebar-primary-foreground focus-visible:bg-sidebar-primary focus-visible:text-sidebar-primary-foreground [&_svg]:size-3.5 [&_svg]:shrink-0 hover:[&_svg]:text-sidebar-primary-foreground focus-visible:[&_svg]:text-sidebar-primary-foreground'
                       >
                         {item.icon ??
                           (Icon ? (
@@ -768,7 +776,7 @@ function SearchPanel({
               <CommandGroup>
                 <CommandItem
                   value='ask'
-                  className='text-primary'
+                  className={cn('text-primary', SELECTED)}
                   onSelect={() => onAsk(typed)}
                 >
                   <Sparkles />
