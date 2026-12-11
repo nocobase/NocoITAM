@@ -135,3 +135,67 @@ it('writes attaching and removing a file to the timeline as events', async () =>
     { type: 'attachmentRemoved', summary: 'Removed quote.pdf' },
   ]);
 });
+
+it("detaches a file only under update on the record's Collection", async () => {
+  app = await createTestApp();
+  const query = app.db.database.query();
+  await query
+    .insertInto('itamFiles')
+    .values({
+      id: '00000000-0000-4000-8000-000000000003',
+      disk: 'local',
+      key: 'objects/invoice.pdf',
+      filename: 'invoice.pdf',
+      ext: 'pdf',
+      mimeType: 'application/pdf',
+      size: 10,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .execute();
+  await query
+    .insertInto('attachmentLinks')
+    .values({
+      id: 'link-1',
+      fileId: '00000000-0000-4000-8000-000000000003',
+      ownerType: 'purchaseOrders',
+      ownerId: 'po-1',
+      uploadedById: 'mia',
+      createdAt: new Date(),
+    })
+    .execute();
+  await app.mount(attachmentLinkRoutes);
+  const detach = (init: { user?: string; role?: 'employee' | 'manager' }) =>
+    app!.request('/api/itam/attachments/links/link-1', {
+      method: 'DELETE',
+      ...init,
+    });
+  const remaining = async () =>
+    (
+      await query
+        .selectFrom('attachmentLinks')
+        .select('id')
+        .where('id', '=', 'link-1')
+        .execute()
+    ).length;
+
+  expect((await detach({})).status).toBe(401);
+  const refused = await detach({ user: 'li', role: 'employee' });
+  expect(refused.status).toBe(403);
+  expect(await refused.json()).toMatchObject({ code: 'FORBIDDEN' });
+  expect(await remaining()).toBe(1);
+
+  expect(
+    (
+      await app.request('/api/itam/attachments/links/missing', {
+        method: 'DELETE',
+        user: 'mia',
+        role: 'manager',
+      })
+    ).status,
+  ).toBe(404);
+  const done = await detach({ user: 'mia', role: 'manager' });
+  expect(done.status).toBe(200);
+  expect(await done.json()).toEqual({ data: { deleted: 1 } });
+  expect(await remaining()).toBe(0);
+});

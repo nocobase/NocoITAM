@@ -57,6 +57,10 @@ export interface AttachmentService {
     context: OperationContext,
   ): Promise<readonly Row[]>;
   unlink(linkId: string, context: OperationContext): Promise<void>;
+  /** The record a link attaches a file to, for the route to authorize. */
+  linkOwner(
+    linkId: string,
+  ): Promise<{ readonly ownerType: string; readonly ownerId: string }>;
   /**
    * The record's own files, then — as a group of their own — the files its
    * comments carry, so the tab lists every file the record holds.
@@ -173,6 +177,20 @@ export function createAttachmentService(
         }
       });
       return filesFor(await linksOf(ownerType, ownerId));
+    },
+
+    async linkOwner(linkId) {
+      const link = await database
+        .query()
+        .selectFrom('attachmentLinks')
+        .select(['ownerType', 'ownerId'])
+        .where('id', '=', linkId)
+        .executeTakeFirst<{ ownerType: unknown; ownerId: unknown }>();
+      if (!link) throw new RecordNotFoundError('attachmentLinks', linkId);
+      return {
+        ownerType: String(link.ownerType),
+        ownerId: String(link.ownerId),
+      };
     },
 
     async unlink(linkId, context) {
