@@ -3695,7 +3695,80 @@ const jaJP: AppResource = {
     superseded: '別の場所で処理済み',
     redone: 'やり直し済み',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'エージェント',
+    description:
+      '資産管理アシスタントといつでも会話できます。エージェントはバックグラウンドで作業して提案し、採用するかはあなたが決めます。',
+    chatTitle: '会話',
+    workTitle: 'バックグラウンド作業',
+    on: '有効',
+    manualOnly: '手動のみ',
+    off: '無効',
+    allowWork: '{{name}}を許可',
+    allowAssistant: '会話を許可',
+    noModel: 'AI モデルがまだ設定されていません',
+    noModelHint:
+      '管理者が AI モデルサービスを設定すると、エージェントが会話・作業できるようになります。',
+    configureModels: 'モデルサービスを設定',
+    modelsSummary: '{{count}} 件のモデル · 既定 {{model}}',
+    running: '{{count}} 件実行中',
+    runs: '実行',
+    lastRun: '前回の実行：{{time}}',
+    neverRun: '未実行',
+    formsWhere: '購買・入荷・製品カタログ・修理・廃棄のフォームで使用',
+    settings: '設定',
+    triggers: '自動実行',
+    assistant: {
+      models: '利用可能なモデル',
+      modelsAll: '有効なすべてのモデル',
+      modelsHint:
+        '会話はこれらのモデルで回答できます。選ばない場合は有効なサービスのすべてのモデルが提供され、後から追加されたものも含まれます。',
+      noModels: '一致するモデルがありません',
+      defaultModel: '既定のモデル',
+      defaultHint:
+        '新しい会話はこのモデルで始まります。会話中に切り替えられます。',
+      auto: '自動（{{model}}）',
+    },
+    setup: {
+      defaultModel: '既定（{{model}}）',
+      instructions: '指示',
+      restore: '既定に戻す',
+      chooseSkills: 'スキルを選択',
+      noMatchingSkills: '一致するスキルがありません',
+      isDefault: '既定',
+      noSkills: 'スキルライブラリにまだスキルがありません。',
+      skillsHint:
+        '各実行が指示の後に従うライブラリのスキル。変更するまでは専用のスキルが選ばれています。何も選ばないと指示だけで作業します。',
+      formSkillsHint:
+        '各フォームが指示の後に従うライブラリのスキル。専用の手順スキルは、各フォームが自分に関係するものだけを読みます。何も選ばないと指示だけで作業します。',
+      save: '保存',
+      saving: '保存中…',
+      saved: '保存しました',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'フォーム整理',
+      description:
+        '貼り付けやアップロードした見積書・納品書・請求書・製品資料・修理報告などを、購買・入荷・モデル・修理・廃棄などのフォームに整理し、あなたが確認して保存します。',
+      onlyFills:
+        '{{name}} エージェントが実行します。フォームを埋めるだけで、入力者が確認して保存します。',
+      formsTitle: '使用するフォーム',
+      byHand:
+        'オフにすると、そのフォームに「AI で整理」が表示されなくなります。',
+      triggers: {
+        purchasing: { title: '購買', hint: '発注書とその明細。' },
+        receiving: { title: '入荷', hint: '納品書による入荷。' },
+        catalog: {
+          title: '製品カタログ',
+          hint: 'モデル、ソフトウェア製品、メーカー、カテゴリとその項目。',
+        },
+        repairs: { title: '修理', hint: '修理の登録、報告書、見積。' },
+        disposals: { title: '廃棄', hint: '廃棄の登録と処分証明。' },
+      },
+    },
     title: 'エージェントの作業',
     description:
       'エージェントが自ら行うこと：いつ実行され、どのような結果だったか。エージェントは提案するだけで、決定は人が行います。',

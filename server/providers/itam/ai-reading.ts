@@ -4,7 +4,10 @@ import { z } from 'zod';
 
 import { getRecord, readerFor } from '../itam-agents/reads.js';
 import { scopeFor } from './ai-bridge.js';
-import { modelFailure, openSession, readSkill } from './ai-model.js';
+import { agentOn } from './agent-switches.js';
+import { modelFailure, openSession, readWorkSkills } from './ai-model.js';
+import { formGroupOf } from './ai-setup.js';
+import { WORK_AGENTS } from '../itam-agents/work-agents.js';
 import { createDomainAccess } from './domains.js';
 import { asText, type Row } from './collection-query.js';
 import { addDays, today } from './dates.js';
@@ -461,9 +464,30 @@ export async function readForForm(
   input: ReadingInput,
 ): Promise<Reading> {
   const settings = container.resolve(settingsServiceToken);
+  // 表单整理 switched off for this form on the Agents page (2026-12-11):
+  // the form opens plain, and a reading asked all the same is refused.
+  if (
+    container.has(databaseManagerToken) &&
+    !(await agentOn(
+      container.resolve(databaseManagerToken),
+      'formCapture',
+      formGroupOf(input.task),
+    ))
+  )
+    throw new BusinessRuleError(
+      'Form capture is switched off for this form',
+      'AI_SWITCHED_OFF',
+    );
+  // Its own method, and the skills chosen on its page that are no form's.
   const method = METHOD[input.task];
-  const skill = method ? await readSkill(container, method) : '';
+  const methods: readonly string[] = WORK_AGENTS.formCapture.skills;
+  const skill = await readWorkSkills(
+    container,
+    'formCapture',
+    (slug) => slug === method || !methods.includes(slug),
+  );
   const session = await openSession(container, {
+    work: 'formCapture',
     timeZone: (await settings.get('general')).timeZone,
     system: [SYSTEM, skill ? `# Method\n\n${skill}` : '']
       .filter(Boolean)

@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { useAiReading, useItamAi } from '@/lib/itam/ai-chat';
+import { useAiReading, useFormAi } from '@/lib/itam/ai-chat';
 import {
   useApi,
   useItamRecord,
@@ -109,7 +109,7 @@ export function RepairQuoteDialog({
 }): ReactElement {
   const { t } = useTranslation();
   const api = useApi();
-  const ai = useItamAi();
+  const ai = useFormAi('repairQuote');
   const read = useAiReading();
   const queryClient = useQueryClient();
   const settings = useItamSettings();

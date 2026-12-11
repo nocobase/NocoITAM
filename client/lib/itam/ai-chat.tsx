@@ -247,7 +247,13 @@ export function useItamAi(): ItamAi {
   const toaster = useToaster();
   const { t } = useTranslation();
   const agent = itamChatAgent(agents.data);
-  const available = Boolean(panel.available && status.data?.available && agent);
+  // Switched off on the Agents page (2026-12-11), no AI shortcut shows.
+  const available = Boolean(
+    panel.available &&
+    status.data?.available &&
+    status.data.assistant !== false &&
+    agent,
+  );
 
   const ask = useCallback<ItamAi['ask']>(
     (prompt, options = {}) => {
@@ -331,6 +337,26 @@ export function useAiPageContext(
     available: ai.available,
     ask: (prompt, options) =>
       ai.ask(prompt, { ...options, pins: pin ? [pin] : [] }),
+  };
+}
+
+/**
+ * Whether a form offers AI 整理 (2026-12-11): a model answers, the reader
+ * may use the AI, and 表单整理 fills that form (its switch and the form's
+ * group on the Agents page). Asset Steward's switch does not reach it: the
+ * forms are a work of their own.
+ */
+export function useFormAi(task: AiReadingTask): {
+  readonly available: boolean;
+} {
+  const status = useAiStatus();
+  const panel = useChatPanel();
+  return {
+    available: Boolean(
+      panel.available &&
+      status.data?.available &&
+      status.data.forms?.[task] !== false,
+    ),
   };
 }
 

@@ -103,6 +103,7 @@ vi.mock('../../client/lib/itam/permissions.js', () => ({
 }));
 vi.mock('../../client/lib/itam/ai-chat.js', () => ({
   useItamAi: () => ({ available: state.available }),
+  useFormAi: () => ({ available: state.available }),
   // The model on the server, one call per reading (`POST /itam/ai/read`).
   useAiReading:
     () =>

@@ -18,6 +18,10 @@ export interface AiStatus {
     readonly modelService: string;
     readonly model: string;
   } | null;
+  /** Asset Steward is switched on (the Agents page, 2026-12-11). */
+  readonly assistant?: boolean;
+  /** Whether 表单整理 fills each form, by reading task. */
+  readonly forms?: Readonly<Partial<Record<AiReadingTask, boolean>>>;
 }
 
 export function useAiStatus(): UseQueryResult<AiStatus> {

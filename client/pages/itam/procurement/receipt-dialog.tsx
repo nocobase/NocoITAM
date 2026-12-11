@@ -29,7 +29,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useAiReading, useItamAi } from '@/lib/itam/ai-chat';
+import { useAiReading, useFormAi } from '@/lib/itam/ai-chat';
 import {
   useApi,
   useItamList,
@@ -1678,7 +1678,7 @@ function useDeliveryDocument({
 }): DeliveryDocument {
   const { t } = useTranslation();
   const api = useApi();
-  const ai = useItamAi();
+  const ai = useFormAi('deliveryDocument');
   const readAi = useAiReading();
   const files = useService(clientFileRepositoryManagerToken);
   const [session, setSession] = useState<DocumentSession>();

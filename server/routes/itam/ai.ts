@@ -4,6 +4,7 @@ import {
   defineApiRoutes,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
+import { databaseManagerToken } from '@nocobase/db';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -18,6 +19,12 @@ import {
   readSkill,
 } from '../../providers/itam/ai-model.js';
 import { BusinessRuleError } from '../../providers/itam/errors.js';
+import { agentSwitches } from '../../providers/itam/agent-switches.js';
+import {
+  FORM_GROUPS,
+  FORM_GROUP_KEYS,
+  assistantSetting,
+} from '../../providers/itam/ai-setup.js';
 import { settingsServiceToken } from '../../providers/itam/settings.js';
 import { webSearchAvailable } from '../../providers/itam/web-search.js';
 import { EVAL_SKILLS, runEval } from '../../providers/itam/skill-evals.js';
@@ -93,8 +100,26 @@ export const aiRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
           // Whether AI 整理 can search the web: the Agents plugin searches
           // with the default chat model (web-search.ts).
           const webSearch = await webSearchAvailable(app.container);
+          // What the Agents page switched (2026-12-11): whether Asset
+          // Steward answers, and the forms 表单整理 fills.
+          const db = app.container.resolve(databaseManagerToken);
+          const assistant = await assistantSetting(db);
+          const forms = (await agentSwitches(db)).formCapture;
           return context.json({
-            data: { available: model !== null, model, webSearch },
+            data: {
+              available: model !== null,
+              model,
+              webSearch,
+              assistant: assistant.enabled,
+              forms: Object.fromEntries(
+                FORM_GROUP_KEYS.flatMap((group) =>
+                  FORM_GROUPS[group].map((task) => [
+                    task,
+                    forms.enabled && forms.triggers[group] !== false,
+                  ]),
+                ),
+              ),
+            },
           });
         } catch (error) {
           return errorResponse(context, error);

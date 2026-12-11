@@ -77,6 +77,7 @@ vi.mock('../../client/lib/itam/references.js', () => ({
 // strip — receiving in batch never depends on the assistant.
 vi.mock('../../client/lib/itam/ai-chat.js', () => ({
   useItamAi: () => ({ available: false }),
+  useFormAi: () => ({ available: false }),
   useAiReading: () => () => Promise.reject(new Error('not available')),
 }));
 vi.mock('../../client/components/itam/reference-select.js', () => ({

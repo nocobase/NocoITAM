@@ -1,5 +1,3 @@
-import type { AgentName } from '../itam/agent-runs.js';
-
 /**
  * ITAM's work agents (2026-10-16), one per kind of work
  * the AI does on its own: 审批助手 and MDM 跟进. The work is one model call
@@ -10,32 +8,52 @@ import type { AgentName } from '../itam/agent-runs.js';
  *
  * Until Agents plugin 1.0 each was an online agent of the plugin, whose
  * model and instructions an administrator could change; 1.0 keeps no online
- * agents (2026-10-20), so the work asks the default chat model with the
- * instructions below and reads its method skill from the library
- * (`readSkill`), still edited on 系统设置 → AI → 技能.
+ * agents (2026-10-20). Since 2026-12-11 each work's page on the Agents page
+ * (`/agents`) sets its model, skills and instructions again (ai-setup.ts),
+ * the ones below its defaults.
  */
+/**
+ * ITAM's works, as the Agents page (`/agents`) lists them after Asset
+ * Steward: the two work agents, whose runs are kept, and 表单整理
+ * (2026-12-11, after NocoCRM's Form capture), which fills a form from what a
+ * person pasted or uploaded, and has no runs of its own.
+ */
+export const WORKS = ['approvalReview', 'deviceSync', 'formCapture'] as const;
+export type Work = (typeof WORKS)[number];
+
 export const WORK_AGENTS: Readonly<
   Record<
-    AgentName,
-    { readonly name: string; readonly skill: string; readonly task: string }
+    Work,
+    {
+      readonly name: string;
+      /** Its method skills, by slug: the ones its runs follow by default. */
+      readonly skills: readonly string[];
+      readonly task: string;
+    }
   >
 > = {
   approvalReview: {
     name: 'Approval assistant',
-    skill: 'approval-review',
+    skills: ['approval-review'],
     task: 'reviewing purchase orders and disposals sent for approval, for the person asked to approve them',
   },
   // MDM 跟进 (2026-10-17). The device-sync skill is Asset Steward's as
   // well: the same method, asked in a conversation or after each pull.
   deviceSync: {
     name: 'MDM difference follow-up',
-    skill: 'device-sync',
+    skills: ['device-sync'],
     task: 'settling what a device platform sync leaves for a person to judge — a platform user who is not the holder, a platform record the register lacks — as a plan for the person who would settle it',
+  },
+  // 表单整理: each form's own method (ai-reading.ts, METHOD) when it has one.
+  formCapture: {
+    name: 'Form capture',
+    skills: ['form-capture', 'product-lookup', 'delivery-matching'],
+    task: 'filling a form of the register (a purchase order, a receipt, a model or product, a category, a repair, a disposal) from what a person pasted or uploaded, for that person to check and save',
   },
 };
 
-/** A work agent's instructions: what it does, then the rules every work keeps. */
-export function workInstructions(agent: AgentName): string {
+/** A work's shipped instructions: what it does, then the rules every work keeps. */
+export function workInstructions(agent: Work): string {
   return [
     `You do one part of the IT asset register's work: ${WORK_AGENTS[agent].task}. Nobody reads your answer as a chat: the application reads it and shows the result to the person who decides.`,
     'Work only from the material you are given; never invent a record, a number or a precedent it does not contain.',

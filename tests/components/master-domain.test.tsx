@@ -36,6 +36,7 @@ vi.mock('../../client/lib/itam/api.js', async (importOriginal) => ({
 // The assistant is not configured: a model's page offers no 完善.
 vi.mock('../../client/lib/itam/ai-chat.js', () => ({
   useItamAi: () => ({ available: false }),
+  useFormAi: () => ({ available: false }),
   useAiPageContext: () => ({ available: false, ask: () => undefined }),
   useAiReading: () => () => Promise.reject(new Error('no model')),
 }));

@@ -3665,7 +3665,78 @@ const koKR: AppResource = {
     superseded: '다른 곳에서 처리됨',
     redone: '다시 작성됨',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: '에이전트',
+    description:
+      '자산 관리 도우미와 언제든 대화하고, 에이전트가 백그라운드에서 작업해 제안하면 채택 여부는 직접 결정합니다.',
+    chatTitle: '대화',
+    workTitle: '백그라운드 작업',
+    on: '사용 중',
+    manualOnly: '수동만',
+    off: '꺼짐',
+    allowWork: '{{name}} 허용',
+    allowAssistant: '대화 허용',
+    noModel: '아직 AI 모델이 설정되지 않았습니다',
+    noModelHint:
+      '관리자가 AI 모델 서비스를 설정하면 에이전트가 대화하고 작업할 수 있습니다.',
+    configureModels: '모델 서비스 설정',
+    modelsSummary: '모델 {{count}}개 · 기본 {{model}}',
+    running: '{{count}}개 실행 중',
+    runs: '실행',
+    lastRun: '마지막 실행: {{time}}',
+    neverRun: '아직 실행 안 됨',
+    formsWhere: '구매, 입고, 제품 카탈로그, 수리, 폐기 양식에서 사용',
+    settings: '설정',
+    triggers: '자동 실행',
+    assistant: {
+      models: '사용 가능한 모델',
+      modelsAll: '사용 설정된 모든 모델',
+      modelsHint:
+        '대화는 이 모델들로 답할 수 있습니다. 선택하지 않으면 사용 설정된 서비스의 모든 모델이 제공되며, 나중에 추가된 모델도 포함됩니다.',
+      noModels: '일치하는 모델이 없습니다',
+      defaultModel: '기본 모델',
+      defaultHint: '새 대화는 이 모델로 시작하며, 대화 중에 바꿀 수 있습니다.',
+      auto: '자동({{model}})',
+    },
+    setup: {
+      defaultModel: '기본({{model}})',
+      instructions: '지침',
+      restore: '기본값 복원',
+      chooseSkills: '스킬 선택',
+      noMatchingSkills: '일치하는 스킬이 없습니다',
+      isDefault: '기본',
+      noSkills: '스킬 라이브러리에 아직 스킬이 없습니다.',
+      skillsHint:
+        '각 실행이 지침 다음에 따르는 라이브러리 스킬입니다. 바꾸기 전까지는 자체 스킬이 선택되어 있으며, 아무것도 선택하지 않으면 지침만 따릅니다.',
+      formSkillsHint:
+        '각 양식이 지침 다음에 따르는 라이브러리 스킬입니다. 자체 방법 스킬 중 각 양식은 자기에게 해당하는 것만 읽으며, 아무것도 선택하지 않으면 지침만 따릅니다.',
+      save: '저장',
+      saving: '저장 중…',
+      saved: '저장됨',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: '양식 정리',
+      description:
+        '붙여 넣거나 업로드한 견적서, 납품서, 송장, 제품 자료, 수리 보고서를 구매, 입고, 모델, 수리, 폐기 양식으로 정리하고, 확인 후 저장합니다.',
+      onlyFills:
+        '{{name}} 에이전트가 실행합니다. 양식만 채우며, 작성자가 확인 후 저장합니다.',
+      formsTitle: '사용하는 양식',
+      byHand: '끄면 해당 양식에 "AI 정리"가 표시되지 않습니다.',
+      triggers: {
+        purchasing: { title: '구매', hint: '구매 주문서와 품목.' },
+        receiving: { title: '입고', hint: '납품서로 입고.' },
+        catalog: {
+          title: '제품 카탈로그',
+          hint: '모델, 소프트웨어 제품, 제조사, 카테고리와 그 필드.',
+        },
+        repairs: { title: '수리', hint: '수리 등록, 수리 보고서, 견적.' },
+        disposals: { title: '폐기', hint: '폐기 등록과 처분 증명서.' },
+      },
+    },
     title: '에이전트 작업',
     description:
       '에이전트가 스스로 하는 일: 언제 실행되고 결과가 어땠는지 보여 줍니다. 에이전트는 제안만 하고, 결정은 사람이 합니다.',

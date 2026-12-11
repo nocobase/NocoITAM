@@ -23,7 +23,7 @@ import {
   type AgentRunService,
   type RunFailure,
 } from './agent-runs.js';
-import { jsonIn, openSession, readSkill, shapeOf } from './ai-model.js';
+import { jsonIn, openSession, readWorkSkills, shapeOf } from './ai-model.js';
 import { approvalServiceToken, type ApprovalDecision } from './approvals.js';
 import { asText, type Row } from './collection-query.js';
 import type { OperationContext } from './devices.js';
@@ -299,7 +299,7 @@ export function createApprovalReviewer(dependencies: {
         const before = run.revisesId
           ? await runs().get(run.revisesId)
           : undefined;
-        const skill = await readSkill(container, 'approval-review');
+        const skill = await readWorkSkills(container, 'approvalReview');
         const session = await openSession(container, {
           timeZone: general.timeZone,
           system: ai.businessNotes

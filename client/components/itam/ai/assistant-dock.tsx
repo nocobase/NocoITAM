@@ -15,6 +15,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '#components/ui/tooltip';
+import { useAiStatus } from '@/lib/itam/ai';
 import { useItamSettings } from '@/lib/itam/api';
 import { useAgentReadiness } from '@/lib/itam/ask';
 import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
@@ -89,6 +90,7 @@ export function AssistantDock(): ReactElement | null {
   const { pathname } = useLocation();
   const isMobile = useIsMobile();
   const settings = useItamSettings();
+  const status = useAiStatus();
   // On a Demo Mode deployment the dock takes a question all the same and
   // opens the panel on it, which says the demo cannot send it (2026-10-25,
   // `useAskDraft`).
@@ -133,7 +135,9 @@ export function AssistantDock(): ReactElement | null {
     isMobile ||
     readiness.state === 'loading' ||
     hiddenOn(pathname) ||
-    settings.data?.ai.assistantDock === false;
+    settings.data?.ai.assistantDock === false ||
+    // Asset Steward switched off on the Agents page (2026-12-11).
+    status.data?.assistant === false;
   // Pages keep room at their foot for the box only while it is there
   // (`Page` in page-header.tsx reads this mark, 2026-10-16): switched off,
   // on a page without it, or under the open panel, the room was empty.

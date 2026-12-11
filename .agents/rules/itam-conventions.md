@@ -42,8 +42,8 @@ template 1.0.0-beta.92, one page of ITAM's own tabs from 2026-10-16): one
 menu entry opening the first settings page the viewer may open, a settings
 menu by category on every settings page, and a module of several views as
 tabs (`SettingsModulePage`). ITAM adds one category, 业务配置 (first, in
-`client/routes.ts`), holding 资产管理设置, ITAM's four configuration pages
-as one module's tabs (通用, MDM, 流程, 按送货单入库, in
+`client/routes.ts`), holding 资产管理设置, ITAM's three configuration pages
+as one module's tabs (通用, MDM, 流程, in
 `client/pages/itam/settings/`), and, on a Demo Mode deployment only, 演示数据
 (`client/lib/itam/demo-routes.ts`). The rest is the plugins' own pages:
 账号与权限 the Users plugin's (its list ITAM's, through a route override,

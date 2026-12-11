@@ -169,8 +169,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   panel on it (`useAskAgent` in `client/lib/itam/ask.ts`). It hides on a
   phone (below `useIsMobile`'s 768px; 2026-11-03, as NocoCRM's), while the
   panel is open, on the workbench, a conversation's page and
-  设置, and for everyone when 设置 → 通用 → AI 助手 switches it off
-  (`ai.assistantDock`, on by default); its border is `.itam-ai-border` in
+  设置, for everyone when 资产管家's page on the Agents page switches it off
+  (`ai.assistantDock`, on by default; 设置 → 通用 until 2026-12-11), and
+  while Asset Steward itself is switched off; its border is `.itam-ai-border` in
   `client/styles.css`, mixed in oklab since this theme's card colour carries
   a hue of 0. `Page` and `DetailPage` keep room at their foot for it. The
   generic detail page and the device page offer their record to the chat
@@ -386,9 +387,9 @@ triage.tsx`, under the description) fills only what is still empty,
     `ApprovalReviewCard` (`client/components/itam/ai/approval-review.tsx`):
     an amber edge, the recommendation as a tag, what is asked, the basis
     folded, the comment to edit, the recommended decision as the solid
-    button. 智能体工作 (`/agent-work`, page grant `agent-work` for both IT
-    roles via `ADDED_PAGES`) shows each agent's switches, 7/30-day counts
-    with the acceptance rate, and its runs on records the reader may read.
+    button. The Agents page shows each agent's switches, 7/30-day counts
+    with the acceptance rate, and its runs on records the reader may read
+    (see **The Agents page** below).
   - **MDM 跟进** (2026-10-17) is the second work agent: what a device sync
     leaves for a person to judge, as a plan in 收件箱, its card the plan's
     own (`DeviceSyncRunCard`); see `itam-device-sync.md`. A run of either
@@ -723,3 +724,46 @@ document-text`, which reads only a file uploaded within the hour and
   opens where the panel was left (ITAM's own ✨, until 2026-12-11, also
   opened the latest when the panel held none). The daily reset and
   the account switcher made the remembered one gone more often than not.
+
+## The Agents page
+
+- **One page for every AI of ITAM** (`/agents`, 2026-12-11, after
+  NocoCRM's Agents page; `client/pages/itam/agents/`). It took the place of
+  智能体工作 (`/agent-work`), 业务指导 (`/ai-guidance`) and 设置 → 按送货单入库;
+  none of the old addresses redirect. The route keeps the name and page
+  grant `agent-work` both IT roles hold; `/agents/<slug>` is a child that
+  draws nothing, the page reading the address (`SLUGS` in `lib.ts`:
+  `assistant`, `approvals`, `device-sync`, `forms`, `guidance`). Cards in
+  two groups, 对话 (资产管家) and 后台工作 (审批助手, MDM 差异跟进, 表单整理),
+  each with its switch, tag (已启用 / 仅手动 / 已关闭), runs at work, its
+  30-day runs and acceptance and its last run; a banner while no model
+  answers. Switching and setting up need `itam.settings` update
+  (`useCanSetUpAi`); 业务指导 is for those alone too.
+- **资产管家's models** (`server/providers/itam/ai-setup.ts`): the
+  `ai-assistant` marker keeps `enabled`, the `models` picked (empty for
+  every chat model of the enabled services, read from
+  `agents.models.gateway.catalog('chat')`) and the `defaultModel`. The
+  global scope gives `offeredModels` (the default first, else the system's
+  default chat model) and throws `ASSISTANT_SWITCHED_OFF` while it is off;
+  its tools refuse too. Saving the models runs `syncChatAgents`: each model
+  offered gets an enabled Chat Agent (created when missing), the others are
+  disabled, the default's is named 资产管家 with the reader's language's
+  description and made the team default, the others named by model. The
+  plugin's `/settings/agents` page still shows them; the aim is to drop it.
+  Switched off, the ask box, the header button and every AI shortcut
+  (`useItamAi().available`) hide; the forms do not (below).
+- **A work's setup** (the `ai-work-agents` marker, by work): the model
+  (null: the system default; `workModel`), the instructions (null: the
+  shipped `workInstructions`; written back unchanged they are stored as
+  null) and the skills of the library by id (null: its method skills,
+  `WORK_AGENTS[work].skills`). `readWorkSkills` reads the chosen skills'
+  content for a run, falling back to the shipped files.
+- **表单整理 is a work** (`formCapture`, no runs kept): every AI 整理 /
+  receiving-by-document reading (`readForForm`). Its triggers are the form
+  groups (`FORM_GROUPS`: purchasing, receiving, catalog, repairs,
+  disposals); a group switched off refuses the reading (`AI_SWITCHED_OFF`)
+  and `/itam/ai/status`'s `forms[task]` hides the form's button
+  (`useFormAi(task)`). Each form reads only its own method skill among the
+  three shipped (`METHOD` in `ai-reading.ts`), plus any other the
+  administrator chose. Its page shows how receiving by document has done
+  (`ReceiptAgentCard`).

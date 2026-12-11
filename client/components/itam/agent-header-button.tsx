@@ -12,6 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '#components/ui/tooltip';
+import { useAiStatus } from '@/lib/itam/ai';
 
 /**
  * The header's button for the Agents plugin's chat panel, in place of the
@@ -26,8 +27,10 @@ import {
  */
 export function AgentHeaderButton(): ReactElement | null {
   const panel = useChatPanel();
+  const status = useAiStatus();
   const { t } = useTranslation();
-  if (!panel.available) return null;
+  // Nor while Asset Steward is switched off on the Agents page (2026-12-11).
+  if (!panel.available || status.data?.assistant === false) return null;
   const label = panel.open ? t('ai.closeChat') : t('ai.openChat');
   return (
     <Tooltip>

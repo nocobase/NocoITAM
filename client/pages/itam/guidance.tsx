@@ -16,13 +16,18 @@ import { useSave } from './settings/use-settings-save.js';
  * something needs approval. It is the `ai.businessNotes` setting, moved
  * here from 设置 → AI into the AI section of the menu, saved on its own.
  */
-export default function GuidancePage(): ReactElement {
+export default function GuidancePage({
+  back = false,
+}: {
+  /** Opened from the Agents page (`/agents/guidance`), which it leads back to. */
+  readonly back?: boolean;
+}): ReactElement {
   const { t } = useTranslation();
   const settings = useItamSettings();
   if (!settings.data)
     return (
       <Page>
-        <PageHeader title={t('guidance.title')} />
+        <PageHeader back={back} title={t('guidance.title')} />
         {settings.error ? (
           <p className='text-sm text-destructive'>{settings.error.message}</p>
         ) : (
@@ -30,13 +35,15 @@ export default function GuidancePage(): ReactElement {
         )}
       </Page>
     );
-  return <GuidanceForm ai={settings.data.ai} />;
+  return <GuidanceForm ai={settings.data.ai} back={back} />;
 }
 
 function GuidanceForm({
   ai,
+  back,
 }: {
   readonly ai: ItamSettings['ai'];
+  readonly back: boolean;
 }): ReactElement {
   const { t } = useTranslation();
   const save = useSave('ai');
@@ -45,6 +52,7 @@ function GuidanceForm({
   return (
     <Page>
       <PageHeader
+        back={back}
         title={t('guidance.title')}
         description={t('guidance.description')}
         actions={

@@ -39,6 +39,10 @@ vi.mock('#hooks/use-mobile', () => ({ useIsMobile: () => state.mobile }));
 vi.mock('../../client/lib/itam/api.js', () => ({
   useItamSettings: () => ({ data: { ai: { assistantDock: state.dock } } }),
 }));
+// Asset Steward switched on (the Agents page, 2026-12-11).
+vi.mock('../../client/lib/itam/ai.js', () => ({
+  useAiStatus: () => ({ data: { available: true, assistant: true } }),
+}));
 vi.mock('../../client/lib/itam/ask.js', () => ({
   useAgentReadiness: () =>
     state.demo

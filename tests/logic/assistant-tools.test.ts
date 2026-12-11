@@ -79,6 +79,21 @@ describe('Asset Steward’s tools', () => {
         },
       },
       models: {
+        // The enabled services' chat models, as the scope reads them.
+        gateway: {
+          catalog: async () => ({
+            services: [
+              {
+                name: 'cloud',
+                title: 'Cloud',
+                models: [
+                  { kind: 'chat', value: 'small' },
+                  { kind: 'chat', value: 'large' },
+                ],
+              },
+            ],
+          }),
+        },
         services: {
           list: async () => [
             {

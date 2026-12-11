@@ -14,12 +14,23 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { readerFor } from '../../providers/itam-agents/reads.js';
+import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import {
-  SKILLS_MARKER,
-  skillIdsOf,
-} from '../../providers/itam-agents/library.js';
-import { readMarker } from '../../providers/itam-agents/markers.js';
-import { WORK_AGENTS } from '../../providers/itam-agents/work-agents.js';
+  WORKS,
+  WORK_AGENTS,
+  workInstructions,
+} from '../../providers/itam-agents/work-agents.js';
+import {
+  assistantModels,
+  assistantSetting,
+  chatModels,
+  modelKeyOf,
+  saveAssistant,
+  saveWork,
+  workModel,
+  workSettings,
+  workSkills,
+} from '../../providers/itam/ai-setup.js';
 import {
   AGENTS,
   RUN_STATUSES,
@@ -29,14 +40,17 @@ import {
 } from '../../providers/itam/agent-runs.js';
 import {
   AGENT_TRIGGERS,
+  SWITCHED,
   agentSwitches,
   saveAgentSwitch,
 } from '../../providers/itam/agent-switches.js';
-import { workRun } from '../../providers/itam/ai-model.js';
 import { approvalReviewerToken } from '../../providers/itam/approval-review.js';
 import { deviceSyncFollowUpToken } from '../../providers/itam/device-sync-followup.js';
 import { ITAM_SETTINGS_RESOURCE } from '../../providers/itam/collections.js';
-import { RecordNotFoundError } from '../../providers/itam/errors.js';
+import {
+  RecordNotFoundError,
+  ValidationError,
+} from '../../providers/itam/errors.js';
 import {
   decideCollection,
   errorResponse,
@@ -65,6 +79,11 @@ import {
 
 const tags = ['ITAM agents'];
 const AgentParam = z.enum(AGENTS);
+const SwitchParam = z.enum(SWITCHED);
+const WorkParam = z.enum(WORKS);
+const ModelInput = z
+  .object({ modelService: z.string().min(1), model: z.string().min(1) })
+  .strict();
 const DAY = 24 * 60 * 60_000;
 
 export const agentRoutes: AppApiRouteContribution<Application> =
@@ -119,40 +138,251 @@ export const agentRoutes: AppApiRouteContribution<Application> =
       '/',
       describeRoute({
         tags,
-        summary: 'The work agents',
+        summary: 'The works',
         operationId: 'itamAgents',
         'x-agent-read-opt-out':
-          "The work agents settings page: each work agent's configuration and how it did, not business data.",
+          "The Agents page: each work's configuration and how it did, not business data.",
         description:
-          'Each work agent with its model, its skill, its switches and its runs counted over the last 7 and 30 days.',
+          'Each work (the work agents and form capture) with the model it asks, the skills its runs follow, its switches, the runs at work now, its runs counted over the last 7 and 30 days and when it last ran; form capture keeps no runs.',
       }),
       async (context) => {
         try {
           const now = Date.now();
-          const skills = skillIdsOf(
-            await readMarker(database(), SKILLS_MARKER).catch(() => null),
-          );
+          const plugin = container.has(agentsToken)
+            ? container.resolve(agentsToken)
+            : null;
+          const library = plugin
+            ? await plugin.skills.list().catch(() => [])
+            : [];
           const switches = await agentSwitches(database());
           const working = await runs().workingNow();
           const data = await Promise.all(
-            AGENTS.map(async (agent) => {
-              const run = await workRun(container, agent).catch(() => null);
+            WORKS.map(async (work) => {
+              const model = plugin
+                ? await workModel(plugin, database(), work).catch(() => null)
+                : null;
+              const chosen = plugin
+                ? await workSkills(plugin, database(), work, library).catch(
+                    () => null,
+                  )
+                : null;
+              // Unless others were chosen, its method skills, by name alone
+              // where the library lacks them.
+              const skills =
+                chosen && (chosen.custom || chosen.chosen.length)
+                  ? chosen.chosen.map((skill) => ({
+                      id: skill.id,
+                      name: skill.name,
+                    }))
+                  : WORK_AGENTS[work].skills.map((name) => ({
+                      id: null,
+                      name,
+                    }));
+              const kept = work === 'formCapture' ? null : work;
+              const last = kept
+                ? (
+                    await runs().list(kept, {
+                      since: new Date(0),
+                      limit: 1,
+                    })
+                  )[0]
+                : undefined;
               return {
-                agent,
-                // No agent of the plugin's does the work (Agents plugin 1.0).
-                agentId: null,
-                skill: WORK_AGENTS[agent].skill,
-                skillId: skills[WORK_AGENTS[agent].skill] ?? null,
-                model: run?.model ?? null,
-                triggers: AGENT_TRIGGERS[agent],
-                switches: switches[agent],
-                working: working[agent] ?? 0,
-                last7: await runs().counts(agent, new Date(now - 7 * DAY)),
-                last30: await runs().counts(agent, new Date(now - 30 * DAY)),
+                agent: work,
+                model,
+                skills,
+                triggers: AGENT_TRIGGERS[work],
+                switches: switches[work],
+                working: kept ? (working[kept] ?? 0) : 0,
+                last7: kept
+                  ? await runs().counts(kept, new Date(now - 7 * DAY))
+                  : null,
+                last30: kept
+                  ? await runs().counts(kept, new Date(now - 30 * DAY))
+                  : null,
+                lastRunAt: last?.createdAt ?? null,
               };
             }),
           );
           return context.json({ data });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
+
+    // Asset Steward on the Agents page (2026-12-11, after NocoCRM's
+    // assistant): its switch, the ask box's, and the models its
+    // conversations may answer with, the Chat Agents following them
+    // (ai-setup.ts). An administrator's.
+    agents.get(
+      '/assistant',
+      describeRoute({
+        tags,
+        summary: "Asset Steward's setup",
+        operationId: 'itamAssistantSetup',
+        'x-agent-read-opt-out':
+          "Asset Steward's configuration on the Agents page, not business data.",
+        description:
+          'Whether Asset Steward answers, the models picked (empty for every one) and the default, every chat model to pick from, and the models offered now, the default first. Needs the right to change the ITAM settings.',
+      }),
+      requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
+      async (context) => {
+        try {
+          const plugin = container.has(agentsToken)
+            ? container.resolve(agentsToken)
+            : null;
+          const setting = await assistantSetting(database());
+          const catalog = plugin
+            ? await chatModels(plugin).catch(() => [])
+            : [];
+          return context.json({
+            data: {
+              ...setting,
+              catalog: catalog.map((model) => ({
+                key: modelKeyOf(model),
+                serviceTitle: model.serviceTitle,
+                label: model.label,
+              })),
+              offered: plugin
+                ? await assistantModels(plugin, database()).catch(() => [])
+                : [],
+            },
+          });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
+
+    agents.put(
+      '/assistant',
+      describeRoute({
+        tags,
+        summary: 'Set up Asset Steward',
+        operationId: 'itamAssistantSave',
+        description:
+          "Switches Asset Steward and picks the models its conversations may answer with and the default; the Chat Agents follow the models, the default's named as `name` with `description`. A model no enabled service offers, or a default outside those picked, is refused. Needs the right to change the ITAM settings.",
+      }),
+      requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
+      async (context) => {
+        try {
+          const input = z
+            .object({
+              enabled: z.boolean().optional(),
+              models: z.array(z.string().min(1)).max(100).optional(),
+              defaultModel: z.string().min(1).nullable().optional(),
+              name: z.string().trim().min(1).max(100).optional(),
+              description: z.string().trim().max(1000).optional(),
+            })
+            .strict()
+            .parse(await readJsonObject(context));
+          const { name, description, ...change } = input;
+          const saved = await saveAssistant(
+            container.has(agentsToken) ? container.resolve(agentsToken) : null,
+            database(),
+            change,
+            principalId(context),
+            { name: name ?? 'Asset Steward', description: description ?? '' },
+          );
+          if ('invalid' in saved)
+            throw new ValidationError(
+              saved.invalid === 'models'
+                ? 'A model picked is not offered by an enabled service'
+                : 'The default model is not among those picked',
+            );
+          return context.json({ data: saved.setting });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
+
+    // A work's setup (2026-12-11, after NocoCRM's): the model it asks, the
+    // skills its runs follow and its instructions, with the defaults each
+    // goes back to and the library to choose from. An administrator's.
+    agents.get(
+      '/:work/setup',
+      describeRoute({
+        tags,
+        summary: "A work's setup",
+        operationId: 'itamWorkSetup',
+        'x-agent-read-opt-out':
+          "A work's configuration on the Agents page, not business data.",
+        description:
+          "The model chosen (null: the default) and the one asked now, its skills and the defaults, its instructions and the shipped ones, and the library's skills. Needs the right to change the ITAM settings.",
+      }),
+      requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
+      async (context) => {
+        try {
+          const work = WorkParam.parse(context.req.param('work'));
+          const plugin = container.has(agentsToken)
+            ? container.resolve(agentsToken)
+            : null;
+          const setting = (await workSettings(database()))[work];
+          const skills = plugin
+            ? await workSkills(plugin, database(), work).catch(() => null)
+            : null;
+          const shipped = workInstructions(work);
+          return context.json({
+            data: {
+              model: setting?.model ?? null,
+              effectiveModel: plugin
+                ? await workModel(plugin, database(), work).catch(() => null)
+                : null,
+              instructions: setting?.instructions ?? shipped,
+              defaultInstructions: shipped,
+              custom: Boolean(setting?.instructions),
+              skills: skills?.chosen.map((skill) => skill.id) ?? [],
+              defaultSkills: skills?.defaults ?? [],
+              library: (skills?.library ?? []).map((skill) => ({
+                id: skill.id,
+                name: skill.name,
+                description: skill.description,
+              })),
+            },
+          });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
+
+    agents.put(
+      '/:work/setup',
+      describeRoute({
+        tags,
+        summary: 'Set up a work',
+        operationId: 'itamWorkSetupSave',
+        description:
+          'Sets the model a work asks, the skills its runs follow and its instructions; null for any goes back to its default. A model no enabled service offers is refused. Needs the right to change the ITAM settings.',
+      }),
+      requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
+      async (context) => {
+        try {
+          const work = WorkParam.parse(context.req.param('work'));
+          const input = z
+            .object({
+              model: ModelInput.nullable(),
+              skills: z.array(z.string().min(1)).max(100).nullable(),
+              instructions: z.string().max(20_000).nullable(),
+            })
+            .strict()
+            .parse(await readJsonObject(context));
+          if (input.model) {
+            const plugin = container.has(agentsToken)
+              ? container.resolve(agentsToken)
+              : null;
+            const offered = plugin
+              ? (await chatModels(plugin)).map(modelKeyOf)
+              : [];
+            if (!offered.includes(modelKeyOf(input.model)))
+              throw new ValidationError(
+                'The model is not offered by an enabled service',
+              );
+          }
+          await saveWork(database(), work, input);
+          return context.json({ data: { saved: true } });
         } catch (error) {
           return errorResponse(context, error);
         }
@@ -171,7 +401,7 @@ export const agentRoutes: AppApiRouteContribution<Application> =
       requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
       async (context) => {
         try {
-          const agent = AgentParam.parse(context.req.param('agent'));
+          const agent = SwitchParam.parse(context.req.param('agent'));
           const input = z
             .object({
               enabled: z.boolean().optional(),

@@ -3,7 +3,7 @@ import { createUuid } from '@nocobase/app-client';
 import { useMemo, useRef, useState } from 'react';
 
 import { useAiStatus } from './ai.js';
-import { useAiReading, useItamAi } from './ai-chat.js';
+import { useAiReading, useFormAi } from './ai-chat.js';
 import { masterDataPath, useApi, useItamList, type ItamRecord } from './api.js';
 import { errorMessage, todayIso } from './format.js';
 import type {
@@ -78,7 +78,7 @@ export function useMasterCapture({
 }): MasterCaptureHandle {
   const { t } = useTranslation();
   const api = useApi();
-  const ai = useItamAi();
+  const ai = useFormAi(collection === 'models' ? 'model' : 'softwareProduct');
   const status = useAiStatus();
   const read = useAiReading();
   const [searched, setSearched] = useState(false);

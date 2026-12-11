@@ -48,6 +48,7 @@ vi.mock('../../client/lib/itam/references.js', () => ({
 }));
 vi.mock('../../client/lib/itam/ai-chat.js', () => ({
   useItamAi: () => ({ available: true }),
+  useFormAi: () => ({ available: true }),
   useAiReading: () => (input: (typeof state.asked)[number]) => {
     state.asked.push(input);
     return Promise.resolve({
