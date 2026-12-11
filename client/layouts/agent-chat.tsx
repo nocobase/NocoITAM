@@ -6,7 +6,10 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { ITAM_CHAT_EXTENSIONS } from '@/lib/itam/chat-extensions';
 import { useDemoConversationFallback } from '@/lib/itam/conversations';
-import { ITAM_TOOL_RENDERERS } from '@/lib/itam/tool-renderers';
+import {
+  ITAM_TOOL_RENDERERS,
+  useItamToolSteps,
+} from '@/lib/itam/tool-renderers';
 
 /**
  * Application change (ITAM): what ITAM adds to the Agents plugin's chat.
@@ -15,8 +18,9 @@ import { ITAM_TOOL_RENDERERS } from '@/lib/itam/tool-renderers';
  * ITAM's copies of the UI Library's agent-chat block. The plugin draws the
  * panel as an aside of the layout, inside this shell (app-layout.tsx), so
  * it reads ITAM's plan cards among a conversation's messages
- * (`ITAM_CHAT_EXTENSIONS`) and Asset Steward's tool calls drawn as one line
- * each (`ITAM_TOOL_RENDERERS`) from here.
+ * (`ITAM_CHAT_EXTENSIONS`), the web search's line (`ITAM_TOOL_RENDERERS`)
+ * and the names of Asset Steward's tools among the process steps
+ * (`useItamToolSteps`) from here.
  */
 export function AgentChatShell({
   children,
@@ -26,11 +30,18 @@ export function AgentChatShell({
   return (
     <ChatExtensionsContext.Provider value={ITAM_CHAT_EXTENSIONS}>
       <AIToolRendererProvider renderers={ITAM_TOOL_RENDERERS}>
+        <ItamToolSteps />
         <DemoConversationFallback />
         {children}
       </AIToolRendererProvider>
     </ChatExtensionsContext.Provider>
   );
+}
+
+/** Names Asset Steward's tools in the plugin's process steps. */
+function ItamToolSteps(): null {
+  useItamToolSteps();
+  return null;
 }
 
 /** On a Demo Mode deployment, moves the panel off a conversation the reset removed. */

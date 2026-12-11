@@ -69,9 +69,11 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   model to act on, not thrown. A tool's output must be plain JSON, and only
   what its `public` projection gives reaches the page and the saved
   history: by default that a tool ran and, when refused, why — without a
-  projection the call would not show at all. The chat draws each as one
-  quiet line (`ToolLine`, `client/lib/itam/tool-renderers.ts` through
-  `AIToolRendererProvider`, `ai.tools.*`). The same reads are also the
+  projection the call would not show at all. The chat shows them as steps of
+  the plugin's process, named by `ai.tools.*` (`useItamToolSteps`,
+  `client/lib/itam/tool-renderers.ts`): shown while the reply runs, folded
+  into one line when it is done (2026-12-11; each was a `ToolLine` of its
+  own until then, and a tool with its own card never folds). The same reads are also the
   **commands** of `server/routes/itam/agent-commands.ts` under
   `/api/assistant/*` (not `/itam/*`, whose `auth.required()` refuses a run's
   token), kept for an agent on a runner, which reaches ITAM through its
@@ -120,8 +122,8 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   2026-12-11 from the history. ITAM adds to the plugin's panel through
   `AgentChatShell` (`client/layouts/agent-chat.tsx`), which wraps the
   layout and so the panel, an aside of it: its plan cards among a
-  conversation's messages (`ITAM_CHAT_EXTENSIONS`), Asset Steward's tool
-  calls as one line each (`ITAM_TOOL_RENDERERS`) and, on a Demo Mode
+  conversation's messages (`ITAM_CHAT_EXTENSIONS`), the names of Asset
+  Steward's tool calls among the process steps (`useItamToolSteps`) and, on a Demo Mode
   deployment, moving the panel off a conversation the reset removed
   (`useDemoConversationFallback`). The record drawer moves left of the
   docked panel (`.itam-record-drawer` in `client/styles.css`). Plugin

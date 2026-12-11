@@ -322,6 +322,14 @@ div:has(> [data-testid='chat-agent']:only-child) {
   display: none;
 }
 
+/* Application change (ITAM, 2026-12-11): a process step the plugin has no
+   detail for shows its tool's name beside its label (读取了业务概况
+   itam_context); Asset Steward's labels say it already
+   (client/lib/itam/tool-renderers.ts). */
+code[title^='itam_'] {
+  display: none;
+}
+
 /* Legacy outline tags use the same filled treatment as neutral tags. */
 [data-slot='badge'][data-variant='outline'] {
   @apply bg-muted text-muted-foreground;
