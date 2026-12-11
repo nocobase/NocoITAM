@@ -1,8 +1,4 @@
-import { authenticationToken } from '@nocobase/app-plugin-authentication';
-import {
-  authorizationToken,
-  type AuthorizationEnv,
-} from '@nocobase/app-plugin-authorization/server';
+import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
   defineApiRoutes,
@@ -16,7 +12,15 @@ import {
   REPORT_NAMES,
   type ReportResult,
 } from '../../providers/itam/reports.js';
-import { decideCollection, errorResponse } from './http.js';
+import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
+import {
+  decideCollection,
+  errorResponse,
+  itamAccess,
+  itamApi,
+} from './http.js';
+
+const docs = itamApi('ITAM reports');
 
 /**
  * `/api/itam/reports/:name`: the preset reports. Reading a report needs
@@ -68,31 +72,66 @@ export const reportRoutes: AppApiRouteContribution<Application> =
   defineApiRoutes((app) => {
     const router = new Hono();
     const routes = new Hono<AuthorizationEnv>();
-    const auth = app.container.resolve(authenticationToken);
-    const authorization = app.container.resolve(authorizationToken);
     const reports = app.container.resolve(reportServiceToken);
 
-    routes.use('*', auth.required(), authorization.middleware());
+    routes.use('*', ...itamAccess(app.container));
 
-    routes.get('/:name', async (context) => {
-      try {
-        const name = z.enum(REPORT_NAMES).parse(context.req.param('name'));
-        const { format, ...filters } = filtersSchema.parse(
-          Object.fromEntries(new URL(context.req.url).searchParams.entries()),
-        );
-        const conditions = await decideCollection(context, 'devices', 'read');
-        const report = await reports.run(name, filters, conditions);
-        if (format === 'csv') {
-          return context.body(toCsv(report), 200, {
-            'content-type': 'text/csv; charset=utf-8',
-            'content-disposition': `attachment; filename="${name}-${report.filters.from}-${report.filters.to}.csv"`,
-          });
+    routes.get(
+      '/:name',
+      docs.read({
+        summary: 'Run a report',
+        operationId: 'runReport',
+        description: `One of the preset reports (${REPORT_NAMES.join(', ')}): its sections and totals, as JSON or, with \`format=csv\`, as one CSV document. Needs read on devices, whose record filter and cost visibility apply.`,
+        parameters: [
+          {
+            name: 'name',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', enum: [...REPORT_NAMES] },
+          },
+          ...(['from', 'to'] as const).map((name) => ({
+            name,
+            in: 'query' as const,
+            description: 'A date, `YYYY-MM-DD`.',
+            schema: { type: 'string' as const, format: 'date' },
+          })),
+          ...(['locationId', 'departmentId', 'categoryId'] as const).map(
+            (name) => ({
+              name,
+              in: 'query' as const,
+              schema: { type: 'string' as const },
+            }),
+          ),
+          {
+            name: 'format',
+            in: 'query',
+            schema: { type: 'string', enum: ['json', 'csv'] },
+          },
+        ],
+        errors: [400],
+        command: 'reports get',
+        action: READ_ACTIONS.devices,
+      }),
+      async (context) => {
+        try {
+          const name = z.enum(REPORT_NAMES).parse(context.req.param('name'));
+          const { format, ...filters } = filtersSchema.parse(
+            Object.fromEntries(new URL(context.req.url).searchParams.entries()),
+          );
+          const conditions = await decideCollection(context, 'devices', 'read');
+          const report = await reports.run(name, filters, conditions);
+          if (format === 'csv') {
+            return context.body(toCsv(report), 200, {
+              'content-type': 'text/csv; charset=utf-8',
+              'content-disposition': `attachment; filename="${name}-${report.filters.from}-${report.filters.to}.csv"`,
+            });
+          }
+          return context.json({ data: report });
+        } catch (error) {
+          return errorResponse(context, error);
         }
-        return context.json({ data: report });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
+      },
+    );
 
     router.route('/itam/reports', routes);
     return router;

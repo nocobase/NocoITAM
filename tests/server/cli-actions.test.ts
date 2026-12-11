@@ -47,17 +47,10 @@ const scopeCommands = (manifest: Manifest) => ({
     .sort(),
 });
 
-// Application change (ITAM, 2026-12-11): template 3.0.0-beta.1 added this check, but ITAM's /api/itam routes
-// predate describeRoute() (pnpm nocobase openapi check lists 197 problems). Skipped, with the user's agreement,
-// until a separate change declares them and decides each GET's agent access; see .agents/rules/itam-foundations.md.
-test(
-  'application-owned GET routes declare their agent access',
-  { skip: true },
-  ({ app }) => {
-    expect(findUndeclaredApiRoutes(app)).toEqual([]);
-    expect(findApiRoutesMissingAgentAccess(app)).toEqual([]);
-  },
-);
+test('application-owned GET routes declare their agent access', ({ app }) => {
+  expect(findUndeclaredApiRoutes(app)).toEqual([]);
+  expect(findApiRoutesMissingAgentAccess(app)).toEqual([]);
+});
 
 test('the command line offers the user scope commands to whoever may read users, from their signed-in identity', async ({
   testApp,

@@ -121,6 +121,8 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         tags,
         summary: 'The work agents',
         operationId: 'itamAgents',
+        'x-agent-read-opt-out':
+          "The work agents settings page: each work agent's configuration and how it did, not business data.",
         description:
           'Each work agent with its model, its skill, its switches and its runs counted over the last 7 and 30 days.',
       }),
@@ -191,6 +193,8 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         tags,
         summary: "A work agent's runs",
         operationId: 'itamAgentRuns',
+        'x-agent-read-opt-out':
+          "The work agents' run log, for whoever configures the work agents; an agent does not review agents' runs.",
         description:
           'The runs of the last `days` (at most 90) on records the reader may read, newest first; `status` narrows them.',
       }),
@@ -247,6 +251,8 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         tags,
         summary: '待我决定',
         operationId: 'itamInbox',
+        'x-agent-read-opt-out':
+          "The signed-in person's own inbox of runs waiting on their decision; an agent does not decide for them.",
         description:
           'The runs the reader decides: waiting, running and failed first — with an MDM follow-up carried out while items it noted are still listed (`leftToDo`) — then those handled in the last 30 days.',
       }),
@@ -295,6 +301,8 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         tags,
         summary: 'How many wait for the reader',
         operationId: 'itamInboxCount',
+        'x-agent-read-opt-out':
+          "The header's count for the signed-in person's own inbox.",
         description:
           "The number of runs waiting for the reader's decision, and MDM follow-ups carried out with work left by hand.",
       }),
@@ -319,6 +327,8 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         tags,
         summary: "A record's newest review",
         operationId: 'itamLatestAgentRun',
+        'x-agent-read-opt-out':
+          "A record page's review card, shown to the person who decides it; agents read the record itself.",
         description:
           'The newest run of an agent on a record the reader may read; its result only for its decider. Null when there is none.',
       }),

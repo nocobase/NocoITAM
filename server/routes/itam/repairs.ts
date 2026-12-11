@@ -1,5 +1,3 @@
-import { authenticationToken } from '@nocobase/app-plugin-authentication';
-import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
   defineApiRoutes,
@@ -22,9 +20,16 @@ import {
   REPAIR_RESULTS,
 } from '../../providers/itam/repairs.js';
 import { REPAIR_LIFECYCLE } from '../../lifecycles/repairs.js';
+import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
 import { lifecycleRuntimeToken } from '../../providers/itam/lifecycles.js';
 import { createCrudRoutes } from './crud-routes.js';
-import { errorResponse, maybeDecide } from './http.js';
+import {
+  OPT_OUT,
+  errorResponse,
+  itamAccess,
+  itamApi,
+  maybeDecide,
+} from './http.js';
 
 /** `/api/itam/repairs`: CRUD filtered by device / vendor, plus completion. */
 const id = z.string().min(1).max(64);
@@ -47,17 +52,45 @@ export const repairSchema = z.object({
   ownerId: id.nullable().optional(),
 });
 
+const completeSchema = z
+  .object({
+    result: z.enum(
+      REPAIR_RESULTS.filter((r) => r !== 'inProgress') as [
+        'repaired',
+        'unrepairable',
+        'replaced',
+        'cancelled',
+        'scrapped',
+      ],
+    ),
+    actualReturnAt: date.optional(),
+    cost: z.number().min(0).nullable().optional(),
+    currency: z.string().trim().max(8).nullable().optional(),
+    notes: z.string().max(20000).nullable().optional(),
+    disposition: z.enum(REPAIR_DISPOSITIONS).optional(),
+  })
+  .strict();
+
+const docs = itamApi('ITAM repairs');
+
 export const repairRoutes: AppApiRouteContribution<Application> =
   defineApiRoutes((app) => {
     const router = new Hono();
-    const auth = app.container.resolve(authenticationToken);
-    const authorization = app.container.resolve(authorizationToken);
     const repairs = app.container.resolve(repairServiceToken);
     const history = app.container.resolve(historyServiceToken);
     const lifecycles = app.container.resolve(lifecycleRuntimeToken);
 
     const routes = createCrudRoutes({
       collection: 'repairs',
+      api: {
+        docs,
+        noun: 'repair',
+        nouns: 'repairs',
+        name: 'Repair',
+        names: 'Repairs',
+        command: 'repairs',
+        action: READ_ACTIONS.repairs,
+      },
       service: repairs,
       history,
       createSchema: repairSchema,
@@ -82,45 +115,42 @@ export const repairRoutes: AppApiRouteContribution<Application> =
           quoteDecision: z.enum(REPAIR_QUOTE_DECISIONS).nullable(),
         })
         .partial(),
-      middleware: [auth.required(), authorization.middleware()],
+      middleware: itamAccess(app.container),
       before: (routes, { decide, operationContext, operation }) => {
         // 设置 → 流程 → 维修 (2026-10-19): the lifecycle as its flowchart
         // draws it, from source; nothing about any one repair.
-        routes.get('/lifecycle', async (context) => {
-          try {
-            await decide(context, 'read');
-            return context.json({
-              data: lifecycleDescriptionView(lifecycles, REPAIR_LIFECYCLE),
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
+        routes.get(
+          '/lifecycle',
+          docs.closedRead({
+            summary: 'Describe the repair lifecycle',
+            operationId: 'getRepairLifecycle',
+            optOut: OPT_OUT.lifecycle,
+          }),
+          async (context) => {
+            try {
+              await decide(context, 'read');
+              return context.json({
+                data: lifecycleDescriptionView(lifecycles, REPAIR_LIFECYCLE),
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
+        );
         operation(
           'complete',
           'complete',
+          {
+            summary: 'Complete a repair',
+            operationId: 'completeRepair',
+            description:
+              'Records how it ended; its owner or whoever may delete repairs may complete it.',
+            body: completeSchema,
+          },
           async (context, repairId, body, conditions) =>
             repairs.complete(
               repairId,
-              z
-                .object({
-                  result: z.enum(
-                    REPAIR_RESULTS.filter((r) => r !== 'inProgress') as [
-                      'repaired',
-                      'unrepairable',
-                      'replaced',
-                      'cancelled',
-                      'scrapped',
-                    ],
-                  ),
-                  actualReturnAt: date.optional(),
-                  cost: z.number().min(0).nullable().optional(),
-                  currency: z.string().trim().max(8).nullable().optional(),
-                  notes: z.string().max(20000).nullable().optional(),
-                  disposition: z.enum(REPAIR_DISPOSITIONS).optional(),
-                })
-                .strict()
-                .parse(body),
+              completeSchema.parse(body),
               operationContext(context),
               conditions,
               // Whoever may delete repairs supervises them, and may close
