@@ -1,13 +1,15 @@
 import {
   appUIMessageText,
   chatIsRunning,
+  useChatPanel,
   useChatStream,
   useConversation,
   useConversationMessages,
 } from '@nocobase/app-plugin-agents/client/chat';
+import type { GlobalSearchAnswerProps } from '@nocobase/app-plugin-global-search/client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { ArrowLeft, MessageSquarePlus, Sparkles } from 'lucide-react';
-import { useEffect, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { Button } from '#components/ui/button';
 import { Spinner } from '#components/ui/spinner';
@@ -18,30 +20,20 @@ import { useAgentText } from '@/lib/itam/agent-text';
  * A question from the global search answered in its dialog (2026-10-16,
  * ported from NocoCRM's `search-answer.tsx`): the question, then the reply
  * as it is written, a line saying the AI is at work while it is; under them
- * the way back to the results, which discards it, and going on asking, which
- * keeps it as a conversation and opens it in the panel.
+ * the way back to the results and going on asking, which opens the
+ * conversation in the panel. Either way the conversation stays one of
+ * ITAM's (2026-12-11; until then going back deleted it).
  */
 export function SearchAnswer({
-  conversationId,
+  id: conversationId,
   question,
   failed,
-  onRunning,
-  onBack,
-  onContinue,
-}: {
-  /** Null while the conversation is being created. */
-  readonly conversationId: string | null;
-  readonly question: string;
-  /** The question could not be asked. */
-  readonly failed: boolean;
-  /** Told whether the reply is still being written, as that changes. */
-  readonly onRunning: (running: boolean) => void;
-  /** Back to the results. */
-  readonly onBack: () => void;
-  readonly onContinue: () => void;
-}): ReactElement {
+  back,
+  close,
+}: GlobalSearchAnswerProps): ReactElement {
   const { t } = useTranslation();
   const agentText = useAgentText();
+  const panel = useChatPanel();
   const detail = useConversation(conversationId);
   const conversation = detail.data;
   const stream = useChatStream(conversation?.execution ? conversationId : null);
@@ -49,7 +41,6 @@ export function SearchAnswer({
     chatIsRunning(conversation ?? null) ||
     stream?.status === 'submitted' ||
     stream?.status === 'streaming';
-  useEffect(() => onRunning(running), [onRunning, running]);
   const messages = useConversationMessages(conversationId);
   const replies = messages.items.filter(
     (message) =>
@@ -92,14 +83,19 @@ export function SearchAnswer({
         )}
       </div>
       <div className='flex items-center justify-between gap-2 border-t border-border px-3 py-2'>
-        <Button variant='ghost' size='sm' onClick={onBack}>
+        <Button variant='ghost' size='sm' onClick={back}>
           <ArrowLeft />
           {t('search.backToResults')}
         </Button>
         <Button
           size='sm'
           disabled={!conversationId || failed}
-          onClick={onContinue}
+          onClick={() => {
+            if (!conversationId) return;
+            close();
+            panel.openChat({ conversationId, view: 'chat' });
+            panel.focusComposer();
+          }}
         >
           <MessageSquarePlus />
           {t('search.continueAsking')}

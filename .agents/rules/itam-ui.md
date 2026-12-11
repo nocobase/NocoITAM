@@ -248,25 +248,37 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   state lives in
   `GlobalSearchProvider` around the whole shell, not in the dialog
   (`GlobalSearchDialog`, mounted inside the record drawer's provider so a
-  result opens in the drawer), so it keeps what was typed while closed. As it is typed it asks `GET /itam/workbench/search`, which
-  reads each group in `SEARCH_GROUPS` (`server/routes/itam/workbench.ts`;
-  the client's `SEARCH_PAGES` in `client/lib/itam/search.ts` keys the same
-  groups to their pages) under the caller's own `read` through
-  `maybeDecide`, skipping what they may not read, and answers the first
-  five of each with the total; no model takes part. A group's last row
-  opens its list searched for the same words. The 问 AI side of the box's
-  segmented 搜索 | 问 AI switch (the pages' own tabs) answers in the dialog
-  again (2026-10-16, as NocoCRM does; `SearchAnswer` in
-  `client/components/itam/ai/search-answer.tsx`): the question goes to Asset Steward
-  on a conversation of the source `itam-search`, which the conversation
-  lists leave out (`client/lib/itam/conversations.ts`), and the reply replaces the results.
-  返回搜索 and closing the dialog delete it (stopping a reply still being
-  written); 继续追问 keeps it as one of ITAM's conversations, titled by the
-  question, and opens it in the panel. One left behind is swept by the daily
-  job after an hour (`server/providers/itam-agents/search-answers.ts`,
-  which writes the plugin's rows itself: it can neither delete a
-  conversation nor change its source). From template 1.0.0-beta.64 until
-  then, 问 AI handed the question to the panel and closed the dialog. Keyword search also matches
+  result opens in the drawer), so it keeps what was typed while closed.
+  Since 2026-12-11 the box, the provider, ⌘K and the route are the local
+  plugin `packages/app-plugin-global-search/` (incubated here, to be
+  shared with NocoCRM); ITAM only registers what it finds. The record
+  groups are `server/providers/itam/global-search.ts` (`SEARCH_GROUPS`,
+  moved from the workbench routes), each answering
+  `GET /api/globalSearch/records` under the caller's own `read` through
+  `maybeDecide`, decided once per request and collection, and left out
+  when they may not read it; the client's `SEARCH_PAGES` in
+  `client/lib/itam/search.ts` keys the same groups to their pages. Each
+  shows its first five with the total as a filter chip (after Clarify's);
+  a chip reads that group again with twenty, and a group's last row opens
+  its list searched for the same words. No model takes part. The other
+  sources are `client/lib/itam/search-sources.tsx`, also after Clarify's:
+  the pages the viewer may open (the menu's and the settings menu's
+  leaves, from the route tree, with the section as detail) and 新建
+  commands for what they may create (each opening its list with
+  `?new=1`), both shown before anything is typed, and ITAM's
+  conversations matching the words. The 问 AI side of the box's segmented
+  搜索 | 问 AI switch answers in the dialog (2026-10-16, as NocoCRM does;
+  `SearchAnswer` in `client/components/itam/ai/search-answer.tsx`). Since
+  2026-12-11 the question starts an ordinary ITAM conversation titled by
+  the question (`useSearchQuestion` in `client/lib/itam/ask.ts`), kept in
+  the lists like any other; 继续追问 opens it in the panel. Until then it
+  was a temporary conversation of the source `itam-search`, deleted on
+  返回搜索 and swept after an hour by writing the Agents plugin's tables
+  directly; the source is still registered and left out of the lists for
+  the ones made then. From template 1.0.0-beta.64 until 2026-10-16, 问 AI
+  handed the question to the panel and closed the dialog. Both the ask
+  side and the conversations need `useItamAi().available`, which wants the
+  `online` agent in the chat catalog, not only a model. Keyword search also matches
   through references (`searchByReference` in `collections.ts`: a device or
   stock item by its model's name, an entitlement by its product's), because
   a device is named by its asset tag while people type "MacBook" — which

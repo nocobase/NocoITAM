@@ -43,6 +43,7 @@ server/providers/itam-agents/ ITAM on the Agents plugin: Asset Steward's tools a
 server/routes/itam/agent-commands.ts  The `itam` commands an agent's run calls (`/api/assistant/*`) and the plans
 ai/skills/                    The method skills put into the Agents plugin's skill library at the first start
 packages/app-plugin-import-export/ CSV import and export, a local plugin incubated here for NocoCRM; ITAM registers its lists in server/providers/itam/import-export.ts
+packages/app-plugin-global-search/ The ⌘K search box and its route, a local plugin incubated here; ITAM registers its groups in server/providers/itam/global-search.ts
 tests/support/                In-memory database and test-app harness with auth / authz doubles
 ```
 

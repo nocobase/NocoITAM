@@ -16,7 +16,6 @@ import type { HistoryService } from './history.js';
 import { isPrepared, type OnboardingService } from './onboarding.js';
 import { itamMessages } from './notification-messages.js';
 import type { ItamNotifier } from './notifier.js';
-import { sweepSearchAnswers } from '../itam-agents/search-answers.js';
 
 /**
  * The time-driven automation: daily status maintenance (subscription
@@ -617,11 +616,6 @@ export function createMaintenanceService(dependencies: {
         subscriptions,
         reservationsReleased: released.length,
         loansOverdue: await notifyOverdueLoans(now),
-        // The global search's answers nobody kept (search-answers.ts); a
-        // deployment without the Agents plugin has no conversations.
-        searchAnswersSwept: (
-          await sweepSearchAnswers(database, now).catch(() => ({ deleted: 0 }))
-        ).deleted,
       };
     },
 

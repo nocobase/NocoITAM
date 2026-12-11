@@ -86,6 +86,8 @@ import {
 } from './lifecycles.js';
 import { registerItamImportExport } from './import-export.js';
 import { importExportToken } from '@nocobase/app-plugin-import-export/server/tokens';
+import { globalSearchToken } from '@nocobase/app-plugin-global-search/server/tokens';
+import { registerItamGlobalSearch } from './global-search.js';
 import {
   createProcurementService,
   procurementServiceToken,
@@ -382,6 +384,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
 
   /** Removes ITAM's collections from the import-export plugin. */
   private releaseImportExport: (() => void) | undefined;
+  private releaseGlobalSearch: (() => void) | undefined;
 
   private effectJobs(): LifecycleJobs | undefined {
     const container = this.app.container;
@@ -965,6 +968,8 @@ export default class ItamProvider extends ServiceProvider<Application> {
     for (const release of this.releaseTemplates.splice(0)) release();
     this.releaseImportExport?.();
     this.releaseImportExport = undefined;
+    this.releaseGlobalSearch?.();
+    this.releaseGlobalSearch = undefined;
     await this.lifecycleJobs?.shutdown();
   }
 
@@ -972,6 +977,9 @@ export default class ItamProvider extends ServiceProvider<Application> {
     // CSV import and export of ITAM's lists, through the import-export plugin.
     if (this.app.container.has(importExportToken))
       this.releaseImportExport = registerItamImportExport(this.app.container);
+    // The global search over ITAM's lists, through the global search plugin.
+    if (this.app.container.has(globalSearchToken))
+      this.releaseGlobalSearch = registerItamGlobalSearch(this.app.container);
     // The sealed client secrets of device sync connections, for `nocobase
     // secrets status` and `secrets rotate` (2026-10-15).
     if (this.app.container.has(secretsServiceToken))

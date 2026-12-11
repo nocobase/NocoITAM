@@ -5,7 +5,7 @@ import {
   useChatAttachments,
   useChatModels,
   useChatPanel,
-  useConversationActions,
+  useChatApi,
   type ChatContextItem,
 } from '@nocobase/app-plugin-agents/client/chat';
 import {
@@ -22,18 +22,20 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
-import { AI_PATH, useAiStatus } from './ai.js';
+import { useAiStatus } from './ai.js';
 import {
   contextOf,
   itamChatAgent,
   ITAM_SOURCE,
   useStartConversation,
 } from './ai-chat.js';
-import { useApi } from './api.js';
 import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
 
-/** A question asked from the global search, answered in its dialog (`itam-agents/search-answers.ts`). */
-export const SEARCH_SOURCE = 'itam-search';
+/**
+ * The source of the global search's answers before 2026-12-11, which the
+ * conversation lists leave out (`itam-agents/index.ts`).
+ */
+export const LEGACY_SEARCH_SOURCE = 'itam-search';
 
 /**
  * Asking the assistant from outside its panel (2026-10-16, after NocoCRM's
@@ -304,48 +306,29 @@ export function useDiscuss(): (pins: readonly ChatContextItem[]) => void {
 /**
  * A question from the global search, answered in its dialog (2026-10-16,
  * after NocoCRM's): the conversation is created and the question sent,
- * nothing opened; its id comes back for the dialog to follow. Going on
- * asking keeps it (and opens the panel on it); leaving the answer discards
- * it, stopping a reply still being written first.
+ * nothing opened; its id comes back for the dialog to follow. Since
+ * 2026-12-11 it is one of ITAM's conversations from the start, titled by
+ * the question rather than the prompt it was sent in, so it stays in the
+ * lists and the search finds it again; until then it was deleted unless
+ * the reader went on asking.
  */
-export function useSearchAnswer(): {
-  readonly start: (prompt: string) => Promise<string>;
-  readonly keep: (conversationId: string, question: string) => Promise<void>;
-  readonly discard: (conversationId: string, running: boolean) => void;
-} {
+export function useSearchQuestion(): (question: string) => Promise<string> {
+  const { t } = useTranslation();
   const startConversation = useStartConversation();
-  const api = useApi();
-  const panel = useChatPanel();
-  const actions = useConversationActions();
+  const chatApi = useChatApi();
   const queryClient = useQueryClient();
-  return useMemo(
-    () => ({
-      start: (prompt) =>
-        startConversation({ content: prompt, source: SEARCH_SOURCE }),
-      keep: async (conversationId, question) => {
-        await api.request({
-          path: `${AI_PATH}/search-answers/${encodeURIComponent(conversationId)}/keep`,
-          method: 'POST',
-          json: { title: question.slice(0, 200) },
-        });
-        // Now one of ITAM's conversations, which the lists show.
-        void queryClient.invalidateQueries({ queryKey: chatKeys.lists });
-        panel.openChat({ conversationId, view: 'chat' });
-        panel.focusComposer();
-      },
-      discard: (conversationId, running) => {
-        void (async () => {
-          if (running)
-            await actions.stop
-              .mutateAsync(conversationId)
-              .catch(() => undefined);
-          await api.request({
-            path: `${AI_PATH}/search-answers/${encodeURIComponent(conversationId)}`,
-            method: 'DELETE',
-          });
-        })().catch(() => undefined);
-      },
-    }),
-    [startConversation, api, panel, actions.stop, queryClient],
+  return useCallback(
+    async (question) => {
+      const conversationId = await startConversation({
+        content: t('ai.prompts.globalSearch', { text: question }),
+        source: ITAM_SOURCE,
+      });
+      await chatApi
+        .updateConversation(conversationId, { title: question.slice(0, 200) })
+        .catch(() => undefined);
+      void queryClient.invalidateQueries({ queryKey: chatKeys.lists });
+      return conversationId;
+    },
+    [t, startConversation, chatApi, queryClient],
   );
 }

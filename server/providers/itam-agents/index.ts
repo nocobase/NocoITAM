@@ -33,7 +33,6 @@ import { provisionSkills } from './library.js';
 import { provisionModelServices } from './model-services.js';
 import { deliverPlanOutcome } from './plan-news.js';
 import { itamConversationRules } from './rules.js';
-import { SEARCH_SOURCE } from './search-answers.js';
 
 /** Which collections each person could read when they last loaded a page. */
 /** How long MDM 跟进 waits for the other platforms' pulls to end. */
@@ -99,10 +98,14 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
       key: 'itam',
       title: { key: 'ai.conversationSource', ns: 'itam' },
     });
-    // The global search's answers, listed nowhere until kept
-    // (search-answers.ts).
+    // The global search's answers before 2026-12-11, when an answer was a
+    // conversation of its own source, listed nowhere until kept and deleted
+    // otherwise. Since then a question asked from the search is one of
+    // ITAM's conversations; the source stays registered so the few an
+    // installation still holds keep opening, and the lists leave them out
+    // (`client/lib/itam/conversations.ts`).
     agents.conversations.sources.register({
-      key: SEARCH_SOURCE,
+      key: 'itam-search',
       title: { key: 'ai.searchSource', ns: 'itam' },
     });
     if (!isDemoMode(this.app.container)) await this.startWorkAgents();

@@ -1942,15 +1942,13 @@ const ptBR: AppResource = {
     },
   },
   search: {
-    label: 'Pesquisar no cadastro',
-    placeholder: 'Pesquisar dispositivos, pessoas, pedidos, modelos…',
+    pages: 'Páginas',
+    commands: 'Criar',
+    conversations: 'Conversas',
+    placeholder:
+      'Pesquisar dispositivos, pessoas, pedidos ou ir para uma página…',
     askPlaceholder:
       'Pergunte à IA, por exemplo quais MacBooks têm garantia terminando no próximo mês',
-    askLabel: 'Perguntar à IA',
-    askAi: 'Perguntar à IA',
-    askAbout: 'Perguntar à IA: {{q}}',
-    noResults: 'Nada corresponde a “{{q}}”',
-    showAllIn: 'Todos os {{count}} em {{list}}',
     context: 'Pesquisa',
     found: 'Encontrado pela IA · {{count}}',
     foundTitled: 'Encontrado pela IA: {{title}} · {{count}}',
@@ -1962,10 +1960,8 @@ const ptBR: AppResource = {
     needsDecision: 'A IA propôs uma alteração que precisa da sua confirmação.',
     openConversation: 'Abrir a conversa',
     failed: 'A IA não conseguiu concluir. Abra a conversa para ver o motivo.',
-    hint: 'Pesquise dispositivos, pessoas, pedidos e dados de referência por nome, número ou número de série.',
     askHint:
       'Pergunte com suas palavras, por exemplo notebooks em reparo ou emprestados, ou quem em P&D não tem monitor.',
-    searchTab: 'Pesquisar',
     answering: '{{name}} está respondendo…',
     backToResults: 'Voltar à pesquisa',
     continueAsking: 'Continuar perguntando',

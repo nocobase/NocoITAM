@@ -50,6 +50,9 @@ importers:
       '@nocobase/app-plugin-foundation':
         specifier: 0.1.0-beta.25
         version: 0.1.0-beta.25(86be2f92e8ad5fad98e00c2e9aec7e22)
+      '@nocobase/app-plugin-global-search':
+        specifier: workspace:*
+        version: link:packages/app-plugin-global-search
       '@nocobase/app-plugin-i18n':
         specifier: 1.0.0-beta.27
         version: 1.0.0-beta.27(@nocobase/app-client@4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.7)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2))(react@19.3.0)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(@nocobase/app-server@5.0.0-beta.17(a4cb1aaccebeec53b30421fc821abf34))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.7)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2))(react@19.3.0)(typescript@7.0.2))(hono@4.13.7)(react@19.3.0)
@@ -359,6 +362,106 @@ importers:
         version: 6.4.6(@types/node@24.13.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)
       vitest:
         specifier: ^4.1.10
+        version: 4.1.11(@opentelemetry/api@1.9.0)(@types/node@24.13.4)(@vitest/coverage-v8@4.1.11)(jsdom@30.0.1(@noble/hashes@2.3.0))(vite@6.4.6(@types/node@24.13.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))
+
+  packages/app-plugin-global-search:
+    dependencies:
+      '@base-ui/react':
+        specifier: ^1.6.0
+        version: 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@nocobase/app-client':
+        specifier: 4.0.0-beta.18
+        version: 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.7)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2))(react@19.3.0)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+      '@nocobase/app-plugin-authentication':
+        specifier: 2.0.0-beta.30
+        version: 2.0.0-beta.30(b78c53c6564557ce72075074e436f672)
+      '@nocobase/app-plugin-authorization':
+        specifier: 1.0.0-beta.45
+        version: 1.0.0-beta.45(bd9da426cd86f6124e97d2d5b4292daf)
+      '@nocobase/app-server':
+        specifier: 5.0.0-beta.17
+        version: 5.0.0-beta.17(a4cb1aaccebeec53b30421fc821abf34)
+      '@nocobase/i18n':
+        specifier: 2.0.0-beta.3
+        version: 2.0.0-beta.3(hono@4.13.7)(react-i18next@17.1.13(i18next@27.2.11(typescript@7.0.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2))(react@19.3.0)(typescript@7.0.2)
+      '@nocobase/service-provider':
+        specifier: 0.0.2-beta.2
+        version: 0.0.2-beta.2
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      cmdk:
+        specifier: ^1.1.1
+        version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      cn:
+        specifier: ^0.4.0
+        version: 0.4.0
+      hono:
+        specifier: 4.13.7
+        version: 4.13.7
+      lucide-react:
+        specifier: ^0.487.0
+        version: 0.487.0(react@19.3.0)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@nocobase/app-testing':
+        specifier: 0.1.0-beta.12
+        version: 0.1.0-beta.12(76d0abc9add365afe82ac635807c21f3)
+      '@nocobase/dev-config':
+        specifier: 0.1.0-beta.30
+        version: 0.1.0-beta.30(@tailwindcss/vite@4.3.3(vite@6.4.6(@types/node@24.13.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11))(@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@vitejs/plugin-react@4.7.0(supports-color@8.1.1)(vite@6.4.6(@types/node@24.13.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(eslint@10.10.0(jiti@2.7.0)(supports-color@8.1.1))(jsdom@30.0.1(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.9.6)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)(vite@6.4.6(@types/node@24.13.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))(vitest@4.1.11)
+      '@testing-library/jest-dom':
+        specifier: 7.0.1
+        version: 7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11)
+      '@testing-library/react':
+        specifier: 16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@types/node':
+        specifier: 24.13.4
+        version: 24.13.4
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@vitejs/plugin-react':
+        specifier: 4.7.0
+        version: 4.7.0(supports-color@8.1.1)(vite@6.4.6(@types/node@24.13.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))
+      jsdom:
+        specifier: 30.0.1
+        version: 30.0.1(@noble/hashes@2.3.0)
+      oxlint:
+        specifier: 1.95.0
+        version: 1.95.0(oxlint-tsgolint@7.0.2009)
+      oxlint-tsgolint:
+        specifier: 7.0.2009
+        version: 7.0.2009
+      prettier:
+        specifier: 3.9.6
+        version: 3.9.6
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      react-router:
+        specifier: 7.18.7
+        version: 7.18.7(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      shadcn:
+        specifier: 4.21.0
+        version: 4.21.0(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(typescript@7.0.2)
+      tailwindcss:
+        specifier: 4.3.3
+        version: 4.3.3
+      tw-animate-css:
+        specifier: 1.4.0
+        version: 1.4.0
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 4.1.11
         version: 4.1.11(@opentelemetry/api@1.9.0)(@types/node@24.13.4)(@vitest/coverage-v8@4.1.11)(jsdom@30.0.1(@noble/hashes@2.3.0))(vite@6.4.6(@types/node@24.13.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))
 
   packages/app-plugin-import-export:
