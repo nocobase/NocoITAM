@@ -277,8 +277,7 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   directly; the source is still registered and left out of the lists for
   the ones made then. From template 1.0.0-beta.64 until 2026-10-16, 问 AI
   handed the question to the panel and closed the dialog. Both the ask
-  side and the conversations need `useItamAi().available`, which wants the
-  `online` agent in the chat catalog, not only a model. Keyword search also matches
+  side and the conversations show only while `useItamAi().available`. Keyword search also matches
   through references (`searchByReference` in `collections.ts`: a device or
   stock item by its model's name, an entitlement by its product's), because
   a device is named by its asset tag while people type "MacBook" — which
