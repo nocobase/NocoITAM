@@ -359,6 +359,18 @@ code[title^='itam_'] {
   order: 2;
 }
 
+/* Application change (ITAM, 2026-12-11): a row looks like a navigation
+   item. Hovered, it takes the navigation's hover; the open conversation
+   takes the navigation's current item, the theme colour's tint and text,
+   where the plugin gave both the same grey. */
+[data-conversation]:hover {
+  background-color: var(--sidebar-accent);
+}
+[data-conversation][aria-current='page'] {
+  background-color: var(--sidebar-primary);
+  color: var(--sidebar-primary-foreground);
+}
+
 /* Application change (ITAM, 2026-12-11): on the conversations page the
    list's 新对话 and 收起 buttons (36px, gap-2) sat further apart than the
    conversation header's beside them (新对话, 详情, 更多: icon-sm, gap-1).
