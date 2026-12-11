@@ -212,9 +212,9 @@ export const agentRoutes: AppApiRouteContribution<Application> =
     );
 
     // Asset Steward on the Agents page (2026-12-11, after NocoCRM's
-    // assistant): its switch, the ask box's, and the models its
-    // conversations may answer with, the Chat Agents following them
-    // (ai-setup.ts). An administrator's.
+    // assistant): its switch and the models its conversations may answer
+    // with, given to the plugin by its scope (ai-setup.ts). An
+    // administrator's.
     agents.get(
       '/assistant',
       describeRoute({
@@ -262,7 +262,7 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         summary: 'Set up Asset Steward',
         operationId: 'itamAssistantSave',
         description:
-          "Switches Asset Steward and picks the models its conversations may answer with and the default; the Chat Agents follow the models, the default's named as `name` with `description`. A model no enabled service offers, or a default outside those picked, is refused. Needs the right to change the ITAM settings.",
+          "Switches Asset Steward and picks the models its conversations may answer with and the default, which reach the plugin through Asset Steward's scope. A model no enabled service offers, or a default outside those picked, is refused. Needs the right to change the ITAM settings.",
       }),
       requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
       async (context) => {
@@ -272,18 +272,13 @@ export const agentRoutes: AppApiRouteContribution<Application> =
               enabled: z.boolean().optional(),
               models: z.array(z.string().min(1)).max(100).optional(),
               defaultModel: z.string().min(1).nullable().optional(),
-              name: z.string().trim().min(1).max(100).optional(),
-              description: z.string().trim().max(1000).optional(),
             })
             .strict()
             .parse(await readJsonObject(context));
-          const { name, description, ...change } = input;
           const saved = await saveAssistant(
             container.has(agentsToken) ? container.resolve(agentsToken) : null,
             database(),
-            change,
-            principalId(context),
-            { name: name ?? 'Asset Steward', description: description ?? '' },
+            input,
           );
           if ('invalid' in saved)
             throw new ValidationError(

@@ -745,13 +745,13 @@ document-text`, which reads only a file uploaded within the hour and
   `agents.models.gateway.catalog('chat')`) and the `defaultModel`. The
   global scope gives `offeredModels` (the default first, else the system's
   default chat model) and throws `ASSISTANT_SWITCHED_OFF` while it is off;
-  its tools refuse too. Saving the models runs `syncChatAgents`: each model
-  offered gets an enabled Chat Agent (created when missing), the others are
-  disabled, the default's is named 资产管家 with the reader's language's
-  description and made the team default, the others named by model. The
-  plugin's own Agent page (`/settings/agents`) is hidden
-  (`excludedRouteIds` in `client/runtime.ts`), so this is the one place
-  they change.
+  its tools refuse too. As NocoCRM's, ITAM creates, renames and switches no
+  Chat Agent: the models reach the chat through the scope alone, and the
+  plugin's Chat Agents keep the names it gives them (by model). For part of
+  2026-12-11 saving synced them (`syncChatAgents`) and the demo named the
+  default's 资产管家; both went. The plugin's own Agent page
+  (`/settings/agents`) is hidden (`excludedRouteIds` in `client/runtime.ts`),
+  as NocoCRM hides it.
   Switched off, the ask box, the header button and every AI shortcut
   (`useItamAi().available`) hide; the forms do not (below).
 - **A work's setup** (the `ai-work-agents` marker, by work): the model

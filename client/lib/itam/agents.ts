@@ -325,8 +325,7 @@ export function useAssistantSetup(
 }
 
 /**
- * Saves Asset Steward's setup. The AI status (its switches) and the chat's
- * agents (which follow the models) are read again.
+ * Saves Asset Steward's setup. The AI status (its switch) is read again.
  */
 export function useSaveAssistant(): UseMutationResult<
   unknown,
@@ -335,8 +334,6 @@ export function useSaveAssistant(): UseMutationResult<
     readonly enabled?: boolean;
     readonly models?: readonly string[];
     readonly defaultModel?: string | null;
-    readonly name?: string;
-    readonly description?: string;
   }
 > {
   const api = useApi();

@@ -4,7 +4,6 @@ import type {
   OnlineAgentToolContext,
 } from '@nocobase/app-plugin-agents/server/online-agent';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
-import { newChatAgent } from '@nocobase/app-plugin-agents/shared/agents';
 import { ApiError } from '@nocobase/app-server/router';
 import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
@@ -312,76 +311,6 @@ export async function assistantBinding(
   return asJson({
     onlineAgent: { version: 1, kind: 'realtime', config, call: null },
   });
-}
-
-/**
- * Asset Steward as a Chat Agent (2026-12-11): the Chat Agent of the default
- * chat model, added when there is none, enabled, given Asset Steward's name
- * and what it is good at, and made the team's default, so the chat panel
- * offers it first and under that name rather than as "service · model". The demo sets it up when it is
- * generated. Answers the model it stands for, or null without a chat model.
- */
-export async function ensureStewardChatAgent(
-  agents: Agents,
-  steward: { readonly name: string; readonly description: string },
-  byUserId: string,
-): Promise<{ readonly modelService: string; readonly model: string } | null> {
-  const [first] = await chatModels(agents);
-  if (!first) return null;
-  const [modelService = '', ...rest] = first.split('/');
-  const model = rest.join('/');
-  const find = async () =>
-    (await agents.agents.list()).find(
-      (agent) =>
-        agent.chat?.modelService === modelService && agent.chat.model === model,
-    );
-  let agent = await find();
-  if (!agent) {
-    await agents.agents.createChatAgents(
-      { modelService, agents: [newChatAgent(model)] },
-      byUserId,
-    );
-    agent = await find();
-  }
-  if (!agent) return null;
-  const { name, description } = steward;
-  if (
-    agent.name !== name ||
-    agent.description !== description ||
-    agent.status !== 'enabled'
-  )
-    agent = await agents.agents.update(agent.id, byUserId, {
-      name,
-      description,
-      enabled: true,
-      expectedRevision: agent.revision,
-    });
-  await agents.chat.updateSettings(byUserId, { defaultAgentId: agent.id });
-  return { modelService, model };
-}
-
-/**
- * The enabled chat models, as `service/model`, the default chat model of
- * 系统设置 → AI → 模型服务 first: the one a new conversation answers with.
- */
-async function chatModels(agents: Agents): Promise<string[]> {
-  try {
-    const services = (await agents.models.services.list()).filter(
-      (service) => service.enabled,
-    );
-    const all = services.flatMap((service) =>
-      service.models
-        .filter((model) => model.kind === 'chat')
-        .map((model) => `${service.name}/${model.value}`),
-    );
-    const chat = (await agents.models.services.defaults()).effectiveChat;
-    const first = chat ? `${chat.modelService}/${chat.model}` : null;
-    return first && all.includes(first)
-      ? [first, ...all.filter((ref) => ref !== first)]
-      : all;
-  } catch {
-    return [];
-  }
 }
 
 /** Who Asset Steward is, how it works on ITAM, and the business notes. */

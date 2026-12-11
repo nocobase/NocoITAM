@@ -1,5 +1,4 @@
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
-import { newChatAgent } from '@nocobase/app-plugin-agents/shared/agents';
 import type { Skill } from '@nocobase/app-plugin-agents/shared/skills';
 import type { DatabaseManager } from '@nocobase/db';
 
@@ -24,11 +23,9 @@ import type { ReadingTask } from './ai-reading.js';
  * `itamSettings` rows the settings service does not read, as the agents'
  * switches are (agent-switches.ts).
  *
- * The plugin's chat answers through Chat Agents, one a model. So the models
- * chosen here are the Chat Agents: saving makes a Chat Agent for each, enabled,
- * the others disabled, and the default model's the team default, named as
- * Asset Steward (`syncChatAgents`), so the panel and the ask box offer the
- * models chosen here and nothing a conversation would be refused.
+ * The models chosen here reach the plugin through Asset Steward's scope
+ * (`assistantModels`), as NocoCRM's do: ITAM creates, renames or switches no
+ * Chat Agent (2026-12-11; it did for part of that day).
  */
 
 export type ModelRef = {
@@ -151,15 +148,12 @@ export type AssistantInput = Partial<AssistantSetting>;
 
 /**
  * An administrator's change. A model no enabled service offers is refused,
- * and so is a default outside the models picked. Changing the models makes
- * the Chat Agents follow (`syncChatAgents`, `steward` naming the default).
+ * and so is a default outside the models picked.
  */
 export async function saveAssistant(
   agents: Agents | null,
   database: DatabaseManager,
   input: AssistantInput,
-  byUserId: string,
-  steward: { readonly name: string; readonly description: string },
 ): Promise<
   | { readonly invalid: 'models' | 'defaultModel' }
   | { readonly setting: AssistantSetting }
@@ -186,66 +180,7 @@ export async function saveAssistant(
       return { invalid: 'defaultModel' };
   }
   await writeSetting(database, ASSISTANT, { version: 1, ...next });
-  if (modelsChanged && agents)
-    await syncChatAgents(agents, database, byUserId, steward);
   return { setting: next };
-}
-
-/**
- * The Chat Agents as the models chosen say: one for each model offered,
- * enabled, the others disabled; the first's, the default, named as Asset
- * Steward and made the team default, the others named by their model.
- */
-export async function syncChatAgents(
-  agents: Agents,
-  database: DatabaseManager,
-  byUserId: string,
-  steward: { readonly name: string; readonly description: string },
-): Promise<void> {
-  const catalog = await chatModels(agents);
-  const offered = await assistantModels(agents, database);
-  const label = (key: string) => {
-    const found = catalog.find((model) => modelKeyOf(model) === key);
-    return found ? found.label : key;
-  };
-  const list = async () =>
-    (await agents.agents.list()).filter((agent) => agent.chat);
-  const keyOf = (agent: { chat?: ModelRef | null }) =>
-    agent.chat ? modelKeyOf(agent.chat) : '';
-  // Each model offered gets its Chat Agent, made by service as the plugin
-  // takes them.
-  const existing = new Set((await list()).map(keyOf));
-  const byService = new Map<string, string[]>();
-  for (const key of offered) {
-    if (existing.has(key)) continue;
-    const [service = '', ...rest] = key.split('/');
-    byService.set(service, [...(byService.get(service) ?? []), rest.join('/')]);
-  }
-  for (const [modelService, models] of byService)
-    await agents.agents.createChatAgents(
-      { modelService, agents: models.map((model) => newChatAgent(model)) },
-      byUserId,
-    );
-  const [first] = offered;
-  for (const agent of await list()) {
-    const key = keyOf(agent);
-    const on = offered.includes(key);
-    const name = key === first ? steward.name : label(key);
-    const description = key === first ? steward.description : agent.description;
-    if (
-      (agent.status === 'enabled') === on &&
-      (!on || (agent.name === name && agent.description === description))
-    )
-      continue;
-    await agents.agents.update(agent.id, byUserId, {
-      enabled: on,
-      ...(on ? { name, description } : {}),
-      expectedRevision: agent.revision,
-    });
-  }
-  const named = (await list()).find((agent) => keyOf(agent) === first);
-  if (named)
-    await agents.chat.updateSettings(byUserId, { defaultAgentId: named.id });
 }
 
 // ---------------------------------------------------------------------------

@@ -9,9 +9,6 @@ import type { DemoConversationSet } from '../demo-conversations.js';
  */
 export const EN_US: DemoConversationSet = {
   language: 'en-US',
-  assistantName: 'Asset Steward',
-  assistantDescription:
-    'Looks things up across the IT asset register (devices, stock, entitlements, people, purchases, repairs, stocktakes, disposals), answers questions about it and proposes changes as plans you confirm. It changes nothing on its own, and leaves submitting, approving and ordering to the pages.',
   currency: 'USD',
   conversations: [
     {

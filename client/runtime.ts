@@ -15,8 +15,7 @@ import serviceProviders from './service-provider.js';
 // only the runners, and ITAM connects none (Asset Steward and the work
 // agents are ITAM's own). Its Agent page is left out too (2026-12-11, shown
 // for part of that day): the Agents page (/agents) picks Asset Steward's
-// models, and ITAM keeps the Chat Agents the chat answers through as they
-// say (server/providers/itam/ai-setup.ts, `syncChatAgents`).
+// models, which reach the chat through its scope, as NocoCRM's do.
 const excludedRouteIds = [
   '@nocobase/app-plugin-agents:agents',
   '@nocobase/app-plugin-agents:runtimes',

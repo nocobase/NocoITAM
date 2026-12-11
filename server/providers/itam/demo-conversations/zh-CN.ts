@@ -9,9 +9,6 @@ import type { DemoConversationSet } from '../demo-conversations.js';
  */
 export const ZH_CN: DemoConversationSet = {
   language: 'zh-CN',
-  assistantName: '资产管家',
-  assistantDescription:
-    '查 IT 资产台账（设备、库存、授权、人员、采购、维修、盘点、报废）并回答相关问题，把要做的修改整理成计划，由你确认后执行。不会自己改数据，提交、审批和下单留在页面上做。',
   currency: 'CNY',
   conversations: [
     {

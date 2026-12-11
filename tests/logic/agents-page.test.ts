@@ -210,25 +210,22 @@ describe('the Agents page routes', () => {
     expect((await assistantSetting(database())).enabled).toBe(false);
   });
 
-  it('makes the Chat Agents follow the models picked, the default named as Asset Steward', async () => {
+  it('offers the models picked through the scope, leaving the Chat Agents alone', async () => {
     const saved = await call(
       'PUT',
       'assistant',
-      {
-        models: ['cloud/large'],
-        defaultModel: 'cloud/large',
-        name: '资产管家',
-        description: '查台账',
-      },
+      { models: ['cloud/large'], defaultModel: 'cloud/large' },
       admin,
     );
     expect(saved.status).toBe(200);
-    expect(plugin.calls).toEqual([
-      'create cloud/large',
-      'disable chat-small',
-      'enable chat-large 资产管家',
-    ]);
-    expect(plugin.defaultAgentId()).toBe('chat-large');
+    expect(
+      await data<{ offered: string[] }>(
+        await call('GET', 'assistant', undefined, admin),
+      ),
+    ).toMatchObject({ models: ['cloud/large'], offered: ['cloud/large'] });
+    // As NocoCRM: no Chat Agent created, renamed or switched.
+    expect(plugin.calls).toEqual([]);
+    expect(plugin.defaultAgentId()).toBeNull();
 
     // A model no service offers, or a default outside those picked.
     expect(

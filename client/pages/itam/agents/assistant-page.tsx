@@ -43,9 +43,9 @@ import { AssistantControls } from './shared.js';
  * assistant page): its switch beside its name; for whoever may set up the
  * AI, the models its conversations may answer with (every one until some
  * are picked), the one a new conversation starts on, and whether pages show
- * the ask box at their foot. The plugin's Chat Agents follow the models
- * picked when saved (server ai-setup.ts, `syncChatAgents`), the default's
- * named as Asset Steward.
+ * the ask box at their foot (the `ai.assistantDock` setting). The models
+ * reach the chat through Asset Steward's scope (server ai-setup.ts); the
+ * plugin's Chat Agents are left as they are, as NocoCRM leaves them.
  */
 export function AssistantPage(): ReactElement {
   const { t } = useTranslation();
@@ -217,8 +217,6 @@ function AssistantSettings({
                 {
                   models,
                   defaultModel: chosenDefault === AUTO ? null : chosenDefault,
-                  name: t('ai.assistantName'),
-                  description: t('ai.assistantDescription'),
                 },
                 { onSuccess: () => setSaved(true) },
               )
