@@ -732,11 +732,11 @@ export default class ItamProvider extends ServiceProvider<Application> {
               ? assistantBinding(container.resolve(agentsToken), userId)
               : null,
           nextId: () => container.resolve(idGeneratorToken).generateString(),
-          steward: async (name, byUserId) =>
+          steward: async (steward, byUserId) =>
             container.has(agentsToken)
               ? ensureStewardChatAgent(
                   container.resolve(agentsToken),
-                  name,
+                  steward,
                   byUserId,
                 )
               : null,

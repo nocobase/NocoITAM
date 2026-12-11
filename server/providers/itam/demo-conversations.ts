@@ -74,6 +74,8 @@ export interface DemoConversationSet {
   readonly language: string;
   /** Asset Steward's name in the set's language, given to its Chat Agent. */
   readonly assistantName: string;
+  /** What Asset Steward is good at, in the set's language, for its Chat Agent. */
+  readonly assistantDescription: string;
   /** The currency the demo's prices were in when the answers were given. */
   readonly currency: string;
   readonly conversations: readonly DemoConversationFixture[];
@@ -92,13 +94,14 @@ export interface DemoConversations {
   /** A conversation or message id, of the kind the plugin makes. */
   nextId(): string;
   /**
-   * Sets up Asset Steward's Chat Agent under `name`, the team's default
+   * Sets up Asset Steward's Chat Agent under its name and what it is good
+   * at, the team's default
    * (`ensureStewardChatAgent` in `itam-agents/assistant.ts`), and answers
    * the model it stands for; null without a chat model. Absent in a bare
    * harness.
    */
   steward?(
-    name: string,
+    steward: { readonly name: string; readonly description: string },
     byUserId: string,
   ): Promise<{ readonly modelService: string; readonly model: string } | null>;
 }
@@ -357,7 +360,13 @@ export async function seedDemoConversations(options: {
   const steward =
     owners.importer && conversations.steward
       ? await conversations
-          .steward(set.assistantName, owners.importer)
+          .steward(
+            {
+              name: set.assistantName,
+              description: set.assistantDescription,
+            },
+            owners.importer,
+          )
           .catch(() => null)
       : null;
   if (set.currency !== options.currency) return;

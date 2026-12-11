@@ -56,12 +56,18 @@ function fakeAgents(initial: readonly Partial<Agent>[]) {
       update: async (
         id: string,
         _by: string,
-        patch: { name: string; enabled: boolean; expectedRevision: number },
+        patch: {
+          name: string;
+          description: string;
+          enabled: boolean;
+          expectedRevision: number;
+        },
       ) => {
         calls.push(`update ${id} ${patch.name} r${patch.expectedRevision}`);
         const agent = agents.find((item) => item.id === id) as Agent;
         Object.assign(agent, {
           name: patch.name,
+          description: patch.description,
           status: 'enabled',
           revision: agent.revision + 1,
         });
@@ -88,7 +94,11 @@ function fakeAgents(initial: readonly Partial<Agent>[]) {
 it('adds the default chat model’s Chat Agent, names it and makes it the default', async () => {
   const fake = fakeAgents([]);
   await expect(
-    ensureStewardChatAgent(fake.agents, '资产管家', 'mia'),
+    ensureStewardChatAgent(
+      fake.agents,
+      { name: '资产管家', description: '查台账' },
+      'mia',
+    ),
   ).resolves.toEqual({ modelService: 'ollama', model: 'qwen' });
   expect(fake.calls).toEqual([
     'create ollama/qwen',
@@ -98,9 +108,11 @@ it('adds the default chat model’s Chat Agent, names it and makes it the defaul
 });
 
 it('renames and enables the one there, and leaves a named one as it is', async () => {
+  const steward = { name: 'Asset Steward', description: 'Looks things up' };
   const there = {
     id: 'chat-qwen',
     name: 'Ollama · qwen',
+    description: null,
     status: 'disabled' as const,
     revision: 4,
     chat: {
@@ -111,14 +123,18 @@ it('renames and enables the one there, and leaves a named one as it is', async (
     },
   };
   const fake = fakeAgents([there]);
-  await ensureStewardChatAgent(fake.agents, 'Asset Steward', 'mia');
+  await ensureStewardChatAgent(fake.agents, steward, 'mia');
   expect(fake.calls).toEqual(['update chat-qwen Asset Steward r4']);
   expect(fake.defaultAgentId()).toBe('chat-qwen');
 
   const named = fakeAgents([
-    { ...there, name: 'Asset Steward', status: 'enabled' as const },
+    {
+      ...there,
+      ...steward,
+      status: 'enabled' as const,
+    },
   ]);
-  await ensureStewardChatAgent(named.agents, 'Asset Steward', 'mia');
+  await ensureStewardChatAgent(named.agents, steward, 'mia');
   expect(named.calls).toEqual([]);
   expect(named.defaultAgentId()).toBe('chat-qwen');
 });

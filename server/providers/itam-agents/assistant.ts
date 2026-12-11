@@ -288,14 +288,14 @@ export async function assistantBinding(
 
 /**
  * Asset Steward as a Chat Agent (2026-12-11): the Chat Agent of the default
- * chat model, added when there is none, enabled, named `name` and made the
- * team's default, so the chat panel offers it first and under that name
- * rather than as "service · model". The demo sets it up when it is
+ * chat model, added when there is none, enabled, given Asset Steward's name
+ * and what it is good at, and made the team's default, so the chat panel
+ * offers it first and under that name rather than as "service · model". The demo sets it up when it is
  * generated. Answers the model it stands for, or null without a chat model.
  */
 export async function ensureStewardChatAgent(
   agents: Agents,
-  name: string,
+  steward: { readonly name: string; readonly description: string },
   byUserId: string,
 ): Promise<{ readonly modelService: string; readonly model: string } | null> {
   const [first] = await chatModels(agents);
@@ -316,9 +316,15 @@ export async function ensureStewardChatAgent(
     agent = await find();
   }
   if (!agent) return null;
-  if (agent.name !== name || agent.status !== 'enabled')
+  const { name, description } = steward;
+  if (
+    agent.name !== name ||
+    agent.description !== description ||
+    agent.status !== 'enabled'
+  )
     agent = await agents.agents.update(agent.id, byUserId, {
       name,
+      description,
       enabled: true,
       expectedRevision: agent.revision,
     });

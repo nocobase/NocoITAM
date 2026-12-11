@@ -458,8 +458,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `seedDemoConversations` whatever the currency): the Chat Agent of the
   default chat model (on a Demo Mode deployment, its `Demo chat` service
   when nothing else is the default) is added when missing, enabled, named
-  资产管家 or Asset Steward by the demo's language and made the team's
-  default, so the chat panel offers it by that name rather than as
+  资产管家 or Asset Steward by the demo's language, given what it is good at
+  (`assistantDescription` of the demo's conversation set, which the plugin
+  shows where people pick an agent) and made the team's default, so the chat panel offers it by that name rather than as
   "service · model", and the demo's conversations are written with its
   model so they show under it. Clearing the demo leaves the Chat Agent and
   the default as they are. A failure leaves the conversations on the

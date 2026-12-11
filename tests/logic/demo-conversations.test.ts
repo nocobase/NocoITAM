@@ -111,7 +111,7 @@ describe('the demo’s Asset Steward conversations', () => {
 
   // Asset Steward's Chat Agent as the demo asked for it (2026-12-11): its
   // name and who asked, the stand-in answering the model it stands for.
-  let stewards: { name: string; byUserId: string }[] = [];
+  let stewards: { name: string; description: string; byUserId: string }[] = [];
   beforeEach(() => {
     stewards = [];
   });
@@ -151,8 +151,11 @@ describe('the demo’s Asset Steward conversations', () => {
         nextId: () => String(900_000_000 + (ids += 1)),
         ...(withAgents
           ? {
-              steward: async (name: string, byUserId: string) => {
-                stewards.push({ name, byUserId });
+              steward: async (
+                steward: { name: string; description: string },
+                byUserId: string,
+              ) => {
+                stewards.push({ ...steward, byUserId });
                 return { modelService: 'demo', model: 'demo-chat' };
               },
             }
@@ -217,6 +220,9 @@ describe('the demo’s Asset Steward conversations', () => {
         expect(stewards).toEqual([
           {
             name: language === 'zh-CN' ? '资产管家' : 'Asset Steward',
+            description: expect.stringContaining(
+              language === 'zh-CN' ? '确认后执行' : 'plans you confirm',
+            ),
             byUserId: 'mia',
           },
         ]);
@@ -275,7 +281,9 @@ describe('the demo’s Asset Steward conversations', () => {
       const demo = demoService(true);
       await demo.generate('mia', 'zh-CN');
       expect(await rows('agConversations')).toEqual([]);
-      expect(stewards).toEqual([{ name: '资产管家', byUserId: 'mia' }]);
+      expect(stewards).toEqual([
+        expect.objectContaining({ name: '资产管家', byUserId: 'mia' }),
+      ]);
     },
     timeLimit(120_000),
   );
