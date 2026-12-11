@@ -1,9 +1,12 @@
-import { globalSearchToken } from '@nocobase/app-plugin-global-search/server/tokens';
+import {
+  globalSearchToken,
+  type GlobalSearchReader,
+} from '@nocobase/app-plugin-global-search/server/tokens';
 import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
-import type { Context } from 'hono';
 
 import { maybeDecide, type ItamContext } from '../../routes/itam/http.js';
+import { scopeFor } from './ai-bridge.js';
 import { createDomainAccess } from './domains.js';
 import { nameOf, referenceNames } from './reference-names.js';
 
@@ -84,11 +87,19 @@ const NAMED_REFERENCES = {
 
 /**
  * Registers ITAM's lists with the global search plugin (2026-12-11; until
- * then `GET /itam/workbench/search`). Each group is read under the caller's
+ * then `GET /itam/workbench/search`). Each group is read under the reader's
  * own `read` and left out when they hold none, so a reader is never refused
  * for a list they were not asking about — and never shown a record their
- * pages would not list. Returns the function that removes them again, for
- * the provider's `shutdown()`.
+ * pages would not list. The search box decides through its request, as
+ * every route does; without one, as `scopeFor` decides for Asset Steward's
+ * tools, which reaches the same decision (`decideWith`).
+ *
+ * The plugin's own agent tool is turned off: Asset Steward's scope sets its
+ * tool list, which would replace the plugin's anyway, and `itam_search`
+ * finds by words too, and by fields, views and ids besides.
+ *
+ * Returns the function that removes them again, for the provider's
+ * `shutdown()`.
  */
 export function registerItamGlobalSearch(
   container: ServiceContainer,
@@ -96,31 +107,36 @@ export function registerItamGlobalSearch(
   const registry = container.resolve(globalSearchToken);
   const database = container.resolve(databaseManagerToken);
   const domains = createDomainAccess(container);
-  // One decision per collection and request, however many groups read it
+  // One decision per collection and search, however many groups read it
   // (the three stock item kinds) and whatever a row names.
   const decisions = new WeakMap<
-    Context,
+    GlobalSearchReader,
     Map<string, ReturnType<typeof maybeDecide>>
   >();
-  const decide = (context: Context, collection: string) => {
-    let byCollection = decisions.get(context);
+  const decide = (reader: GlobalSearchReader, collection: string) => {
+    let byCollection = decisions.get(reader);
     if (!byCollection) {
       byCollection = new Map();
-      decisions.set(context, byCollection);
+      decisions.set(reader, byCollection);
     }
     let decision = byCollection.get(collection);
     if (!decision) {
-      decision = maybeDecide(context as ItamContext, collection, 'read');
+      decision = reader.request
+        ? maybeDecide(reader.request as ItamContext, collection, 'read')
+        : scopeFor(container, reader.userId)
+            .may(collection, 'read')
+            .then((conditions) => conditions ?? undefined);
       byCollection.set(collection, decision);
     }
     return decision;
   };
+  registry.offerAgentTool(false);
 
   const releases = SEARCH_GROUPS.map((group) =>
     registry.register({
       key: group.key,
-      search: async (context, q, limit) => {
-        const conditions = await decide(context, group.collection);
+      search: async (reader, q, limit) => {
+        const conditions = await decide(reader, group.collection);
         if (!conditions) return null;
         const result = await domains.list(
           group.collection,
@@ -139,7 +155,7 @@ export function registerItamGlobalSearch(
         );
         const names = await referenceNames(database, referenced, {
           readable: async (collection) =>
-            Boolean(await decide(context, collection)),
+            Boolean(await decide(reader, collection)),
         });
         return {
           total: result.total,
@@ -164,5 +180,6 @@ export function registerItamGlobalSearch(
   );
   return () => {
     for (const release of releases) release();
+    registry.offerAgentTool(true);
   };
 }

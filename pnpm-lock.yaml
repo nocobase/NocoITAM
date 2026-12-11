@@ -409,6 +409,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@nocobase/app-plugin-agents':
+        specifier: 2.0.0-beta.28
+        version: 2.0.0-beta.28(05e4429177b3376d0197010a8883aec0)
       '@nocobase/app-testing':
         specifier: 0.1.0-beta.12
         version: 0.1.0-beta.12(76d0abc9add365afe82ac635807c21f3)

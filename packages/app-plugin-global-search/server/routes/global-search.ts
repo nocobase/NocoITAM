@@ -1,4 +1,7 @@
-import { authenticationToken } from '@nocobase/app-plugin-authentication';
+import {
+  authenticationToken,
+  type AuthEnv,
+} from '@nocobase/app-plugin-authentication';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import {
@@ -13,10 +16,7 @@ import {
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import {
-  globalSearchToken,
-  type GlobalSearchRecordGroupResult,
-} from '../tokens.js';
+import { globalSearchToken } from '../tokens.js';
 import { RecordGroupSchema, SearchQuery } from './schemas.js';
 
 /**
@@ -28,7 +28,7 @@ import { RecordGroupSchema, SearchQuery } from './schemas.js';
 export const globalSearchRoutes: AppApiRouteContribution<AppPluginApplication> =
   defineApiRoutes(({ container }) => {
     const router = new Hono();
-    const routes = new Hono();
+    const routes = new Hono<AuthEnv>();
     const registry = container.resolve(globalSearchToken);
 
     routes.onError(apiErrorHandler);
@@ -54,26 +54,15 @@ export const globalSearchRoutes: AppApiRouteContribution<AppPluginApplication> =
       apiValidator('query', SearchQuery),
       async (context) => {
         const { q, groups: only, limit } = context.req.valid('query');
-        const wanted = only
-          ? new Set(only.split(',').map((key) => key.trim()))
-          : undefined;
-        const groups = registry
-          .groups()
-          .filter((group) => !wanted || wanted.has(group.key));
-        const found = await Promise.all(
-          groups.map(async (group) => {
-            const matches = await group.search(context, q, limit);
-            return matches && matches.total > 0
-              ? {
-                  key: group.key,
-                  total: matches.total,
-                  rows: matches.rows.slice(0, limit),
-                }
-              : undefined;
-          }),
-        );
-        const data: GlobalSearchRecordGroupResult[] = found.filter(
-          (group) => group !== undefined,
+        const data = await registry.search(
+          { userId: context.get('auth')!.user.id, request: context },
+          q,
+          {
+            ...(only
+              ? { groups: only.split(',').map((key) => key.trim()) }
+              : {}),
+            limit,
+          },
         );
         return context.json({ data });
       },

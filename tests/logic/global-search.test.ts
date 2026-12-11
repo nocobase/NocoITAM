@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { globalSearchToken } from '@nocobase/app-plugin-global-search/server/tokens';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
 import {
   createTestApp,
@@ -21,7 +22,7 @@ interface Group {
  * The global search over ITAM's lists: one request, grouped by the list page each
  * result belongs to, each group read under the caller's own `read`.
  */
-describe('the global search over ITAM\'s lists', () => {
+describe("the global search over ITAM's lists", () => {
   let app: TestApp;
 
   beforeEach(async () => {
@@ -103,6 +104,24 @@ describe('the global search over ITAM\'s lists', () => {
     });
     expect(response.status).toBe(200);
     expect(((await response.json()) as { data: Group[] }).data).toEqual([]);
+  });
+
+  // An agent's tool has no request: the groups decide from the person it
+  // acts for, as Asset Steward's own tools do, and reach the same answer.
+  it('searches for a person without a request the same way', async () => {
+    const registry = app.container.resolve(globalSearchToken);
+    const keys = async (userId: string) =>
+      (await registry.search({ userId }, 'northwind', { limit: 5 })).map(
+        (group) => group.key,
+      );
+    expect(await keys('mia')).toEqual(['people', 'vendors', 'departments']);
+    expect(await keys('eve')).toEqual([]);
+  });
+
+  it('leaves the agent tool to Asset Steward', () => {
+    expect(app.container.resolve(globalSearchToken).agentToolOffered()).toBe(
+      false,
+    );
   });
 
   it('asks for something to search for', async () => {
