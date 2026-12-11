@@ -4172,6 +4172,14 @@ const ruRU: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Роли' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Мои беседы',
+      chat: { emptyTitle: 'Чем может помочь Хранитель активов?' },
+    },
   },
 };
 

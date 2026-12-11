@@ -3947,6 +3947,14 @@ const jaJP: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'ロール' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: '自分の会話',
+      chat: { emptyTitle: '資産管理エージェントに何を手伝ってもらいますか？' },
+    },
   },
 };
 

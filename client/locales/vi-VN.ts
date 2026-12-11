@@ -3957,6 +3957,14 @@ const viVN: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Vai trò' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Cuộc trò chuyện của tôi',
+      chat: { emptyTitle: 'Quản gia Tài sản có thể giúp gì cho bạn?' },
+    },
   },
 };
 

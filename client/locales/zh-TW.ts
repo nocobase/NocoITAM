@@ -3727,7 +3727,13 @@ const zhTW: AppResource = {
     '@nocobase/app-plugin-users': { page: { roles: '角色' } },
     // The conversations page's title: ITAM calls them 对话 everywhere
     // (2026-12-11), the plugin 会话.
-    '@nocobase/app-plugin-agents': { myConversations: '我的對話' },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      myConversations: '我的對話',
+      chat: { emptyTitle: '資產管家能幫你做什麼？' },
+    },
   },
 };
 
