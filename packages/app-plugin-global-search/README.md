@@ -1,6 +1,6 @@
 # @nocobase/app-plugin-global-search
 
-One search box over an application: the records it registers, grouped by the list they belong to with each group's count as a filter chip; its pages and quick commands, matched by name; anything else it adds, such as conversations; and, optionally, a question to an assistant answered in the box. It opens with ⌘K (Ctrl+K elsewhere). The plugin owns the dialog, the shortcut, the route that runs the searches and the registry behind it; the application decides what each group finds, who may read it, how a record opens and what the assistant is. It started in NocoITAM and keeps no ITAM-specific names, so other applications can register their own groups unchanged.
+One search box over an application: the records it registers, grouped by the list they belong to with each group's count as a filter chip; its pages and quick commands, matched by name; anything else it adds, such as conversations; and, optionally, a question to an assistant answered in the box. With the Agents plugin, the same search is a tool (`search_records`) its conversations can call for the person chatting. It opens with ⌘K (Ctrl+K elsewhere). The plugin owns the dialog, the shortcut, the route that runs the searches and the registry behind it; the application decides what each group finds, who may read it, how a record opens and what the assistant is. It started in NocoITAM and keeps no ITAM-specific names, so other applications can register their own groups unchanged.
 
 ## Using it
 

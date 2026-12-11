@@ -60,7 +60,10 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `itam_stats`, `itam_availability`, `itam_model_match`,
   `itam_onboarding_plan`, `itam_device_sync_review`, `itam_plan_ops`,
   `itam_plan_create` and `itam_read_skill` (a method skill from the
-  library). Each runs `server/providers/itam-agents/reads.ts` as the person
+  library). Not the global search plugin's `search_records`:
+  ITAM turns it off (2026-12-11, `registerItamGlobalSearch`), since its
+  scope's list would replace that plugin's anyway and `itam_search` finds
+  by words as well as fields, views and ids. Each runs `server/providers/itam-agents/reads.ts` as the person
   chatting (`readerFor(container, context.user.id)` → `scopeFor`), exactly
   as the pages would show it; a refusal comes back as `{ error }` for the
   model to act on, not thrown. A tool's output must be plain JSON, and only

@@ -19,13 +19,15 @@ import { globalSearchToken } from '../../server/tokens.js';
 const authentication = {
   required: () =>
     createMiddleware(async (context, next) => {
-      if (!context.req.header('x-user'))
+      const user = context.req.header('x-user');
+      if (!user)
         throw new ApiError({
           status: 'UNAUTHENTICATED',
           reason: 'NO_SESSION',
           domain: 'test',
           message: 'Sign in first.',
         });
+      context.set('auth', { user: { id: user }, session: {} } as never);
       await next();
     }),
 };
@@ -61,13 +63,13 @@ describe('the global search route', () => {
       };
     registry.register({ key: 'people', search: searchIn('people', people) });
     registry.register({ key: 'devices', search: searchIn('devices', devices) });
-    // Only `ann` may read the secrets.
+    // Only `ann` may read the secrets; the search box sends its request.
     registry.register({
       key: 'secrets',
-      search: async (request, term, limit) =>
-        request.req.header('x-user') === 'ann'
+      search: async (reader, term, limit) =>
+        reader.userId === 'ann' && reader.request?.req.header('x-user')
           ? searchIn('secrets', [{ id: 's1', name: 'Ann’s safe' }])(
-              request,
+              reader,
               term,
               limit,
             )

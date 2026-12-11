@@ -255,8 +255,11 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   groups are `server/providers/itam/global-search.ts` (`SEARCH_GROUPS`,
   moved from the workbench routes), each answering
   `GET /api/globalSearch/records` under the caller's own `read` through
-  `maybeDecide`, decided once per request and collection, and left out
-  when they may not read it; the client's `SEARCH_PAGES` in
+  `maybeDecide` (or `scopeFor` when a search has no request), decided once
+  per search and collection, and left out when they may not read it. The
+  plugin's agent tool, `search_records`, is turned off
+  (`offerAgentTool(false)`): Asset Steward's scope sets its own tool list
+  and `itam_search` covers it; the client's `SEARCH_PAGES` in
   `client/lib/itam/search.ts` keys the same groups to their pages. Each
   shows its first five with the total as a filter chip (after Clarify's);
   a chip reads that group again with twenty, and a group's last row opens
