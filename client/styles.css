@@ -239,6 +239,23 @@
   @apply h-auto min-h-5 gap-1 rounded-md border-0 px-2 py-0.5 text-xs font-medium whitespace-nowrap;
 }
 
+/* Application change (ITAM, 2026-12-11): the Agents plugin draws its tags
+   with its own `AgTag` (a rounded pill marked `data-tone`), not `Badge`, so
+   the contract above does not reach them. They take it here: the same
+   radius and padding, no status dot (ITAM's state tags have none), and the
+   tag that says what kind of agent a row is (Chat, Coding; `data-kind`)
+   outlined in grey as ITAM's kind tags are, rather than tinted. To be
+   proposed to the plugin. */
+span.rounded-full[data-tone] {
+  @apply min-h-5 rounded-md px-2 py-0.5;
+}
+span.rounded-full[data-tone] > span[aria-hidden='true'].rounded-full {
+  @apply hidden;
+}
+span.rounded-full[data-tone][data-kind] {
+  @apply border border-border bg-transparent text-muted-foreground;
+}
+
 /* Legacy outline tags use the same filled treatment as neutral tags. */
 [data-slot='badge'][data-variant='outline'] {
   @apply bg-muted text-muted-foreground;
