@@ -33,7 +33,10 @@ import { secretsServiceToken } from '@nocobase/app-server/secrets';
 import { databaseManagerToken } from '@nocobase/db';
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { idGeneratorToken } from '@nocobase/app-server/id-generator';
-import { assistantBinding } from '../itam-agents/assistant.js';
+import {
+  assistantBinding,
+  ensureStewardChatAgent,
+} from '../itam-agents/assistant.js';
 import {
   ServiceProvider,
   type ServiceContainer,
@@ -729,6 +732,14 @@ export default class ItamProvider extends ServiceProvider<Application> {
               ? assistantBinding(container.resolve(agentsToken), userId)
               : null,
           nextId: () => container.resolve(idGeneratorToken).generateString(),
+          steward: async (name, byUserId) =>
+            container.has(agentsToken)
+              ? ensureStewardChatAgent(
+                  container.resolve(agentsToken),
+                  name,
+                  byUserId,
+                )
+              : null,
         },
         // Who stands in as the colleague deciding the demo's requests:
         // another account that may approve purchase orders, else any other

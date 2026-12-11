@@ -9,6 +9,7 @@ import type { DemoConversationSet } from '../demo-conversations.js';
  */
 export const ZH_CN: DemoConversationSet = {
   language: 'zh-CN',
+  assistantName: '资产管家',
   currency: 'CNY',
   conversations: [
     {

@@ -72,6 +72,8 @@ export interface DemoConversationFixture {
 
 export interface DemoConversationSet {
   readonly language: string;
+  /** Asset Steward's name in the set's language, given to its Chat Agent. */
+  readonly assistantName: string;
   /** The currency the demo's prices were in when the answers were given. */
   readonly currency: string;
   readonly conversations: readonly DemoConversationFixture[];
@@ -89,6 +91,16 @@ export interface DemoConversations {
   binding(userId: string): Promise<Json | null>;
   /** A conversation or message id, of the kind the plugin makes. */
   nextId(): string;
+  /**
+   * Sets up Asset Steward's Chat Agent under `name`, the team's default
+   * (`ensureStewardChatAgent` in `itam-agents/assistant.ts`), and answers
+   * the model it stands for; null without a chat model. Absent in a bare
+   * harness.
+   */
+  steward?(
+    name: string,
+    byUserId: string,
+  ): Promise<{ readonly modelService: string; readonly model: string } | null>;
 }
 
 /** Where a numbered record kind lives, as fixtures name it. */
@@ -339,13 +351,24 @@ export async function seedDemoConversations(options: {
   readonly track: (collection: string, id: string) => Promise<void>;
 }): Promise<void> {
   const { database, conversations, set, owners } = options;
+  // Asset Steward's Chat Agent first (2026-12-11), whatever the currency:
+  // the chat panel offers it by name, and the conversations below answer
+  // with its model, so they show under it.
+  const steward =
+    owners.importer && conversations.steward
+      ? await conversations
+          .steward(set.assistantName, owners.importer)
+          .catch(() => null)
+      : null;
   if (set.currency !== options.currency) return;
   const binding = owners.importer
     ? await conversations.binding(owners.importer)
     : null;
   if (!binding) return;
   const values = await lookups(database, set, options.today);
-  const model = modelOf(binding);
+  const model = steward
+    ? { service: steward.modelService, model: steward.model }
+    : modelOf(binding);
   const query = database.query();
   const now = Date.now();
   const entries = set.conversations.flatMap((fixture) =>

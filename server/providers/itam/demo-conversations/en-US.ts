@@ -9,6 +9,7 @@ import type { DemoConversationSet } from '../demo-conversations.js';
  */
 export const EN_US: DemoConversationSet = {
   language: 'en-US',
+  assistantName: 'Asset Steward',
   currency: 'USD',
   conversations: [
     {
