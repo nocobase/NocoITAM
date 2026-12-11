@@ -3385,7 +3385,7 @@ const ptBR: AppResource = {
     dock: {
       placeholder: 'Pergunte qualquer coisa…',
       attach: 'Anexar arquivos',
-      model: 'Modelo',
+      agent: 'Agente',
       send: 'Enviar',
       suggestions: 'Perguntas sugeridas',
       removeFile: 'Remover {{name}}',

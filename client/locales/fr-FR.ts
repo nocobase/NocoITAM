@@ -3399,7 +3399,7 @@ const frFR: AppResource = {
     dock: {
       placeholder: 'Posez votre question…',
       attach: 'Joindre des fichiers',
-      model: 'Modèle',
+      agent: 'Agent',
       send: 'Envoyer',
       suggestions: 'Questions suggérées',
       removeFile: 'Retirer {{name}}',

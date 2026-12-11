@@ -3174,7 +3174,7 @@ const zhCN: AppResource = {
     dock: {
       placeholder: '问任何问题…',
       attach: '添加文件',
-      model: '模型',
+      agent: 'Agent',
       send: '发送',
       suggestions: '建议的问题',
       removeFile: '移除 {{name}}',

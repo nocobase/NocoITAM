@@ -3337,7 +3337,7 @@ const jaJP: AppResource = {
     dock: {
       placeholder: '何でも質問してください…',
       attach: 'ファイルを添付',
-      model: 'モデル',
+      agent: 'エージェント',
       send: '送信',
       suggestions: 'おすすめの質問',
       removeFile: '{{name}} を外す',

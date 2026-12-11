@@ -3405,7 +3405,7 @@ const esES: AppResource = {
     dock: {
       placeholder: 'Pregunte lo que quiera…',
       attach: 'Adjuntar archivos',
-      model: 'Modelo',
+      agent: 'Agente',
       send: 'Enviar',
       suggestions: 'Preguntas sugeridas',
       removeFile: 'Quitar {{name}}',

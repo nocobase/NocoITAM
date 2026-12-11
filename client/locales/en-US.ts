@@ -3381,7 +3381,7 @@ const messages = {
     dock: {
       placeholder: 'Ask anything…',
       attach: 'Attach files',
-      model: 'Model',
+      agent: 'Agent',
       send: 'Send',
       suggestions: 'Suggested questions',
       removeFile: 'Remove {{name}}',

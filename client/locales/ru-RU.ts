@@ -3534,7 +3534,7 @@ const ruRU: AppResource = {
     dock: {
       placeholder: 'Спросите что угодно…',
       attach: 'Прикрепить файлы',
-      model: 'Модель',
+      agent: 'Агент',
       send: 'Отправить',
       suggestions: 'Предлагаемые вопросы',
       removeFile: 'Удалить {{name}}',

@@ -3138,7 +3138,7 @@ const zhTW: AppResource = {
     dock: {
       placeholder: '問任何問題…',
       attach: '新增檔案',
-      model: '模型',
+      agent: '代理',
       send: '送出',
       suggestions: '建議的問題',
       removeFile: '移除 {{name}}',

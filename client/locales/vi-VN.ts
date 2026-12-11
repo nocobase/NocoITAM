@@ -3335,7 +3335,7 @@ const viVN: AppResource = {
     dock: {
       placeholder: 'Hỏi bất cứ điều gì…',
       attach: 'Đính kèm tệp',
-      model: 'Mô hình',
+      agent: 'Tác tử',
       send: 'Gửi',
       suggestions: 'Câu hỏi gợi ý',
       removeFile: 'Gỡ {{name}}',

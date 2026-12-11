@@ -3369,7 +3369,7 @@ const idID: AppResource = {
     dock: {
       placeholder: 'Tanyakan apa saja…',
       attach: 'Lampirkan file',
-      model: 'Model',
+      agent: 'Agen',
       send: 'Kirim',
       suggestions: 'Pertanyaan yang disarankan',
       removeFile: 'Lepas {{name}}',

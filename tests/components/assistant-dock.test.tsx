@@ -40,8 +40,6 @@ vi.mock('../../client/lib/itam/api.js', () => ({
   useItamSettings: () => ({ data: { ai: { assistantDock: state.dock } } }),
 }));
 vi.mock('../../client/lib/itam/ask.js', () => ({
-  modelKey: (model: { modelService: string; model: string }) =>
-    `${model.modelService}/${model.model}`,
   useAgentReadiness: () =>
     state.demo
       ? {
@@ -52,7 +50,7 @@ vi.mock('../../client/lib/itam/ask.js', () => ({
       : state.ready
         ? { state: 'ready', agent: { id: 'chat-1', mode: 'online' } }
         : { state: 'unavailable', agent: null, reason: 'ai.unavailable' },
-  useAskModels: () => ({ models: [], model: undefined, select: vi.fn() }),
+  useAskAgents: () => ({ agents: [], agent: undefined, select: vi.fn() }),
   useAskAgent: () => state.ask,
   useAskFiles: () => ({
     files: [],

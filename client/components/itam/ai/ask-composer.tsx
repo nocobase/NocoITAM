@@ -1,6 +1,5 @@
 import { ArrowUp, Paperclip, Sparkles, X } from 'lucide-react';
 import {
-  Fragment,
   useRef,
   type KeyboardEvent,
   type ReactElement,
@@ -17,10 +16,7 @@ import {
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
-  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from '#components/ui/select';
@@ -29,7 +25,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '#components/ui/tooltip';
-import { modelKey, type AskFile, type AskModel } from '@/lib/itam/ask';
+import type { AskFile } from '@/lib/itam/ask';
 import { useFileDrag } from '@/lib/itam/file-drag';
 
 import type { AskDraft } from './ask-draft.js';
@@ -38,9 +34,10 @@ import type { AskDraft } from './ask-draft.js';
 // box's composer at the bottom of pages: the
 // question grows past one line (Enter sends, Shift+Enter breaks the line),
 // files are attached with the paperclip, dropped or pasted and uploaded at
-// once, and the model the conversation runs on is picked beside them.
+// once, and the Chat Agent it goes to is picked beside them (a model
+// until 2026-12-11).
 // Collapsed (the dock until it is clicked), it is one line: the AI mark,
-// the question and the send button, without the files and the model. The
+// the question and the send button, without the files and the agent. The
 // question's textarea keeps its place in the tree between the two, so the
 // focus that expands the box stays in it. Inside a TooltipProvider.
 export function AskComposer({
@@ -66,28 +63,14 @@ export function AskComposer({
   // The question's padding and type size in the expanded box.
   inputClassName: string;
   onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
-  // The model menu opening or closing: it lies outside the box, so the dock
+  // The agent menu opening or closing: it lies outside the box, so the dock
   // keeps itself expanded while it is open.
   onModelMenu?: (open: boolean) => void;
 }): ReactElement {
   const { t } = useTranslation();
   const drag = useFileDrag(!disabled);
   const fileRef = useRef<HTMLInputElement>(null);
-  const { files, model } = draft;
-  // The models by service, as the select groups them.
-  const groups = [...draft.models].reduce<
-    { key: string; label: string; models: AskModel[] }[]
-  >((list, item) => {
-    const group = list.find((entry) => entry.key === item.modelService);
-    if (group) group.models.push(item);
-    else
-      list.push({
-        key: item.modelService,
-        label: item.serviceTitle,
-        models: [item],
-      });
-    return list;
-  }, []);
+  const { files, agent } = draft;
   const attachLabel = t('ai.dock.attach');
   const sendLabel = t('ai.dock.send');
 
@@ -218,43 +201,32 @@ export function AskComposer({
                 </TooltipTrigger>
                 <TooltipContent>{attachLabel}</TooltipContent>
               </Tooltip>
-              {model && draft.models.length > 1 && (
+              {agent && draft.agents.length > 1 && (
                 <Select
-                  value={modelKey(model)}
+                  value={agent.id}
                   disabled={disabled}
                   onOpenChange={(open) => onModelMenu?.(open)}
                   onValueChange={(next) => {
-                    if (typeof next === 'string') draft.selectModel(next);
+                    if (typeof next === 'string') draft.selectAgent(next);
                   }}
                 >
                   <SelectTrigger
                     size='sm'
-                    aria-label={t('ai.dock.model')}
-                    title={model.modelLabel}
+                    aria-label={t('ai.dock.agent')}
+                    title={agent.label}
                     className='max-w-48 min-w-0 rounded-full border-0 bg-muted/60 shadow-none'
                   >
                     <SelectValue>
-                      <span className='truncate'>{model.modelLabel}</span>
+                      <span className='truncate'>{agent.label}</span>
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent className='max-h-96 min-w-56'>
-                    {groups.map((group, index) => (
-                      <Fragment key={group.key}>
-                        {index > 0 && <SelectSeparator />}
-                        <SelectGroup>
-                          <SelectLabel>{group.label}</SelectLabel>
-                          {group.models.map((item) => (
-                            <SelectItem
-                              key={modelKey(item)}
-                              value={modelKey(item)}
-                            >
-                              <span className='block max-w-64 truncate'>
-                                {item.modelLabel}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </Fragment>
+                    {draft.agents.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        <span className='block max-w-64 truncate'>
+                          {item.label}
+                        </span>
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

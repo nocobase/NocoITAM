@@ -3309,7 +3309,7 @@ const koKR: AppResource = {
     dock: {
       placeholder: '무엇이든 물어보십시오…',
       attach: '파일 첨부',
-      model: '모델',
+      agent: '에이전트',
       send: '보내기',
       suggestions: '추천 질문',
       removeFile: '{{name}} 제거',

@@ -185,8 +185,13 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `/itam/ai/status` (the plugin resolves inside its own transaction, where
   authorization cannot be asked on SQLite). Asset Steward then reads the record with
   its tools. `useItamAi()` says whether a model is there (`/itam/ai/status`:
-  the default chat model, which it also names so the ask box offers it
-  first) and opens or starts conversations. Every AI shortcut on a page is blue text with a sparkle
+  the default chat model) and opens or starts conversations. The ask box
+  at the bottom of pages offers the **Chat Agents**, as the panel's picker
+  does (`useAskAgents`, 2026-12-11), the reader's default first, else the
+  team's (Asset Steward), and remembers the one picked. A conversation names
+  the agent's model and the plugin files it under the Chat Agent of that
+  model; until then the box offered the services' models, the work model
+  first, so page questions went to whichever Chat Agent had that model. Every AI shortcut on a page is blue text with a sparkle
   (`AiShortcut`), not a button.
 - **The web** (2026-10-20; the Agents plugin's native web search since
   2026-12-10, as NocoCRM): ITAM keeps no search of its own. Asset Steward

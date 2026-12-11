@@ -3,7 +3,6 @@ import {
   chatKeys,
   useChatAgents,
   useChatAttachments,
-  useChatModels,
   useChatPanel,
   useChatApi,
   type ChatContextItem,
@@ -85,67 +84,70 @@ export function useAgentReadiness(): AgentReadiness {
   return { state: 'ready', agent };
 }
 
-/** A chat model a question may be answered with, named for the menu. */
-export interface AskModel extends ModelRef {
-  readonly serviceTitle: string;
-  readonly modelLabel: string;
+/**
+ * A Chat Agent a question from a page may go to, named for the menu, with
+ * the model it answers with: a new conversation names the model, and the
+ * plugin files it under the Chat Agent of that model.
+ */
+export interface AskAgent {
+  readonly id: string;
+  readonly label: string;
+  readonly model: ModelRef;
 }
 
-/** A model choice by a key a select can hold. */
-export const modelKey = (model: ModelRef): string =>
-  `${model.modelService}/${model.model}`;
-
-const MODEL_KEY = 'nocoitam:agent-model';
+const AGENT_KEY = 'nocoitam:ask-agent';
 
 /**
- * The chat models a new conversation may answer with (the plugin's catalog,
- * the default first, as `/itam/ai/status` names it) and the one picked for
- * the next conversation, which this browser remembers.
+ * The Chat Agents a question from a page may go to, as the panel's picker
+ * offers them, and the one picked for the next conversation, which this
+ * browser remembers; until one is picked, the reader's default, else the
+ * team's (Asset Steward). Since 2026-12-11; until then the box offered the
+ * services' chat models, the work model first, so a question went to
+ * whichever Chat Agent answered with that model, another than Asset
+ * Steward when the work model was not its own.
  */
-export function useAskModels(): {
-  readonly models: readonly AskModel[];
-  readonly model: AskModel | undefined;
-  readonly select: (key: string) => void;
+export function useAskAgents(): {
+  readonly agents: readonly AskAgent[];
+  readonly agent: AskAgent | undefined;
+  readonly select: (id: string) => void;
 } {
   const panel = useChatPanel();
-  const catalog = useChatModels(panel.available);
-  const status = useAiStatus();
-  const fallback = status.data?.model ?? null;
-  const models = useMemo(() => {
-    const all = (catalog.data ?? []).flatMap((service) =>
-      service.models
-        .filter((item) => item.kind === 'chat')
-        .map((item): AskModel => ({
-          modelService: service.name,
-          model: item.value,
-          serviceTitle: service.title,
-          modelLabel: item.label || item.value,
-        })),
+  const chatAgents = useChatAgents(panel.available);
+  const agents = useMemo(() => {
+    const online = (chatAgents.data ?? []).filter(
+      (item) => item.mode === 'online' && item.chatModel,
     );
-    const first = fallback ? modelKey(fallback) : null;
+    const first = itamChatAgent(online)?.id;
     return [
-      ...all.filter((item) => modelKey(item) === first),
-      ...all.filter((item) => modelKey(item) !== first),
-    ];
-  }, [catalog.data, fallback]);
-  const [key, setKey] = useState(() => {
+      ...online.filter((item) => item.id === first),
+      ...online.filter((item) => item.id !== first),
+    ].map((item): AskAgent => ({
+      id: item.id,
+      label: item.name,
+      model: {
+        modelService: item.chatModel!.modelService,
+        model: item.chatModel!.model,
+      },
+    }));
+  }, [chatAgents.data]);
+  const [id, setId] = useState(() => {
     try {
-      return localStorage.getItem(MODEL_KEY) ?? '';
+      return localStorage.getItem(AGENT_KEY) ?? '';
     } catch {
       return '';
     }
   });
   const select = useCallback((next: string): void => {
-    setKey(next);
+    setId(next);
     try {
-      localStorage.setItem(MODEL_KEY, next);
+      localStorage.setItem(AGENT_KEY, next);
     } catch {
       // Storage may be unavailable; the choice then lasts for the page.
     }
   }, []);
   return {
-    models,
-    model: models.find((item) => modelKey(item) === key) ?? models[0],
+    agents,
+    agent: agents.find((item) => item.id === id) ?? agents[0],
     select,
   };
 }

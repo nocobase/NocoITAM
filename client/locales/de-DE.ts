@@ -3401,7 +3401,7 @@ const deDE: AppResource = {
     dock: {
       placeholder: 'Fragen Sie etwas…',
       attach: 'Dateien anhängen',
-      model: 'Modell',
+      agent: 'Agent',
       send: 'Senden',
       suggestions: 'Vorgeschlagene Fragen',
       removeFile: '{{name}} entfernen',
