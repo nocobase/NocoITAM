@@ -119,7 +119,11 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   box, the global search, a page's shortcut — start one through
   `useStartConversation` (`ai-chat.tsx`), which submits through
   `useChatController().submissions` as the composer does and resolves with
-  the conversation's id. Since 2026-10-16 the panel looks
+  the conversation's id. It answers with the model the panel would
+  (2026-12-11; until then the default chat model, so a search question and
+  a panel conversation showed different model avatars): the one picked in
+  the panel, held in `client/lib/itam/chat-model.ts` rather than the view's
+  state, else the panel's Chat Agent's, else the default chat model. Since 2026-10-16 the panel looks
   and sits as NocoCRM's does, through `Application change (ITAM)` edits to
   the block: fixed at the window's right edge over the whole height, 28rem
   (`chat-panel.tsx`, drawn by `AgentChatShell`), the header and page making

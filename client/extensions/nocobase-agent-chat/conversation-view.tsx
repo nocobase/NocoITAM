@@ -20,7 +20,6 @@ import {
   type ChatTimelineItem,
 } from '@nocobase/app-plugin-agents/client/chat';
 import type { ConversationDetail } from '@nocobase/app-plugin-agents/shared/conversations';
-import type { ModelRef } from '@nocobase/app-plugin-agents/shared/models';
 import {
   ArchiveRestoreIcon,
   BotMessageSquareIcon,
@@ -64,6 +63,7 @@ import { MessageItem, PendingItem } from './message-item.js';
 // the plugin's native online agent (lib/itam/agent-text.ts).
 import { useAgentText } from '@/lib/itam/agent-text';
 import { useWebSearchFor } from '@/lib/itam/ai-chat';
+import { chooseChatModel, useChosenChatModel } from '@/lib/itam/chat-model';
 
 const NO_ITEMS: readonly ChatTimelineItem[] = [];
 
@@ -211,7 +211,10 @@ function ConversationBody({
   const actions = useConversationActions();
   const agents = useChatAgents(panel.open);
   const catalog = useChatModels(panel.open && !conversation);
-  const [chosenModel, setChosenModel] = useState<ModelRef | null>(null);
+  // Application change (2026-12-11): the model picked for a new
+  // conversation is ITAM's (`chat-model.ts`), so its other ways of asking
+  // answer with it too.
+  const chosenModel = useChosenChatModel();
   const run = conversation?.run ?? null;
   const stream = useChatStream(conversation?.execution ? conversationId : null);
   const receiving =
@@ -826,7 +829,7 @@ function ConversationBody({
                     catalog.isFetching || !catalog.isSuccess || !hasChatModels
                   }
                   onModelChange={(selected) => {
-                    setChosenModel(selected);
+                    chooseChatModel(selected);
                     selectConversation(null, 'online');
                     focusComposer();
                   }}
