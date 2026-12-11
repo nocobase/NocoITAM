@@ -3696,6 +3696,9 @@ const zhCN: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: '角色' } },
+    // The conversations page's title: ITAM calls them 对话 everywhere
+    // (2026-12-11), the plugin 会话.
+    '@nocobase/app-plugin-agents': { myConversations: '我的对话' },
   },
 };
 
