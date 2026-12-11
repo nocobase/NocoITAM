@@ -330,6 +330,22 @@ code[title^='itam_'] {
   display: none;
 }
 
+/* Application change (ITAM, 2026-12-11): on the conversations page the
+   list's 新对话 and 收起 buttons (36px, gap-2) sat further apart than the
+   conversation header's beside them (新对话, 详情, 更多: icon-sm, gap-1).
+   They take that header's size and gap. */
+div:has(> [data-testid='session-list-fold']) {
+  column-gap: --spacing(1);
+}
+div:has(> [data-testid='session-list-fold'])
+  > :is(
+    [data-testid='chat-new-conversation'],
+    [data-testid='session-list-fold']
+  ) {
+  width: --spacing(7);
+  height: --spacing(7);
+}
+
 /* Legacy outline tags use the same filled treatment as neutral tags. */
 [data-slot='badge'][data-variant='outline'] {
   @apply bg-muted text-muted-foreground;
