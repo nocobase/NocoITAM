@@ -32,7 +32,7 @@ import {
   type AssistantSetup,
 } from '@/lib/itam/agents';
 
-import { useItamSettings } from '@/lib/itam/api';
+import { useItamSettings, type ItamSettings } from '@/lib/itam/api';
 
 import { useSave } from '../settings/use-settings-save.js';
 import { useCanSetUpAi, useModelLabel } from './lib.js';
@@ -51,6 +51,7 @@ export function AssistantPage(): ReactElement {
   const { t } = useTranslation();
   const admin = useCanSetUpAi();
   const setup = useAssistantSetup(admin);
+  const settings = useItamSettings();
   const [error, setError] = useState<Error | null>(null);
   return (
     <Page>
@@ -69,10 +70,9 @@ export function AssistantPage(): ReactElement {
       ) : null}
       {admin ? (
         setup.data ? (
-          <>
-            <AssistantSettings setup={setup.data} />
-            <DockCard />
-          </>
+          settings.data ? (
+            <AssistantSettings setup={setup.data} ai={settings.data.ai} />
+          ) : null
         ) : setup.error ? (
           <p className='text-sm text-destructive'>{setup.error.message}</p>
         ) : (
@@ -88,12 +88,17 @@ const AUTO = '';
 
 function AssistantSettings({
   setup,
+  ai,
 }: {
   readonly setup: AssistantSetup;
+  readonly ai: ItamSettings['ai'];
 }): ReactElement {
   const { t } = useTranslation();
   const label = useModelLabel();
-  const save = useSaveAssistant();
+  const saveModels = useSaveAssistant();
+  const saveDock = useSave('ai');
+  const savedDock = ai.assistantDock !== false;
+  const [dock, setDock] = useState(savedDock);
   const [models, setModels] = useState<readonly string[]>(setup.models);
   const [defaultModel, setDefaultModel] = useState<string>(
     setup.defaultModel ?? AUTO,
@@ -106,10 +111,13 @@ function AssistantSettings({
     ? all.filter((key) => models.includes(key))
     : all;
   const chosenDefault = choices.includes(defaultModel) ? defaultModel : AUTO;
-  const dirty =
+  const modelsDirty =
     models.length !== setup.models.length ||
     models.some((key) => !setup.models.includes(key)) ||
     chosenDefault !== (setup.defaultModel ?? AUTO);
+  const dirty = modelsDirty || dock !== savedDock;
+  const pending = saveModels.isPending || saveDock.isPending;
+  const failure = saveModels.error ?? saveDock.error;
   const edit = () => setSaved(false);
   const auto = setup.offered[0];
   return (
@@ -117,93 +125,114 @@ function AssistantSettings({
       <CardHeader>
         <CardTitle className='text-base'>{t('agentsPage.settings')}</CardTitle>
       </CardHeader>
-      <CardContent className='grid max-w-2xl gap-5'>
-        {save.error ? (
-          <p className='text-sm text-destructive'>{save.error.message}</p>
+      <CardContent className='grid gap-5'>
+        {failure ? (
+          <p className='text-sm text-destructive'>{failure.message}</p>
         ) : null}
-        <Field>
-          <FieldLabel>{t('agentsPage.assistant.models')}</FieldLabel>
-          <Combobox
-            multiple
-            items={all}
-            value={[...models]}
-            itemToStringLabel={(key: string) => label(key)}
-            onValueChange={(next: string[]) => {
-              setModels(next);
-              edit();
-            }}
-          >
-            <ComboboxChips ref={anchor}>
-              <ComboboxValue>
-                {(values: string[]) => (
-                  <>
-                    {values.map((key) => (
-                      <ComboboxChip key={key}>{label(key)}</ComboboxChip>
-                    ))}
-                    <ComboboxChipsInput
-                      aria-label={t('agentsPage.assistant.models')}
-                      placeholder={
-                        values.length
-                          ? undefined
-                          : t('agentsPage.assistant.modelsAll')
-                      }
-                    />
-                  </>
-                )}
-              </ComboboxValue>
-            </ComboboxChips>
-            <ComboboxContent anchor={anchor}>
-              <ComboboxEmpty>
-                {t('agentsPage.assistant.noModels')}
-              </ComboboxEmpty>
-              <ComboboxList>
-                {(key: string) => (
-                  <ComboboxItem key={key} value={key}>
-                    <span className='truncate'>{label(key)}</span>
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </ComboboxContent>
-          </Combobox>
-          <FieldDescription>
-            {t('agentsPage.assistant.modelsHint')}
-          </FieldDescription>
-        </Field>
-        <Field>
-          <FieldLabel>{t('agentsPage.assistant.defaultModel')}</FieldLabel>
-          <Select
-            value={chosenDefault}
-            onValueChange={(next) => {
-              if (typeof next !== 'string') return;
-              setDefaultModel(next);
-              edit();
-            }}
-          >
-            <SelectTrigger
-              className='w-full'
-              aria-label={t('agentsPage.assistant.defaultModel')}
+        {/* The three fields side by side, one row (2026-12-11); the ask box
+            is the `ai.assistantDock` setting (设置 → 通用 until then), saved
+            by the same button. */}
+        <div className='grid gap-5 md:grid-cols-3 md:items-start'>
+          <Field>
+            <FieldLabel>{t('agentsPage.assistant.models')}</FieldLabel>
+            <Combobox
+              multiple
+              items={all}
+              value={[...models]}
+              itemToStringLabel={(key: string) => label(key)}
+              onValueChange={(next: string[]) => {
+                setModels(next);
+                edit();
+              }}
             >
-              <SelectValue>
-                {chosenDefault === AUTO
-                  ? t('agentsPage.assistant.auto', { model: label(auto) })
-                  : label(chosenDefault)}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={AUTO}>
-                {t('agentsPage.assistant.auto', { model: label(auto) })}
-              </SelectItem>
-              {choices.map((key) => (
-                <SelectItem key={key} value={key}>
-                  {label(key)}
+              <ComboboxChips ref={anchor}>
+                <ComboboxValue>
+                  {(values: string[]) => (
+                    <>
+                      {values.map((key) => (
+                        <ComboboxChip key={key}>{label(key)}</ComboboxChip>
+                      ))}
+                      <ComboboxChipsInput
+                        aria-label={t('agentsPage.assistant.models')}
+                        placeholder={
+                          values.length
+                            ? undefined
+                            : t('agentsPage.assistant.modelsAll')
+                        }
+                      />
+                    </>
+                  )}
+                </ComboboxValue>
+              </ComboboxChips>
+              <ComboboxContent anchor={anchor}>
+                <ComboboxEmpty>
+                  {t('agentsPage.assistant.noModels')}
+                </ComboboxEmpty>
+                <ComboboxList>
+                  {(key: string) => (
+                    <ComboboxItem key={key} value={key}>
+                      <span className='truncate'>{label(key)}</span>
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+            <FieldDescription>
+              {t('agentsPage.assistant.modelsHint')}
+            </FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel>{t('agentsPage.assistant.defaultModel')}</FieldLabel>
+            <Select
+              value={chosenDefault}
+              onValueChange={(next) => {
+                if (typeof next !== 'string') return;
+                setDefaultModel(next);
+                edit();
+              }}
+            >
+              <SelectTrigger
+                className='w-full'
+                aria-label={t('agentsPage.assistant.defaultModel')}
+              >
+                <SelectValue>
+                  {chosenDefault === AUTO
+                    ? t('agentsPage.assistant.auto', { model: label(auto) })
+                    : label(chosenDefault)}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={AUTO}>
+                  {t('agentsPage.assistant.auto', { model: label(auto) })}
                 </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldDescription>
-            {t('agentsPage.assistant.defaultHint')}
-          </FieldDescription>
-        </Field>
+                {choices.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {label(key)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription>
+              {t('agentsPage.assistant.defaultHint')}
+            </FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel>{t('settings.ai.assistantDock')}</FieldLabel>
+            <div className='flex h-9 items-center'>
+              <Switch
+                aria-label={t('settings.ai.assistantDock')}
+                checked={dock}
+                onCheckedChange={(next) => {
+                  setDock(next);
+                  edit();
+                }}
+              />
+            </div>
+            <FieldDescription>
+              {t('settings.ai.assistantDockHint')}
+            </FieldDescription>
+          </Field>
+        </div>
         <div className='flex items-center justify-end gap-3'>
           {saved && !dirty ? (
             <span role='status' className='text-xs text-muted-foreground'>
@@ -211,61 +240,28 @@ function AssistantSettings({
             </span>
           ) : null}
           <Button
-            disabled={!dirty || save.isPending}
+            disabled={!dirty || pending}
             onClick={() =>
-              save.mutate(
-                {
-                  models,
-                  defaultModel: chosenDefault === AUTO ? null : chosenDefault,
-                },
-                { onSuccess: () => setSaved(true) },
-              )
+              void Promise.all([
+                modelsDirty
+                  ? saveModels.mutateAsync({
+                      models,
+                      defaultModel:
+                        chosenDefault === AUTO ? null : chosenDefault,
+                    })
+                  : null,
+                dock !== savedDock
+                  ? saveDock.mutateAsync({ ...ai, assistantDock: dock })
+                  : null,
+              ])
+                .then(() => setSaved(true))
+                // Shown above the fields from the mutation's error.
+                .catch(() => undefined)
             }
           >
-            {t(
-              save.isPending
-                ? 'agentsPage.setup.saving'
-                : 'agentsPage.setup.save',
-            )}
+            {t(pending ? 'agentsPage.setup.saving' : 'agentsPage.setup.save')}
           </Button>
         </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-/**
- * The ask box at the foot of pages, for everyone: the `ai.assistantDock`
- * setting (设置 → 通用 until 2026-12-11), switched and saved at once.
- */
-function DockCard(): ReactElement | null {
-  const { t } = useTranslation();
-  const settings = useItamSettings();
-  const save = useSave('ai');
-  const ai = settings.data?.ai;
-  if (!ai) return null;
-  return (
-    <Card>
-      <CardContent className='flex items-start justify-between gap-4'>
-        <div className='grid gap-1'>
-          <p className='text-sm font-medium'>
-            {t('settings.ai.assistantDock')}
-          </p>
-          <p className='text-xs text-muted-foreground'>
-            {t('settings.ai.assistantDockHint')}
-          </p>
-          {save.error ? (
-            <p className='text-xs text-destructive'>{save.error.message}</p>
-          ) : null}
-        </div>
-        <Switch
-          aria-label={t('settings.ai.assistantDock')}
-          checked={ai.assistantDock !== false}
-          disabled={save.isPending}
-          onCheckedChange={(assistantDock) =>
-            save.mutate({ ...ai, assistantDock })
-          }
-        />
       </CardContent>
     </Card>
   );
