@@ -3458,6 +3458,7 @@ const ptBR: AppResource = {
       'Esta é uma demonstração: não é possível enviar novas perguntas. As conversas existentes podem ser lidas.',
     conversationSource: 'Perguntado em uma página',
     searchSource: 'Pesquisa global',
+    openConversations: 'Abrir em tela cheia',
     assistantName: 'Guardião de Ativos',
     assistantDescription:
       'Consulta o cadastro de ativos de TI e propõe alterações como planos que você confirma.',

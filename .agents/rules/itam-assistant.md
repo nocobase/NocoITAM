@@ -128,7 +128,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   (`useDemoConversationFallback`) and reopening the panel after a reload
   (`useKeepPanelAcrossReload`, `client/lib/itam/panel-reload.ts`: the
   plugin's layout clears its own saved panel state on every mount, a reload
-  included, so ITAM keeps a copy per person; 2026-12-11). The record drawer moves left of the
+  included, so ITAM keeps a copy per person; 2026-12-11) and 全屏打开 in
+  the history's header, which the plugin leaves out and does not let an
+  application replace (`HistoryOpenPage`, opening `/agent-chat`). The record drawer moves left of the
   docked panel (`.itam-record-drawer` in `client/styles.css`). Plugin
   messages are AI SDK `UIMessage`s (text, `tool-*` and data parts;
   `appUIMessageText` for the text), sent through the plugin's chat

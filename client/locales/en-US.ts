@@ -3452,6 +3452,7 @@ const messages = {
       'This is a demo: new questions cannot be sent. The conversations already here can be read.',
     conversationSource: 'Asked on a page',
     searchSource: 'Global search',
+    openConversations: 'Open full screen',
     // The assistant's name (2026-10-16; it was Noco until then).
     assistantName: 'Asset Steward',
     assistantDescription:

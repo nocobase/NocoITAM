@@ -3475,6 +3475,7 @@ const frFR: AppResource = {
       "Ceci est une démo : impossible d'envoyer de nouvelles questions. Les conversations existantes restent consultables.",
     conversationSource: 'Posée depuis une page',
     searchSource: 'Recherche globale',
+    openConversations: 'Ouvrir en plein écran',
     assistantName: 'Intendant des actifs',
     assistantDescription:
       'Recherche dans le registre des actifs informatiques et propose des modifications sous forme de plans que vous confirmez.',

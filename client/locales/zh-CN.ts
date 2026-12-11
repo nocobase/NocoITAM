@@ -3237,6 +3237,7 @@ const zhCN: AppResource = {
     demoReadOnly: '这是演示环境，不能发起新对话，可以查看已有的示例对话。',
     conversationSource: '页面提问',
     searchSource: '全局搜索',
+    openConversations: '全屏打开',
     // The assistant's name (2026-10-16; it was Noco until then).
     assistantName: '资产管家',
     assistantDescription:

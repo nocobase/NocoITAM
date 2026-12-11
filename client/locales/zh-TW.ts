@@ -3201,6 +3201,7 @@ const zhTW: AppResource = {
     demoReadOnly: '這是示範環境，無法發起新對話，可以查看既有的示範對話。',
     conversationSource: '頁面提問',
     searchSource: '全域搜尋',
+    openConversations: '全螢幕開啟',
     assistantName: '資產管家',
     assistantDescription:
       '在 IT 資產清冊中查找資訊，將變更整理成計畫，由你確認後執行。',

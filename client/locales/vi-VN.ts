@@ -3408,6 +3408,7 @@ const viVN: AppResource = {
       'Đây là bản demo: không thể gửi câu hỏi mới. Bạn vẫn có thể xem các cuộc trò chuyện có sẵn.',
     conversationSource: 'Hỏi từ trang',
     searchSource: 'Tìm kiếm toàn cục',
+    openConversations: 'Mở toàn màn hình',
     assistantName: 'Quản gia Tài sản',
     assistantDescription:
       'Tra cứu trong sổ đăng ký tài sản CNTT và đề xuất thay đổi dưới dạng kế hoạch để bạn xác nhận.',

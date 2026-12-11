@@ -3380,6 +3380,7 @@ const koKR: AppResource = {
       '데모 환경이므로 새 질문을 보낼 수 없습니다. 기존 대화는 읽을 수 있습니다.',
     conversationSource: '페이지에서 질문',
     searchSource: '전체 검색',
+    openConversations: '전체 화면으로 열기',
     assistantName: '자산 관리 에이전트',
     assistantDescription:
       'IT 자산 대장 전체에서 정보를 찾고, 변경 사항을 확인 후 실행하는 계획으로 제안합니다.',

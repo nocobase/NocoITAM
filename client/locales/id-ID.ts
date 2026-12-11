@@ -3444,6 +3444,7 @@ const idID: AppResource = {
       'Ini adalah demo: pertanyaan baru tidak dapat dikirim. Percakapan yang ada tetap dapat dibaca.',
     conversationSource: 'Ditanyakan di halaman',
     searchSource: 'Pencarian global',
+    openConversations: 'Buka layar penuh',
     assistantName: 'Penjaga Aset',
     assistantDescription:
       'Mencari informasi di seluruh register aset TI dan mengusulkan perubahan sebagai rencana yang Anda konfirmasi.',

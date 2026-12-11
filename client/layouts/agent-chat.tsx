@@ -4,6 +4,7 @@ import {
 } from '@nocobase/app-plugin-agents/client/chat';
 import type { ReactElement, ReactNode } from 'react';
 
+import { HistoryOpenPage } from '@/components/itam/ai/history-open-page';
 import { ITAM_CHAT_EXTENSIONS } from '@/lib/itam/chat-extensions';
 import { useDemoConversationFallback } from '@/lib/itam/conversations';
 import { useKeepPanelAcrossReload } from '@/lib/itam/panel-reload';
@@ -22,7 +23,8 @@ import {
  * (`ITAM_CHAT_EXTENSIONS`), the web search's line (`ITAM_TOOL_RENDERERS`)
  * and the names of Asset Steward's tools among the process steps
  * (`useItamToolSteps`) from here. It also reopens the panel after a reload
- * (`useKeepPanelAcrossReload`).
+ * (`useKeepPanelAcrossReload`) and adds 全屏打开 to its history's header
+ * (`HistoryOpenPage`).
  */
 export function AgentChatShell({
   children,
@@ -35,6 +37,7 @@ export function AgentChatShell({
         <ItamToolSteps />
         <DemoConversationFallback />
         <KeepPanelAcrossReload />
+        <HistoryOpenPage />
         {children}
       </AIToolRendererProvider>
     </ChatExtensionsContext.Provider>

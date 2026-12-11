@@ -3475,6 +3475,7 @@ const deDE: AppResource = {
       'Dies ist eine Demo: Neue Fragen können nicht gesendet werden. Die vorhandenen Unterhaltungen lassen sich lesen.',
     conversationSource: 'Auf einer Seite gefragt',
     searchSource: 'Globale Suche',
+    openConversations: 'Im Vollbild öffnen',
     assistantName: 'Asset Steward',
     assistantDescription:
       'Sucht im gesamten IT-Asset-Register und schlägt Änderungen als Pläne vor, die Sie bestätigen.',

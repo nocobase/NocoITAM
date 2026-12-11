@@ -3479,6 +3479,7 @@ const esES: AppResource = {
       'Esto es una demostración: no se pueden enviar preguntas nuevas. Las conversaciones existentes se pueden leer.',
     conversationSource: 'Preguntado en una página',
     searchSource: 'Búsqueda global',
+    openConversations: 'Abrir en pantalla completa',
     assistantName: 'Custodio de Activos',
     assistantDescription:
       'Consulta el registro de activos de TI y propone cambios como planes que usted confirma.',

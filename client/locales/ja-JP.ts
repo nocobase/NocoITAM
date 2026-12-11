@@ -3406,6 +3406,7 @@ const jaJP: AppResource = {
       'これはデモ環境のため、新しい質問は送信できません。既存の会話は閲覧できます。',
     conversationSource: 'ページからの質問',
     searchSource: '全体検索',
+    openConversations: '全画面で開く',
     assistantName: '資産管理エージェント',
     assistantDescription:
       'IT 資産台帳全体から情報を探し、変更を計画として提案します。計画はあなたが確認してから実行されます。',
