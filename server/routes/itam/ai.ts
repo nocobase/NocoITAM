@@ -1,4 +1,5 @@
 import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
+import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import type { Application } from '@nocobase/app-server/application';
 import {
   defineApiRoutes,
@@ -23,6 +24,7 @@ import { agentSwitches } from '../../providers/itam/agent-switches.js';
 import {
   FORM_GROUPS,
   FORM_GROUP_KEYS,
+  assistantModels,
   assistantSetting,
 } from '../../providers/itam/ai-setup.js';
 import { settingsServiceToken } from '../../providers/itam/settings.js';
@@ -105,12 +107,22 @@ export const aiRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
           const db = app.container.resolve(databaseManagerToken);
           const assistant = await assistantSetting(db);
           const forms = (await agentSwitches(db)).formCapture;
+          // The models Asset Steward's conversations may answer with, the
+          // default first (2026-12-11), so the ask box and the global
+          // search start on one the plugin takes (`useStartConversation`).
+          const models = app.container.has(agentsToken)
+            ? await assistantModels(
+                app.container.resolve(agentsToken),
+                db,
+              ).catch(() => [])
+            : [];
           return context.json({
             data: {
               available: model !== null,
               model,
               webSearch,
               assistant: assistant.enabled,
+              models,
               forms: Object.fromEntries(
                 FORM_GROUP_KEYS.flatMap((group) =>
                   FORM_GROUPS[group].map((task) => [

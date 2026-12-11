@@ -6,7 +6,6 @@ import {
   useChatController,
   useChatModels,
   useChatPanel,
-  newConversationAgent,
   type ChatContextItem,
 } from '@nocobase/app-plugin-agents/client/chat';
 import type {
@@ -84,6 +83,34 @@ export function itamChatAgent(
   );
 }
 
+/** A model's key as Asset Steward's models list it, `service/model`. */
+function modelKey(model: ModelRef): string {
+  return `${model.modelService}/${model.model}`;
+}
+
+/**
+ * The model a new ITAM conversation starts on (2026-12-11): the first of
+ * `preferred` that Asset Steward may answer with, else its default.
+ * `steward` holds the keys of its models, the default first; undefined
+ * when it has none.
+ */
+export function stewardModel(
+  steward: readonly string[],
+  preferred: readonly (ModelRef | null | undefined)[],
+): ModelRef | undefined {
+  const choice = preferred.find(
+    (model): model is ModelRef =>
+      Boolean(model) && steward.includes(modelKey(model as ModelRef)),
+  );
+  if (choice) return choice;
+  const [first] = steward;
+  // Split at the first slash: a service name has none, a model may.
+  const slash = first?.indexOf('/') ?? -1;
+  return first && slash > 0
+    ? { modelService: first.slice(0, slash), model: first.slice(slash + 1) }
+    : undefined;
+}
+
 /**
  * Whether a new conversation answering with `model` may search the web
  * (2026-12-10): the plugin can search with the model and its Chat Agent
@@ -141,21 +168,26 @@ export function useStartConversation(): (input: {
   readonly model?: ModelRef;
 }) => Promise<string> {
   const controller = useChatController();
-  // The model of the Chat Agent the panel would start a conversation with
-  // when none is given (2026-12-11; until then the system's default chat
-  // model, so a question from the search answered with another model than
-  // the panel): the one picked or last used there, else the reader's or the
-  // team's default, else the default chat model. Known here, so the web
-  // search it may do goes with it (`useWebSearchFor`).
+  // The model a new conversation starts on when none is given: the reader's
+  // own choice on the panel (the Chat Agent picked, last used or their
+  // default), while Asset Steward may answer with it; else Asset Steward's
+  // default from the Agents page (2026-12-11; until then the team's default
+  // Chat Agent, and a model outside Asset Steward's was refused by the
+  // plugin); else, with no catalog to say, the default chat model.
   const panel = useChatPanel();
   const agents = useChatAgents(panel.available);
-  const status = useAiStatus().data?.model ?? undefined;
+  const status = useAiStatus().data;
   const chatAgents = agents.data?.filter((agent) => agent.mode === 'online');
+  const find = (id: string | null | undefined) =>
+    id ? chatAgents?.find((agent) => agent.id === id) : undefined;
   const fallback =
-    newConversationAgent(chatAgents, panel.newAgentId, panel.lastAgentId)
-      ?.chatModel ??
-    itamChatAgent(agents.data)?.chatModel ??
-    status;
+    stewardModel(status?.models ?? [], [
+      find(panel.newAgentId)?.chatModel,
+      find(panel.lastAgentId)?.chatModel,
+      chatAgents?.find((agent) => agent.isMyDefault)?.chatModel,
+    ]) ??
+    status?.model ??
+    undefined;
   const searchFor = useWebSearchFor();
   const { rememberAgent } = panel;
   return useCallback(

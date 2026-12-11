@@ -150,12 +150,15 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   panel — the ask box, the global search, a page's shortcut — start one
   through `useStartConversation` (`ai-chat.tsx`), which submits through
   `useChatController().submissions` as the composer does and resolves with
-  the conversation's id. It answers with the model of the Chat Agent the
-  panel would start with (2026-12-11; until then the default chat model,
-  so a search question and a panel conversation showed different
-  avatars): the one picked or last used there (`newConversationAgent` with
-  the panel's `newAgentId` and `lastAgentId`), else the reader's or the
-  team's default Chat Agent, else the default chat model. A model picked
+  the conversation's id. It answers with the reader's own choice on the
+  panel — the Chat Agent picked, last used (`newAgentId`, `lastAgentId`)
+  or their default — while Asset Steward may answer with that model, else
+  Asset Steward's default from the Agents page (`stewardModel`, with the
+  models `/itam/ai/status` returns, default first), else the default chat
+  model when there is no catalog (2026-12-11). The team's default Chat
+  Agent does not override Asset Steward's default, and a model outside
+  Asset Steward's is never sent: the plugin refuses it ("outside this
+  configuration"). A model picked
   in the panel's composer without a Chat Agent is the panel's own and is
   not followed. An ask box floats
   at the bottom of the main column (`AssistantDock` in
