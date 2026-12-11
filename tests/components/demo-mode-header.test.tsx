@@ -2,15 +2,11 @@ import demoMode from '@nocobase/app-plugin-demo-mode/client';
 import { createAppClientConfig } from '@nocobase/app-client';
 import { answerApi, renderWithApp } from '@nocobase/app-testing/client';
 import { fireEvent, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { DemoModeMenu } from '@nocobase/app-plugin-demo-mode/client/menu';
 
 import { headerActions } from '../../client/header-actions.js';
-
-vi.mock('../../client/layouts/agent-chat.js', () => ({
-  AgentChatButton: () => null,
-}));
 
 // The header shows the buttons registered in client/header-actions.ts
 // (template 2.0.0-beta.13, 2026-12-09); the bar itself is tested in

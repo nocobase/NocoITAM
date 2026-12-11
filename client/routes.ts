@@ -287,31 +287,8 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
       auth: 'required',
       componentLoader: () => import('./pages/itam/device-sync.js'),
     },
-    // A conversation with the assistant as a page (the chat panel's "open
-    // as a page"); no menu entry, so no page grant: the Agents plugin
-    // answers each person for their own conversations only.
-    // The conversations page (2026-10-16, after NocoCRM's): the list alone,
-    // and one conversation beside it (`new` starts one). No menu entry: the
-    // panel's history and each conversation's own page button lead here.
-    {
-      name: 'agent-chat-list',
-      path: '/agent-chat',
-      auth: 'required',
-      // No menu entry, so the header's trail names it here, as NocoCRM's.
-      breadcrumb: { title: 'ai.conversations.title' },
-      componentLoader: () => import('./pages/itam/agent-chat.js'),
-      // One page for the list and the conversation open beside it, as
-      // NocoCRM's (2026-10-16): the conversation's address is a child that
-      // renders nothing, so moving between conversations keeps the page,
-      // its list's scroll and where 收起 returns to.
-      children: [
-        {
-          name: 'agent-chat',
-          path: ':conversationId',
-          componentLoader: () => import('./pages/itam/route-address.js'),
-        },
-      ],
-    },
+    // A conversation's own page is the Agents plugin's (`/agent-chat`,
+    // `chatPath` in client/plugins.ts, 2026-12-11).
     {
       name: 'notifications',
       path: '/notifications',

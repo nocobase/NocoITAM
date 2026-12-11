@@ -60,16 +60,17 @@ id-ID (2026-10-23), the codes the NocoBase plugins ship their own copy in, and k
 the plugins do not ship yet: in those two, ITAM's own pages are translated and a plugin's pages (sign-in, users,
 roles, the Agents settings, scheduled tasks, notifications) read in English until the plugin adds them. Each has, on the client, `client/locales/<L>.ts`
 (the application's copy), `system/<L>.ts` and `system/settings-<L>.ts` (the template's), `admin/<L>.ts` (the settings
-pages; en-US and zh-CN are the pairs in `admin/index.ts`) and a file in each of `client/extensions/nocobase-agent-chat` and
-`nocobase-device-approval`'s `locales/`, and on the server `server/locales/<L>.ts`; both
+pages; en-US and zh-CN are the pairs in `admin/index.ts`) and a file in
+`client/extensions/nocobase-device-approval/locales/`, and on the server `server/locales/<L>.ts`; both
 `index.ts` loaders list all twelve, and `pnpm nocobase locales check` holds them equal. That check reads every `.ts` file
 beside a loader as a language, which is why the settings copy lives in a folder. `AppResource` and the other locale
 types make a key missing from any language a type error, so a new string is written in all twelve. The calendar follows
 the language through `dayPickerLocale()` (`client/lib/itam/day-picker-locale.ts`). Only the interface is translated:
 demo data, seeds, scheduled-task titles and the assistant's prompts stay Chinese or English and fall back to English.
 
-The assistant is the Agents plugin's chat (`client/layouts/agent-chat.tsx`,
-the UI Library's `agent-chat` block in `client/extensions/nocobase-agent-chat/`).
+The assistant is the Agents plugin's chat: its own ✦ button, panel and
+conversation pages since 2026-12-11, with ITAM's plan cards and tool lines
+added in `client/layouts/agent-chat.tsx`.
 A page that shows a record pins it with `useAiPageContext` and asks through
 `useItamAi` (`client/lib/itam/ai-chat.tsx`); a form filled from material asks
 `useAiReading` (`POST /itam/ai/read`). The assistant reads through the `itam`

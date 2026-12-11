@@ -26,7 +26,6 @@ import {
   type AiReadingTask,
 } from './ai.js';
 import { useApi } from './api.js';
-import { useChosenChatModel } from './chat-model.js';
 
 /**
  * The assistant as the pages see it (template 1.0.0-beta.64): Asset Steward on the
@@ -142,19 +141,19 @@ export function useStartConversation(): (input: {
   readonly model?: ModelRef;
 }) => Promise<string> {
   const controller = useChatController();
-  // The model the chat panel would start a conversation with when none is
-  // given (2026-12-11; until then the system's default chat model, so a
-  // question from the search answered with another model than the panel):
-  // the one picked there, else its Chat Agent's, else the default chat model.
-  // Known here, so the web search it may do goes with it (`useWebSearchFor`).
+  // The model of the Chat Agent the panel would start a conversation with
+  // when none is given (2026-12-11; until then the system's default chat
+  // model, so a question from the search answered with another model than
+  // the panel): the one picked or last used there, else the reader's or the
+  // team's default, else the default chat model. Known here, so the web
+  // search it may do goes with it (`useWebSearchFor`).
   const panel = useChatPanel();
   const agents = useChatAgents(panel.available);
-  const chosen = useChosenChatModel();
   const status = useAiStatus().data?.model ?? undefined;
-  const target = newConversationAgent(agents.data, panel.newAgentId);
+  const chatAgents = agents.data?.filter((agent) => agent.mode === 'online');
   const fallback =
-    chosen ??
-    (target?.mode === 'online' ? target.chatModel : undefined) ??
+    newConversationAgent(chatAgents, panel.newAgentId, panel.lastAgentId)
+      ?.chatModel ??
     itamChatAgent(agents.data)?.chatModel ??
     status;
   const searchFor = useWebSearchFor();

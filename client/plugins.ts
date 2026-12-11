@@ -60,18 +60,11 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   scheduler(),
   mail({ routes: { mail: false, mailTeam: false } }),
   foundation(),
-  // Application change: Asset Steward's own panel and header button
-  // (layouts/agent-chat.tsx) and conversation pages (/agent-chat) take the
-  // place of the plugin's ✦, panel and /chat pages; System settings › AI and
-  // Personal settings › Agent stay. The plugin holds the chat's state around
-  // the layout, where ITAM's panel, button and dock read it; `chatPath` gives
-  // its links to a conversation ITAM's page (as NocoCRM, template 2.0).
-  agents({
-    headerAction: false,
-    panel: false,
-    chatRoutes: false,
-    chatPath: '/agent-chat',
-  }),
+  // The plugin's own ✦ button, panel and conversation pages (2026-12-11;
+  // until then copies of ITAM's own). ITAM adds its plan cards and tool lines
+  // to the panel (layouts/agent-chat.tsx); `chatPath` keeps the conversation
+  // pages' addresses as they were.
+  agents({ chatPath: '/agent-chat' }),
   demoMode(),
   importExport(),
   globalSearch(),

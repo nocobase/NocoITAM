@@ -13,7 +13,7 @@ import type { ReactElement } from 'react';
 
 import { Button } from '#components/ui/button';
 import { Spinner } from '#components/ui/spinner';
-import { ChatMarkdown } from '#extensions/nocobase-agent-chat/chat-markdown';
+import { ChatMarkdown } from '#components/itam/ai/chat-markdown';
 import { useAgentText } from '@/lib/itam/agent-text';
 
 /**
