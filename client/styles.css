@@ -254,6 +254,17 @@ span.rounded-full[data-tone] {
   line-height: 1.3;
 }
 
+/* Application change (ITAM, 2026-12-11): a row of the Agent page opens the
+   agent (`openAgentRow` in components/itam/plugin-page.tsx), so it points
+   like a row of ITAM's lists, and the ⋯ menu it opens on the way stays
+   hidden. To be proposed to the plugin with the row's own click. */
+.itam-plugin-page tr[data-testid^='agent-'] {
+  cursor: pointer;
+}
+body.itam-opening-row [role='menu'] {
+  visibility: hidden;
+}
+
 /* Legacy outline tags use the same filled treatment as neutral tags. */
 [data-slot='badge'][data-variant='outline'] {
   @apply bg-muted text-muted-foreground;
