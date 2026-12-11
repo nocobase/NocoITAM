@@ -2947,7 +2947,7 @@ const esES: AppResource = {
     ai: {
       title: 'Asistente de IA',
       description:
-        'Lo que hace Custodio de Activos en segundo plano; la guía de negocio está en Equipo de agentes → Guía de negocio, y los servicios de modelos en Configuración del sistema → AI → Modelos.',
+        'Lo que hace Custodio de Activos en segundo plano; la guía de negocio está en Agentes → Guía de negocio, y los servicios de modelos en Configuración del sistema → AI → Modelos.',
       onboardingAdvice: 'Sugerencias de incorporación',
       onboardingAdviceHint:
         'En la tarjeta de incorporación de una nueva persona, su responsable de incorporación puede pedir a Custodio de Activos que elija en segundo plano dispositivos, accesorios y puestos entre las existencias, con un motivo para cada uno, y luego confirmarlos o cambiarlos. Desactivado, solo los prepara en una conversación.',
@@ -3805,8 +3805,7 @@ const esES: AppResource = {
         'Las conversaciones pueden responder con estos modelos. Si no eliges ninguno, se ofrecen todos los modelos de los servicios habilitados, también los que se añadan después.',
       noModels: 'Ningún modelo coincide',
       defaultModel: 'Modelo predeterminado',
-      defaultHint:
-        'Una conversación nueva empieza con él; se puede cambiar en la conversación.',
+      defaultHint: 'Una conversación nueva empieza con él.',
       auto: 'Automático ({{model}})',
     },
     setup: {

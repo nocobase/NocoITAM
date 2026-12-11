@@ -2715,7 +2715,7 @@ const zhTW: AppResource = {
     ai: {
       title: 'AI 助理',
       description:
-        '資產管家在背景執行的工作；業務指引在「Agent 團隊 → 業務指引」，模型服務在「系統設定 → AI → 模型」',
+        '資產管家在背景執行的工作；業務指引在「Agents → 業務指引」，模型服務在「系統設定 → AI → 模型」',
       onboardingAdvice: '入職建議',
       onboardingAdviceHint:
         '入職負責人可以在新進人員的入職配備卡片上按「挑選」，資產管家會在背景從庫存中為新進人員挑選設備、配件和授權並寫明理由，由負責人確認或更換。關閉後只在對話中準備。',
@@ -3510,7 +3510,7 @@ const zhTW: AppResource = {
         '對話可以用這些模型回答。不選時提供所有已啟用服務的模型，之後新加的也會自動提供。',
       noModels: '沒有符合的模型',
       defaultModel: '預設模型',
-      defaultHint: '新對話預設使用它，對話中可以切換。',
+      defaultHint: '新對話預設使用它。',
       auto: '自動（{{model}}）',
     },
     setup: {

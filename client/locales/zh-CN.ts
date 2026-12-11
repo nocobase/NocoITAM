@@ -2746,7 +2746,7 @@ const zhCN: AppResource = {
     ai: {
       title: 'AI 助手',
       description:
-        '资产管家在后台做的事；业务指导在「Agent 团队 → 业务指导」，模型服务在「系统设置 → AI → 模型服务」',
+        '资产管家在后台做的事；业务指导在「Agents → 业务指导」，模型服务在「系统设置 → AI → 模型服务」',
       onboardingAdvice: '入职建议',
       onboardingAdviceHint:
         '入职负责人可以在新人的入职配备卡片上点「挑选」，资产管家在后台从库存里为新人挑选设备、配件和授权并写明理由，由他确认或更换。关闭后只在对话中准备。',
@@ -3551,7 +3551,7 @@ const zhCN: AppResource = {
         '对话可以用这些模型回答。不选时提供所有已启用服务的模型，之后新加的也会自动提供。',
       noModels: '没有匹配的模型',
       defaultModel: '默认模型',
-      defaultHint: '新对话默认使用它，对话中可以切换。',
+      defaultHint: '新对话默认使用它。',
       auto: '自动（{{model}}）',
     },
     setup: {

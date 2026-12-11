@@ -2942,7 +2942,7 @@ const frFR: AppResource = {
     ai: {
       title: 'Assistant IA',
       description:
-        'Ce que fait l’Intendant des actifs en arrière-plan ; les repères métier sont sous Équipe d’agents → Repères métier, les services de modèles sous Paramètres système → AI → Modèles.',
+        'Ce que fait l’Intendant des actifs en arrière-plan ; les repères métier sont sous Agents → Repères métier, les services de modèles sous Paramètres système → AI → Modèles.',
       onboardingAdvice: 'Suggestions d’arrivée',
       onboardingAdviceHint:
         'Sur la carte d’arrivée d’un arrivant, son responsable de l’arrivée peut demander à l’Intendant des actifs de choisir en arrière-plan appareils, accessoires et sièges dans le stock, avec un motif pour chacun, puis de les confirmer ou les modifier. Désactivé, il ne les prépare que dans une conversation.',
@@ -3800,8 +3800,7 @@ const frFR: AppResource = {
         'Les conversations peuvent répondre avec ces modèles. Sans choix, tous les modèles des services activés sont proposés, y compris ceux ajoutés plus tard.',
       noModels: 'Aucun modèle correspondant',
       defaultModel: 'Modèle par défaut',
-      defaultHint:
-        'Une nouvelle conversation commence avec lui ; on peut en changer dans la conversation.',
+      defaultHint: 'Une nouvelle conversation commence avec lui.',
       auto: 'Automatique ({{model}})',
     },
     setup: {

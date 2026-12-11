@@ -2919,7 +2919,7 @@ const idID: AppResource = {
     ai: {
       title: 'Asisten AI',
       description:
-        'Apa yang dikerjakan Penjaga Aset di latar belakang; panduan bisnis ada di Tim agen → Panduan bisnis, layanan model di Pengaturan sistem → AI → Model.',
+        'Apa yang dikerjakan Penjaga Aset di latar belakang; panduan bisnis ada di Agen → Panduan bisnis, layanan model di Pengaturan sistem → AI → Model.',
       onboardingAdvice: 'Saran onboarding',
       onboardingAdviceHint:
         'Pada kartu onboarding karyawan baru, penanggung jawab onboarding dapat meminta Penjaga Aset memilih perangkat, aksesori, dan kursi dari stok di latar belakang, beserta alasan masing-masing, lalu mengonfirmasi atau mengubahnya. Jika dinonaktifkan, persiapan hanya dilakukan dalam percakapan.',
@@ -3764,8 +3764,7 @@ const idID: AppResource = {
         'Percakapan bisa menjawab dengan model ini. Tanpa pilihan, semua model dari layanan yang diaktifkan ditawarkan, termasuk yang ditambahkan nanti.',
       noModels: 'Tidak ada model yang cocok',
       defaultModel: 'Model bawaan',
-      defaultHint:
-        'Percakapan baru dimulai dengan model ini; bisa diganti di percakapan.',
+      defaultHint: 'Percakapan baru dimulai dengan model ini.',
       auto: 'Otomatis ({{model}})',
     },
     setup: {

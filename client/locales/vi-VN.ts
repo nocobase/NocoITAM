@@ -2885,7 +2885,7 @@ const viVN: AppResource = {
     ai: {
       title: 'Trợ lý AI',
       description:
-        'Những việc Quản gia Tài sản làm ở chế độ nền; hướng dẫn nghiệp vụ nằm tại Đội tác tử → Hướng dẫn nghiệp vụ, dịch vụ mô hình tại Cài đặt hệ thống → AI → Mô hình.',
+        'Những việc Quản gia Tài sản làm ở chế độ nền; hướng dẫn nghiệp vụ nằm tại Tác tử → Hướng dẫn nghiệp vụ, dịch vụ mô hình tại Cài đặt hệ thống → AI → Mô hình.',
       onboardingAdvice: 'Gợi ý tiếp nhận nhân viên mới',
       onboardingAdviceHint:
         'Trên thẻ tiếp nhận của nhân viên mới, người phụ trách tiếp nhận có thể nhờ Quản gia Tài sản chọn thiết bị, phụ kiện và suất sử dụng từ tồn kho ở chế độ nền, kèm lý do cho từng mục, rồi xác nhận hoặc thay đổi. Khi tắt, việc chuẩn bị chỉ diễn ra trong cuộc trò chuyện.',
@@ -3725,8 +3725,7 @@ const viVN: AppResource = {
         'Cuộc trò chuyện có thể trả lời bằng các mô hình này. Nếu không chọn, mọi mô hình của các dịch vụ đã bật đều được cung cấp, kể cả mô hình thêm sau.',
       noModels: 'Không có mô hình phù hợp',
       defaultModel: 'Mô hình mặc định',
-      defaultHint:
-        'Cuộc trò chuyện mới bắt đầu với mô hình này; có thể đổi trong cuộc trò chuyện.',
+      defaultHint: 'Cuộc trò chuyện mới bắt đầu với mô hình này.',
       auto: 'Tự động ({{model}})',
     },
     setup: {

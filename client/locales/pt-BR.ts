@@ -2930,7 +2930,7 @@ const ptBR: AppResource = {
     ai: {
       title: 'Assistente de IA',
       description:
-        'O que o Guardião de Ativos faz em segundo plano; as orientações de negócio ficam em Equipe de agentes → Orientações de negócio, e os serviços de modelo em Configurações do sistema → AI → Modelos.',
+        'O que o Guardião de Ativos faz em segundo plano; as orientações de negócio ficam em Agentes → Orientações de negócio, e os serviços de modelo em Configurações do sistema → AI → Modelos.',
       onboardingAdvice: 'Sugestões de admissão',
       onboardingAdviceHint:
         'No cartão de admissão de um admitido, o responsável pela admissão pode pedir ao Guardião de Ativos que escolha, em segundo plano, dispositivos, acessórios e assentos no estoque, com um motivo para cada um, e depois confirmar ou alterar. Desativado, ele só prepara isso em uma conversa.',
@@ -3782,8 +3782,7 @@ const ptBR: AppResource = {
         'As conversas podem responder com estes modelos. Sem escolha, todos os modelos dos serviços habilitados são oferecidos, inclusive os adicionados depois.',
       noModels: 'Nenhum modelo corresponde',
       defaultModel: 'Modelo padrão',
-      defaultHint:
-        'Uma conversa nova começa com ele; dá para trocar na conversa.',
+      defaultHint: 'Uma conversa nova começa com ele.',
       auto: 'Automático ({{model}})',
     },
     setup: {

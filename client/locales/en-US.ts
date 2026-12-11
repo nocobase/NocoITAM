@@ -2935,7 +2935,7 @@ const messages = {
     ai: {
       title: 'AI assistant',
       description:
-        'What Asset Steward does in the background; the business guidance is under Agent team → Business guidance, the model services under System settings → AI → Model services.',
+        'What Asset Steward does in the background; the business guidance is under Agents → Business guidance, the model services under System settings → AI → Model services.',
       onboardingAdvice: 'Onboarding suggestions',
       onboardingAdviceHint:
         "On a joiner's onboarding card, their onboarding owner can ask Asset Steward to choose devices, accessories and seats from stock in the background, with a reason for each, then confirm or change them. Off, it prepares them only in a conversation.",
@@ -3782,8 +3782,7 @@ const messages = {
         'Conversations may answer with these. With none chosen, every model of the enabled services is offered, those added later too.',
       noModels: 'No matching model',
       defaultModel: 'Default model',
-      defaultHint:
-        'A new conversation starts on it; people can switch in the conversation.',
+      defaultHint: 'A new conversation starts on it.',
       auto: 'Automatic ({{model}})',
     },
     setup: {

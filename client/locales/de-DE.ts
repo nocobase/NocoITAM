@@ -2943,7 +2943,7 @@ const deDE: AppResource = {
     ai: {
       title: 'KI-Assistent',
       description:
-        'Was Asset Steward im Hintergrund tut; die fachliche Anleitung steht unter Agententeam → Fachliche Anleitung, die Modelldienste unter Systemeinstellungen → AI → Modelle.',
+        'Was Asset Steward im Hintergrund tut; die fachliche Anleitung steht unter Agenten → Fachliche Anleitung, die Modelldienste unter Systemeinstellungen → AI → Modelle.',
       onboardingAdvice: 'Onboarding-Vorschläge',
       onboardingAdviceHint:
         'Auf der Onboarding-Karte neuer Mitarbeitender kann die Onboarding-verantwortliche Person Asset Steward im Hintergrund Geräte, Zubehör und Plätze aus dem Bestand auswählen lassen, jeweils mit Begründung, und diese dann bestätigen oder ändern. Ausgeschaltet bereitet er sie nur in einer Unterhaltung vor.',
@@ -3800,8 +3800,7 @@ const deDE: AppResource = {
         'Gespräche können mit diesen Modellen antworten. Ohne Auswahl wird jedes Modell der aktivierten Dienste angeboten, auch später hinzugefügte.',
       noModels: 'Kein passendes Modell',
       defaultModel: 'Standardmodell',
-      defaultHint:
-        'Ein neues Gespräch beginnt damit; im Gespräch kann gewechselt werden.',
+      defaultHint: 'Ein neues Gespräch beginnt damit.',
       auto: 'Automatisch ({{model}})',
     },
     setup: {
