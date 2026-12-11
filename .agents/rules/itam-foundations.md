@@ -4,6 +4,16 @@ Read this before writing a service, a route, a transaction, a query on dates or 
 
 Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small; each rule is as it was written, with the date it was decided.
 
+- **Routes are not yet declared** (2026-12-11): the `/api/itam/*` routes
+  predate `describeRoute()`, so template 3.0.0-beta.1's route checks fail —
+  `pnpm nocobase openapi check` lists 197 problems. With the user's agreement
+  the check `application-owned GET routes declare their agent access` in
+  `tests/server/cli-actions.test.ts` is skipped and `pnpm check` leaves out
+  `pnpm nocobase openapi check`, until a separate change declares every route
+  (each GET either `runToken` or an `x-agent-read-opt-out` reason, see the
+  development Skill's `http-api.md`). That change turns both back on. A new
+  route declares itself now.
+
 - **A record lifecycle** (2026-10-18):
   disposals and, since 2026-10-19, purchase orders, repairs, stocktakes and
   devices move only through

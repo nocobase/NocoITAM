@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -40,12 +41,14 @@ describe('pnpm lint runs the UI component check', () => {
   it('chains the check after oxlint and ships the script', () => {
     const manifest = JSON.parse(
       readFileSync(path.join(appRoot, 'package.json'), 'utf8'),
-    ) as { scripts: Record<string, string>; files: string[] };
+    ) as { scripts: Record<string, string> };
     // Application change (ITAM): oxlint keeps ITAM's --disable-nested-config, so the local plugins' configs stay out.
     expect(manifest.scripts.lint).toBe(
       'oxlint --type-aware --deny-warnings --disable-nested-config && node scripts/lint-ui.mjs',
     );
-    expect(manifest.files).toContain('scripts/lint-ui.mjs');
+    // Application change (ITAM): the template lists what it publishes in `files`; ITAM, an application with no
+    // such list, ships its whole source, so the script only has to be there.
+    expect(existsSync(script)).toBe(true);
   });
 
   it('fails on a business page that breaks the frontend rules and names each finding', () => {
