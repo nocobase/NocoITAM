@@ -29,7 +29,7 @@ Wrap the shell in `GlobalSearchProvider` (it owns the open state, the typed word
 - `groups`: one per server group, in the order to show them, with its `label`, `icon`, `title(row)`, `detail(row)`, `open(row)` and `showAll(term)` (offered when there are more matches than shown, such as the list searched for the same words). Picking a group's chip reads that group again with more rows.
 - `sources`: anything else, each with a `key`, `label`, `icon` and either `items(term)` (found at once in the browser) or `load(term, signal)` (a request, only once something is typed). `kind: 'navigation'` (pages, commands) shows before anything is typed and after the records once something is; `'content'` (such as conversations) shows with the records. Filter with `matchesSearch(text, term)` so every source matches words the same way. Offer only what the viewer may open or do.
 - `ask`: left out, the box only searches. Given, the box gains an ask tab and an ask row under the results: `start(question)` sends the question and resolves to an id (such as a new conversation's), and `Answer` renders in the box with the question, that id, `back()` and `close()`. Make the answer a normal, titled conversation the person can find again rather than a temporary one.
-- `placeholder`: what the box searches, in the application's words.
+- `placeholder`: what the box searches, in the application's words; `hint`: the line shown before anything is typed when no source lists anything then, such as what the box matches. An application that offers only records passes no `sources` and a `hint`.
 
 ## The agent tool
 

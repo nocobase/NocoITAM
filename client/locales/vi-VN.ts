@@ -1926,10 +1926,8 @@ const viVN: AppResource = {
     },
   },
   search: {
-    pages: 'Trang',
-    commands: 'Tạo mới',
-    conversations: 'Cuộc trò chuyện',
-    placeholder: 'Tìm thiết bị, nhân sự, đơn hàng hoặc chuyển đến trang…',
+    placeholder: 'Tìm thiết bị, nhân sự, đơn hàng, mẫu…',
+    hint: 'Nhập số, số sê-ri, tên hoặc mẫu — nhiều từ theo thứ tự bất kỳ.',
     askPlaceholder:
       'Hỏi AI, ví dụ những MacBook nào hết bảo hành vào tháng sau',
     context: 'Tìm kiếm',

@@ -263,13 +263,13 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   `client/lib/itam/search.ts` keys the same groups to their pages. Each
   shows its first five with the total as a filter chip (after Clarify's);
   a chip reads that group again with twenty, and a group's last row opens
-  its list searched for the same words. No model takes part. The other
-  sources are `client/lib/itam/search-sources.tsx`, also after Clarify's:
-  the pages the viewer may open (the menu's and the settings menu's
-  leaves, from the route tree, with the section as detail) and 新建
-  commands for what they may create (each opening its list with
-  `?new=1`), both shown before anything is typed, and ITAM's
-  conversations matching the words. The 问 AI side of the box's segmented
+  its list searched for the same words, and each group shows its list's
+  menu icon. No model takes part. The box searches records and nothing
+  else: pages, 新建 commands and conversations were offered beside them
+  (after Clarify's) and dropped the same day, 2026-12-11 — the sidebar
+  lists the pages, a list's own button creates, the chat lists its
+  conversations, and they crowded the records out. Before anything is
+  typed it shows one line of hint (`search.hint`). The 问 AI side of the box's segmented
   搜索 | 问 AI switch answers in the dialog (2026-10-16, as NocoCRM does;
   `SearchAnswer` in `client/components/itam/ai/search-answer.tsx`). Since
   2026-12-11 the question starts an ordinary ITAM conversation titled by

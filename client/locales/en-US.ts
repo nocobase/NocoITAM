@@ -1962,10 +1962,8 @@ const messages = {
     },
   },
   search: {
-    pages: 'Pages',
-    commands: 'Create',
-    conversations: 'Conversations',
-    placeholder: 'Search devices, people, orders, or jump to a page…',
+    placeholder: 'Search devices, people, orders, models…',
+    hint: 'Type a number, serial, name or model — several words in any order.',
     askPlaceholder:
       'Ask AI, e.g. which MacBooks have a warranty ending next month',
     context: 'Search',

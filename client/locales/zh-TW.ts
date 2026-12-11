@@ -1849,10 +1849,8 @@ const zhTW: AppResource = {
     },
   },
   search: {
-    pages: '頁面',
-    commands: '新建',
-    conversations: '對話',
-    placeholder: '搜尋設備、人員、採購單，或跳到頁面…',
+    placeholder: '搜尋設備、人員、採購單、型號…',
+    hint: '輸入編號、序號、人名或型號，多個詞不分先後。',
     askPlaceholder: '問 AI，例如：哪些 MacBook 的保固下個月到期',
     context: '全域搜尋',
     found: 'AI 找到的記錄 · {{count}} 筆',

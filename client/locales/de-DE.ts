@@ -1962,11 +1962,8 @@ const deDE: AppResource = {
     },
   },
   search: {
-    pages: 'Seiten',
-    commands: 'Erstellen',
-    conversations: 'Unterhaltungen',
-    placeholder:
-      'Geräte, Personen, Bestellungen suchen oder zu einer Seite springen…',
+    placeholder: 'Geräte, Personen, Bestellungen, Modelle suchen…',
+    hint: 'Nummer, Seriennummer, Name oder Modell eingeben – auch mehrere Wörter in beliebiger Reihenfolge.',
     askPlaceholder:
       'KI fragen, z. B. welche MacBooks nächsten Monat aus der Garantie fallen',
     context: 'Suche',

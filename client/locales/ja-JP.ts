@@ -1927,10 +1927,8 @@ const jaJP: AppResource = {
     },
   },
   search: {
-    pages: 'ページ',
-    commands: '新規作成',
-    conversations: '会話',
-    placeholder: 'デバイス、従業員、発注書を検索、またはページへ移動…',
+    placeholder: 'デバイス、従業員、発注書、モデルを検索…',
+    hint: '番号、シリアル番号、名前、モデルを入力。複数の語を順不同で入力できます。',
     askPlaceholder: 'AI に質問（例：来月保証が終了する MacBook は？）',
     context: '全体検索',
     found: 'AI が見つけたレコード · {{count}} 件',

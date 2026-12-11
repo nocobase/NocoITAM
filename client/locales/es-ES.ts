@@ -1953,10 +1953,8 @@ const esES: AppResource = {
     },
   },
   search: {
-    pages: 'Páginas',
-    commands: 'Crear',
-    conversations: 'Conversaciones',
-    placeholder: 'Buscar dispositivos, personas, órdenes o ir a una página…',
+    placeholder: 'Buscar dispositivos, personas, órdenes, modelos…',
+    hint: 'Escribe un número, número de serie, nombre o modelo; varias palabras en cualquier orden.',
     askPlaceholder:
       'Pregunte a la IA, p. ej. qué MacBook tienen una garantía que termina el mes que viene',
     context: 'Búsqueda',

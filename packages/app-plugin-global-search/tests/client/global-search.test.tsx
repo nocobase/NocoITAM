@@ -122,6 +122,14 @@ describe('matchesSearch', () => {
 });
 
 describe('GlobalSearchDialog', () => {
+  it('shows the hint before anything is typed, with records only', async () => {
+    await renderWithApp(
+      <Opened groups={groups([], [])} hint='Type a number or a name.' />,
+      { plugins: [globalSearch()] },
+    );
+    expect(await screen.findByText('Type a number or a name.')).toBeTruthy();
+  });
+
   it('lists the navigation before anything is typed', async () => {
     const visited: string[] = [];
     await renderWithApp(<Opened groups={[]} sources={[pages(visited)]} />, {

@@ -1,3 +1,8 @@
+import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
+import type { GlobalSearchIcon } from '@nocobase/app-plugin-global-search/client';
+import { useMemo } from 'react';
+
+import { useRouteTree } from '../../routing/route-context.js';
 import type { ItamRecord } from './api.js';
 import { text } from './format.js';
 import { referenceLabel } from './references.js';
@@ -164,4 +169,27 @@ export function searchRowDetail(
     })
     .filter(Boolean)
     .join(' · ');
+}
+
+/** Every route of the tree, children included. */
+function flatten(
+  routes: readonly AppClientRegisteredRoute[],
+): AppClientRegisteredRoute[] {
+  return routes.flatMap((route) => [route, ...flatten(route.children ?? [])]);
+}
+
+/** A page's menu icon by its path, so a search group shows its list's icon. */
+export function useRouteIcons(): ReadonlyMap<string, GlobalSearchIcon> {
+  const routes = useRouteTree();
+  return useMemo(
+    () =>
+      new Map(
+        flatten(routes).flatMap((route) =>
+          route.navigation?.icon
+            ? [[route.path, route.navigation.icon as GlobalSearchIcon] as const]
+            : [],
+        ),
+      ),
+    [routes],
+  );
 }

@@ -1942,11 +1942,8 @@ const ptBR: AppResource = {
     },
   },
   search: {
-    pages: 'Páginas',
-    commands: 'Criar',
-    conversations: 'Conversas',
-    placeholder:
-      'Pesquisar dispositivos, pessoas, pedidos ou ir para uma página…',
+    placeholder: 'Pesquisar dispositivos, pessoas, pedidos, modelos…',
+    hint: 'Digite um número, número de série, nome ou modelo — várias palavras em qualquer ordem.',
     askPlaceholder:
       'Pergunte à IA, por exemplo quais MacBooks têm garantia terminando no próximo mês',
     context: 'Pesquisa',

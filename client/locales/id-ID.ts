@@ -1938,10 +1938,8 @@ const idID: AppResource = {
     },
   },
   search: {
-    pages: 'Halaman',
-    commands: 'Buat',
-    conversations: 'Percakapan',
-    placeholder: 'Cari perangkat, personel, pesanan, atau buka halaman…',
+    placeholder: 'Cari perangkat, personel, pesanan, model…',
+    hint: 'Ketik nomor, nomor seri, nama, atau model — beberapa kata dalam urutan apa pun.',
     askPlaceholder:
       'Tanya AI, mis. MacBook mana yang garansinya berakhir bulan depan',
     context: 'Pencarian',

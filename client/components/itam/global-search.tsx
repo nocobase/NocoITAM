@@ -4,7 +4,6 @@ import {
   useGlobalSearch,
   type GlobalSearchAsk,
   type GlobalSearchRecordGroup,
-  type GlobalSearchSource,
 } from '@nocobase/app-plugin-global-search/client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { Search } from 'lucide-react';
@@ -31,13 +30,8 @@ import {
   SEARCH_PAGES,
   searchRowDetail,
   searchRowTitle,
-} from '@/lib/itam/search';
-import {
-  useCommandSource,
-  useConversationSource,
-  usePageSource,
   useRouteIcons,
-} from '@/lib/itam/search-sources';
+} from '@/lib/itam/search';
 
 // The search's state lives in the global search plugin's provider, around
 // the whole shell, so the box keeps what was typed while it is closed.
@@ -48,8 +42,10 @@ const SHORTCUT = GLOBAL_SEARCH_SHORTCUT;
 /**
  * The search the sidebar opens (2026-10-05, after InvGate's; the global
  * search plugin's dialog since 2026-12-11): one box over every list the
- * reader may read, the pages they may open and the records they may create
- * (after Clarify's), and their conversations.
+ * reader may read, and nothing else — no pages, commands or conversations
+ * (tried after Clarify's on 2026-12-11 and dropped the same day: the
+ * sidebar already lists the pages, a list's own button creates, and the
+ * chat lists its conversations).
  *
  * - **Search** answers as it is typed, without a model: matches grouped by
  *   the list they belong to, the first few each, opening in the record
@@ -70,9 +66,6 @@ export function GlobalSearchDialog(): ReactElement | null {
   const icons = useRouteIcons();
   const ai = useItamAi();
   const askQuestion = useSearchQuestion();
-  const pages = usePageSource();
-  const commands = useCommandSource(search?.open ?? false);
-  const conversations = useConversationSource(Boolean(ai.available));
 
   const groups = useMemo(
     (): GlobalSearchRecordGroup[] =>
@@ -91,11 +84,6 @@ export function GlobalSearchDialog(): ReactElement | null {
       })),
     [t, icons, openRecord, navigate],
   );
-  const sources: GlobalSearchSource[] = [
-    ...(conversations ? [conversations] : []),
-    pages,
-    commands,
-  ];
   const ask: GlobalSearchAsk | undefined = ai.available
     ? {
         start: askQuestion,
@@ -108,9 +96,9 @@ export function GlobalSearchDialog(): ReactElement | null {
   return (
     <SearchDialog
       groups={groups}
-      sources={sources}
       ask={ask}
       placeholder={t('search.placeholder')}
+      hint={t('search.hint')}
     />
   );
 }

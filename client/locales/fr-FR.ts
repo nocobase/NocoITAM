@@ -1950,11 +1950,8 @@ const frFR: AppResource = {
     },
   },
   search: {
-    pages: 'Pages',
-    commands: 'Créer',
-    conversations: 'Conversations',
-    placeholder:
-      'Rechercher appareils, personnes, commandes, ou aller à une page…',
+    placeholder: 'Rechercher appareils, personnes, commandes, modèles…',
+    hint: 'Saisissez un numéro, un numéro de série, un nom ou un modèle — plusieurs mots dans n’importe quel ordre.',
     askPlaceholder:
       'Demandez à l’IA, p. ex. quels MacBook ont une garantie qui se termine le mois prochain',
     context: 'Recherche',

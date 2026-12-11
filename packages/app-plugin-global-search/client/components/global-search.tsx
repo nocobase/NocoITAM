@@ -207,6 +207,8 @@ export interface GlobalSearchDialogProps {
   readonly ask?: GlobalSearchAsk;
   /** The box's placeholder, such as what the records are. */
   readonly placeholder?: string;
+  /** The line under the box before anything is typed, when no source lists anything then. */
+  readonly hint?: string;
 }
 
 interface AnswerState {
@@ -296,6 +298,7 @@ function SearchPanel({
   sources = [],
   ask,
   placeholder,
+  hint,
   search,
   onAsk,
 }: GlobalSearchDialogProps & {
@@ -582,7 +585,7 @@ function SearchPanel({
                   ? records.loading
                     ? t('loading')
                     : t('noResults', { q: typed })
-                  : null}
+                  : (hint ?? null)}
               </CommandEmpty>
             ) : null}
             {shown.before.map(renderSection)}
