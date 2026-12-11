@@ -21,12 +21,14 @@ import {
  * opens and closes the same panel (⌘J / Ctrl+J still does too) and, like the
  * plugin's, shows nothing to someone who may not chat. Its labels are the
  * plugin's own. To be proposed to the plugin: an `icon` option, or this look.
+ * Its label says what it opens, ITAM's 打开 AI 对话 / 收起 AI 对话
+ * (2026-12-11); the plugin's 打开 Agent named an agent, not the chat.
  */
 export function AgentHeaderButton(): ReactElement | null {
   const panel = useChatPanel();
-  const { t } = useTranslation('@nocobase/app-plugin-agents');
+  const { t } = useTranslation();
   if (!panel.available) return null;
-  const label = panel.open ? t('chat.closeLauncher') : t('chat.launcher');
+  const label = panel.open ? t('ai.closeChat') : t('ai.openChat');
   return (
     <Tooltip>
       <TooltipTrigger
