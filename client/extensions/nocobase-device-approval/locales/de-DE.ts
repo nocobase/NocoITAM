@@ -2,6 +2,8 @@ import type { DeviceApprovalLocale } from './en-US.js';
 
 const deDE: DeviceApprovalLocale = {
   formFeedback: {
+    required: 'Füllen Sie dieses Feld aus.',
+    invalidValue: 'Überprüfen Sie diesen Wert.',
     field:
       'Dieser Wert wurde abgelehnt. Prüfen Sie ihn und versuchen Sie es erneut.',
     invalid: 'Prüfen Sie die markierten Felder und versuchen Sie es erneut.',

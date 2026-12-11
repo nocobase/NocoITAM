@@ -42,8 +42,8 @@ template 1.0.0-beta.92, one page of ITAM's own tabs from 2026-10-16): one
 menu entry opening the first settings page the viewer may open, a settings
 menu by category on every settings page, and a module of several views as
 tabs (`SettingsModulePage`). ITAM adds one category, 业务配置 (first, in
-`client/routes.ts`), holding 资产管理设置, ITAM's four configuration pages
-as one module's tabs (通用, MDM, 流程, 按送货单入库, in
+`client/routes.ts`), holding 资产管理设置, ITAM's three configuration pages
+as one module's tabs (通用, MDM, 流程, in
 `client/pages/itam/settings/`), and, on a Demo Mode deployment only, 演示数据
 (`client/lib/itam/demo-routes.ts`). The rest is the plugins' own pages:
 账号与权限 the Users plugin's (its list ITAM's, through a route override,
@@ -60,16 +60,17 @@ id-ID (2026-10-23), the codes the NocoBase plugins ship their own copy in, and k
 the plugins do not ship yet: in those two, ITAM's own pages are translated and a plugin's pages (sign-in, users,
 roles, the Agents settings, scheduled tasks, notifications) read in English until the plugin adds them. Each has, on the client, `client/locales/<L>.ts`
 (the application's copy), `system/<L>.ts` and `system/settings-<L>.ts` (the template's), `admin/<L>.ts` (the settings
-pages; en-US and zh-CN are the pairs in `admin/index.ts`) and a file in each of `client/extensions/nocobase-agent-chat` and
-`nocobase-device-approval`'s `locales/`, and on the server `server/locales/<L>.ts`; both
+pages; en-US and zh-CN are the pairs in `admin/index.ts`) and a file in
+`client/extensions/nocobase-device-approval/locales/`, and on the server `server/locales/<L>.ts`; both
 `index.ts` loaders list all twelve, and `pnpm nocobase locales check` holds them equal. That check reads every `.ts` file
 beside a loader as a language, which is why the settings copy lives in a folder. `AppResource` and the other locale
 types make a key missing from any language a type error, so a new string is written in all twelve. The calendar follows
 the language through `dayPickerLocale()` (`client/lib/itam/day-picker-locale.ts`). Only the interface is translated:
 demo data, seeds, scheduled-task titles and the assistant's prompts stay Chinese or English and fall back to English.
 
-The assistant is the Agents plugin's chat (`client/layouts/agent-chat.tsx`,
-the UI Library's `agent-chat` block in `client/extensions/nocobase-agent-chat/`).
+The assistant is the Agents plugin's chat: its own ✦ button, panel and
+conversation pages since 2026-12-11, with ITAM's plan cards and tool lines
+added in `client/layouts/agent-chat.tsx`.
 A page that shows a record pins it with `useAiPageContext` and asks through
 `useItamAi` (`client/lib/itam/ai-chat.tsx`); a form filled from material asks
 `useAiReading` (`POST /itam/ai/read`). The assistant reads through the `itam`
@@ -87,7 +88,9 @@ status and urgency components compose it rather than styling separate spans.
 radius, xs text, medium weight, px-2 / py-0.5 padding and no border. Neutral
 outline variants use a muted fill. Background/text colors still convey status.
 The slot rule also covers plugin-owned Badge copies without editing Registry
-sources. Do not override tag typography, radius or padding in individual pages.
+sources. The Agents plugin's own tag, `AgTag` (a pill marked
+`data-tone`), is not a Badge; `client/styles.css` gives it the template's badge
+shape (not ITAM's), keeping its tones and status dot (2026-12-11). Do not override tag typography, radius or padding in individual pages.
 Step numbers, timeline dots and avatars are not tags.
 
 ### Detail information columns

@@ -23,6 +23,8 @@ export const INBOX_PATH = 'itam/inbox';
 export const AGENT_RUNS_PATH = 'itam/agentRuns';
 
 export type AgentName = 'approvalReview' | 'deviceSync';
+/** What the Agents page lists after Asset Steward: the work agents and 表单整理. */
+export type WorkName = AgentName | 'formCapture';
 export type RunStatus =
   'running' | 'pending' | 'accepted' | 'dismissed' | 'failed' | 'superseded';
 
@@ -174,23 +176,61 @@ export interface RunCounts {
   readonly failed: number;
 }
 
+export interface ModelRef {
+  readonly modelService: string;
+  readonly model: string;
+}
+
+/** A work on the Agents page; 表单整理 keeps no runs, so no counts. */
 export interface AgentOverview {
-  readonly agent: AgentName;
-  readonly agentId: string | null;
-  readonly skill: string;
-  readonly skillId: string | null;
-  readonly model: {
-    readonly modelService: string;
-    readonly model: string;
-  } | null;
+  readonly agent: WorkName;
+  readonly model: ModelRef | null;
+  /** The skills its runs follow; `id` null where the library lacks one. */
+  readonly skills: readonly {
+    readonly id: string | null;
+    readonly name: string;
+  }[];
   readonly triggers: readonly string[];
   readonly switches: {
     readonly enabled: boolean;
     readonly triggers: Readonly<Record<string, boolean>>;
   };
   readonly working: number;
-  readonly last7: RunCounts;
-  readonly last30: RunCounts;
+  readonly last7: RunCounts | null;
+  readonly last30: RunCounts | null;
+  readonly lastRunAt: string | null;
+}
+
+/** A work's setup on its page (`GET /itam/agents/:work/setup`). */
+export interface WorkSetup {
+  readonly model: ModelRef | null;
+  readonly effectiveModel: ModelRef | null;
+  readonly instructions: string;
+  readonly defaultInstructions: string;
+  readonly custom: boolean;
+  readonly skills: readonly string[];
+  readonly defaultSkills: readonly string[];
+  readonly library: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly description: string;
+  }[];
+}
+
+/** Asset Steward's setup (`GET /itam/agents/assistant`). */
+export interface AssistantSetup {
+  readonly enabled: boolean;
+  /** The models picked, as `service/model`; empty for every one. */
+  readonly models: readonly string[];
+  readonly defaultModel: string | null;
+  /** Every chat model to pick from. */
+  readonly catalog: readonly {
+    readonly key: string;
+    readonly serviceTitle: string;
+    readonly label: string;
+  }[];
+  /** The models offered now, the default first. */
+  readonly offered: readonly string[];
 }
 
 const keys = {
@@ -229,6 +269,91 @@ export function useAgentsOverview(): UseQueryResult<readonly AgentOverview[]> {
   });
 }
 
+export function useWorkSetup(
+  work: WorkName,
+  enabled = true,
+): UseQueryResult<WorkSetup> {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.agents, work, 'setup'],
+    enabled,
+    queryFn: async () =>
+      (
+        await api.request<{ data: WorkSetup }>({
+          path: `${AGENTS_PATH}/${work}/setup`,
+        })
+      ).data,
+  });
+}
+
+export function useSaveWorkSetup(work: WorkName): UseMutationResult<
+  unknown,
+  Error,
+  {
+    readonly model: ModelRef | null;
+    readonly skills: readonly string[] | null;
+    readonly instructions: string | null;
+  }
+> {
+  const api = useApi();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input) =>
+      api.request({
+        path: `${AGENTS_PATH}/${work}/setup`,
+        method: 'PUT',
+        json: input,
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.agents }),
+  });
+}
+
+export function useAssistantSetup(
+  enabled = true,
+): UseQueryResult<AssistantSetup> {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.agents, 'assistant'],
+    enabled,
+    queryFn: async () =>
+      (
+        await api.request<{ data: AssistantSetup }>({
+          path: `${AGENTS_PATH}/assistant`,
+        })
+      ).data,
+  });
+}
+
+/**
+ * Saves Asset Steward's setup. The AI status (its switch) is read again.
+ */
+export function useSaveAssistant(): UseMutationResult<
+  unknown,
+  Error,
+  {
+    readonly enabled?: boolean;
+    readonly models?: readonly string[];
+    readonly defaultModel?: string | null;
+  }
+> {
+  const api = useApi();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input) =>
+      api.request({
+        path: `${AGENTS_PATH}/assistant`,
+        method: 'PUT',
+        json: input,
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: keys.agents }),
+        client.invalidateQueries({ queryKey: ['itam', 'itam/ai', 'status'] }),
+      ]);
+    },
+  });
+}
+
 export function useAgentRuns(
   agent: AgentName,
   status: RunStatus | null,
@@ -248,7 +373,7 @@ export function useAgentRuns(
 }
 
 export function useSaveAgentSwitch(
-  agent: AgentName,
+  agent: WorkName,
 ): UseMutationResult<
   unknown,
   Error,

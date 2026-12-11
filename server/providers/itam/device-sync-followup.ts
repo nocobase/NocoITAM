@@ -15,7 +15,7 @@ import {
   type RunFailure,
 } from './agent-runs.js';
 import { agentOn } from './agent-switches.js';
-import { openSession, readSkill } from './ai-model.js';
+import { openSession, readWorkSkills } from './ai-model.js';
 import { z } from 'zod';
 import { asText, type Row } from './collection-query.js';
 import { dbDateTime } from './dates.js';
@@ -1002,7 +1002,7 @@ export function createDeviceSyncFollowUp(dependencies: {
       settings.get('general'),
       settings.get('ai'),
     ]);
-    const skill = await readSkill(container, 'device-sync');
+    const skill = await readWorkSkills(container, 'deviceSync');
     const session = await openSession(container, {
       timeZone: general.timeZone,
       system: [

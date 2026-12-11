@@ -4,10 +4,13 @@ import type {
   OnlineAgentToolContext,
 } from '@nocobase/app-plugin-agents/server/online-agent';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
+import { ApiError } from '@nocobase/app-server/router';
+import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import { z, type ZodType } from 'zod';
 
 import { readSkill } from '../itam/ai-model.js';
+import { assistantModels, assistantOn } from '../itam/ai-setup.js';
 import { planServiceToken } from '../itam/plans.js';
 import { CreatePlanInput, planOps } from './plan-input.js';
 import { ITAM_ASSISTANT_INSTRUCTIONS } from './preset.js';
@@ -128,6 +131,16 @@ export function registerAssistant(
   notes: () => { businessNotes: string; timeZone: string },
 ): void {
   const configurator = agents.onlineAgent.configurator;
+  // Switched off on the Agents page (ai-setup.ts, 2026-12-11): no new
+  // conversation, and one begun before runs nothing.
+  const database = () =>
+    container.has(databaseManagerToken)
+      ? container.resolve(databaseManagerToken)
+      : null;
+  const switchedOn = async () => {
+    const db = database();
+    return db ? assistantOn(db).catch(() => true) : true;
+  };
   const tool = <I>(
     name: string,
     description: string,
@@ -147,6 +160,10 @@ export function registerAssistant(
           const context = (
             options as unknown as { context: OnlineAgentToolContext }
           ).context;
+          if (!(await switchedOn()))
+            return refusal(
+              new Error('An administrator has switched Asset Steward off.'),
+            );
           try {
             return asJson(await run(input, context.user.id, context));
           } catch (error) {
@@ -256,11 +273,22 @@ export function registerAssistant(
     async ({ name }) => ({ name, content: await readSkill(container, name) }),
   );
 
-  configurator.registerOnlineAgentGlobalScope(async () => ({
-    tool: Object.values(ITAM_TOOLS),
-    model: await chatModels(agents),
-    systemPromptTemplate: systemPrompt(notes()),
-  }));
+  configurator.registerOnlineAgentGlobalScope(async () => {
+    if (!(await switchedOn()))
+      throw new ApiError({
+        status: 'FAILED_PRECONDITION',
+        reason: 'ASSISTANT_SWITCHED_OFF',
+        domain: 'itam',
+        message: 'An administrator has switched Asset Steward off.',
+      });
+    return {
+      tool: Object.values(ITAM_TOOLS),
+      // The models picked on the Agents page, the default first
+      // (ai-setup.ts); every chat model until some are picked.
+      model: await assistantModels(agents, database()).catch(() => []),
+      systemPromptTemplate: systemPrompt(notes()),
+    };
+  });
 }
 
 /**
@@ -283,30 +311,6 @@ export async function assistantBinding(
   return asJson({
     onlineAgent: { version: 1, kind: 'realtime', config, call: null },
   });
-}
-
-/**
- * The enabled chat models, as `service/model`, the default chat model of
- * 系统设置 → AI → 模型服务 first: the one a new conversation answers with.
- */
-async function chatModels(agents: Agents): Promise<string[]> {
-  try {
-    const services = (await agents.models.services.list()).filter(
-      (service) => service.enabled,
-    );
-    const all = services.flatMap((service) =>
-      service.models
-        .filter((model) => model.kind === 'chat')
-        .map((model) => `${service.name}/${model.value}`),
-    );
-    const chat = (await agents.models.services.defaults()).effectiveChat;
-    const first = chat ? `${chat.modelService}/${chat.model}` : null;
-    return first && all.includes(first)
-      ? [first, ...all.filter((ref) => ref !== first)]
-      : all;
-  } catch {
-    return [];
-  }
 }
 
 /** Who Asset Steward is, how it works on ITAM, and the business notes. */

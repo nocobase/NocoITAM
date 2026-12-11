@@ -1,9 +1,9 @@
 import { createUuid, useToaster } from '@nocobase/app-client';
 import {
   chatKeys,
+  newConversationAgent,
   useChatAgents,
   useChatAttachments,
-  useChatModels,
   useChatPanel,
   useChatApi,
   type ChatContextItem,
@@ -32,10 +32,10 @@ import {
 import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
 
 /**
- * The source of the global search's answers before 2026-12-11, which the
- * conversation lists leave out (`itam-agents/index.ts`).
+ * The source of a question asked from the global search (全局搜索,
+ * `itam-agents/index.ts`), apart from those asked on a page (`ITAM_SOURCE`).
  */
-export const LEGACY_SEARCH_SOURCE = 'itam-search';
+export const SEARCH_SOURCE = 'itam-search';
 
 /**
  * Asking the assistant from outside its panel (2026-10-16, after NocoCRM's
@@ -85,68 +85,71 @@ export function useAgentReadiness(): AgentReadiness {
   return { state: 'ready', agent };
 }
 
-/** A chat model a question may be answered with, named for the menu. */
-export interface AskModel extends ModelRef {
-  readonly serviceTitle: string;
-  readonly modelLabel: string;
+/**
+ * A Chat Agent a question from a page may go to, named for the menu, with
+ * the model it answers with: a new conversation names the model, and the
+ * plugin files it under the Chat Agent of that model.
+ */
+export interface AskAgent {
+  readonly id: string;
+  readonly label: string;
+  readonly model: ModelRef;
 }
 
-/** A model choice by a key a select can hold. */
-export const modelKey = (model: ModelRef): string =>
-  `${model.modelService}/${model.model}`;
-
-const MODEL_KEY = 'nocoitam:agent-model';
-
 /**
- * The chat models a new conversation may answer with (the plugin's catalog,
- * the default first, as `/itam/ai/status` names it) and the one picked for
- * the next conversation, which this browser remembers.
+ * The Chat Agents a question from a page may go to, as the panel's picker
+ * offers them, and the one it goes to, by the plugin's own rule
+ * (`newConversationAgent`): the one picked for this question, else the one
+ * the reader's last new conversation went to, else their default, else the
+ * team's (Asset Steward). A conversation ITAM starts remembers its agent
+ * with the plugin (`useStartConversation`), so the box, the global search
+ * and the panel start from the same agent; `reset` drops this question's
+ * pick once it is sent.
+ *
+ * Since 2026-12-11. Until then the box offered the services' chat models,
+ * the work model first, so a question went to whichever Chat Agent
+ * answered with that model; for part of that day it remembered its own
+ * choice apart from the panel's.
  */
-export function useAskModels(): {
-  readonly models: readonly AskModel[];
-  readonly model: AskModel | undefined;
-  readonly select: (key: string) => void;
+export function useAskAgents(): {
+  readonly agents: readonly AskAgent[];
+  readonly agent: AskAgent | undefined;
+  readonly select: (id: string) => void;
+  readonly reset: () => void;
 } {
   const panel = useChatPanel();
-  const catalog = useChatModels(panel.available);
-  const status = useAiStatus();
-  const fallback = status.data?.model ?? null;
-  const models = useMemo(() => {
-    const all = (catalog.data ?? []).flatMap((service) =>
-      service.models
-        .filter((item) => item.kind === 'chat')
-        .map((item): AskModel => ({
-          modelService: service.name,
-          model: item.value,
-          serviceTitle: service.title,
-          modelLabel: item.label || item.value,
-        })),
-    );
-    const first = fallback ? modelKey(fallback) : null;
-    return [
-      ...all.filter((item) => modelKey(item) === first),
-      ...all.filter((item) => modelKey(item) !== first),
-    ];
-  }, [catalog.data, fallback]);
-  const [key, setKey] = useState(() => {
-    try {
-      return localStorage.getItem(MODEL_KEY) ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const select = useCallback((next: string): void => {
-    setKey(next);
-    try {
-      localStorage.setItem(MODEL_KEY, next);
-    } catch {
-      // Storage may be unavailable; the choice then lasts for the page.
-    }
-  }, []);
+  const chatAgents = useChatAgents(panel.available);
+  const [picked, setPicked] = useState<string | null>(null);
+  const online = useMemo(
+    () =>
+      (chatAgents.data ?? []).filter(
+        (item) => item.mode === 'online' && item.chatModel,
+      ),
+    [chatAgents.data],
+  );
+  const agents = useMemo(
+    () =>
+      online.map((item): AskAgent => ({
+        id: item.id,
+        label: item.name,
+        model: {
+          modelService: item.chatModel!.modelService,
+          model: item.chatModel!.model,
+        },
+      })),
+    [online],
+  );
+  const chosen = newConversationAgent(
+    online,
+    picked,
+    panel.lastAgentId ?? null,
+  );
+  const reset = useCallback(() => setPicked(null), []);
   return {
-    models,
-    model: models.find((item) => modelKey(item) === key) ?? models[0],
-    select,
+    agents,
+    agent: agents.find((item) => item.id === chosen?.id),
+    select: setPicked,
+    reset,
   };
 }
 
@@ -307,10 +310,11 @@ export function useDiscuss(): (pins: readonly ChatContextItem[]) => void {
  * A question from the global search, answered in its dialog (2026-10-16,
  * after NocoCRM's): the conversation is created and the question sent,
  * nothing opened; its id comes back for the dialog to follow. Since
- * 2026-12-11 it is one of ITAM's conversations from the start, titled by
- * the question rather than the prompt it was sent in, so it stays in the
- * lists and the search finds it again; until then it was deleted unless
- * the reader went on asking.
+ * 2026-12-11 it is kept like any conversation, titled by the question
+ * rather than the prompt it was sent in, so it stays in the lists and the
+ * search finds it again; until then it was deleted unless the reader went
+ * on asking. Its source is the global search's (`SEARCH_SOURCE`), so the
+ * history's source filter tells it from a question asked on a page.
  */
 export function useSearchQuestion(): (question: string) => Promise<string> {
   const { t } = useTranslation();
@@ -321,7 +325,7 @@ export function useSearchQuestion(): (question: string) => Promise<string> {
     async (question) => {
       const conversationId = await startConversation({
         content: t('ai.prompts.globalSearch', { text: question }),
-        source: ITAM_SOURCE,
+        source: SEARCH_SOURCE,
       });
       await chatApi
         .updateConversation(conversationId, { title: question.slice(0, 200) })

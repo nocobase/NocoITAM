@@ -56,6 +56,7 @@ vi.mock('../../client/lib/itam/permissions.js', () => ({
 }));
 vi.mock('../../client/lib/itam/ai-chat.js', () => ({
   useItamAi: () => ({ available: state.available }),
+  useFormAi: () => ({ available: state.available }),
   useAiReading:
     () =>
     (input: (typeof state.asked)[number]): Promise<typeof state.answer> => {

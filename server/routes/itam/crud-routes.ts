@@ -19,15 +19,43 @@ import type {
 import type { HistoryService } from '../../providers/itam/history.js';
 import type { OperationContext } from '../../providers/itam/devices.js';
 import {
+  HISTORY_QUERY,
+  LIST_QUERY,
+  OPT_OUT,
   decideFor,
   errorResponse,
   historyKind,
+  historyResponse,
   isUnrestricted,
   operationContextOf,
+  pageResponse,
   parseListOptions,
   readJsonObject,
+  recordResponse,
+  type ItamApi,
   type ItamContext,
+  type ItamRouteDoc,
 } from './http.js';
+
+/**
+ * How a domain's generic routes are declared (2026-12-11): the words its
+ * summaries, operation ids and commands are made of, and the business action
+ * its reads need on the command line. Its list, record and history are open
+ * to Asset Steward; delete-impact and every write are not.
+ */
+export interface CrudApi {
+  readonly docs: ItamApi;
+  /** In a summary: `device`, `purchase order`. */
+  readonly noun: string;
+  readonly nouns: string;
+  /** In an operation id: `Device`, `PurchaseOrder`. */
+  readonly name: string;
+  readonly names: string;
+  /** The command's first word: `devices`, `purchase-orders`. */
+  readonly command: string;
+  /** What reading needs on the command line (`providers/itam-agents/actions.ts`). */
+  readonly action: string;
+}
 
 /**
  * The CRUD surface every ITAM domain exposes: list, get, history,
@@ -65,6 +93,7 @@ export interface CrudService {
 
 export interface CrudRoutesOptions {
   readonly collection: string;
+  readonly api: CrudApi;
   readonly service: CrudService;
   readonly history: HistoryService;
   readonly createSchema: ZodObject<ZodRawShape>;
@@ -102,6 +131,7 @@ export interface CrudHelpers {
   readonly operation: (
     path: string,
     action: string,
+    doc: ItamRouteDoc,
     run: (
       context: ItamContext,
       id: string,
@@ -120,13 +150,18 @@ export function createCrudRoutes(
     ...(options.middleware as MiddlewareHandler<AuthorizationEnv>[]),
   );
 
+  const { api } = options;
+  const { docs } = api;
+  const a = (noun: string) => (/^[aeiou]/.test(noun) ? 'an' : 'a');
+  const one = `${a(api.noun)} ${api.noun}`;
+
   const decide: CrudHelpers['decide'] = async (context, action, params) =>
     decideFor(context, options.collection, action, params);
 
   const operationContext: CrudHelpers['operationContext'] = (context) =>
     operationContextOf(context);
-  const operation: CrudHelpers['operation'] = (path, action, run) => {
-    routes.post(`/:id/${path}`, async (context) => {
+  const operation: CrudHelpers['operation'] = (path, action, doc, run) => {
+    routes.post(`/:id/${path}`, docs.write(doc), async (context) => {
       try {
         const body =
           context.req.header('content-length') === '0' ||
@@ -144,143 +179,222 @@ export function createCrudRoutes(
   };
   const helpers: CrudHelpers = { decide, operationContext, operation };
 
-  routes.get('/', async (context) => {
-    try {
-      const conditions = await decide(context, 'read');
-      const list = parseListOptions(context);
-      return context.json(
-        options.list
-          ? await options.list(context, list, conditions)
-          : await options.service.list(list, conditions),
-      );
-    } catch (error) {
-      return errorResponse(context, error);
-    }
-  });
+  routes.get(
+    '/',
+    docs.read({
+      summary: `List ${api.nouns}`,
+      operationId: `list${api.names}`,
+      description: `The ${api.nouns} the reader may read, one page at a time.`,
+      parameters: LIST_QUERY,
+      response: pageResponse(),
+      command: `${api.command} list`,
+      action: api.action,
+    }),
+    async (context) => {
+      try {
+        const conditions = await decide(context, 'read');
+        const list = parseListOptions(context);
+        return context.json(
+          options.list
+            ? await options.list(context, list, conditions)
+            : await options.service.list(list, conditions),
+        );
+      } catch (error) {
+        return errorResponse(context, error);
+      }
+    },
+  );
 
   options.before?.(routes, helpers);
 
-  routes.get('/:id', async (context) => {
-    try {
-      const conditions = await decide(context, 'read');
-      const record = await options.service.get(
-        context.req.param('id'),
-        conditions,
-      );
-      return record
-        ? context.json({ data: record })
-        : context.json({ code: 'NOT_FOUND', message: 'Record not found' }, 404);
-    } catch (error) {
-      return errorResponse(context, error);
-    }
-  });
-
-  routes.get('/:id/history', async (context) => {
-    try {
-      const conditions = await decide(context, 'read');
-      const id = context.req.param('id');
-      if (!(await options.service.get(id, conditions))) {
-        return context.json(
-          { code: 'NOT_FOUND', message: 'Record not found' },
-          404,
+  routes.get(
+    '/:id',
+    docs.read({
+      summary: `Get ${one}`,
+      operationId: `get${api.name}`,
+      response: recordResponse(),
+      errors: [404],
+      command: `${api.command} get`,
+      action: api.action,
+    }),
+    async (context) => {
+      try {
+        const conditions = await decide(context, 'read');
+        const record = await options.service.get(
+          context.req.param('id'),
+          conditions,
         );
+        return record
+          ? context.json({ data: record })
+          : context.json(
+              { code: 'NOT_FOUND', message: 'Record not found' },
+              404,
+            );
+      } catch (error) {
+        return errorResponse(context, error);
       }
-      const list = parseListOptions(context);
-      const limit = list.pageSize ?? 30;
-      const offset = ((list.page ?? 1) - 1) * limit;
-      const subject = { subjectType: options.collection, subjectId: id };
-      return context.json(
-        await options.history.timeline(subject, {
-          limit,
-          offset,
-          kind: historyKind(context),
-        }),
-      );
-    } catch (error) {
-      return errorResponse(context, error);
-    }
-  });
+    },
+  );
 
-  routes.get('/:id/delete-impact', async (context) => {
-    try {
-      await decide(context, 'delete');
-      return context.json({
-        data: await options.service.deleteImpact(context.req.param('id'), {
-          unrestricted: await isUnrestricted(context),
-        }),
-      });
-    } catch (error) {
-      return errorResponse(context, error);
-    }
-  });
+  routes.get(
+    '/:id/history',
+    docs.read({
+      summary: `List ${one}'s history`,
+      operationId: `list${api.name}History`,
+      description: `What happened to the ${api.noun} and which fields changed, newest first.`,
+      parameters: HISTORY_QUERY,
+      response: historyResponse(),
+      errors: [404],
+      command: `${api.command} history`,
+      action: api.action,
+    }),
+    async (context) => {
+      try {
+        const conditions = await decide(context, 'read');
+        const id = context.req.param('id');
+        if (!(await options.service.get(id, conditions))) {
+          return context.json(
+            { code: 'NOT_FOUND', message: 'Record not found' },
+            404,
+          );
+        }
+        const list = parseListOptions(context);
+        const limit = list.pageSize ?? 30;
+        const offset = ((list.page ?? 1) - 1) * limit;
+        const subject = { subjectType: options.collection, subjectId: id };
+        return context.json(
+          await options.history.timeline(subject, {
+            limit,
+            offset,
+            kind: historyKind(context),
+          }),
+        );
+      } catch (error) {
+        return errorResponse(context, error);
+      }
+    },
+  );
 
-  routes.post('/', async (context) => {
-    try {
-      const input = options.createSchema
-        .strict()
-        .parse(await readJsonObject(context)) as Row;
-      const conditions = await decide(context, 'create', {
-        fields: {
-          input: Object.keys(input).filter(
-            (key) => !options.relationInputs?.includes(key),
-          ),
-        },
-      });
-      return context.json(
-        {
-          data: await options.service.create(
+  routes.get(
+    '/:id/delete-impact',
+    docs.closedRead({
+      summary: `Show what deleting ${one} affects`,
+      operationId: `get${api.name}DeleteImpact`,
+      optOut: OPT_OUT.deleteImpact,
+    }),
+    async (context) => {
+      try {
+        await decide(context, 'delete');
+        return context.json({
+          data: await options.service.deleteImpact(context.req.param('id'), {
+            unrestricted: await isUnrestricted(context),
+          }),
+        });
+      } catch (error) {
+        return errorResponse(context, error);
+      }
+    },
+  );
+
+  routes.post(
+    '/',
+    docs.write({
+      summary: `Create ${one}`,
+      operationId: `create${api.name}`,
+      body: options.createSchema,
+      response: recordResponse(),
+      created: true,
+      errors: [409],
+    }),
+    async (context) => {
+      try {
+        const input = options.createSchema
+          .strict()
+          .parse(await readJsonObject(context)) as Row;
+        const conditions = await decide(context, 'create', {
+          fields: {
+            input: Object.keys(input).filter(
+              (key) => !options.relationInputs?.includes(key),
+            ),
+          },
+        });
+        return context.json(
+          {
+            data: await options.service.create(
+              input,
+              operationContext(context),
+              conditions,
+            ),
+          },
+          201,
+        );
+      } catch (error) {
+        return errorResponse(context, error);
+      }
+    },
+  );
+
+  const updateSchema = options.updateSchema ?? options.createSchema.partial();
+  routes.patch(
+    '/:id',
+    docs.write({
+      summary: `Update ${one}`,
+      operationId: `update${api.name}`,
+      body: updateSchema,
+      response: recordResponse(),
+      errors: [409],
+    }),
+    async (context) => {
+      try {
+        const schema = updateSchema;
+        const input = schema
+          .strict()
+          .parse(await readJsonObject(context)) as Row;
+        if (Object.keys(input).length === 0) {
+          return context.json(
+            { code: 'VALIDATION', message: 'Nothing to update' },
+            400,
+          );
+        }
+        const conditions = await decide(context, 'update', {
+          fields: { input: Object.keys(input) },
+        });
+        return context.json({
+          data: await options.service.update(
+            context.req.param('id'),
             input,
             operationContext(context),
             conditions,
           ),
-        },
-        201,
-      );
-    } catch (error) {
-      return errorResponse(context, error);
-    }
-  });
-
-  routes.patch('/:id', async (context) => {
-    try {
-      const schema = options.updateSchema ?? options.createSchema.partial();
-      const input = schema.strict().parse(await readJsonObject(context)) as Row;
-      if (Object.keys(input).length === 0) {
-        return context.json(
-          { code: 'VALIDATION', message: 'Nothing to update' },
-          400,
-        );
+        });
+      } catch (error) {
+        return errorResponse(context, error);
       }
-      const conditions = await decide(context, 'update', {
-        fields: { input: Object.keys(input) },
-      });
-      return context.json({
-        data: await options.service.update(
+    },
+  );
+
+  routes.delete(
+    '/:id',
+    docs.write({
+      summary: `Delete ${one}`,
+      operationId: `delete${api.name}`,
+      errors: [409],
+    }),
+    async (context) => {
+      try {
+        const conditions = await decide(context, 'delete');
+        await options.service.delete(
           context.req.param('id'),
-          input,
           operationContext(context),
           conditions,
-        ),
-      });
-    } catch (error) {
-      return errorResponse(context, error);
-    }
-  });
-
-  routes.delete('/:id', async (context) => {
-    try {
-      const conditions = await decide(context, 'delete');
-      await options.service.delete(
-        context.req.param('id'),
-        operationContext(context),
-        conditions,
-        { unrestricted: await isUnrestricted(context) },
-      );
-      return context.json({ data: { deleted: 1 } });
-    } catch (error) {
-      return errorResponse(context, error);
-    }
-  });
+          { unrestricted: await isUnrestricted(context) },
+        );
+        return context.json({ data: { deleted: 1 } });
+      } catch (error) {
+        return errorResponse(context, error);
+      }
+    },
+  );
 
   return routes;
 }

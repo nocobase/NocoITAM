@@ -584,6 +584,7 @@ function DevicesList(): ReactElement {
               defaultValue: view,
             })}
           </Badge>
+          {/* ui-component-exception: the inline Clear text action beside the active view badge */}
           <button
             type='button'
             className='text-muted-foreground underline-offset-4 hover:underline'

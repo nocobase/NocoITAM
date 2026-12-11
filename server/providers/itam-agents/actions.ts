@@ -38,6 +38,25 @@ export function agentActionOptions(): AgentActionOption[] {
   ];
 }
 
+/**
+ * The record reads `/api/itam/*` opens to the command line (2026-12-11), one
+ * per Collection, each held by whoever may read that Collection: the lists,
+ * records and histories a page shows, `itam devices list` beside
+ * `itam search`. They are not configured on an agent one by one: a run holds
+ * those its person holds when its agent reads (`VIEW_ACTION`). gate.ts
+ * decides both.
+ */
+export const READ_ACTIONS = {
+  devices: 'itam.devices/read',
+  stockItems: 'itam.stockItems/read',
+  entitlements: 'itam.entitlements/read',
+  purchaseOrders: 'itam.purchaseOrders/read',
+  repairs: 'itam.repairs/read',
+  disposals: 'itam.disposals/read',
+  auditTasks: 'itam.auditTasks/read',
+  approvals: 'itam.approvals/read',
+} as const;
+
 /** The actions an agent may be given at all. */
 export const GRANTABLE: ReadonlySet<string> = new Set([
   VIEW_ACTION,

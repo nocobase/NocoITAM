@@ -15,8 +15,8 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   its settings home of cards from 1.0.0-beta.92, one page of tabs from
   2026-10-16): 资产管理设置 is ITAM's module in its own category 业务配置,
   its tabs 通用 (`/settings/itam`: 基本设置, 提醒阈值, 编号规则 and AI 助手,
-  one card under another, each saved by its own button), MDM, 流程 and
-  按送货单入库, each a route of its own framed by `SettingsModulePage`, and,
+  one card under another, each saved by its own button), MDM and 流程
+  (按送货单入库 went to the Agents page's 表单整理 on 2026-12-11), each a route of its own framed by `SettingsModulePage`, and,
   on a Demo Mode deployment, 演示数据 beside it (see
   [conventions](itam-conventions.md)). ITAM's tabs all check the page grant
   `itam-settings`, so no stored grant changed. A link written for the old
@@ -277,11 +277,11 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   `SearchAnswer` in `client/components/itam/ai/search-answer.tsx`). Since
   2026-12-11 the question starts an ordinary ITAM conversation titled by
   the question (`useSearchQuestion` in `client/lib/itam/ask.ts`), kept in
-  the lists like any other; 继续追问 opens it in the panel. Until then it
-  was a temporary conversation of the source `itam-search`, deleted on
-  返回搜索 and swept after an hour by writing the Agents plugin's tables
-  directly; the source is still registered and left out of the lists for
-  the ones made then. From template 1.0.0-beta.64 until 2026-10-16, 问 AI
+  the lists like any other under the source 全局搜索 (`itam-search`), which
+  the history's source filter offers beside 对话面板 and 页面提问 (`itam`,
+  a question asked on a page); 继续追问 opens it in the panel. Until then it
+  was a temporary conversation of the same source, deleted on 返回搜索 and
+  swept after an hour by writing the Agents plugin's tables directly. From template 1.0.0-beta.64 until 2026-10-16, 问 AI
   handed the question to the panel and closed the dialog. Both the ask
   side and the conversations show only while `useItamAi().available`. Keyword search also matches
   through references (`searchByReference` in `collections.ts`: a device or
@@ -440,6 +440,23 @@ and `--accent` — a highlighted option in a select or menu, a chosen row — is
 neutral grey (`var(--muted)`), the same as the reference pickers' highlight:
 tinted in the brand it read as selected, and a green asset-type tag vanished
 into it.
+
+Template 3.0.0-beta.1 starts the chart series at `--primary` and then teal;
+ITAM keeps the earlier series (2026-12-11), because with the emerald brand the
+reports' first two colours (`report-section.tsx` takes `--chart-2`, then
+`--chart-1`) would both read as green.
+
+## The UI component check
+
+`pnpm lint` ends with `scripts/lint-ui.mjs` (template 3.0.0-beta.1), the
+development Skill's control and styling check over `client/pages/itam`. When a
+raw `<button>`, `<input>` or an arbitrary Tailwind value is deliberate — a
+whole clickable card, a text toggle inside a sentence, a file chip's ×, the
+purchase-order lines' drop line — it carries a
+`ui-component-exception: <why>` comment on the line before the element
+(`{/* … */}` among JSX children, `// …` after `return (` or `=> (`). One
+marker covers one finding, so an element with two findings is reworked until
+it has one (2026-12-11). Prefer the primitive in new code.
 
 ## Detail tabs and dates, after NocoCRM
 

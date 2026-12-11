@@ -2,6 +2,8 @@ import type { DeviceApprovalLocale } from './en-US.js';
 
 const idID: DeviceApprovalLocale = {
   formFeedback: {
+    required: 'Isi kolom ini.',
+    invalidValue: 'Periksa nilai ini.',
     field: 'Nilai ini ditolak. Periksa lalu coba lagi.',
     invalid: 'Periksa kolom yang ditandai lalu coba lagi.',
     failed: 'Gagal menyimpan. Masukan Anda tetap tersimpan. Coba lagi.',

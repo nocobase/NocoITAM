@@ -11,11 +11,28 @@ import {
 import { Hono } from 'hono';
 
 import type { ApprovalSubject } from '../../providers/itam/approvals.js';
-import { principalId, type ItamContext } from './http.js';
+import { itamApi, principalId, type ItamContext } from './http.js';
 import {
   approverDirectoryToken,
   type ApproverCandidate,
 } from '../../providers/itam/approvers.js';
+
+const docs = itamApi('ITAM users');
+const PICKER_OPT_OUT =
+  "The record forms' people pickers and name lookups; Asset Steward names people through `itam search` and the `…Name` beside each reference id.";
+const idsQuery = {
+  name: 'ids',
+  in: 'query' as const,
+  description:
+    'Read these users back by id, comma-separated: a name lookup rather than a candidate list.',
+  schema: { type: 'string' as const },
+};
+const qQuery = {
+  name: 'q',
+  in: 'query' as const,
+  description: 'Free text matched against the name.',
+  schema: { type: 'string' as const },
+};
 
 /** The kinds of request that are approved, as the picker names them. */
 const APPROVAL_SUBJECTS: ReadonlySet<string> = new Set([
@@ -60,52 +77,72 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
      * Asked for `ids`, this is a name lookup and answers for anybody: a
      * record that already names somebody must read back whoever that is.
      */
-    router.get('/itam/users', auth.required(), async (context) => {
-      if (!app.container.has(userAdministrationServiceToken))
-        return context.json({ data: [], total: 0, page: 1, pageSize: 0 });
-      const users = app.container.resolve(userAdministrationServiceToken);
-      const url = new URL(context.req.url);
-      const ids = url.searchParams
-        .getAll('ids')
-        .flatMap((value) => value.split(','))
-        .map((value) => value.trim())
-        .filter(Boolean)
-        .slice(0, 100);
-      const q = url.searchParams.get('q') ?? undefined;
-      const pageSize = Math.min(
-        Number(url.searchParams.get('pageSize') ?? 20) || 20,
-        100,
-      );
-      const empty = { data: [], total: 0, page: 1, pageSize };
-      const roles = await rolesOf();
-      let candidates: string[] = ids;
-      if (ids.length === 0) {
-        const left = await leftUserIds([...roles.keys()]);
-        candidates = [...roles.keys()].filter((id) => !left.has(id));
-        if (candidates.length === 0) return context.json(empty);
-      }
-      const page = await users.list({
-        userIds: candidates,
-        ...(q ? { search: q } : {}),
-        pageSize,
-        page: 1,
-      });
-      const data = page.items
-        .filter((user) => ids.length > 0 || !user.disabledAt)
-        .map((user) => ({
-          id: user.id,
-          name: user.name,
-          username: user.username ?? null,
-          disabled: Boolean(user.disabledAt),
-          roles: roles.get(user.id) ?? [],
-        }));
-      return context.json({
-        data,
-        total: page.total - (page.items.length - data.length),
-        page: page.page,
-        pageSize: page.pageSize,
-      });
-    });
+    router.get(
+      '/itam/users',
+      auth.required(),
+      docs.closedRead({
+        summary: 'List the people a record may name',
+        operationId: 'listItamUsers',
+        description:
+          'Whoever holds an ITAM business operation and has not left; asked for `ids`, the names of those users, whoever they are.',
+        parameters: [
+          idsQuery,
+          qQuery,
+          {
+            name: 'pageSize',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 100 },
+          },
+        ],
+        optOut: PICKER_OPT_OUT,
+      }),
+      async (context) => {
+        if (!app.container.has(userAdministrationServiceToken))
+          return context.json({ data: [], total: 0, page: 1, pageSize: 0 });
+        const users = app.container.resolve(userAdministrationServiceToken);
+        const url = new URL(context.req.url);
+        const ids = url.searchParams
+          .getAll('ids')
+          .flatMap((value) => value.split(','))
+          .map((value) => value.trim())
+          .filter(Boolean)
+          .slice(0, 100);
+        const q = url.searchParams.get('q') ?? undefined;
+        const pageSize = Math.min(
+          Number(url.searchParams.get('pageSize') ?? 20) || 20,
+          100,
+        );
+        const empty = { data: [], total: 0, page: 1, pageSize };
+        const roles = await rolesOf();
+        let candidates: string[] = ids;
+        if (ids.length === 0) {
+          const left = await leftUserIds([...roles.keys()]);
+          candidates = [...roles.keys()].filter((id) => !left.has(id));
+          if (candidates.length === 0) return context.json(empty);
+        }
+        const page = await users.list({
+          userIds: candidates,
+          ...(q ? { search: q } : {}),
+          pageSize,
+          page: 1,
+        });
+        const data = page.items
+          .filter((user) => ids.length > 0 || !user.disabledAt)
+          .map((user) => ({
+            id: user.id,
+            name: user.name,
+            username: user.username ?? null,
+            disabled: Boolean(user.disabledAt),
+            roles: roles.get(user.id) ?? [],
+          }));
+        return context.json({
+          data,
+          total: page.total - (page.items.length - data.length),
+          page: page.page,
+          pageSize: page.pageSize,
+        });
+      },
+    );
 
     const holdersOf = (resource: string, action: string, q: string) =>
       directory.holders(resource, action, q);
@@ -121,6 +158,30 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
       auth.required(),
       // Who is reading (`principalId`), so they are not offered themselves.
       authorization.middleware(),
+      docs.closedRead({
+        summary: 'List who may approve a request',
+        operationId: 'listItamApprovers',
+        description:
+          "Narrowed by the kind's approver range; the reader only when nobody else may approve.",
+        parameters: [
+          {
+            name: 'filter[subject]',
+            in: 'query',
+            required: true,
+            schema: { type: 'string', enum: [...APPROVAL_SUBJECTS] },
+          },
+          {
+            name: 'filter[recordId]',
+            in: 'query',
+            description:
+              'A request already created: the range it was created under.',
+            schema: { type: 'string' },
+          },
+          idsQuery,
+          qQuery,
+        ],
+        optOut: PICKER_OPT_OUT,
+      }),
       async (context) => {
         const url = new URL(context.req.url);
         const subject = url.searchParams.get('filter[subject]') ?? '';
@@ -159,6 +220,13 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
     router.get(
       '/itam/users/repair-owners',
       auth.required(),
+      docs.closedRead({
+        summary: 'List who a repair may be the responsibility of',
+        operationId: 'listItamRepairOwners',
+        description: 'Whoever may complete a repair.',
+        parameters: [idsQuery, qQuery],
+        optOut: PICKER_OPT_OUT,
+      }),
       async (context) => {
         const url = new URL(context.req.url);
         // Asked for particular ids, this is a name lookup, not a candidate
@@ -197,6 +265,12 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
     router.get(
       '/itam/users/repair-owners/:id',
       auth.required(),
+      docs.closedRead({
+        summary: "Get a repair owner's name",
+        operationId: 'getItamRepairOwner',
+        errors: [404],
+        optOut: PICKER_OPT_OUT,
+      }),
       async (context) => {
         if (!app.container.has(userAdministrationServiceToken))
           return context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
@@ -213,6 +287,12 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
     router.get(
       '/itam/users/approvers/:id',
       auth.required(),
+      docs.closedRead({
+        summary: "Get an approver's name",
+        operationId: 'getItamApprover',
+        errors: [404],
+        optOut: PICKER_OPT_OUT,
+      }),
       async (context) => {
         if (!app.container.has(userAdministrationServiceToken))
           return context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
@@ -224,16 +304,26 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
           : context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
       },
     );
-    router.get('/itam/users/:id', auth.required(), async (context) => {
-      if (!app.container.has(userAdministrationServiceToken))
-        return context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
-      const user = await app.container
-        .resolve(userAdministrationServiceToken)
-        .get(context.req.param('id'));
-      return user
-        ? context.json({ data: { id: user.id, name: user.name } })
-        : context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
-    });
+    router.get(
+      '/itam/users/:id',
+      auth.required(),
+      docs.closedRead({
+        summary: "Get a user's name",
+        operationId: 'getItamUser',
+        errors: [404],
+        optOut: PICKER_OPT_OUT,
+      }),
+      async (context) => {
+        if (!app.container.has(userAdministrationServiceToken))
+          return context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
+        const user = await app.container
+          .resolve(userAdministrationServiceToken)
+          .get(context.req.param('id'));
+        return user
+          ? context.json({ data: { id: user.id, name: user.name } })
+          : context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
+      },
+    );
 
     return router;
   });

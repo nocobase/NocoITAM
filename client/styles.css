@@ -239,6 +239,165 @@
   @apply h-auto min-h-5 gap-1 rounded-md border-0 px-2 py-0.5 text-xs font-medium whitespace-nowrap;
 }
 
+/* Application change (ITAM, 2026-12-11): the Agents plugin draws its tags
+   with its own `AgTag` (a rounded pill marked `data-tone`) rather than the
+   template's Badge, so they did not look like the other plugins' tags. They
+   take the template's compact badge shape here — the rule on
+   `[data-slot='badge']` above, not ITAM's — and keep the plugin's tones and
+   status dot. To be proposed to the plugin: draw AgTag as the Badge. */
+span.rounded-full[data-tone] {
+  border-radius: var(--radius-md);
+  min-height: calc(var(--spacing) * 5.5);
+  padding-block: 0;
+  padding-inline: calc(var(--spacing) * 1.5);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+
+/* Application change (ITAM, 2026-12-11): a row of the Agent page opens the
+   agent (`openAgentRow` in components/itam/plugin-page.tsx), so it points
+   like a row of ITAM's lists, and the ⋯ menu it opens on the way stays
+   hidden. To be proposed to the plugin with the row's own click. */
+.itam-plugin-page tr[data-testid^='agent-'] {
+  cursor: pointer;
+}
+body.itam-opening-row [role='menu'] {
+  visibility: hidden;
+}
+
+/* Application change (ITAM, 2026-12-11): the Agents plugin adds and edits a
+   model service in a centred dialog, while it adds and edits an agent in a
+   drawer from the right. The service dialog (known by its `ag-service-*`
+   fields) is laid out as that drawer here: full height on the right, 640px
+   wide, sliding in. To be proposed to the plugin: open ServiceDialog in the
+   Sheet AgentDialog uses. */
+[data-slot='dialog-content']:has([id^='ag-service-']) {
+  inset: 0 0 0 auto;
+  translate: none;
+  width: 100%;
+  max-width: 640px;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  --tw-enter-scale: 1;
+  --tw-exit-scale: 1;
+  --tw-enter-translate-x: 2.5rem;
+  --tw-exit-translate-x: 2.5rem;
+}
+[data-slot='dialog-content']:has([id^='ag-service-'])
+  [data-slot='dialog-footer'] {
+  border-radius: 0;
+}
+
+/* Application change (ITAM, 2026-12-11): the Agents plugin's chat shows a
+   robot (`BotMessageSquareIcon`) above a new conversation and a missing one;
+   ITAM's AI entry points and the header button show sparkles, so the robot is
+   hidden and lucide's Sparkles drawn in its place, in its colour, a little
+   smaller and finer (24px, stroke 1.75) so the sparkles do not look heavy.
+   To be proposed to the plugin with the header button's icon. */
+:has(> svg.lucide-bot-message-square)::before {
+  content: '';
+  display: block;
+  width: calc(var(--spacing) * 6);
+  height: calc(var(--spacing) * 6);
+  background-color: var(--muted-foreground);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z'/%3E%3Cpath d='M20 3v4'/%3E%3Cpath d='M22 5h-4'/%3E%3Cpath d='M4 17v2'/%3E%3Cpath d='M5 18H3'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+[data-slot='empty-icon']:has(> svg.lucide-bot-message-square)::before {
+  width: calc(var(--spacing) * 6);
+  height: calc(var(--spacing) * 6);
+  background-color: currentColor;
+}
+svg.lucide-bot-message-square {
+  display: none;
+}
+
+/* Application change (ITAM, 2026-12-11): the Agents plugin repeats a
+   conversation's agent as a chip under its title, while the composer's picker
+   below names the same agent and switches it, the chip following. With
+   nothing else on that row (a Runner conversation adds its runner) the row is
+   left out. To be proposed to the plugin with the other chat changes. */
+div:has(> [data-testid='chat-agent']:only-child) {
+  display: none;
+}
+
+/* Application change (ITAM, 2026-12-11): Asset Steward answers every
+   conversation, on the models its Agents page picks, so the chat offers no
+   choice of Chat Agent or model, in the panel's header or a composer: a new
+   conversation starts on the Steward's default (useStartConversation), one
+   under way keeps its model. The plugin has no option to leave the choice
+   out; to be proposed with the other chat changes. */
+[data-testid='chat-agent-picker'],
+[data-testid='chat-model-picker'] {
+  display: none !important;
+}
+
+/* Application change (ITAM, 2026-12-11): a process step the plugin has no
+   detail for shows its tool's name beside its label (读取了业务概况
+   itam_context); Asset Steward's labels say it already
+   (client/lib/itam/tool-renderers.ts). */
+code[title^='itam_'] {
+  display: none;
+}
+
+/* Application change (ITAM, 2026-12-11): an unread reply in the
+   conversations list shows by the dot before its title alone; its 新回复
+   chip, marked by client/lib/itam/conversation-reply-chip.ts, is hidden. */
+[data-itam-reply] {
+  display: none;
+}
+
+/* Application change (ITAM, 2026-12-11): the conversations page's list.
+   A row's second line holds only its status chips; empty (or holding only
+   the hidden 新回复 chip) it still took a gap under the title, which sat
+   9px from the top and 16px from the bottom. It is left out, and the row's
+   padding made even. The unread dot goes after the title rather than
+   before it, so every title starts at the same place. */
+[data-conversation] {
+  padding-bottom: --spacing(2.5);
+}
+[data-conversation]
+  > div:nth-child(2):not(:has(> :not(span.ml-auto))):not(
+    :has(> span.ml-auto > :not([data-itam-reply]))
+  ) {
+  display: none;
+}
+[data-conversation] [data-testid='session-unread'] {
+  order: 1;
+}
+[data-conversation] > div:first-child > :last-child {
+  order: 2;
+}
+
+/* Application change (ITAM, 2026-12-11): a row looks like a navigation
+   item. Hovered, it takes the navigation's hover; the open conversation
+   takes the navigation's current item, the theme colour's tint and text,
+   where the plugin gave both the same grey. */
+[data-conversation]:hover {
+  background-color: var(--sidebar-accent);
+}
+[data-conversation][aria-current='page'] {
+  background-color: var(--sidebar-primary);
+  color: var(--sidebar-primary-foreground);
+}
+
+/* Application change (ITAM, 2026-12-11): on the conversations page the
+   list's 新对话 and 收起 buttons (36px, gap-2) sat further apart than the
+   conversation header's beside them (新对话, 详情, 更多: icon-sm, gap-1).
+   They take that header's size and gap. */
+div:has(> [data-testid='session-list-fold']) {
+  column-gap: --spacing(1);
+}
+div:has(> [data-testid='session-list-fold'])
+  > :is(
+    [data-testid='chat-new-conversation'],
+    [data-testid='session-list-fold']
+  ) {
+  width: --spacing(7);
+  height: --spacing(7);
+}
+
 /* Legacy outline tags use the same filled treatment as neutral tags. */
 [data-slot='badge'][data-variant='outline'] {
   @apply bg-muted text-muted-foreground;
@@ -810,20 +969,14 @@ label:has(> .sr-only:focus-visible),
   }
 }
 
-/* Application change (ITAM, 2026-10-16, after NocoCRM's): the assistant's
-   panel (28rem, fixed at the window's right edge, chat-panel.tsx) sits
-   beside the page only where both fit, from 1280px: the header and the page
-   (`.itam-page-main` in app-layout.tsx) make room for exactly its width, and
-   the record drawer moves left of it rather than lying under it. Narrower
-   screens show the panel over the page. */
-@media (min-width: 1280px) {
-  body.itam-agent-panel-open .itam-page-main {
-    margin-right: 28rem;
-    transition: margin-right 200ms ease-in-out;
-  }
-  body.itam-agent-panel-open .itam-record-drawer {
-    right: 28rem;
-    transition: right 200ms ease-in-out;
+/* Application change (ITAM, 2026-12-11): the record drawer moves left of the
+   Agents plugin's panel while it is docked beside the page (from `md`,
+   420px and at most half the window, panel-frame.tsx in the plugin), rather
+   than lying over it. */
+@media (min-width: 768px) {
+  body:has(aside#agents-chat-panel[data-mode='docked']:not([hidden]))
+    .itam-record-drawer {
+    right: min(420px, 50vw);
   }
 }
 

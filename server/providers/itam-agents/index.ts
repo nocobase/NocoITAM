@@ -26,6 +26,7 @@ import { registerAssistant } from './assistant.js';
 import {
   createReadSnapshots,
   registerContextKinds,
+  registerLinkKinds,
   type ReadSnapshots,
 } from './context.js';
 import { itamActionGate, itamAgentsAccess } from './gate.js';
@@ -80,6 +81,7 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
       this.app.container.resolve(readSnapshotsToken),
       this.app.publicBasePath.replace(/\/+$/, ''),
     );
+    registerLinkKinds(agents, this.app.container.resolve(readSnapshotsToken));
     // What became of a plan goes back to the conversation that proposed it,
     // and a plan MDM 跟进 proposed settles its suggestion (2026-10-17).
     const planNews = deliverPlanOutcome(agents, () =>
@@ -94,16 +96,16 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
         .planDecided(outcome)
         .catch(() => undefined);
     };
+    // A conversation's source, offered in the history's source filter
+    // beside the plugin's own 对话面板 (typed in the panel): 页面提问 for a
+    // question asked on one of ITAM's pages (its AI buttons, the ask box at
+    // the bottom of a page), 全局搜索 for one asked from the ⌘K box. For
+    // part of 2026-12-11 a search's question was also `itam` and the
+    // search's source was left out of the lists.
     agents.conversations.sources.register({
       key: 'itam',
       title: { key: 'ai.conversationSource', ns: 'itam' },
     });
-    // The global search's answers before 2026-12-11, when an answer was a
-    // conversation of its own source, listed nowhere until kept and deleted
-    // otherwise. Since then a question asked from the search is one of
-    // ITAM's conversations; the source stays registered so the few an
-    // installation still holds keep opening, and the lists leave them out
-    // (`client/lib/itam/conversations.ts`).
     agents.conversations.sources.register({
       key: 'itam-search',
       title: { key: 'ai.searchSource', ns: 'itam' },

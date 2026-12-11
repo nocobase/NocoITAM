@@ -27,7 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { useAiReading, useItamAi } from '@/lib/itam/ai-chat';
+import { useAiReading, useFormAi } from '@/lib/itam/ai-chat';
 import { captureFields } from '@/lib/itam/capture-fields';
 import {
   apiErrorBody,
@@ -117,7 +117,7 @@ function CategoryCreateForm({
     [meta],
   );
   const mutations = useItamMutations<ItamRecord>(masterDataPath('categories'));
-  const ai = useItamAi();
+  const ai = useFormAi('category');
   const read = useAiReading();
   const refining = Boolean(record);
   // What the category holds, which 完善 marks its changes against.

@@ -1,12 +1,10 @@
 import type { AppResource } from './en-US.js';
-import agentChatIdID from '../extensions/nocobase-agent-chat/locales/id-ID.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/id-ID.js';
 import adminIdID from './admin/id-ID.js';
 import systemIdID from './system/id-ID.js';
 
 const idID: AppResource = {
   ...systemIdID,
-  ...agentChatIdID,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminIdID,
@@ -3371,7 +3369,7 @@ const idID: AppResource = {
     dock: {
       placeholder: 'Tanyakan apa saja…',
       attach: 'Lampirkan file',
-      model: 'Model',
+      agent: 'Agen',
       send: 'Kirim',
       suggestions: 'Pertanyaan yang disarankan',
       removeFile: 'Lepas {{name}}',
@@ -3444,8 +3442,9 @@ const idID: AppResource = {
     askFailed: 'Pertanyaan tidak dapat dikirim.',
     demoReadOnly:
       'Ini adalah demo: pertanyaan baru tidak dapat dikirim. Percakapan yang ada tetap dapat dibaca.',
-    conversationSource: 'Manajemen aset TI',
+    conversationSource: 'Ditanyakan di halaman',
     searchSource: 'Pencarian global',
+    openConversations: 'Buka layar penuh',
     assistantName: 'Penjaga Aset',
     assistantDescription:
       'Mencari informasi di seluruh register aset TI dan mengusulkan perubahan sebagai rencana yang Anda konfirmasi.',
@@ -3733,7 +3732,93 @@ const idID: AppResource = {
     superseded: 'Ditangani di tempat lain',
     redone: 'Diulang',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Agen',
+    description:
+      'Bicara dengan Pengelola Aset kapan saja, atau biarkan agen bekerja di latar belakang dan memberi saran untuk Anda terima atau abaikan.',
+    chatTitle: 'Tanya',
+    workTitle: 'Bekerja di latar belakang',
+    on: 'Aktif',
+    manualOnly: 'Hanya manual',
+    off: 'Nonaktif',
+    allowWork: 'Izinkan {{name}}',
+    allowAssistant: 'Izinkan percakapan',
+    noModel: 'Belum ada model AI yang disiapkan',
+    noModelHint:
+      'Agen bisa bercakap dan bekerja setelah administrator menyiapkan layanan model AI.',
+    configureModels: 'Siapkan layanan model',
+    modelsSummary: '{{count}} model · bawaan {{model}}',
+    running: '{{count}} berjalan',
+    runs: 'Jalan',
+    lastRun: 'Terakhir dijalankan {{time}}',
+    neverRun: 'Belum pernah dijalankan',
+    formsWhere:
+      'Di formulir pembelian, penerimaan, katalog, perbaikan, dan penghapusan',
+    settings: 'Pengaturan',
+    triggers: 'Berjalan otomatis',
+    assistant: {
+      models: 'Model yang tersedia',
+      modelsAll: 'Semua model yang diaktifkan',
+      modelsHint:
+        'Percakapan bisa menjawab dengan model ini. Tanpa pilihan, semua model dari layanan yang diaktifkan ditawarkan, termasuk yang ditambahkan nanti.',
+      noModels: 'Tidak ada model yang cocok',
+      defaultModel: 'Model bawaan',
+      defaultHint:
+        'Percakapan baru dimulai dengan model ini; bisa diganti di percakapan.',
+      auto: 'Otomatis ({{model}})',
+    },
+    setup: {
+      defaultModel: 'Bawaan ({{model}})',
+      instructions: 'Instruksi',
+      restore: 'Kembalikan bawaan',
+      chooseSkills: 'Pilih keterampilan',
+      noMatchingSkills: 'Tidak ada keterampilan yang cocok',
+      isDefault: 'Bawaan',
+      noSkills: 'Pustaka keterampilan belum berisi keterampilan.',
+      skillsHint:
+        'Keterampilan pustaka yang diikuti setiap jalan, setelah instruksi. Keterampilannya sendiri dipilih sampai Anda mengubahnya; tanpa pilihan, hanya mengikuti instruksi.',
+      formSkillsHint:
+        'Keterampilan pustaka yang diikuti setiap formulir, setelah instruksi. Dari keterampilan metodenya, setiap formulir hanya membaca miliknya; tanpa pilihan, hanya mengikuti instruksi.',
+      save: 'Simpan',
+      saving: 'Menyimpan…',
+      saved: 'Tersimpan',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'Pengisian formulir',
+      description:
+        'Mengubah penawaran, surat jalan, faktur, lembar produk, atau laporan perbaikan yang ditempel atau diunggah menjadi formulir pembelian, penerimaan, model, perbaikan, atau penghapusan, untuk Anda periksa dan simpan.',
+      onlyFills:
+        'Dijalankan oleh agen {{name}}. Agen hanya mengisi formulir: pengisinya memeriksa dan menyimpan.',
+      formsTitle: 'Dipakai di mana',
+      byHand:
+        'Jika dinonaktifkan, formulir tidak lagi menawarkan "Rapikan dengan AI".',
+      triggers: {
+        purchasing: {
+          title: 'Pembelian',
+          hint: 'Pesanan pembelian dan barisnya.',
+        },
+        receiving: {
+          title: 'Penerimaan',
+          hint: 'Penerimaan berdasarkan surat jalan.',
+        },
+        catalog: {
+          title: 'Katalog',
+          hint: 'Model, produk perangkat lunak, produsen, kategori, dan kolomnya.',
+        },
+        repairs: {
+          title: 'Perbaikan',
+          hint: 'Pencatatan perbaikan, laporannya, dan penawarannya.',
+        },
+        disposals: {
+          title: 'Penghapusan',
+          hint: 'Pencatatan penghapusan dan sertifikatnya.',
+        },
+      },
+    },
     title: 'Pekerjaan agen',
     description:
       'Apa yang dikerjakan agen secara mandiri: kapan mereka berjalan dan bagaimana hasilnya. Agen hanya menyarankan; manusia yang memutuskan.',
@@ -3911,6 +3996,14 @@ const idID: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Peran' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Percakapan saya',
+      chat: { emptyTitle: 'Apa yang bisa dibantu Penjaga Aset?' },
+    },
   },
 };
 

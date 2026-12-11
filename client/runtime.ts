@@ -11,9 +11,11 @@ import routeComponentOverrides from './route-overrides.js';
 import { createApplicationRoutes } from './routes.js';
 import serviceProviders from './service-provider.js';
 
-// Application change: the Agents plugin's Agent and Runtimes settings pages
-// list only what runners report, and ITAM connects no runner (Asset Steward
-// and the work agents are ITAM's own).
+// Application change: the Agents plugin's Runtimes settings page lists
+// only the runners, and ITAM connects none (Asset Steward and the work
+// agents are ITAM's own). Its Agent page is left out too (2026-12-11, shown
+// for part of that day): the Agents page (/agents) picks Asset Steward's
+// models, which reach the chat through its scope, as NocoCRM's do.
 const excludedRouteIds = [
   '@nocobase/app-plugin-agents:agents',
   '@nocobase/app-plugin-agents:runtimes',

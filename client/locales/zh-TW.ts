@@ -1,12 +1,10 @@
 import type { AppResource } from './en-US.js';
-import agentChatZhTW from '../extensions/nocobase-agent-chat/locales/zh-TW.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/zh-TW.js';
 import adminZhTW from './admin/zh-TW.js';
 import systemZhTW from './system/zh-TW.js';
 
 const zhTW: AppResource = {
   ...systemZhTW,
-  ...agentChatZhTW,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminZhTW,
@@ -94,7 +92,7 @@ const zhTW: AppResource = {
     people: '人員',
     onboardingKits: '入職配置',
     aiGroup: 'Agent 團隊',
-    agents: 'Agent',
+    agents: 'Agents',
     skills: '技能',
     aiModels: '模型',
     usage: '用量',
@@ -3140,7 +3138,7 @@ const zhTW: AppResource = {
     dock: {
       placeholder: '問任何問題…',
       attach: '新增檔案',
-      model: '模型',
+      agent: '代理',
       send: '送出',
       suggestions: '建議的問題',
       removeFile: '移除 {{name}}',
@@ -3201,8 +3199,9 @@ const zhTW: AppResource = {
     sendFailed: '問題未能送出，請在對話中重試。',
     askFailed: '問題沒有送出。',
     demoReadOnly: '這是示範環境，無法發起新對話，可以查看既有的示範對話。',
-    conversationSource: 'IT 資產管理',
+    conversationSource: '頁面提問',
     searchSource: '全域搜尋',
+    openConversations: '全螢幕開啟',
     assistantName: '資產管家',
     assistantDescription:
       '在 IT 資產清冊中查找資訊，將變更整理成計畫，由你確認後執行。',
@@ -3481,7 +3480,76 @@ const zhTW: AppResource = {
     superseded: '已在別處處理',
     redone: '已重做',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Agents',
+    description:
+      '隨時和資產管家對話；也讓 Agent 在背景自動工作、提出建議，由你決定是否採納。',
+    chatTitle: '對話',
+    workTitle: '背景工作',
+    on: '已啟用',
+    manualOnly: '僅手動',
+    off: '已關閉',
+    allowWork: '允許{{name}}',
+    allowAssistant: '允許對話',
+    noModel: '還沒有設定 AI 模型',
+    noModelHint: '管理員設定好 AI 模型服務後，Agent 才能對話和工作。',
+    configureModels: '設定模型服務',
+    modelsSummary: '{{count}} 個模型 · 預設 {{model}}',
+    running: '{{count}} 個正在執行',
+    runs: '執行',
+    lastRun: '上次執行：{{time}}',
+    neverRun: '尚未執行',
+    formsWhere: '在採購、收貨、產品目錄、維修和報廢的表單裡使用',
+    settings: '設定',
+    triggers: '自動觸發',
+    assistant: {
+      models: '可用模型',
+      modelsAll: '全部已啟用的模型',
+      modelsHint:
+        '對話可以用這些模型回答。不選時提供所有已啟用服務的模型，之後新加的也會自動提供。',
+      noModels: '沒有符合的模型',
+      defaultModel: '預設模型',
+      defaultHint: '新對話預設使用它，對話中可以切換。',
+      auto: '自動（{{model}}）',
+    },
+    setup: {
+      defaultModel: '預設（{{model}}）',
+      instructions: '指令',
+      restore: '恢復預設',
+      chooseSkills: '選擇技能',
+      noMatchingSkills: '沒有符合的技能',
+      isDefault: '預設',
+      noSkills: '技能庫中還沒有技能。',
+      skillsHint:
+        '每次執行在指令之後遵循的技能庫技能。預設選中它自帶的技能；都不選時只按指令工作。',
+      formSkillsHint:
+        '每張表單在指令之後遵循的技能庫技能。自帶的方法技能每張表單只讀和它相關的那一項；都不選時只按指令工作。',
+      save: '儲存',
+      saving: '儲存中…',
+      saved: '已儲存',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: '表單整理',
+      description:
+        '把貼上或上傳的報價單、送貨單、發票、產品資料、維修報告等整理進採購、收貨、型號、維修和報廢等表單，由你核對後儲存。',
+      onlyFills: '由 {{name}} Agent 執行。它只填表單，由填表的人核對後儲存。',
+      formsTitle: '在哪些表單使用',
+      byHand: '關閉後，對應表單不再顯示「AI 整理」。',
+      triggers: {
+        purchasing: { title: '採購', hint: '採購單和採購明細。' },
+        receiving: { title: '收貨', hint: '按送貨單收貨。' },
+        catalog: {
+          title: '產品目錄',
+          hint: '型號、軟體產品、廠商、類別和類別欄位。',
+        },
+        repairs: { title: '維修', hint: '維修登記、維修報告和維修報價。' },
+        disposals: { title: '報廢', hint: '報廢登記和處置證明。' },
+      },
+    },
     title: 'Agent 工作',
     description:
       'Agent 自行執行的工作：何時執行、做得如何。它們只提供建議，由人決定。',
@@ -3657,6 +3725,15 @@ const zhTW: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: '角色' } },
+    // The conversations page's title: ITAM calls them 对话 everywhere
+    // (2026-12-11), the plugin 会话.
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      myConversations: '我的對話',
+      chat: { emptyTitle: '資產管家能幫你做什麼？' },
+    },
   },
 };
 

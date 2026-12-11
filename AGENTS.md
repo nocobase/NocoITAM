@@ -38,7 +38,7 @@ client/lib/itam/              API hooks, field metadata, formatters, reference-n
 client/components/itam/       The shared UI kit (page header, data table, detail page, forms, …)
 client/pages/itam/            Pages; list / detail pages are the generic domain pages driven by a DomainConfig
                               (master data: masterDomain() in master/master-domain.tsx, from client/lib/itam/master-data.ts)
-client/layouts/agent-chat.tsx The Agents plugin's chat around the shell, and the header's assistant button
+client/layouts/agent-chat.tsx ITAM's plan cards and tool lines in the Agents plugin's own chat panel
 server/providers/itam-agents/ ITAM on the Agents plugin: Asset Steward's tools and scope, its actions, gate, skill, rules, page-context kinds
 server/routes/itam/agent-commands.ts  The `itam` commands an agent's run calls (`/api/assistant/*`) and the plans
 ai/skills/                    The method skills put into the Agents plugin's skill library at the first start
@@ -58,6 +58,8 @@ This file stays at most 32 KB and must not grow without bound, because every age
 - `tests/project/agents-md.test.ts` enforces the size limit and checks that the links here and in `.agents/rules/` resolve.
 
 ## Load the development skills
+
+**Frontend pages:** before writing any page or component, read [the UI baseline](.agents/skills/nocobase-app-development/references/frontend/ui-baseline.md), start from the example it names, take components from the UI Library before composing your own, and run its checks before finishing.
 
 For creating or maintaining a plugin in this App, read [the project plugin development Skill](.agents/skills/nocobase-app-plugin-development/SKILL.md). It ships with `@nocobase/app-skills`; do not install a global copy. If an older global Skill has the same name, read this project's file by path and follow the upgrade Skill's migration guidance to retire the global copy after verifying the replacement.
 
@@ -108,7 +110,7 @@ When adding a business feature, configure its objects, actions and page referenc
 
 ### Pages and routes
 
-Declare every page in `client/routes.ts` — business pages with `defineAppRoutes()`, administration pages with `defineSystemSettingsRoutes()`, whose paths are relative to `/settings`, and pages where each person configures their own account with `definePersonalSettingsRoutes()`, relative to `/me` — and keep its component behind a lazy `componentLoader` whose module default-exports it. Never write the deployment base path such as `/main` into a route — the runtime restores it. `auth` controls browser navigation only and is not server security. Declare `navigation` on the route to put it in a menu, and always declare `authz` on the first page of every path; the page id identifies stored page grants, so changing it requires migrating the grants that reference it. Every new independent detail/edit page follows the [navigation pattern](.agents/skills/nocobase-app-development/references/frontend/references/navigation.md), including a parent during loading/errors and mobile return; omit duplicate page back links under the shell. Read [pages and routes](.agents/skills/nocobase-app-development/references/frontend/references/page.md), and [overlays](.agents/skills/nocobase-app-development/references/frontend/references/overlay.md) before implementing dialogs, drawers or close guards.
+Declare every page in `client/routes.ts` — business pages with `defineAppRoutes()`, administration pages with `defineSystemSettingsRoutes()`, whose paths are relative to `/settings`, and pages where each person configures their own account with `definePersonalSettingsRoutes()`, relative to `/me` — and keep its component behind a lazy `componentLoader` whose module default-exports it. Never write the deployment base path such as `/main` into a route — the runtime restores it. `auth` controls browser navigation only and is not server security. Declare `navigation` on the route to put it in a menu, and always declare `authz` on the first page of every path; the page id identifies stored page grants, so changing it requires migrating the grants that reference it. Every new independent detail/edit page follows the [navigation pattern](.agents/skills/nocobase-app-development/references/frontend/references/page.md), including a parent during loading/errors and mobile return; omit duplicate page back links under the shell. Read [pages and routes](.agents/skills/nocobase-app-development/references/frontend/references/page.md), and [overlays](.agents/skills/nocobase-app-development/references/frontend/references/overlay.md) before implementing dialogs, drawers or close guards.
 
 ### Components and styling
 
@@ -150,11 +152,9 @@ When reporting or opening this application's address, use the `Local:` URL print
 
 ### Before you finish
 
-Scope all verification — formatting, lint, type checking, tests, builds and runtime checks — to the affected files, projects, or packages and their affected consumers. Do not run full-application or workspace-wide checks, or an aggregate `pnpm check`, as a routine step after each edit. Documentation-only changes need formatting and link checks for the changed documents, not type checking, runtime tests, or builds. Report which checks ran, their scope, and any unverified behavior.
+Scope all verification — formatting, lint, type checking, tests, builds and runtime checks — to the affected files, projects, or packages and their affected consumers. Do not run full-application or workspace-wide checks, or an aggregate `pnpm check`, as a routine step after each edit. The one exception: before delivering a frontend page, run the whole `pnpm lint` once, as the [UI baseline](.agents/skills/nocobase-app-development/references/frontend/ui-baseline.md#run-before-delivering) says. Documentation-only changes need formatting and link checks for the changed documents, not type checking, runtime tests, or builds. Report which checks ran, their scope, and any unverified behavior.
 
 Add tests for what you changed — a route's authenticated, unauthenticated, and unauthorized responses; a migration's `up` and `down` against a real database; a page's actual behavior — in `tests/`, never beside the source; browser tests go in `tests/playwright/`. Start page tests from `tests/client/page-harness.test.tsx`, which keeps application hooks real and supplies external responses through the test fixture. See [testing and verification](.agents/skills/nocobase-app-development/references/testing.md).
-
-For any UI work, start with [the frontend workflow](.agents/skills/nocobase-app-development/references/frontend/ui-workflow.md), which decides the workflow and routes to the styling rules, the theme token contract and the rest.
 
 ## Changing the framework structure
 

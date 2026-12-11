@@ -1,12 +1,10 @@
 import type { AppResource } from './en-US.js';
-import agentChatEsES from '../extensions/nocobase-agent-chat/locales/es-ES.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/es-ES.js';
 import adminEsES from './admin/es-ES.js';
 import systemEsES from './system/es-ES.js';
 
 const esES: AppResource = {
   ...systemEsES,
-  ...agentChatEsES,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminEsES,
@@ -3407,7 +3405,7 @@ const esES: AppResource = {
     dock: {
       placeholder: 'Pregunte lo que quiera…',
       attach: 'Adjuntar archivos',
-      model: 'Modelo',
+      agent: 'Agente',
       send: 'Enviar',
       suggestions: 'Preguntas sugeridas',
       removeFile: 'Quitar {{name}}',
@@ -3479,8 +3477,9 @@ const esES: AppResource = {
     askFailed: 'No se pudo enviar la pregunta.',
     demoReadOnly:
       'Esto es una demostración: no se pueden enviar preguntas nuevas. Las conversaciones existentes se pueden leer.',
-    conversationSource: 'Gestión de activos de TI',
+    conversationSource: 'Preguntado en una página',
     searchSource: 'Búsqueda global',
+    openConversations: 'Abrir en pantalla completa',
     assistantName: 'Custodio de Activos',
     assistantDescription:
       'Consulta el registro de activos de TI y propone cambios como planes que usted confirma.',
@@ -3774,7 +3773,89 @@ const esES: AppResource = {
     superseded: 'Gestionada en otro lugar',
     redone: 'Rehecha',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Agentes',
+    description:
+      'Habla con el Gestor de activos cuando quieras, o deja que los agentes trabajen en segundo plano y propongan sugerencias que tú aceptas o descartas.',
+    chatTitle: 'Preguntar',
+    workTitle: 'Trabajo en segundo plano',
+    on: 'Activado',
+    manualOnly: 'Solo manual',
+    off: 'Desactivado',
+    allowWork: 'Permitir {{name}}',
+    allowAssistant: 'Permitir conversaciones',
+    noModel: 'Aún no hay ningún modelo de IA configurado',
+    noModelHint:
+      'Los agentes podrán conversar y trabajar cuando un administrador configure un servicio de modelos de IA.',
+    configureModels: 'Configurar servicios de modelos',
+    modelsSummary: '{{count}} ofrecidos · predeterminado {{model}}',
+    running: '{{count}} en curso',
+    runs: 'Ejecuciones',
+    lastRun: 'Última ejecución {{time}}',
+    neverRun: 'Aún no se ha ejecutado',
+    formsWhere:
+      'En los formularios de compras, recepción, catálogo, reparaciones y bajas',
+    settings: 'Configuración',
+    triggers: 'Se ejecuta automáticamente',
+    assistant: {
+      models: 'Modelos disponibles',
+      modelsAll: 'Todos los modelos habilitados',
+      modelsHint:
+        'Las conversaciones pueden responder con estos modelos. Si no eliges ninguno, se ofrecen todos los modelos de los servicios habilitados, también los que se añadan después.',
+      noModels: 'Ningún modelo coincide',
+      defaultModel: 'Modelo predeterminado',
+      defaultHint:
+        'Una conversación nueva empieza con él; se puede cambiar en la conversación.',
+      auto: 'Automático ({{model}})',
+    },
+    setup: {
+      defaultModel: 'Predeterminado ({{model}})',
+      instructions: 'Instrucciones',
+      restore: 'Restablecer',
+      chooseSkills: 'Elegir habilidades',
+      noMatchingSkills: 'Ninguna habilidad coincide',
+      isDefault: 'Predeterminada',
+      noSkills: 'La biblioteca aún no tiene habilidades.',
+      skillsHint:
+        'Las habilidades de la biblioteca que sigue cada ejecución, después de las instrucciones. Su propia habilidad queda elegida hasta que la cambies; sin ninguna, solo sigue las instrucciones.',
+      formSkillsHint:
+        'Las habilidades de la biblioteca que sigue cada formulario, después de las instrucciones. De sus habilidades de método, cada formulario lee solo la suya; sin ninguna, solo sigue las instrucciones.',
+      save: 'Guardar',
+      saving: 'Guardando…',
+      saved: 'Guardado',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'Captura de formularios',
+      description:
+        'Convierte un presupuesto, albarán, factura, ficha de producto o informe de reparación pegado o subido en un formulario de compra, recepción, modelo, reparación o baja, que revisas y guardas.',
+      onlyFills:
+        'Lo ejecuta el agente {{name}}. Solo rellena el formulario: quien lo rellena lo revisa y lo guarda.',
+      formsTitle: 'Dónde se usa',
+      byHand: 'Desactivado, el formulario deja de ofrecer «Organizar con IA».',
+      triggers: {
+        purchasing: {
+          title: 'Compras',
+          hint: 'Órdenes de compra y sus líneas.',
+        },
+        receiving: { title: 'Recepción', hint: 'Recepción por albarán.' },
+        catalog: {
+          title: 'Catálogo',
+          hint: 'Modelos, productos de software, fabricantes, categorías y sus campos.',
+        },
+        repairs: {
+          title: 'Reparaciones',
+          hint: 'Registro de una reparación, su informe y su presupuesto.',
+        },
+        disposals: {
+          title: 'Bajas',
+          hint: 'Registro de una baja y su certificado.',
+        },
+      },
+    },
     title: 'Trabajo de los agentes',
     description:
       'Lo que hacen los agentes por su cuenta: cuándo se ejecutan y cómo les ha ido. Solo sugieren; deciden las personas.',
@@ -3953,6 +4034,14 @@ const esES: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Roles' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Mis conversaciones',
+      chat: { emptyTitle: '¿En qué puede ayudarte el Custodio de Activos?' },
+    },
   },
 };
 

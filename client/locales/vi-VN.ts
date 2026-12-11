@@ -1,12 +1,10 @@
 import type { AppResource } from './en-US.js';
-import agentChatViVN from '../extensions/nocobase-agent-chat/locales/vi-VN.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/vi-VN.js';
 import adminViVN from './admin/vi-VN.js';
 import systemViVN from './system/vi-VN.js';
 
 const viVN: AppResource = {
   ...systemViVN,
-  ...agentChatViVN,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminViVN,
@@ -3337,7 +3335,7 @@ const viVN: AppResource = {
     dock: {
       placeholder: 'Hỏi bất cứ điều gì…',
       attach: 'Đính kèm tệp',
-      model: 'Mô hình',
+      agent: 'Tác tử',
       send: 'Gửi',
       suggestions: 'Câu hỏi gợi ý',
       removeFile: 'Gỡ {{name}}',
@@ -3408,8 +3406,9 @@ const viVN: AppResource = {
     askFailed: 'Không gửi được câu hỏi.',
     demoReadOnly:
       'Đây là bản demo: không thể gửi câu hỏi mới. Bạn vẫn có thể xem các cuộc trò chuyện có sẵn.',
-    conversationSource: 'Quản lý tài sản CNTT',
+    conversationSource: 'Hỏi từ trang',
     searchSource: 'Tìm kiếm toàn cục',
+    openConversations: 'Mở toàn màn hình',
     assistantName: 'Quản gia Tài sản',
     assistantDescription:
       'Tra cứu trong sổ đăng ký tài sản CNTT và đề xuất thay đổi dưới dạng kế hoạch để bạn xác nhận.',
@@ -3694,7 +3693,92 @@ const viVN: AppResource = {
     superseded: 'Đã xử lý ở nơi khác',
     redone: 'Đã làm lại',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Tác tử',
+    description:
+      'Trò chuyện với Trợ lý tài sản bất cứ lúc nào, hoặc để các agent làm việc nền và đưa ra đề xuất để bạn chấp nhận hay bỏ qua.',
+    chatTitle: 'Hỏi',
+    workTitle: 'Làm việc nền',
+    on: 'Bật',
+    manualOnly: 'Chỉ thủ công',
+    off: 'Tắt',
+    allowWork: 'Cho phép {{name}}',
+    allowAssistant: 'Cho phép trò chuyện',
+    noModel: 'Chưa thiết lập mô hình AI',
+    noModelHint:
+      'Các agent có thể trò chuyện và làm việc sau khi quản trị viên thiết lập dịch vụ mô hình AI.',
+    configureModels: 'Thiết lập dịch vụ mô hình',
+    modelsSummary: '{{count}} mô hình · mặc định {{model}}',
+    running: '{{count}} đang chạy',
+    runs: 'Lượt chạy',
+    lastRun: 'Lần chạy gần nhất {{time}}',
+    neverRun: 'Chưa chạy',
+    formsWhere:
+      'Trong biểu mẫu mua sắm, nhận hàng, danh mục, sửa chữa và thanh lý',
+    settings: 'Cài đặt',
+    triggers: 'Tự động chạy',
+    assistant: {
+      models: 'Mô hình khả dụng',
+      modelsAll: 'Tất cả mô hình đã bật',
+      modelsHint:
+        'Cuộc trò chuyện có thể trả lời bằng các mô hình này. Nếu không chọn, mọi mô hình của các dịch vụ đã bật đều được cung cấp, kể cả mô hình thêm sau.',
+      noModels: 'Không có mô hình phù hợp',
+      defaultModel: 'Mô hình mặc định',
+      defaultHint:
+        'Cuộc trò chuyện mới bắt đầu với mô hình này; có thể đổi trong cuộc trò chuyện.',
+      auto: 'Tự động ({{model}})',
+    },
+    setup: {
+      defaultModel: 'Mặc định ({{model}})',
+      instructions: 'Hướng dẫn',
+      restore: 'Khôi phục mặc định',
+      chooseSkills: 'Chọn kỹ năng',
+      noMatchingSkills: 'Không có kỹ năng phù hợp',
+      isDefault: 'Mặc định',
+      noSkills: 'Thư viện kỹ năng chưa có kỹ năng nào.',
+      skillsHint:
+        'Các kỹ năng trong thư viện mà mỗi lượt chạy tuân theo sau phần hướng dẫn. Kỹ năng riêng được chọn cho đến khi bạn thay đổi; nếu không chọn, chỉ làm theo hướng dẫn.',
+      formSkillsHint:
+        'Các kỹ năng trong thư viện mà mỗi biểu mẫu tuân theo sau phần hướng dẫn. Trong các kỹ năng phương pháp riêng, mỗi biểu mẫu chỉ đọc kỹ năng của mình; nếu không chọn, chỉ làm theo hướng dẫn.',
+      save: 'Lưu',
+      saving: 'Đang lưu…',
+      saved: 'Đã lưu',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'Điền biểu mẫu',
+      description:
+        'Chuyển báo giá, phiếu giao hàng, hóa đơn, tài liệu sản phẩm hay báo cáo sửa chữa được dán hoặc tải lên thành biểu mẫu mua sắm, nhận hàng, mẫu thiết bị, sửa chữa hoặc thanh lý để bạn kiểm tra và lưu.',
+      onlyFills:
+        'Do agent {{name}} chạy. Nó chỉ điền biểu mẫu: người điền kiểm tra rồi lưu.',
+      formsTitle: 'Dùng ở biểu mẫu nào',
+      byHand: 'Khi tắt, biểu mẫu không còn hiện "AI sắp xếp".',
+      triggers: {
+        purchasing: {
+          title: 'Mua sắm',
+          hint: 'Đơn mua hàng và các dòng của đơn.',
+        },
+        receiving: {
+          title: 'Nhận hàng',
+          hint: 'Nhận hàng theo phiếu giao hàng.',
+        },
+        catalog: {
+          title: 'Danh mục',
+          hint: 'Mẫu thiết bị, sản phẩm phần mềm, nhà sản xuất, danh mục và trường của chúng.',
+        },
+        repairs: {
+          title: 'Sửa chữa',
+          hint: 'Ghi nhận sửa chữa, báo cáo và báo giá.',
+        },
+        disposals: {
+          title: 'Thanh lý',
+          hint: 'Ghi nhận thanh lý và biên bản xử lý.',
+        },
+      },
+    },
     title: 'Công việc của tác tử',
     description:
       'Những việc các tác tử tự làm: khi nào chạy và kết quả ra sao. Tác tử chỉ gợi ý; con người quyết định.',
@@ -3873,6 +3957,14 @@ const viVN: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Vai trò' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Cuộc trò chuyện của tôi',
+      chat: { emptyTitle: 'Quản gia Tài sản có thể giúp gì cho bạn?' },
+    },
   },
 };
 

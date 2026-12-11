@@ -6,7 +6,6 @@ import {
   useChatController,
   useChatModels,
   useChatPanel,
-  newConversationAgent,
   type ChatContextItem,
 } from '@nocobase/app-plugin-agents/client/chat';
 import type {
@@ -26,7 +25,6 @@ import {
   type AiReadingTask,
 } from './ai.js';
 import { useApi } from './api.js';
-import { useChosenChatModel } from './chat-model.js';
 
 /**
  * The assistant as the pages see it (template 1.0.0-beta.64): Asset Steward on the
@@ -83,6 +81,34 @@ export function itamChatAgent(
     chat[0] ??
     null
   );
+}
+
+/** A model's key as Asset Steward's models list it, `service/model`. */
+function modelKey(model: ModelRef): string {
+  return `${model.modelService}/${model.model}`;
+}
+
+/**
+ * The model a new ITAM conversation starts on (2026-12-11): the first of
+ * `preferred` that Asset Steward may answer with, else its default.
+ * `steward` holds the keys of its models, the default first; undefined
+ * when it has none.
+ */
+export function stewardModel(
+  steward: readonly string[],
+  preferred: readonly (ModelRef | null | undefined)[],
+): ModelRef | undefined {
+  const choice = preferred.find(
+    (model): model is ModelRef =>
+      Boolean(model) && steward.includes(modelKey(model as ModelRef)),
+  );
+  if (choice) return choice;
+  const [first] = steward;
+  // Split at the first slash: a service name has none, a model may.
+  const slash = first?.indexOf('/') ?? -1;
+  return first && slash > 0
+    ? { modelService: first.slice(0, slash), model: first.slice(slash + 1) }
+    : undefined;
 }
 
 /**
@@ -142,27 +168,48 @@ export function useStartConversation(): (input: {
   readonly model?: ModelRef;
 }) => Promise<string> {
   const controller = useChatController();
-  // The model the chat panel would start a conversation with when none is
-  // given (2026-12-11; until then the system's default chat model, so a
-  // question from the search answered with another model than the panel):
-  // the one picked there, else its Chat Agent's, else the default chat model.
-  // Known here, so the web search it may do goes with it (`useWebSearchFor`).
+  // The model a new conversation starts on when none is given: the reader's
+  // own choice on the panel (the Chat Agent picked, last used or their
+  // default), while Asset Steward may answer with it; else Asset Steward's
+  // default from the Agents page (2026-12-11; until then the team's default
+  // Chat Agent, and a model outside Asset Steward's was refused by the
+  // plugin); else, with no catalog to say, the default chat model.
   const panel = useChatPanel();
   const agents = useChatAgents(panel.available);
-  const chosen = useChosenChatModel();
-  const status = useAiStatus().data?.model ?? undefined;
-  const target = newConversationAgent(agents.data, panel.newAgentId);
+  const status = useAiStatus().data;
+  const chatAgents = agents.data?.filter((agent) => agent.mode === 'online');
+  const find = (id: string | null | undefined) =>
+    id ? chatAgents?.find((agent) => agent.id === id) : undefined;
   const fallback =
-    chosen ??
-    (target?.mode === 'online' ? target.chatModel : undefined) ??
-    itamChatAgent(agents.data)?.chatModel ??
-    status;
+    stewardModel(status?.models ?? [], [
+      find(panel.newAgentId)?.chatModel,
+      find(panel.lastAgentId)?.chatModel,
+      chatAgents?.find((agent) => agent.isMyDefault)?.chatModel,
+    ]) ??
+    status?.model ??
+    undefined;
   const searchFor = useWebSearchFor();
+  const { rememberAgent } = panel;
   return useCallback(
     ({ content, source, context, attachments = [], model: given }) =>
       new Promise<string>((resolve, reject) => {
         const submissions = controller.submissions;
         const model = given ?? fallback;
+        // The Chat Agent the plugin files it under, by its model: remembered
+        // once it is created, as the plugin's panel remembers a new
+        // conversation's agent, so the next one anywhere starts with it
+        // (2026-12-11).
+        const agentId = model
+          ? chatAgents?.find(
+              (agent) =>
+                agent.chatModel?.modelService === model.modelService &&
+                agent.chatModel.model === model.model,
+            )?.id
+          : undefined;
+        const confirm = (id: string) => {
+          if (agentId) rememberAgent?.(agentId);
+          resolve(id);
+        };
         // The submission's id, known once it is submitted below.
         const sent: { clientId: string | undefined } = { clientId: undefined };
         const done = (outcome: () => void) => {
@@ -172,7 +219,7 @@ export function useStartConversation(): (input: {
         };
         const off = submissions.onUpdated((detail, record, created) => {
           if (created && record.clientId === sent.clientId)
-            done(() => resolve(detail.id));
+            done(() => confirm(detail.id));
         });
         const stop = submissions.subscribe(() => {
           const record = submissions
@@ -180,7 +227,7 @@ export function useStartConversation(): (input: {
             .find((item) => item.clientId === sent.clientId);
           if (!record) return;
           if (record.conversationId && record.status === 'confirmed')
-            done(() => resolve(record.conversationId as string));
+            done(() => confirm(record.conversationId as string));
           else if (
             ['creationUnknown', 'notSubmitted', 'rejected'].includes(
               record.status,
@@ -220,7 +267,7 @@ export function useStartConversation(): (input: {
         }
         sent.clientId = submissions.snapshot().at(-1)?.clientId;
       }),
-    [controller, fallback, searchFor],
+    [controller, fallback, searchFor, chatAgents, rememberAgent],
   );
 }
 
@@ -232,7 +279,13 @@ export function useItamAi(): ItamAi {
   const toaster = useToaster();
   const { t } = useTranslation();
   const agent = itamChatAgent(agents.data);
-  const available = Boolean(panel.available && status.data?.available && agent);
+  // Switched off on the Agents page (2026-12-11), no AI shortcut shows.
+  const available = Boolean(
+    panel.available &&
+    status.data?.available &&
+    status.data.assistant !== false &&
+    agent,
+  );
 
   const ask = useCallback<ItamAi['ask']>(
     (prompt, options = {}) => {
@@ -316,6 +369,26 @@ export function useAiPageContext(
     available: ai.available,
     ask: (prompt, options) =>
       ai.ask(prompt, { ...options, pins: pin ? [pin] : [] }),
+  };
+}
+
+/**
+ * Whether a form offers AI 整理 (2026-12-11): a model answers, the reader
+ * may use the AI, and 表单整理 fills that form (its switch and the form's
+ * group on the Agents page). Asset Steward's switch does not reach it: the
+ * forms are a work of their own.
+ */
+export function useFormAi(task: AiReadingTask): {
+  readonly available: boolean;
+} {
+  const status = useAiStatus();
+  const panel = useChatPanel();
+  return {
+    available: Boolean(
+      panel.available &&
+      status.data?.available &&
+      status.data.forms?.[task] !== false,
+    ),
   };
 }
 

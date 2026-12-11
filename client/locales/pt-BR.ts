@@ -1,12 +1,10 @@
 import type { AppResource } from './en-US.js';
-import agentChatPtBR from '../extensions/nocobase-agent-chat/locales/pt-BR.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/pt-BR.js';
 import adminPtBR from './admin/pt-BR.js';
 import systemPtBR from './system/pt-BR.js';
 
 const ptBR: AppResource = {
   ...systemPtBR,
-  ...agentChatPtBR,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminPtBR,
@@ -3387,7 +3385,7 @@ const ptBR: AppResource = {
     dock: {
       placeholder: 'Pergunte qualquer coisa…',
       attach: 'Anexar arquivos',
-      model: 'Modelo',
+      agent: 'Agente',
       send: 'Enviar',
       suggestions: 'Perguntas sugeridas',
       removeFile: 'Remover {{name}}',
@@ -3458,8 +3456,9 @@ const ptBR: AppResource = {
     askFailed: 'Não foi possível enviar a pergunta.',
     demoReadOnly:
       'Esta é uma demonstração: não é possível enviar novas perguntas. As conversas existentes podem ser lidas.',
-    conversationSource: 'Gestão de ativos de TI',
+    conversationSource: 'Perguntado em uma página',
     searchSource: 'Pesquisa global',
+    openConversations: 'Abrir em tela cheia',
     assistantName: 'Guardião de Ativos',
     assistantDescription:
       'Consulta o cadastro de ativos de TI e propõe alterações como planos que você confirma.',
@@ -3751,7 +3750,92 @@ const ptBR: AppResource = {
     superseded: 'Tratado em outro lugar',
     redone: 'Refeito',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Agentes',
+    description:
+      'Converse com o Gestor de ativos a qualquer momento, ou deixe os agentes trabalharem em segundo plano e fazerem sugestões para você aceitar ou descartar.',
+    chatTitle: 'Perguntar',
+    workTitle: 'Trabalho em segundo plano',
+    on: 'Ativado',
+    manualOnly: 'Somente manual',
+    off: 'Desativado',
+    allowWork: 'Permitir {{name}}',
+    allowAssistant: 'Permitir conversas',
+    noModel: 'Nenhum modelo de IA configurado ainda',
+    noModelHint:
+      'Os agentes poderão conversar e trabalhar quando um administrador configurar um serviço de modelos de IA.',
+    configureModels: 'Configurar serviços de modelos',
+    modelsSummary: '{{count}} oferecidos · padrão {{model}}',
+    running: '{{count}} em execução',
+    runs: 'Execuções',
+    lastRun: 'Última execução {{time}}',
+    neverRun: 'Ainda não executado',
+    formsWhere:
+      'Nos formulários de compras, recebimento, catálogo, reparos e descartes',
+    settings: 'Configurações',
+    triggers: 'Executa automaticamente',
+    assistant: {
+      models: 'Modelos disponíveis',
+      modelsAll: 'Todos os modelos habilitados',
+      modelsHint:
+        'As conversas podem responder com estes modelos. Sem escolha, todos os modelos dos serviços habilitados são oferecidos, inclusive os adicionados depois.',
+      noModels: 'Nenhum modelo corresponde',
+      defaultModel: 'Modelo padrão',
+      defaultHint:
+        'Uma conversa nova começa com ele; dá para trocar na conversa.',
+      auto: 'Automático ({{model}})',
+    },
+    setup: {
+      defaultModel: 'Padrão ({{model}})',
+      instructions: 'Instruções',
+      restore: 'Restaurar padrão',
+      chooseSkills: 'Escolher habilidades',
+      noMatchingSkills: 'Nenhuma habilidade corresponde',
+      isDefault: 'Padrão',
+      noSkills: 'A biblioteca ainda não tem habilidades.',
+      skillsHint:
+        'As habilidades da biblioteca que cada execução segue, depois das instruções. A própria habilidade fica escolhida até você mudar; sem nenhuma, segue só as instruções.',
+      formSkillsHint:
+        'As habilidades da biblioteca que cada formulário segue, depois das instruções. Das habilidades de método, cada formulário lê só a sua; sem nenhuma, segue só as instruções.',
+      save: 'Salvar',
+      saving: 'Salvando…',
+      saved: 'Salvo',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'Captura de formulários',
+      description:
+        'Transforma um orçamento, nota de entrega, fatura, ficha de produto ou relatório de reparo colado ou enviado em um formulário de compra, recebimento, modelo, reparo ou descarte, para você conferir e salvar.',
+      onlyFills:
+        'Executado pelo agente {{name}}. Ele só preenche o formulário: quem preenche confere e salva.',
+      formsTitle: 'Onde é usado',
+      byHand: 'Desativado, o formulário deixa de oferecer "Organizar com IA".',
+      triggers: {
+        purchasing: {
+          title: 'Compras',
+          hint: 'Pedidos de compra e seus itens.',
+        },
+        receiving: {
+          title: 'Recebimento',
+          hint: 'Recebimento por nota de entrega.',
+        },
+        catalog: {
+          title: 'Catálogo',
+          hint: 'Modelos, produtos de software, fabricantes, categorias e seus campos.',
+        },
+        repairs: {
+          title: 'Reparos',
+          hint: 'Registro de reparo, seu relatório e orçamento.',
+        },
+        disposals: {
+          title: 'Descartes',
+          hint: 'Registro de descarte e seu certificado.',
+        },
+      },
+    },
     title: 'Trabalho dos agentes',
     description:
       'O que os agentes fazem por conta própria: quando rodam e como se saíram. Eles apenas sugerem; as pessoas decidem.',
@@ -3930,6 +4014,14 @@ const ptBR: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Funções' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Minhas conversas',
+      chat: { emptyTitle: 'Como o Guardião de Ativos pode ajudar você?' },
+    },
   },
 };
 

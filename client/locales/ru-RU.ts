@@ -1,12 +1,10 @@
 import type { AppResource } from './en-US.js';
-import agentChatRuRU from '../extensions/nocobase-agent-chat/locales/ru-RU.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ru-RU.js';
 import adminRuRU from './admin/ru-RU.js';
 import systemRuRU from './system/ru-RU.js';
 
 const ruRU: AppResource = {
   ...systemRuRU,
-  ...agentChatRuRU,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminRuRU,
@@ -3536,7 +3534,7 @@ const ruRU: AppResource = {
     dock: {
       placeholder: 'Спросите что угодно…',
       attach: 'Прикрепить файлы',
-      model: 'Модель',
+      agent: 'Агент',
       send: 'Отправить',
       suggestions: 'Предлагаемые вопросы',
       removeFile: 'Удалить {{name}}',
@@ -3607,8 +3605,9 @@ const ruRU: AppResource = {
     askFailed: 'Не удалось отправить вопрос.',
     demoReadOnly:
       'Это демоверсия: новые вопросы отправлять нельзя. Существующие беседы можно читать.',
-    conversationSource: 'Управление ИТ-активами',
+    conversationSource: 'Вопрос со страницы',
     searchSource: 'Глобальный поиск',
+    openConversations: 'Открыть на весь экран',
     assistantName: 'Хранитель активов',
     assistantDescription:
       'Ищет сведения в реестре ИТ-активов и предлагает изменения в виде планов, которые вы подтверждаете.',
@@ -3903,7 +3902,87 @@ const ruRU: AppResource = {
     superseded: 'Обработано в другом месте',
     redone: 'Переделано',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Агенты',
+    description:
+      'Обращайтесь к Хранителю активов в любое время или поручите агентам работать в фоне и предлагать решения, которые вы принимаете или отклоняете.',
+    chatTitle: 'Спросить',
+    workTitle: 'Работа в фоне',
+    on: 'Включён',
+    manualOnly: 'Только вручную',
+    off: 'Выключен',
+    allowWork: 'Разрешить: {{name}}',
+    allowAssistant: 'Разрешить диалоги',
+    noModel: 'AI-модель ещё не настроена',
+    noModelHint:
+      'Агенты смогут отвечать и работать, когда администратор настроит сервис AI-моделей.',
+    configureModels: 'Настроить сервисы моделей',
+    modelsSummary: 'Моделей: {{count}} · по умолчанию {{model}}',
+    running: 'Выполняется: {{count}}',
+    runs: 'Запуски',
+    lastRun: 'Последний запуск: {{time}}',
+    neverRun: 'Ещё не запускался',
+    formsWhere: 'В формах закупок, приёмки, каталога, ремонта и списания',
+    settings: 'Настройки',
+    triggers: 'Запускается автоматически',
+    assistant: {
+      models: 'Доступные модели',
+      modelsAll: 'Все включённые модели',
+      modelsHint:
+        'Диалоги могут отвечать этими моделями. Если ничего не выбрано, предлагаются все модели включённых сервисов, в том числе добавленные позже.',
+      noModels: 'Нет подходящей модели',
+      defaultModel: 'Модель по умолчанию',
+      defaultHint: 'Новый диалог начинается с неё; в диалоге её можно сменить.',
+      auto: 'Автоматически ({{model}})',
+    },
+    setup: {
+      defaultModel: 'По умолчанию ({{model}})',
+      instructions: 'Инструкции',
+      restore: 'Восстановить по умолчанию',
+      chooseSkills: 'Выбрать навыки',
+      noMatchingSkills: 'Нет подходящих навыков',
+      isDefault: 'По умолчанию',
+      noSkills: 'В библиотеке навыков пока нет навыков.',
+      skillsHint:
+        'Навыки библиотеки, которым следует каждый запуск после инструкций. Пока вы ничего не меняли, выбран собственный навык; без навыков работает только по инструкциям.',
+      formSkillsHint:
+        'Навыки библиотеки, которым следует каждая форма после инструкций. Из собственных навыков-методов каждая форма читает только свой; без навыков работает только по инструкциям.',
+      save: 'Сохранить',
+      saving: 'Сохранение…',
+      saved: 'Сохранено',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'Заполнение форм',
+      description:
+        'Переносит вставленные или загруженные счёт, накладную, предложение, описание продукта или отчёт о ремонте в форму закупки, приёмки, модели, ремонта или списания, которую вы проверяете и сохраняете.',
+      onlyFills:
+        'Выполняет агент {{name}}. Он только заполняет форму: заполняющий проверяет и сохраняет.',
+      formsTitle: 'Где используется',
+      byHand: 'Если выключить, форма больше не предлагает «ИИ-разбор».',
+      triggers: {
+        purchasing: {
+          title: 'Закупки',
+          hint: 'Заказы на закупку и их строки.',
+        },
+        receiving: { title: 'Приёмка', hint: 'Приёмка по накладной.' },
+        catalog: {
+          title: 'Каталог',
+          hint: 'Модели, программные продукты, производители, категории и их поля.',
+        },
+        repairs: {
+          title: 'Ремонт',
+          hint: 'Регистрация ремонта, отчёт и смета.',
+        },
+        disposals: {
+          title: 'Списание',
+          hint: 'Регистрация списания и акт утилизации.',
+        },
+      },
+    },
     title: 'Работа агентов',
     description:
       'Что агенты делают сами: когда запускаются и с каким результатом. Они только предлагают — решают люди.',
@@ -4093,6 +4172,14 @@ const ruRU: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Роли' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Мои беседы',
+      chat: { emptyTitle: 'Чем может помочь Хранитель активов?' },
+    },
   },
 };
 

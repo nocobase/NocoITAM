@@ -126,47 +126,126 @@ export function createReadSnapshots(): ReadSnapshots {
   };
 }
 
+interface ResolvedRecord {
+  readonly title: string;
+  /** The title without its number, which a link shows apart; the title when that leaves nothing. */
+  readonly name: string;
+  readonly key: string | null;
+  /** The application path of its page, without the base path. */
+  readonly path: string;
+}
+
+/** The records of `kind` among `ids` the person may read, as they are named. */
+async function resolveRecords(
+  conn: DatabaseConnection,
+  snapshots: ReadSnapshots,
+  userId: string,
+  kind: string,
+  ids: readonly string[],
+): Promise<Map<string, ResolvedRecord>> {
+  const resolved = new Map<string, ResolvedRecord>();
+  const definition = CONTEXT_KINDS[kind];
+  if (!definition || !snapshots.get(userId)?.has(kind) || !ids.length)
+    return resolved;
+  const columns = [
+    'id',
+    ...definition.title,
+    ...(definition.key ? [definition.key] : []),
+    ...(kind === 'stockItems' ? ['kind'] : []),
+  ];
+  const rows = await conn.query
+    .selectFrom(definition.table)
+    .select([...new Set(columns)])
+    .where('id', 'in', [...ids])
+    .execute<Record<string, unknown>>();
+  for (const row of rows) {
+    const join = (columns: readonly string[]) =>
+      columns
+        .map((column) => row[column])
+        .filter((value) => value != null && value !== '')
+        .map(String)
+        .join(' ');
+    const title = join(definition.title) || String(row.id);
+    resolved.set(String(row.id), {
+      title,
+      name:
+        join(definition.title.filter((column) => column !== definition.key)) ||
+        title,
+      key:
+        definition.key && row[definition.key] != null
+          ? String(row[definition.key])
+          : null,
+      path: definition.path(row),
+    });
+  }
+  return resolved;
+}
+
 export function registerContextKinds(
   agents: Agents,
   snapshots: ReadSnapshots,
   basePath: string,
 ): (() => void)[] {
-  return Object.entries(CONTEXT_KINDS).map(([kind, definition]) =>
+  return Object.keys(CONTEXT_KINDS).map((kind) =>
     agents.conversations.contextKinds.register(
       kind,
       async (conn: DatabaseConnection, userId: string, ids) => {
-        const resolved = new Map<
-          string,
-          { title: string; key: string | null; url: string | null }
-        >();
-        if (!snapshots.get(userId)?.has(kind) || !ids.length) return resolved;
-        const columns = [
-          'id',
-          ...definition.title,
-          ...(kind === 'stockItems' ? ['kind'] : []),
-        ];
-        const rows = await conn.query
-          .selectFrom(definition.table)
-          .select(columns)
-          .where('id', 'in', [...ids])
-          .execute<Record<string, unknown>>();
-        for (const row of rows) {
-          const title = definition.title
-            .map((column) => row[column])
-            .filter((value) => value != null && value !== '')
-            .map(String)
-            .join(' ');
-          resolved.set(String(row.id), {
-            title: title || String(row.id),
-            key:
-              definition.key && row[definition.key] != null
-                ? String(row[definition.key])
-                : null,
-            url: `${basePath}${definition.path(row)}`,
-          });
-        }
-        return resolved;
+        const records = await resolveRecords(
+          conn,
+          snapshots,
+          userId,
+          kind,
+          ids,
+        );
+        return new Map(
+          [...records].map(([id, record]) => [
+            id,
+            {
+              title: record.title,
+              key: record.key,
+              url: `${basePath}${record.path}`,
+            },
+          ]),
+        );
       },
     ),
+  );
+}
+
+/**
+ * The same records as what a conversation is tied to (2026-12-11): its
+ * details list them, and a conversation started from a record's page is
+ * tied to that record (`client/lib/itam/conversation-links.tsx`). The owner
+ * may tie only what they may read; a link's address is the application
+ * path, which the plugin resolves against the base path itself.
+ */
+export function registerLinkKinds(
+  agents: Agents,
+  snapshots: ReadSnapshots,
+): (() => void)[] {
+  return Object.keys(CONTEXT_KINDS).map((kind) =>
+    agents.conversations.links.registerKind({
+      key: kind,
+      async resolve(conn, userId, ids) {
+        const records = await resolveRecords(
+          conn,
+          snapshots,
+          userId,
+          kind,
+          ids,
+        );
+        return new Map(
+          [...records].map(([id, record]) => [
+            id,
+            {
+              key: record.key,
+              title: record.name,
+              status: null,
+              url: record.path,
+            },
+          ]),
+        );
+      },
+    }),
   );
 }

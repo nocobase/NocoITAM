@@ -204,6 +204,7 @@ export default function DeviceSyncReviewPage(): ReactElement {
             {TABS.map((key) => {
               const Icon = TAB_ICONS[key];
               return (
+                // ui-component-exception: the page's underlined view switch, drawn by tabClass() like the other device-sync headers
                 <button
                   key={key}
                   type='button'
@@ -825,6 +826,7 @@ function RecordName({
   const [open, setOpen] = useState(false);
   return (
     <>
+      {/* ui-component-exception: a device name that opens its review dialog, drawn as a record link */}
       <button
         type='button'
         className='font-medium text-link'
@@ -1748,6 +1750,7 @@ function RecordsView({
                   key={candidate.id}
                   className='flex items-center gap-2 text-sm'
                 >
+                  {/* ui-component-exception: a native radio as the marker of a whole clickable candidate row */}
                   <input
                     type='radio'
                     name='candidate'

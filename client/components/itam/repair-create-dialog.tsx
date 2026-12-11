@@ -11,7 +11,7 @@ import { TidiedDescription } from '@/components/itam/tidied-description';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useAiReading, useItamAi } from '@/lib/itam/ai-chat';
+import { useAiReading, useFormAi } from '@/lib/itam/ai-chat';
 import {
   useItamList,
   useItamMutations,
@@ -367,7 +367,7 @@ function TriagePanel({
   }) => void;
 }): ReactElement | null {
   const { t } = useTranslation();
-  const ai = useItamAi();
+  const ai = useFormAi('repairTriage');
   const read = useAiReading();
   const [busy, setBusy] = useState(false);
   const [triage, setTriage] = useState<Triage | null>(null);

@@ -18,7 +18,8 @@ import { USERS_ROUTE_ID } from '@nocobase/app-plugin-users/client';
  *   (components/itam/plugin-page.tsx), each the plugin's own component
  *   wrapped; they were routes of ITAM's own AI menu until this upgrade. The
  *   Agent and Runtimes pages are left out (`excludedRouteIds` in
- *   runtime.ts): ITAM connects no runner.
+ *   runtime.ts): ITAM's Agents page keeps the Chat Agents, and ITAM
+ *   connects no runner.
  * - The Users plugin's list page, replaced by ITAM's
  *   (pages/settings/users.tsx), which adds Invite, Reset password, Delete
  *   and the pending invitations.

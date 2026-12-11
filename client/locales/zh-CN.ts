@@ -1,5 +1,4 @@
 import type { AppResource } from './en-US.js';
-import agentChatZhCN from '../extensions/nocobase-agent-chat/locales/zh-CN.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/zh-CN.js';
 import { adminIn, adminWording } from './admin/index.js';
 import systemZhCN from './system/zh-CN.js';
@@ -7,7 +6,6 @@ import systemZhCN from './system/zh-CN.js';
 const zhCN: AppResource = {
   // The template's own copy; see `./en-US.ts`.
   ...systemZhCN,
-  ...agentChatZhCN,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminIn(adminWording, 1),
@@ -97,7 +95,7 @@ const zhCN: AppResource = {
     onboardingKits: '入职配置',
     // Named as NocoCRM's.
     aiGroup: 'Agent 团队',
-    agents: 'Agent',
+    agents: 'Agents',
     skills: '技能',
     aiModels: '模型',
     usage: '用量',
@@ -3176,7 +3174,7 @@ const zhCN: AppResource = {
     dock: {
       placeholder: '问任何问题…',
       attach: '添加文件',
-      model: '模型',
+      agent: 'Agent',
       send: '发送',
       suggestions: '建议的问题',
       removeFile: '移除 {{name}}',
@@ -3237,8 +3235,9 @@ const zhCN: AppResource = {
     sendFailed: '问题没能发出，请在对话里重试。',
     askFailed: '问题没有发出去。',
     demoReadOnly: '这是演示环境，不能发起新对话，可以查看已有的示例对话。',
-    conversationSource: 'IT 资产管理',
+    conversationSource: '页面提问',
     searchSource: '全局搜索',
+    openConversations: '全屏打开',
     // The assistant's name (2026-10-16; it was Noco until then).
     assistantName: '资产管家',
     assistantDescription:
@@ -3522,7 +3521,76 @@ const zhCN: AppResource = {
     superseded: '已在别处处理',
     redone: '已重做',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Agents',
+    description:
+      '随时和资产管家对话；也让 Agent 在后台自动工作、提出建议，由你决定是否采纳。',
+    chatTitle: '对话',
+    workTitle: '后台工作',
+    on: '已启用',
+    manualOnly: '仅手动',
+    off: '已关闭',
+    allowWork: '允许{{name}}',
+    allowAssistant: '允许对话',
+    noModel: '还没有配置 AI 模型',
+    noModelHint: '管理员配置好 AI 模型服务后，Agent 才能对话和工作。',
+    configureModels: '配置模型服务',
+    modelsSummary: '{{count}} 个模型 · 默认 {{model}}',
+    running: '{{count}} 个正在运行',
+    runs: '运行',
+    lastRun: '上次运行：{{time}}',
+    neverRun: '尚未运行',
+    formsWhere: '在采购、收货、产品目录、维修和报废的表单里使用',
+    settings: '设置',
+    triggers: '自动触发',
+    assistant: {
+      models: '可用模型',
+      modelsAll: '全部已启用的模型',
+      modelsHint:
+        '对话可以用这些模型回答。不选时提供所有已启用服务的模型，之后新加的也会自动提供。',
+      noModels: '没有匹配的模型',
+      defaultModel: '默认模型',
+      defaultHint: '新对话默认使用它，对话中可以切换。',
+      auto: '自动（{{model}}）',
+    },
+    setup: {
+      defaultModel: '默认（{{model}}）',
+      instructions: '指令',
+      restore: '恢复默认',
+      chooseSkills: '选择技能',
+      noMatchingSkills: '没有匹配的技能',
+      isDefault: '默认',
+      noSkills: '技能库中还没有技能。',
+      skillsHint:
+        '每次运行在指令之后遵循的技能库技能。默认选中它自带的技能；都不选时只按指令工作。',
+      formSkillsHint:
+        '每张表单在指令之后遵循的技能库技能。自带的方法技能每张表单只读和它相关的那一项；都不选时只按指令工作。',
+      save: '保存',
+      saving: '保存中…',
+      saved: '已保存',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: '表单整理',
+      description:
+        '把粘贴或上传的报价单、送货单、发票、产品资料、维修报告等整理进采购、收货、型号、维修和报废等表单，由你核对后保存。',
+      onlyFills: '由 {{name}} Agent 运行。它只填表单，由填表的人核对后保存。',
+      formsTitle: '在哪些表单使用',
+      byHand: '关闭后，对应表单不再显示「AI 整理」。',
+      triggers: {
+        purchasing: { title: '采购', hint: '采购单和采购明细。' },
+        receiving: { title: '收货', hint: '按送货单收货。' },
+        catalog: {
+          title: '产品目录',
+          hint: '型号、软件产品、厂商、类别和类别字段。',
+        },
+        repairs: { title: '维修', hint: '维修登记、维修报告和维修报价。' },
+        disposals: { title: '报废', hint: '报废登记和处置证明。' },
+      },
+    },
     title: 'Agent 工作',
     description:
       'Agent 自己做的事：什么时候运行、做得怎么样。它们只提建议，由人决定。',
@@ -3697,6 +3765,15 @@ const zhCN: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: '角色' } },
+    // The conversations page's title: ITAM calls them 对话 everywhere
+    // (2026-12-11), the plugin 会话.
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      myConversations: '我的对话',
+      chat: { emptyTitle: '资产管家能帮你做什么？' },
+    },
   },
 };
 

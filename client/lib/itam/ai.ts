@@ -18,6 +18,16 @@ export interface AiStatus {
     readonly modelService: string;
     readonly model: string;
   } | null;
+  /** Asset Steward is switched on (the Agents page, 2026-12-11). */
+  readonly assistant?: boolean;
+  /**
+   * The models Asset Steward's conversations may answer with, as
+   * `service/model`, its default first (the Agents page, 2026-12-11); the
+   * plugin refuses a new conversation on any other.
+   */
+  readonly models?: readonly string[];
+  /** Whether 表单整理 fills each form, by reading task. */
+  readonly forms?: Readonly<Partial<Record<AiReadingTask, boolean>>>;
 }
 
 export function useAiStatus(): UseQueryResult<AiStatus> {

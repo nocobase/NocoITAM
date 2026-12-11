@@ -345,6 +345,9 @@ export async function seedDemoConversations(options: {
     : null;
   if (!binding) return;
   const values = await lookups(database, set, options.today);
+  // The model a conversation starts on (the Agents page's default), as the
+  // scope gives it: the plugin's Chat Agents are left as they are, as
+  // NocoCRM leaves them (2026-12-11).
   const model = modelOf(binding);
   const query = database.query();
   const now = Date.now();

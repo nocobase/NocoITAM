@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import type { AiReadingTask } from '@/lib/itam/ai';
-import { useAiReading, useItamAi } from '@/lib/itam/ai-chat';
+import { useAiReading, useFormAi } from '@/lib/itam/ai-chat';
 import { useApi } from '@/lib/itam/api';
 import { errorMessage, text } from '@/lib/itam/format';
 import { DOCUMENT_ACCEPT } from '@/lib/itam/receipt';
@@ -42,7 +42,7 @@ export function DocumentReading({
   readonly onRead: (reading: Record<string, unknown>) => ReactNode;
 }): ReactElement | null {
   const { t } = useTranslation();
-  const ai = useItamAi();
+  const ai = useFormAi(task);
   const read = useAiReading();
   const api = useApi();
   const files = useService(clientFileRepositoryManagerToken);

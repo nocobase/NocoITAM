@@ -7,12 +7,12 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useEffect, useRef, useState } from 'react';
 
 import {
-  useAskModels,
+  useAskAgents,
   useAgentReadiness,
   useAskAgent,
   useAskFiles,
   type AskFiles,
-  type AskModel,
+  type AskAgent,
 } from '@/lib/itam/ask';
 import { ITAM_AGENT } from '@/lib/itam/ai-chat';
 import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
@@ -45,16 +45,16 @@ export function useFocusReturn(
 
 /**
  * A question being written in the ask box: its text, its files and the
- * model picked, and sending it, which starts a conversation (about the
+ * Chat Agent picked, and sending it, which starts a conversation (about the
  * page's record, when there is one) and opens the panel on it.
  */
 export interface AskDraft {
   readonly value: string;
   readonly setValue: (value: string) => void;
   readonly files: AskFiles;
-  readonly models: readonly AskModel[];
-  readonly model: AskModel | undefined;
-  readonly selectModel: (key: string) => void;
+  readonly agents: readonly AskAgent[];
+  readonly agent: AskAgent | undefined;
+  readonly selectAgent: (id: string) => void;
   readonly canSend: boolean;
   readonly sending: boolean;
   /** Sends the text given (a suggested question) or else the box's own. */
@@ -71,7 +71,7 @@ export function useAskDraft(
   const demo = useDemoMode();
   const readiness = useAgentReadiness();
   const files = useAskFiles();
-  const { models, model, select } = useAskModels();
+  const asked = useAskAgents();
   const askAgent = useAskAgent();
   const [value, setValue] = useState('');
   const [sending, setSending] = useState(false);
@@ -107,9 +107,10 @@ export function useAskDraft(
       text: question,
       agent,
       attachments,
-      ...(model ? { model } : {}),
+      ...(asked.agent ? { model: asked.agent.model } : {}),
       items: record ? [record] : [],
     })
+      .then(() => asked.reset())
       // Not even created: the question comes back to the box, and the
       // reader is told why (2026-10-25: a refused send used to leave the
       // box open on the question with no word of it).
@@ -128,9 +129,9 @@ export function useAskDraft(
     value,
     setValue,
     files,
-    models,
-    model,
-    selectModel: select,
+    agents: asked.agents,
+    agent: asked.agent,
+    selectAgent: asked.select,
     canSend: !blocked && Boolean(value.trim() || files.ready.length),
     sending,
     send,

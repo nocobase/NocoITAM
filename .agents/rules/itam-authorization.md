@@ -80,8 +80,8 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   plugin's) by the plugins. Collection grants (`main.<collection>` read,
   create, update, delete with their fields) are not in the catalogue the
   editor draws and pass through a save untouched. Page grants are drawn as
-  the menu's tree; `itam-settings`, checked by ITAM's settings tabs and by
-  业务指导, is named in `client/pages/settings/page-permission-titles.ts` by
+  the menu's tree; `itam-settings`, checked by ITAM's settings tabs, is
+  named in `client/pages/settings/page-permission-titles.ts` by
   route name (`admin.pages.*`); `tests/client/page-permission-titles.test.ts`
   fails on a page grant without a name. 定时任务 was a page grant
   (`scheduler.schedules`) until 2026-12-09 and is the scheduler's settings

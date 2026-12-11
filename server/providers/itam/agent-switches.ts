@@ -5,7 +5,15 @@ import {
   readMarker,
   writeMarker,
 } from '../itam-agents/markers.js';
-import { AGENTS, type AgentName } from './agent-runs.js';
+import { AGENTS } from './agent-runs.js';
+import { FORM_GROUP_KEYS } from './ai-setup.js';
+
+/**
+ * What has a switch: the two work agents and 表单整理 (2026-12-11), whose
+ * "triggers" are the forms it fills, by group (ai-setup.ts, FORM_GROUPS).
+ */
+export const SWITCHED = [...AGENTS, 'formCapture'] as const;
+export type SwitchedAgent = (typeof SWITCHED)[number];
 
 /**
  * Whether each work agent runs on its own (2026-10-16, after NocoCRM's
@@ -17,18 +25,22 @@ import { AGENTS, type AgentName } from './agent-runs.js';
  */
 
 /** The triggers each agent runs on, in the order its page lists them. */
-export const AGENT_TRIGGERS: Readonly<Record<AgentName, readonly string[]>> = {
+export const AGENT_TRIGGERS: Readonly<
+  Record<SwitchedAgent, readonly string[]>
+> = {
   // A purchase order or a disposal sent for approval.
   approvalReview: ['submitted'],
   // After each pull from a device platform (the 01:30 job, 立即同步).
   deviceSync: ['synced'],
+  // Each group of forms it fills; off, those forms open plain.
+  formCapture: FORM_GROUP_KEYS,
 };
 
 export interface AgentSwitch {
   readonly enabled: boolean;
   readonly triggers: Readonly<Record<string, boolean>>;
 }
-export type AgentSwitches = Readonly<Record<AgentName, AgentSwitch>>;
+export type AgentSwitches = Readonly<Record<SwitchedAgent, AgentSwitch>>;
 
 const ROW = 'agent-switches';
 
@@ -38,7 +50,7 @@ export async function agentSwitches(
   const stored = ((await readMarker(database, ROW).catch(() => null)) ??
     {}) as Partial<Record<string, Partial<AgentSwitch>>>;
   return Object.fromEntries(
-    AGENTS.map((agent) => [
+    SWITCHED.map((agent) => [
       agent,
       {
         enabled: stored[agent]?.enabled !== false,
@@ -56,7 +68,7 @@ export async function agentSwitches(
 /** Whether the agent runs on this trigger now: itself on, and the trigger. */
 export async function agentOn(
   database: DatabaseManager,
-  agent: AgentName,
+  agent: SwitchedAgent,
   trigger: string,
 ): Promise<boolean> {
   const switches = (await agentSwitches(database))[agent];
@@ -66,7 +78,7 @@ export async function agentOn(
 /** An administrator's change to one agent's switches; unknown triggers are left out. */
 export async function saveAgentSwitch(
   database: DatabaseManager,
-  agent: AgentName,
+  agent: SwitchedAgent,
   input: {
     readonly enabled?: boolean;
     readonly triggers?: Record<string, boolean>;

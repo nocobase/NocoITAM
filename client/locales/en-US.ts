@@ -1,6 +1,5 @@
 import type { LocaleResource } from '@nocobase/i18n';
 
-import agentChatEnUS from '../extensions/nocobase-agent-chat/locales/en-US.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/en-US.js';
 import { adminIn, adminWording } from './admin/index.js';
 import systemEnUS from './system/en-US.js';
@@ -12,10 +11,17 @@ const messages = {
   // once it does.
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Roles' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'My conversations',
+      chat: { emptyTitle: 'What can Asset Steward do for you?' },
+    },
   },
   // The agents' chat (client/extensions/nocobase-agent-chat), whose views
   // read `chat.*` here and fall back to their own English.
-  ...agentChatEnUS,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   // The settings section's administration pages (client/pages/settings/).
@@ -3383,7 +3389,7 @@ const messages = {
     dock: {
       placeholder: 'Ask anything…',
       attach: 'Attach files',
-      model: 'Model',
+      agent: 'Agent',
       send: 'Send',
       suggestions: 'Suggested questions',
       removeFile: 'Remove {{name}}',
@@ -3452,8 +3458,9 @@ const messages = {
     askFailed: 'The question could not be sent.',
     demoReadOnly:
       'This is a demo: new questions cannot be sent. The conversations already here can be read.',
-    conversationSource: 'IT asset management',
+    conversationSource: 'Asked on a page',
     searchSource: 'Global search',
+    openConversations: 'Open full screen',
     // The assistant's name (2026-10-16; it was Noco until then).
     assistantName: 'Asset Steward',
     assistantDescription:
@@ -3744,7 +3751,91 @@ const messages = {
     superseded: 'Handled elsewhere',
     redone: 'Redone',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Agents',
+    description:
+      'Talk to Asset Steward any time, or let agents work in the background and make suggestions for you to accept or dismiss.',
+    chatTitle: 'Ask',
+    workTitle: 'Works in the background',
+    on: 'On',
+    manualOnly: 'Manual only',
+    off: 'Off',
+    allowWork: 'Allow {{name}}',
+    allowAssistant: 'Allow conversations',
+    noModel: 'No AI model is set up yet',
+    noModelHint:
+      'The agents can talk and work once an administrator sets up an AI model service.',
+    configureModels: 'Set up model services',
+    modelsSummary: '{{count}} offered · default {{model}}',
+    running: '{{count}} running',
+    runs: 'Runs',
+    lastRun: 'Last run {{time}}',
+    neverRun: 'Not run yet',
+    formsWhere: 'In purchasing, receiving, catalog, repair and disposal forms',
+    settings: 'Settings',
+    triggers: 'Runs automatically',
+    assistant: {
+      models: 'Available models',
+      modelsAll: 'All enabled models',
+      modelsHint:
+        'Conversations may answer with these. With none chosen, every model of the enabled services is offered, those added later too.',
+      noModels: 'No matching model',
+      defaultModel: 'Default model',
+      defaultHint:
+        'A new conversation starts on it; people can switch in the conversation.',
+      auto: 'Automatic ({{model}})',
+    },
+    setup: {
+      defaultModel: 'Default ({{model}})',
+      instructions: 'Instructions',
+      restore: 'Restore the default',
+      chooseSkills: 'Choose skills',
+      noMatchingSkills: 'No matching skills',
+      isDefault: 'Default',
+      noSkills: 'The skill library has no skills yet.',
+      skillsHint:
+        'The skills of the library each run follows, after the instructions. Its own skill is chosen until you change it; with none, it follows the instructions alone.',
+      formSkillsHint:
+        'The skills of the library each form follows, after the instructions. Of its own method skills, each form reads only the one for it; with none, it follows the instructions alone.',
+      save: 'Save',
+      saving: 'Saving…',
+      saved: 'Saved',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'Form capture',
+      description:
+        'Turns a pasted or uploaded quote, delivery note, invoice, product sheet or repair report into a purchase, receiving, model, repair or disposal form, for you to check and save.',
+      onlyFills:
+        'Run by the {{name}} agent. It only fills the form: the person filling it checks and saves.',
+      formsTitle: 'Where it is used',
+      byHand: 'Switched off, a form no longer offers AI organise.',
+      triggers: {
+        purchasing: {
+          title: 'Purchasing',
+          hint: 'Purchase orders and their lines.',
+        },
+        receiving: {
+          title: 'Receiving',
+          hint: 'Receiving by delivery document.',
+        },
+        catalog: {
+          title: 'Catalog',
+          hint: 'Models, software products, manufacturers, categories and their fields.',
+        },
+        repairs: {
+          title: 'Repairs',
+          hint: 'Logging a repair, its report and its quote.',
+        },
+        disposals: {
+          title: 'Disposals',
+          hint: 'Logging a disposal and its certificate.',
+        },
+      },
+    },
     title: 'Agent work',
     description:
       'What the agents do on their own: when they run and how they did. They only suggest; people decide.',

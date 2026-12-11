@@ -39,9 +39,11 @@ vi.mock('#hooks/use-mobile', () => ({ useIsMobile: () => state.mobile }));
 vi.mock('../../client/lib/itam/api.js', () => ({
   useItamSettings: () => ({ data: { ai: { assistantDock: state.dock } } }),
 }));
+// Asset Steward switched on (the Agents page, 2026-12-11).
+vi.mock('../../client/lib/itam/ai.js', () => ({
+  useAiStatus: () => ({ data: { available: true, assistant: true } }),
+}));
 vi.mock('../../client/lib/itam/ask.js', () => ({
-  modelKey: (model: { modelService: string; model: string }) =>
-    `${model.modelService}/${model.model}`,
   useAgentReadiness: () =>
     state.demo
       ? {
@@ -52,7 +54,12 @@ vi.mock('../../client/lib/itam/ask.js', () => ({
       : state.ready
         ? { state: 'ready', agent: { id: 'chat-1', mode: 'online' } }
         : { state: 'unavailable', agent: null, reason: 'ai.unavailable' },
-  useAskModels: () => ({ models: [], model: undefined, select: vi.fn() }),
+  useAskAgents: () => ({
+    agents: [],
+    agent: undefined,
+    select: vi.fn(),
+    reset: vi.fn(),
+  }),
   useAskAgent: () => state.ask,
   useAskFiles: () => ({
     files: [],

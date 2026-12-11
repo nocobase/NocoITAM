@@ -18,6 +18,7 @@ import {
   SearchNavButton,
 } from '@/components/itam/global-search';
 import { RecordDrawerProvider } from '@/components/itam/record-drawer';
+import { ConversationRecordLinks } from '@/lib/itam/conversation-links';
 import { useNavigationCounts } from '@/lib/itam/navigation-counts';
 import { useLiveWork } from '@/lib/itam/live-work';
 import { useItamQueryDefaults } from '@/lib/itam/query-defaults';
@@ -207,10 +208,7 @@ export function AppLayout({
                     }
                   />
                 </AppSidebar>
-                {/* Application change (ITAM): `itam-page-main` makes room for
-                    the assistant's panel, header and page together
-                    (styles.css). */}
-                <div className='itam-page-main flex min-w-0 flex-1 flex-col'>
+                <div className='flex min-w-0 flex-1 flex-col'>
                   <LayoutHeader className='sticky top-0 z-40 justify-between gap-2'>
                     {/* Application change (ITAM, 2026-11-03, as NocoCRM's): on
                         a phone the brand sits closer to the sidebar's toggle,
@@ -277,6 +275,9 @@ export function AppLayout({
                             {/* Inside the drawer's provider: a result opens in
                                 the drawer over the page the reader is on. */}
                             <GlobalSearchDialog />
+                            {/* Application change (ITAM): what a conversation
+                                is tied to, opened in the drawer. */}
+                            <ConversationRecordLinks />
                           </RecordDrawerProvider>
                         </Background>
                       </div>

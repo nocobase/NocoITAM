@@ -6,17 +6,15 @@ import { demoSettingsRoutes } from '../../lib/itam/demo-routes.js';
  * Do not add navigation/breadcrumbs or change authorization ids just to name a permission.
  */
 export const pagePermissionTitles: PagePermissionTitles = {
-  // Application change (ITAM, 2026-10-24): 设置's tabs and the business
-  // guidance page all check the one page grant `itam-settings`
-  // (client/routes.ts), which is named for all of them; the guidance page's
-  // menu title would otherwise name it, being the first route to check it.
+  // Application change (ITAM, 2026-10-24): 设置's tabs all check the one
+  // page grant `itam-settings` (client/routes.ts), which is named for all of
+  // them. The business guidance and the receipt agent's tab went to the
+  // Agents page on 2026-12-11.
   ...Object.fromEntries(
     [
-      'ai-guidance',
       'itam-settings',
       'itam-settings-mdm',
       'itam-settings-flows',
-      'itam-settings-receipt-agent',
       ...demoSettingsRoutes.map((route) => route.name),
     ].map((name) => [name, 'admin.pages.itamSettings']),
   ),

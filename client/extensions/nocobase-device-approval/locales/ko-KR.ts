@@ -2,6 +2,8 @@ import type { DeviceApprovalLocale } from './en-US.js';
 
 const koKR: DeviceApprovalLocale = {
   formFeedback: {
+    required: '이 필드를 입력하세요.',
+    invalidValue: '이 값을 확인하세요.',
     field: '이 값이 거부되었습니다. 확인 후 다시 시도하세요.',
     invalid: '표시된 필드를 확인한 후 다시 시도하세요.',
     failed: '저장하지 못했습니다. 입력한 내용은 유지됩니다. 다시 시도하세요.',

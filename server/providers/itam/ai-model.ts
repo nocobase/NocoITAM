@@ -2,12 +2,13 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
+import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceResolver } from '@nocobase/service-provider';
 import { z, type ZodType } from 'zod';
 
 import { SKILLS_DIR } from '../itam-agents/library.js';
-import { WORK_AGENTS, workInstructions } from '../itam-agents/work-agents.js';
-import type { AgentName } from './agent-runs.js';
+import { WORK_AGENTS, type Work } from '../itam-agents/work-agents.js';
+import { workInstructionsFor, workModel, workSkills } from './ai-setup.js';
 import { BusinessRuleError } from './errors.js';
 
 /**
@@ -48,18 +49,71 @@ export async function itamModel(
 }
 
 /**
- * A work agent's model and instructions (2026-10-16, work-agents.ts): the
- * default chat model and the instructions ITAM writes for the work; null
- * when there is no model to ask. Their method is the skill of the plugin's
- * library (`readSkill`), which administrators edit on 系统设置 → AI → 技能.
+ * A work's model and instructions (2026-10-16, work-agents.ts): as its page
+ * on the Agents page sets them (ai-setup.ts, 2026-12-11), else the default
+ * chat model and the instructions ITAM writes for the work; null when there
+ * is no model to ask. Its method is its skills (`readWorkSkills`).
  */
 export async function workRun(
   container: ServiceResolver,
-  work: AgentName,
+  work: Work,
 ): Promise<{ model: ModelRef; instructions: string } | null> {
-  const model = await itamModel(container).catch(() => null);
-  return model ? { model, instructions: workInstructions(work) } : null;
+  if (!container.has(agentsToken)) return null;
+  const database = container.has(databaseManagerToken)
+    ? container.resolve(databaseManagerToken)
+    : null;
+  const model = await workModel(
+    container.resolve(agentsToken),
+    database,
+    work,
+  ).catch(() => null);
+  return model
+    ? { model, instructions: await workInstructionsFor(database, work) }
+    : null;
 }
+
+/**
+ * The method a work's run follows: the text of the skills chosen on its page
+ * (ai-setup.ts, `workSkills`), else its method skills, each as `readSkill`
+ * reads it. `keep` narrows them by slug (表单整理: the form's own method and
+ * the skills that are no form's). Empty when there are none.
+ */
+export async function readWorkSkills(
+  container: ServiceResolver,
+  work: Work,
+  keep: (slug: string) => boolean = () => true,
+): Promise<string> {
+  if (container.has(agentsToken)) {
+    try {
+      const agents = container.resolve(agentsToken);
+      const database = container.has(databaseManagerToken)
+        ? container.resolve(databaseManagerToken)
+        : null;
+      const { chosen, custom } = await workSkills(agents, database, work);
+      if (custom || chosen.length) {
+        const texts = await Promise.all(
+          chosen
+            .filter((skill) => keep(skill.slug))
+            .map(async (skill) =>
+              stripFrontmatter((await agents.skills.get(skill.id)).content),
+            ),
+        );
+        return texts.filter(Boolean).join('\n\n');
+      }
+    } catch {
+      // The library cannot be read: the shipped skills below.
+    }
+  }
+  const texts = await Promise.all(
+    WORK_AGENTS[work].skills
+      .filter(keep)
+      .map((slug) => readSkill(container, slug)),
+  );
+  return texts.filter(Boolean).join('\n\n');
+}
+
+const stripFrontmatter = (text: string): string =>
+  text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '').trim();
 
 /** Whether the work can run: there is a model to ask. */
 export async function aiAvailable(
@@ -98,10 +152,10 @@ export async function openSession(
     timeZone: string;
     system: string;
     /**
-     * A work agent's run (2026-10-16): its model and instructions, its use
+     * A work's run (2026-10-16): its model and instructions, its use
      * recorded under its name on 用量.
      */
-    work?: AgentName;
+    work?: Work;
   },
 ): Promise<(ModelSession & { readonly model: ModelRef }) | null> {
   const run = work

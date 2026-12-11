@@ -1,12 +1,10 @@
 import type { AppResource } from './en-US.js';
-import agentChatFrFR from '../extensions/nocobase-agent-chat/locales/fr-FR.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/fr-FR.js';
 import adminFrFR from './admin/fr-FR.js';
 import systemFrFR from './system/fr-FR.js';
 
 const frFR: AppResource = {
   ...systemFrFR,
-  ...agentChatFrFR,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminFrFR,
@@ -3401,7 +3399,7 @@ const frFR: AppResource = {
     dock: {
       placeholder: 'Posez votre question…',
       attach: 'Joindre des fichiers',
-      model: 'Modèle',
+      agent: 'Agent',
       send: 'Envoyer',
       suggestions: 'Questions suggérées',
       removeFile: 'Retirer {{name}}',
@@ -3475,8 +3473,9 @@ const frFR: AppResource = {
     askFailed: "La question n'a pas pu être envoyée.",
     demoReadOnly:
       "Ceci est une démo : impossible d'envoyer de nouvelles questions. Les conversations existantes restent consultables.",
-    conversationSource: 'Gestion des actifs informatiques',
+    conversationSource: 'Posée depuis une page',
     searchSource: 'Recherche globale',
+    openConversations: 'Ouvrir en plein écran',
     assistantName: 'Intendant des actifs',
     assistantDescription:
       'Recherche dans le registre des actifs informatiques et propose des modifications sous forme de plans que vous confirmez.',
@@ -3769,7 +3768,93 @@ const frFR: AppResource = {
     superseded: 'Traité ailleurs',
     redone: 'Refait',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Agents',
+    description:
+      'Parlez à l’Intendant des actifs à tout moment, ou laissez les agents travailler en arrière-plan et proposer des suggestions que vous acceptez ou ignorez.',
+    chatTitle: 'Demander',
+    workTitle: 'Travail en arrière-plan',
+    on: 'Activé',
+    manualOnly: 'Manuel uniquement',
+    off: 'Désactivé',
+    allowWork: 'Autoriser {{name}}',
+    allowAssistant: 'Autoriser les conversations',
+    noModel: 'Aucun modèle d’IA n’est configuré',
+    noModelHint:
+      'Les agents pourront converser et travailler dès qu’un administrateur aura configuré un service de modèles d’IA.',
+    configureModels: 'Configurer les services de modèles',
+    modelsSummary: '{{count}} proposés · par défaut {{model}}',
+    running: '{{count}} en cours',
+    runs: 'Exécutions',
+    lastRun: 'Dernière exécution {{time}}',
+    neverRun: 'Jamais exécuté',
+    formsWhere:
+      'Dans les formulaires d’achat, de réception, de catalogue, de réparation et de mise au rebut',
+    settings: 'Paramètres',
+    triggers: 'Exécution automatique',
+    assistant: {
+      models: 'Modèles disponibles',
+      modelsAll: 'Tous les modèles activés',
+      modelsHint:
+        'Les conversations peuvent répondre avec ces modèles. Sans choix, tous les modèles des services activés sont proposés, y compris ceux ajoutés plus tard.',
+      noModels: 'Aucun modèle correspondant',
+      defaultModel: 'Modèle par défaut',
+      defaultHint:
+        'Une nouvelle conversation commence avec lui ; on peut en changer dans la conversation.',
+      auto: 'Automatique ({{model}})',
+    },
+    setup: {
+      defaultModel: 'Par défaut ({{model}})',
+      instructions: 'Instructions',
+      restore: 'Rétablir par défaut',
+      chooseSkills: 'Choisir des compétences',
+      noMatchingSkills: 'Aucune compétence correspondante',
+      isDefault: 'Par défaut',
+      noSkills: 'La bibliothèque ne contient encore aucune compétence.',
+      skillsHint:
+        'Les compétences de la bibliothèque que suit chaque exécution, après les instructions. Sa propre compétence est choisie tant que vous ne changez rien ; sans aucune, seules les instructions s’appliquent.',
+      formSkillsHint:
+        'Les compétences de la bibliothèque que suit chaque formulaire, après les instructions. Parmi ses compétences de méthode, chaque formulaire ne lit que la sienne ; sans aucune, seules les instructions s’appliquent.',
+      save: 'Enregistrer',
+      saving: 'Enregistrement…',
+      saved: 'Enregistré',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'Saisie de formulaires',
+      description:
+        'Transforme un devis, un bon de livraison, une facture, une fiche produit ou un rapport de réparation collé ou téléversé en formulaire d’achat, de réception, de modèle, de réparation ou de mise au rebut, que vous vérifiez et enregistrez.',
+      onlyFills:
+        'Exécuté par l’agent {{name}}. Il remplit seulement le formulaire : la personne qui le remplit vérifie et enregistre.',
+      formsTitle: 'Où il est utilisé',
+      byHand:
+        'Désactivé, un formulaire ne propose plus « Organiser avec l’IA ».',
+      triggers: {
+        purchasing: {
+          title: 'Achats',
+          hint: 'Bons de commande et leurs lignes.',
+        },
+        receiving: {
+          title: 'Réception',
+          hint: 'Réception par bon de livraison.',
+        },
+        catalog: {
+          title: 'Catalogue',
+          hint: 'Modèles, produits logiciels, fabricants, catégories et leurs champs.',
+        },
+        repairs: {
+          title: 'Réparations',
+          hint: 'Saisie d’une réparation, son rapport et son devis.',
+        },
+        disposals: {
+          title: 'Mises au rebut',
+          hint: 'Saisie d’une mise au rebut et son certificat.',
+        },
+      },
+    },
     title: 'Travail des agents',
     description:
       'Ce que les agents font d’eux-mêmes : quand ils s’exécutent et avec quels résultats. Ils ne font que suggérer ; les personnes décident.',
@@ -3947,6 +4032,14 @@ const frFR: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Rôles' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Mes conversations',
+      chat: { emptyTitle: "Que peut faire l'Intendant des actifs pour vous ?" },
+    },
   },
 };
 

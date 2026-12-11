@@ -82,19 +82,17 @@ describe('app client routes', () => {
       'locations',
       'departments',
       'people',
-      // AI: 智能体工作 (2026-10-16), ITAM's own page. 收件箱, first in the
-      // menu, checks no grant: everyone has one, showing only their own. The
+      // AI: the Agents page (2026-12-11, 智能体工作 until then), ITAM's own,
+      // at /agents with its business notes. 收件箱, first in the menu,
+      // checks no grant: everyone has one, showing only their own. The
       // Agents plugin's pages are in System settings › AI since template
       // 2.0.0-beta.13, registered by the plugin, not here.
       'agent-work',
-      // 业务说明 (2026-10-16), a setting: the settings page's grant.
-      'itam-settings',
       // 系统设置 (template 2.0.0-beta.13): the home checks nothing, opening
       // the first page its viewer may open. 业务配置 first (ITAM's order,
-      // 2026-11-10): ITAM's four tabs, the grant its settings always had.
+      // 2026-11-10): ITAM's three tabs, the grant its settings always had.
       // 报废流程 (2026-10-18) is one of them. The demo data has a page on a
       // Demo Mode deployment only (2026-12-09), behind the plugin's grant.
-      'itam-settings',
       'itam-settings',
       'itam-settings',
       'itam-settings',

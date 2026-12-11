@@ -1,8 +1,4 @@
-import { authenticationToken } from '@nocobase/app-plugin-authentication';
-import {
-  authorizationToken,
-  type AuthorizationEnv,
-} from '@nocobase/app-plugin-authorization/server';
+import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
   defineApiRoutes,
@@ -22,6 +18,8 @@ import { RecordNotFoundError } from '../../providers/itam/errors.js';
 import {
   decideFor,
   errorResponse,
+  itamAccess,
+  itamApi,
   principalId,
   readJsonObject,
   type ItamContext,
@@ -53,6 +51,8 @@ const editSchema = z
   })
   .strict();
 
+const docs = itamApi('ITAM comments');
+
 /**
  * `/api/itam/comments`: what people write on a record's history. Whoever
  * may read a record may comment on it and reply, as in NocoCRM; a comment
@@ -63,11 +63,9 @@ export const commentRoutes: AppApiRouteContribution<Application> =
   defineApiRoutes((app) => {
     const router = new Hono();
     const routes = new Hono<AuthorizationEnv>();
-    const auth = app.container.resolve(authenticationToken);
-    const authorization = app.container.resolve(authorizationToken);
     const comments = app.container.resolve(commentServiceToken);
     const database = app.container.resolve(databaseManagerToken);
-    routes.use('*', auth.required(), authorization.middleware());
+    routes.use('*', ...itamAccess(app.container));
 
     // The caller may read the record itself, not only its collection.
     const requireReadable = async (
@@ -86,46 +84,81 @@ export const commentRoutes: AppApiRouteContribution<Application> =
       if (!row) throw new RecordNotFoundError(type, subjectId);
     };
 
-    routes.post('/', async (context) => {
-      try {
-        const input = addSchema.parse(await readJsonObject(context));
-        await requireReadable(context, input.subjectType, input.subjectId);
-        return context.json(
-          { data: await comments.add(principalId(context), input) },
-          201,
-        );
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
+    routes.post(
+      '/',
+      docs.write({
+        summary: 'Comment on a record',
+        operationId: 'addItamComment',
+        description: 'Whoever may read the record may comment on it and reply.',
+        body: addSchema,
+        created: true,
+      }),
+      async (context) => {
+        try {
+          const input = addSchema.parse(await readJsonObject(context));
+          await requireReadable(context, input.subjectType, input.subjectId);
+          return context.json(
+            { data: await comments.add(principalId(context), input) },
+            201,
+          );
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
 
-    routes.patch('/:id', async (context) => {
-      try {
-        const input = editSchema.parse(await readJsonObject(context));
-        const subject = await comments.subjectOf(context.req.param('id'));
-        await requireReadable(context, subject.subjectType, subject.subjectId);
-        return context.json({
-          data: await comments.edit(
-            principalId(context),
-            context.req.param('id'),
-            input,
-          ),
-        });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
+    routes.patch(
+      '/:id',
+      docs.write({
+        summary: 'Edit a comment',
+        operationId: 'editItamComment',
+        description: 'Its author alone.',
+        body: editSchema,
+      }),
+      async (context) => {
+        try {
+          const input = editSchema.parse(await readJsonObject(context));
+          const subject = await comments.subjectOf(context.req.param('id'));
+          await requireReadable(
+            context,
+            subject.subjectType,
+            subject.subjectId,
+          );
+          return context.json({
+            data: await comments.edit(
+              principalId(context),
+              context.req.param('id'),
+              input,
+            ),
+          });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
 
-    routes.delete('/:id', async (context) => {
-      try {
-        const subject = await comments.subjectOf(context.req.param('id'));
-        await requireReadable(context, subject.subjectType, subject.subjectId);
-        await comments.remove(principalId(context), context.req.param('id'));
-        return context.json({ data: { id: context.req.param('id') } });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
+    routes.delete(
+      '/:id',
+      docs.write({
+        summary: 'Delete a comment',
+        operationId: 'deleteItamComment',
+        description: 'Its author alone.',
+      }),
+      async (context) => {
+        try {
+          const subject = await comments.subjectOf(context.req.param('id'));
+          await requireReadable(
+            context,
+            subject.subjectType,
+            subject.subjectId,
+          );
+          await comments.remove(principalId(context), context.req.param('id'));
+          return context.json({ data: { id: context.req.param('id') } });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
 
     router.route('/itam/comments', routes);
     return router;

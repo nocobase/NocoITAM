@@ -33,11 +33,9 @@ import {
   Package,
   Printer,
   Recycle,
-  ScrollText,
   ShoppingCart,
   Store,
   Users,
-  Workflow,
   Wrench,
 } from 'lucide-react';
 
@@ -287,31 +285,8 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
       auth: 'required',
       componentLoader: () => import('./pages/itam/device-sync.js'),
     },
-    // A conversation with the assistant as a page (the chat panel's "open
-    // as a page"); no menu entry, so no page grant: the Agents plugin
-    // answers each person for their own conversations only.
-    // The conversations page (2026-10-16, after NocoCRM's): the list alone,
-    // and one conversation beside it (`new` starts one). No menu entry: the
-    // panel's history and each conversation's own page button lead here.
-    {
-      name: 'agent-chat-list',
-      path: '/agent-chat',
-      auth: 'required',
-      // No menu entry, so the header's trail names it here, as NocoCRM's.
-      breadcrumb: { title: 'ai.conversations.title' },
-      componentLoader: () => import('./pages/itam/agent-chat.js'),
-      // One page for the list and the conversation open beside it, as
-      // NocoCRM's (2026-10-16): the conversation's address is a child that
-      // renders nothing, so moving between conversations keeps the page,
-      // its list's scroll and where 收起 returns to.
-      children: [
-        {
-          name: 'agent-chat',
-          path: ':conversationId',
-          componentLoader: () => import('./pages/itam/route-address.js'),
-        },
-      ],
-    },
+    // A conversation's own page is the Agents plugin's (`/agent-chat`,
+    // `chatPath` in client/plugins.ts, 2026-12-11).
     {
       name: 'notifications',
       path: '/notifications',
@@ -670,29 +645,27 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
       name: 'ai-group',
       navigation: { title: 'navigation.aiGroup', icon: Bot },
       children: [
-        // What the work agents do on their own (2026-10-16); the page
-        // grant `agent-work` both IT roles hold.
+        // Agents (2026-12-11, after NocoCRM's): every AI of ITAM on one
+        // page, a card each, and each its own page at /agents/<slug>,
+        // which the page reads (the child draws nothing); the business notes
+        // at /agents/guidance. It took the place of 智能体工作 (/agent-work,
+        // 2026-10-16), 业务说明 (/ai-guidance) and 设置 → 按送货单入库, none
+        // of whose addresses lead here. The route keeps the name
+        // `agent-work`, the page grant both IT roles hold.
         {
           name: 'agent-work',
-          path: '/agent-work',
+          path: '/agents',
           auth: 'required',
-          navigation: { title: 'navigation.agentWork', icon: Workflow },
-          componentLoader: () => import('./pages/itam/agent-work.js'),
-        },
-        // 业务说明 (2026-10-16, after NocoCRM's Business guidance): what
-        // every conversation and every background run works from, moved out
-        // of 设置 → AI; it is a setting, so it checks the settings page's
-        // grant.
-        {
-          name: 'ai-guidance',
-          path: '/ai-guidance',
-          auth: 'required',
-          authz: {
-            resource: { type: 'page', id: 'itam-settings' },
-            action: 'access',
-          },
-          navigation: { title: 'navigation.guidance', icon: ScrollText },
-          componentLoader: () => import('./pages/itam/guidance.js'),
+          navigation: { title: 'navigation.agents', icon: Bot },
+          breadcrumb: { title: 'agentsPage.title' },
+          componentLoader: () => import('./pages/itam/agents/index.js'),
+          children: [
+            {
+              name: 'agent-work-tab',
+              path: ':agent',
+              componentLoader: () => import('./pages/itam/agents/tab.js'),
+            },
+          ],
         },
       ],
     },
@@ -764,15 +737,6 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
         navigation: { title: 'settings.flows.title' },
         breadcrumb: { title: 'settings.flows.title' },
         componentLoader: () => import('./pages/itam/settings/flows.js'),
-      },
-      {
-        name: 'itam-settings-receipt-agent',
-        path: '/receipt-agent',
-        auth: 'required',
-        authz: ITAM_SETTINGS_GRANT,
-        navigation: { title: 'settings.receiptAgent.title' },
-        breadcrumb: { title: 'settings.receiptAgent.title' },
-        componentLoader: () => import('./pages/itam/settings/receipt-agent.js'),
       },
     ],
   },

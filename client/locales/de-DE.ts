@@ -1,12 +1,10 @@
 import type { AppResource } from './en-US.js';
-import agentChatDeDE from '../extensions/nocobase-agent-chat/locales/de-DE.js';
 import fileUi from '../extensions/nocobase-file-component-ui/locales/de-DE.js';
 import adminDeDE from './admin/de-DE.js';
 import systemDeDE from './system/de-DE.js';
 
 const deDE: AppResource = {
   ...systemDeDE,
-  ...agentChatDeDE,
   // The file components' copy (client/extensions/nocobase-file-component-ui).
   ...fileUi,
   admin: adminDeDE,
@@ -3403,7 +3401,7 @@ const deDE: AppResource = {
     dock: {
       placeholder: 'Fragen Sie etwas…',
       attach: 'Dateien anhängen',
-      model: 'Modell',
+      agent: 'Agent',
       send: 'Senden',
       suggestions: 'Vorgeschlagene Fragen',
       removeFile: '{{name}} entfernen',
@@ -3475,8 +3473,9 @@ const deDE: AppResource = {
     askFailed: 'Die Frage konnte nicht gesendet werden.',
     demoReadOnly:
       'Dies ist eine Demo: Neue Fragen können nicht gesendet werden. Die vorhandenen Unterhaltungen lassen sich lesen.',
-    conversationSource: 'IT-Asset-Management',
+    conversationSource: 'Auf einer Seite gefragt',
     searchSource: 'Globale Suche',
+    openConversations: 'Im Vollbild öffnen',
     assistantName: 'Asset Steward',
     assistantDescription:
       'Sucht im gesamten IT-Asset-Register und schlägt Änderungen als Pläne vor, die Sie bestätigen.',
@@ -3769,7 +3768,93 @@ const deDE: AppResource = {
     superseded: 'Anderweitig erledigt',
     redone: 'Überarbeitet',
   },
+  // The Agents page (client/pages/itam/agents/, 2026-12-11).
+  agentsPage: {
+    title: 'Agenten',
+    description:
+      'Sprechen Sie jederzeit mit dem Asset-Verwalter, oder lassen Sie Agenten im Hintergrund arbeiten und Vorschläge machen, die Sie annehmen oder verwerfen.',
+    chatTitle: 'Fragen',
+    workTitle: 'Arbeiten im Hintergrund',
+    on: 'An',
+    manualOnly: 'Nur manuell',
+    off: 'Aus',
+    allowWork: '{{name}} zulassen',
+    allowAssistant: 'Gespräche zulassen',
+    noModel: 'Noch kein KI-Modell eingerichtet',
+    noModelHint:
+      'Die Agenten können sprechen und arbeiten, sobald ein Administrator einen KI-Modelldienst einrichtet.',
+    configureModels: 'Modelldienste einrichten',
+    modelsSummary: '{{count}} angeboten · Standard {{model}}',
+    running: '{{count}} laufen',
+    runs: 'Läufe',
+    lastRun: 'Zuletzt gelaufen {{time}}',
+    neverRun: 'Noch nicht gelaufen',
+    formsWhere:
+      'In Formularen für Einkauf, Wareneingang, Katalog, Reparatur und Aussonderung',
+    settings: 'Einstellungen',
+    triggers: 'Läuft automatisch',
+    assistant: {
+      models: 'Verfügbare Modelle',
+      modelsAll: 'Alle aktivierten Modelle',
+      modelsHint:
+        'Gespräche können mit diesen Modellen antworten. Ohne Auswahl wird jedes Modell der aktivierten Dienste angeboten, auch später hinzugefügte.',
+      noModels: 'Kein passendes Modell',
+      defaultModel: 'Standardmodell',
+      defaultHint:
+        'Ein neues Gespräch beginnt damit; im Gespräch kann gewechselt werden.',
+      auto: 'Automatisch ({{model}})',
+    },
+    setup: {
+      defaultModel: 'Standard ({{model}})',
+      instructions: 'Anweisungen',
+      restore: 'Standard wiederherstellen',
+      chooseSkills: 'Skills wählen',
+      noMatchingSkills: 'Keine passenden Skills',
+      isDefault: 'Standard',
+      noSkills: 'Die Skill-Bibliothek hat noch keine Skills.',
+      skillsHint:
+        'Die Skills der Bibliothek, denen jeder Lauf nach den Anweisungen folgt. Bis zur Änderung ist der eigene Skill gewählt; ohne Auswahl gelten nur die Anweisungen.',
+      formSkillsHint:
+        'Die Skills der Bibliothek, denen jedes Formular nach den Anweisungen folgt. Von den eigenen Methoden-Skills liest jedes Formular nur den passenden; ohne Auswahl gelten nur die Anweisungen.',
+      save: 'Speichern',
+      saving: 'Speichern…',
+      saved: 'Gespeichert',
+    },
+  },
   agentWork: {
+    // 表单整理: the form AI as a work on the Agents page (2026-12-11).
+    formCapture: {
+      name: 'Formularerfassung',
+      description:
+        'Überträgt ein eingefügtes oder hochgeladenes Angebot, einen Lieferschein, eine Rechnung, ein Produktblatt oder einen Reparaturbericht in ein Einkaufs-, Wareneingangs-, Modell-, Reparatur- oder Aussonderungsformular, das Sie prüfen und speichern.',
+      onlyFills:
+        'Vom Agenten {{name}} ausgeführt. Er füllt nur das Formular aus: Wer es ausfüllt, prüft und speichert.',
+      formsTitle: 'Wo es genutzt wird',
+      byHand:
+        'Ausgeschaltet bietet ein Formular „KI-Aufbereitung“ nicht mehr an.',
+      triggers: {
+        purchasing: {
+          title: 'Einkauf',
+          hint: 'Bestellungen und ihre Positionen.',
+        },
+        receiving: {
+          title: 'Wareneingang',
+          hint: 'Wareneingang per Lieferschein.',
+        },
+        catalog: {
+          title: 'Katalog',
+          hint: 'Modelle, Softwareprodukte, Hersteller, Kategorien und ihre Felder.',
+        },
+        repairs: {
+          title: 'Reparaturen',
+          hint: 'Reparatur erfassen, Bericht und Angebot.',
+        },
+        disposals: {
+          title: 'Aussonderungen',
+          hint: 'Aussonderung erfassen und Nachweis.',
+        },
+      },
+    },
     title: 'Agentenarbeit',
     description:
       'Was die Agenten selbstständig tun: wann sie laufen und wie gut es gelang. Sie schlagen nur vor; Menschen entscheiden.',
@@ -3947,6 +4032,14 @@ const deDE: AppResource = {
   },
   overrides: {
     '@nocobase/app-plugin-users': { page: { roles: 'Rollen' } },
+    // The empty conversation's greeting names Asset Steward, which
+    // answers every conversation, not the Chat Agent named by its model
+    // (2026-12-11).
+    '@nocobase/app-plugin-agents': {
+      // The plugin's own wording; the override's shape is en-US's.
+      myConversations: 'Meine Unterhaltungen',
+      chat: { emptyTitle: 'Wobei kann Ihnen Asset Steward helfen?' },
+    },
   },
 };
 

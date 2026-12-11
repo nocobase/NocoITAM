@@ -21,7 +21,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useAiStatus } from '@/lib/itam/ai';
 import { captureFields } from '@/lib/itam/capture-fields';
-import { useAiReading, useItamAi } from '@/lib/itam/ai-chat';
+import { useAiReading, useFormAi } from '@/lib/itam/ai-chat';
 import { useItamMutations, type ItamRecord } from '@/lib/itam/api';
 import { errorMessage, text, todayIso } from '@/lib/itam/format';
 import { masterDataByName } from '@/lib/itam/master-data';
@@ -79,7 +79,7 @@ function ManufacturerCaptureForm({
   onCreated,
 }: ManufacturerCaptureDialogProps): ReactElement {
   const { t } = useTranslation();
-  const ai = useItamAi();
+  const ai = useFormAi('manufacturer');
   const searches = useAiStatus().data?.webSearch === true;
   const read = useAiReading();
   const mutations = useItamMutations(referencePath('manufacturers'));

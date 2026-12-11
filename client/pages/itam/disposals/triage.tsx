@@ -5,7 +5,7 @@ import { AiShortcut } from '@/components/itam/ai/ai-shortcut';
 import { TidiedDescription } from '@/components/itam/tidied-description';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
-import { useAiReading, useItamAi } from '@/lib/itam/ai-chat';
+import { useAiReading, useFormAi } from '@/lib/itam/ai-chat';
 import { errorMessage, text } from '@/lib/itam/format';
 import {
   DATA_WIPE_OPTIONS,
@@ -58,7 +58,7 @@ export function DisposalTriage({
   readonly onDescription: (text: string) => void;
 }): ReactElement | null {
   const { t } = useTranslation();
-  const ai = useItamAi();
+  const ai = useFormAi('disposalTriage');
   const read = useAiReading();
   const [busy, setBusy] = useState(false);
   const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);

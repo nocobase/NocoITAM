@@ -2,6 +2,8 @@ import type { DeviceApprovalLocale } from './en-US.js';
 
 const ruRU: DeviceApprovalLocale = {
   formFeedback: {
+    required: 'Заполните это поле.',
+    invalidValue: 'Проверьте это значение.',
     field: 'Это значение отклонено. Проверьте его и повторите попытку.',
     invalid: 'Проверьте отмеченные поля и повторите попытку.',
     failed:

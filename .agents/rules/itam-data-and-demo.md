@@ -453,6 +453,12 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   register's currency is the one the answers quote (CNY for Chinese, USD for
   English). To change one, capture again and regenerate both files rather
   than editing an answer by hand.
+- **The demo leaves the Chat Agents alone** (2026-12-11, as NocoCRM's).
+  For part of that day it set up the default chat model's Chat Agent as
+  资产管家 and the team default; since the Agents page picks Asset Steward's
+  models (see `itam-assistant.md`), the demo's conversations take the model
+  the scope's binding starts on, and the plugin's Chat Agents keep the
+  names it gives them.
 - **A Demo Mode deployment's demo data page has no actions** (2026-10-25).
   Every visitor may enter as its administrator, so 设置 → 演示数据's
   Generate, Clear and Reset let anyone wipe the demo under everyone else.

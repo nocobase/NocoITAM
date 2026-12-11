@@ -62,6 +62,7 @@ vi.mock('../../client/lib/itam/references.js', async (original) => ({
 vi.mock('../../client/lib/itam/ai-chat.js', () => ({
   useAiPageContext: () => ({ available: false, ask: () => undefined }),
   useItamAi: () => ({ available: false }),
+  useFormAi: () => ({ available: false }),
 }));
 vi.mock('../../client/lib/itam/record-drawer.js', async (original) => ({
   ...(await original<object>()),

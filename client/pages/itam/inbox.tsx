@@ -243,14 +243,19 @@ function ReviewList({
           ? Recycle
           : ShoppingCart;
     return (
-      <li key={run.id}>
+      // ui-component-exception: the row reaches past the list's padding so its hover lines up with the list edge
+      <li
+        key={run.id}
+        className='-mx-[calc(--spacing(3)+1px)] w-[calc(100%+--spacing(6)+2px)]'
+      >
+        {/* ui-component-exception: a whole multi-line list row that selects the decision */}
         <button
           type='button'
           data-decision-item=''
           aria-current={selected ? 'true' : undefined}
           onClick={() => onSelect(run.id)}
           className={cn(
-            'relative -mx-[calc(--spacing(3)+1px)] grid w-[calc(100%+--spacing(6)+2px)] gap-1 rounded-lg border border-transparent p-3 text-left transition-[background-color,opacity] duration-200',
+            'relative grid w-full gap-1 rounded-lg border border-transparent p-3 text-left transition-[background-color,opacity] duration-200',
             selected ? 'bg-hover' : 'hover:bg-hover',
             !open && 'opacity-55',
           )}

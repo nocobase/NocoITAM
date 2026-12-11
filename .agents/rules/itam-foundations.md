@@ -4,6 +4,32 @@ Read this before writing a service, a route, a transaction, a query on dates or 
 
 Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small; each rule is as it was written, with the date it was decided.
 
+- **Every route declares itself** (2026-12-11): each `/api/itam/*` route
+  carries a `describeRoute()` through the helpers in
+  `server/routes/itam/http.ts` — `const docs = itamApi('ITAM <area>')`, then
+  `docs.read(...)`, `docs.closedRead(...)` or `docs.write(...)` — and sits
+  behind `itamAccess(app.container)`, never `auth.required()` alone.
+  `docs.read` opens a GET to Asset Steward's runs: it adds `runToken` to the
+  route's security and maps the route to a CLI command and an action —
+  `itam.<collection>/read` from `READ_ACTIONS` in
+  `server/providers/itam-agents/actions.ts`, or `VIEW_ACTION` where one path
+  serves many Collections (master data). `itamAccess` accepts the scoped run
+  credential only on such a route, and refuses a run whose agent does not
+  hold the route's action (`ACTION_NOT_ALLOWED`); `gate.ts` gives a run the
+  read actions only when its agent holds `VIEW_ACTION` and the person holds
+  read on that Collection, so a run reads at most what its person reads, and
+  the route's own permission check still applies. `docs.closedRead` keeps a
+  GET from runs with an `x-agent-read-opt-out` reason: settings, the
+  person's own inbox and counts, pickers, lifecycle and delete-impact
+  helpers. `docs.write` is every POST, PUT, PATCH and DELETE: closed to run
+  credentials (`CREDENTIAL_NOT_ACCEPTED`) and kept off the CLI — an agent
+  changes records only through a plan the person confirms. A new route picks
+  one of the three; `pnpm nocobase openapi check` (in `pnpm check`) and
+  `tests/server/cli-actions.test.ts` fail on a route that declares nothing,
+  and `tests/server/itam-agent-reads.test.ts` covers the run path. ITAM's
+  handlers still answer errors with their own `{ code, message }` body,
+  documented as `ItamError`.
+
 - **A record lifecycle** (2026-10-18):
   disposals and, since 2026-10-19, purchase orders, repairs, stocktakes and
   devices move only through

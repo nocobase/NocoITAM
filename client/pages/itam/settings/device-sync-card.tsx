@@ -253,6 +253,7 @@ function SourceBlock({
             const style =
               'flex flex-col gap-0.5 rounded-lg bg-muted/50 px-3 py-1.5 text-left';
             return waiting ? (
+              // ui-component-exception: a status cell of the sync timeline that opens the waiting items
               <button
                 key={key}
                 type='button'
