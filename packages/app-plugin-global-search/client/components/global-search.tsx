@@ -700,11 +700,12 @@ function SearchPanel({
 
       {typed && all.length > 1 ? (
         // What the results hold, each a way to see only that: the counts
-        // say where the matches are before scrolling to them.
+        // say where the matches are before scrolling to them. They wrap
+        // rather than scroll, so no group hides past the edge.
         <div
           role='group'
           aria-label={t('filters')}
-          className='no-scrollbar flex gap-1.5 overflow-x-auto border-b border-border px-3 py-2'
+          className='flex flex-wrap gap-1.5 border-b border-border px-3 py-2'
         >
           <FilterChip active={!active} onClick={() => setFilter(null)}>
             {t('all')}
@@ -813,7 +814,7 @@ function FilterChip({
       className={cn(
         'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:shrink-0',
         active
-          ? 'border-foreground bg-foreground text-background [&_span]:text-background/70'
+          ? 'border-primary bg-primary text-primary-foreground [&_span]:text-primary-foreground/75'
           : 'border-border bg-background text-foreground hover:bg-muted',
       )}
     >
