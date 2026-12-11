@@ -681,12 +681,15 @@ function SearchPanel({
             onValueChange={(next) => setMode(next as Mode)}
             className='gap-0'
           >
-            <TabsList className='h-7'>
-              <TabsTrigger value='search' className='px-2 text-xs'>
+            <TabsList className='h-10'>
+              <TabsTrigger value='search' className='px-3 text-[13px]'>
                 <Search />
                 {t('searchTab')}
               </TabsTrigger>
-              <TabsTrigger value='ask' className='px-2 text-xs text-primary!'>
+              <TabsTrigger
+                value='ask'
+                className='px-3 text-[13px] text-primary!'
+              >
                 <Sparkles className='text-primary' />
                 {t('askTab')}
               </TabsTrigger>
