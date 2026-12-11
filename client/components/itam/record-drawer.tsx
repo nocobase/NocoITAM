@@ -44,6 +44,7 @@ import { recordPage } from '@/lib/itam/record-pages';
 import { isLandingPath } from '../../routing/landing.js';
 import { recordOrTabTarget, type RecordTarget } from '@/lib/itam/record-view';
 import { referenceLabel } from '@/lib/itam/references';
+import { useRememberRecord } from '@/lib/itam/search';
 
 import { EmptyState } from './empty-state.js';
 
@@ -132,6 +133,9 @@ function RecordDrawerBody({
   // The page inside carries the visible title; the drawer's own name is
   // for assistive technology only.
   const record = useItamRecord<ItamRecord>(target.path, target.id);
+  // A record opened here, from a list or a link, is one the global search
+  // lists as opened lately.
+  useRememberRecord(to);
   // The toolbar's place for the page's line above its title.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const title = (

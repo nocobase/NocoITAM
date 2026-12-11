@@ -9,6 +9,7 @@ const enUS = {
   askAbout: 'Ask AI: {{q}}',
   askHint: 'Ask in your own words; the answer appears here.',
   noResults: 'Nothing matches “{{q}}”',
+  recent: 'Recent',
   showAllIn: 'All {{count}} in {{list}}',
   loading: 'Searching…',
   all: 'All',

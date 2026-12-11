@@ -1942,6 +1942,7 @@ const ptBR: AppResource = {
     },
   },
   search: {
+    commands: 'Criar',
     placeholder: 'Pesquisar dispositivos, pessoas, pedidos, modelos…',
     hint: 'Digite um número, número de série, nome ou modelo — várias palavras em qualquer ordem.',
     askPlaceholder:

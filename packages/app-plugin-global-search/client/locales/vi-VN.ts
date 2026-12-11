@@ -9,6 +9,7 @@ const viVN: GlobalSearchResource = {
   askAbout: 'Hỏi AI: {{q}}',
   askHint: 'Hỏi bằng lời của bạn; câu trả lời hiện ở đây.',
   noResults: 'Không có kết quả cho “{{q}}”',
+  recent: 'Gần đây',
   showAllIn: 'Tất cả {{count}} trong {{list}}',
   loading: 'Đang tìm…',
   all: 'Tất cả',

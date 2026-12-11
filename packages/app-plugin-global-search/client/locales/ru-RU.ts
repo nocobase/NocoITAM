@@ -9,6 +9,7 @@ const ruRU: GlobalSearchResource = {
   askAbout: 'Спросить ИИ: {{q}}',
   askHint: 'Спросите своими словами — ответ появится здесь.',
   noResults: 'Ничего не найдено по запросу «{{q}}»',
+  recent: 'Недавние',
   showAllIn: 'Все {{count}} в разделе {{list}}',
   loading: 'Поиск…',
   all: 'Все',

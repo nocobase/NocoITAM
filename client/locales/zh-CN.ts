@@ -1871,6 +1871,7 @@ const zhCN: AppResource = {
     },
   },
   search: {
+    commands: '新建',
     placeholder: '搜索设备、人员、采购单、型号…',
     hint: '输入编号、序列号、人名或型号，多个词不分先后。',
     askPlaceholder: '问 AI，例如：哪些 MacBook 的保修下个月到期',

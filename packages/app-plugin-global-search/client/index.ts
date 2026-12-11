@@ -12,6 +12,8 @@ export {
   type GlobalSearchDialogProps,
   type GlobalSearchIcon,
   type GlobalSearchItem,
+  type GlobalSearchProviderProps,
+  type GlobalSearchRecent,
   type GlobalSearchRecordGroup,
   type GlobalSearchRow,
   type GlobalSearchSource,

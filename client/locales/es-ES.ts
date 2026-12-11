@@ -1953,6 +1953,7 @@ const esES: AppResource = {
     },
   },
   search: {
+    commands: 'Crear',
     placeholder: 'Buscar dispositivos, personas, órdenes, modelos…',
     hint: 'Escribe un número, número de serie, nombre o modelo; varias palabras en cualquier orden.',
     askPlaceholder:

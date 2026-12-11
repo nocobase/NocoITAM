@@ -9,6 +9,7 @@ const zhCN: GlobalSearchResource = {
   askAbout: '问 AI：{{q}}',
   askHint: '用自己的话提问，回答会显示在这里。',
   noResults: '没有与「{{q}}」匹配的结果',
+  recent: '最近',
   showAllIn: '在{{list}}中查看全部 {{count}} 条',
   loading: '正在搜索…',
   all: '全部',

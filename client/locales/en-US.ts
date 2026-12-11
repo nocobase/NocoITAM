@@ -1962,6 +1962,7 @@ const messages = {
     },
   },
   search: {
+    commands: 'Create',
     placeholder: 'Search devices, people, orders, models…',
     hint: 'Type a number, serial, name or model — several words in any order.',
     askPlaceholder:

@@ -1,14 +1,17 @@
 import {
   GLOBAL_SEARCH_SHORTCUT,
   GlobalSearchDialog as SearchDialog,
+  GlobalSearchProvider as SearchProvider,
   useGlobalSearch,
   type GlobalSearchAsk,
   type GlobalSearchRecordGroup,
+  type GlobalSearchSource,
 } from '@nocobase/app-plugin-global-search/client';
 import { useTranslation } from '@nocobase/i18n/client';
-import { Search } from 'lucide-react';
-import { useMemo, type ReactElement } from 'react';
-import { useNavigate } from 'react-router';
+import { useQueries } from '@tanstack/react-query';
+import { Plus, Search } from 'lucide-react';
+import { useMemo, type PropsWithChildren, type ReactElement } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -23,19 +26,102 @@ import {
 } from '@/components/ui/sidebar';
 import { SearchAnswer } from '@/components/itam/ai/search-answer';
 import { useItamAi } from '@/lib/itam/ai-chat';
-import type { ItamRecord } from '@/lib/itam/api';
+import { useApi, type ItamRecord } from '@/lib/itam/api';
 import { useSearchQuestion } from '@/lib/itam/ask';
+import { useCurrentUserId } from '@/lib/itam/permissions';
 import { useOpenRecord } from '@/lib/itam/record-drawer';
 import {
   SEARCH_PAGES,
   searchRowDetail,
   searchRowTitle,
+  useRememberRecord,
   useRouteIcons,
 } from '@/lib/itam/search';
 
-// The search's state lives in the global search plugin's provider, around
-// the whole shell, so the box keeps what was typed while it is closed.
-export { GlobalSearchProvider } from '@nocobase/app-plugin-global-search/client';
+/**
+ * The search's state, in the global search plugin's provider around the
+ * whole shell, so the box keeps what was typed while it is closed. The
+ * records each person opened lately are kept in this browser under their
+ * own key.
+ */
+export function GlobalSearchProvider({
+  children,
+}: PropsWithChildren): ReactElement {
+  const userId = useCurrentUserId();
+  return (
+    <SearchProvider
+      recentKey={userId ? `itam.search.recent.${userId}` : undefined}
+    >
+      {children}
+    </SearchProvider>
+  );
+}
+
+/**
+ * The records people create most, each opening its list's create form
+ * (`?new=1`): listed before anything is typed, only to a reader who may
+ * create one.
+ */
+const CREATE_COMMANDS: readonly {
+  readonly collection: string;
+  readonly route: string;
+  readonly label: string;
+}[] = [
+  { collection: 'devices', route: 'devices', label: 'devices.new' },
+  {
+    collection: 'purchaseOrders',
+    route: 'purchases',
+    label: 'procurement.new',
+  },
+  { collection: 'people', route: 'people', label: 'people.new' },
+  {
+    collection: 'entitlements',
+    route: 'entitlements',
+    label: 'entitlements.new',
+  },
+  { collection: 'repairs', route: 'repairs', label: 'repairs.new' },
+];
+
+/** 新建: quick ways to create a record; asks who may create only while the search is open. */
+function useCommandSource(open: boolean): GlobalSearchSource {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const api = useApi();
+  // The same query `useCollectionPermissions` caches, so a list page opened
+  // afterwards knows already.
+  const permissions = useQueries({
+    queries: CREATE_COMMANDS.map((command) => ({
+      queryKey: ['itam', 'permissions', command.collection, ['create']],
+      queryFn: async () =>
+        (
+          await api.request<{ data: Record<string, boolean> }>({
+            path: 'itam/settings/permissions',
+            query: { collection: command.collection, actions: 'create' },
+          })
+        ).data,
+      enabled: open,
+      staleTime: 60_000,
+    })),
+  });
+  const allowed = CREATE_COMMANDS.filter(
+    (_command, index) => permissions[index]?.data?.create,
+  );
+  return {
+    key: 'commands',
+    label: t('search.commands'),
+    kind: 'navigation',
+    // Only before anything is typed: words search records.
+    items: (term) =>
+      term
+        ? []
+        : allowed.map((command) => ({
+            id: command.collection,
+            title: t(command.label),
+            icon: <Plus className='text-muted-foreground' />,
+            onSelect: () => void navigate(`/${command.route}?new=1`),
+          })),
+  };
+}
 
 const SHORTCUT = GLOBAL_SEARCH_SHORTCUT;
 
@@ -66,6 +152,10 @@ export function GlobalSearchDialog(): ReactElement | null {
   const icons = useRouteIcons();
   const ai = useItamAi();
   const askQuestion = useSearchQuestion();
+  const commands = useCommandSource(search?.open ?? false);
+  // A record's detail page counts as opening it, as the drawer does
+  // (record-drawer.tsx); the dialog is mounted once for every page.
+  useRememberRecord(useLocation().pathname);
 
   const groups = useMemo(
     (): GlobalSearchRecordGroup[] =>
@@ -96,6 +186,7 @@ export function GlobalSearchDialog(): ReactElement | null {
   return (
     <SearchDialog
       groups={groups}
+      sources={[commands]}
       ask={ask}
       placeholder={t('search.placeholder')}
       hint={t('search.hint')}

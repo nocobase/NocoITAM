@@ -1926,6 +1926,7 @@ const viVN: AppResource = {
     },
   },
   search: {
+    commands: 'Tạo mới',
     placeholder: 'Tìm thiết bị, nhân sự, đơn hàng, mẫu…',
     hint: 'Nhập số, số sê-ri, tên hoặc mẫu — nhiều từ theo thứ tự bất kỳ.',
     askPlaceholder:

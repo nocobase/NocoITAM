@@ -9,6 +9,7 @@ const ptBR: GlobalSearchResource = {
   askAbout: 'Perguntar à IA: {{q}}',
   askHint: 'Pergunte com suas palavras; a resposta aparece aqui.',
   noResults: 'Nada corresponde a “{{q}}”',
+  recent: 'Recentes',
   showAllIn: 'Todos os {{count}} em {{list}}',
   loading: 'Pesquisando…',
   all: 'Tudo',

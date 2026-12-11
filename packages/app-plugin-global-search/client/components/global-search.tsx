@@ -5,6 +5,7 @@ import { cn } from 'cn';
 import { ArrowRight, Search, Sparkles } from 'lucide-react';
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -30,6 +31,8 @@ const NAMESPACE = '@nocobase/app-plugin-global-search';
 /** Rows each group shows; a group picked on its own shows `FILTERED_ROWS`. */
 const ROWS = 5;
 const FILTERED_ROWS = 20;
+/** Records the box remembers as recently opened. */
+const RECENT_LIMIT = 8;
 
 /** An icon component, as lucide-react's are. */
 export type GlobalSearchIcon = ComponentType<{ readonly className?: string }>;
@@ -118,6 +121,18 @@ export interface GlobalSearchAsk {
 
 type Mode = 'search' | 'ask';
 
+/**
+ * A record the reader opened lately, as the box lists it before anything is
+ * typed: the group it belongs to, its id, and its title when it was opened.
+ * It opens through its group's `open` with a row of only its `id`.
+ */
+export interface GlobalSearchRecent {
+  /** The key of the group the record belongs to. */
+  readonly group: string;
+  readonly id: string;
+  readonly title: string;
+}
+
 export interface GlobalSearchState {
   readonly open: boolean;
   readonly setOpen: (open: boolean) => void;
@@ -125,6 +140,13 @@ export interface GlobalSearchState {
   readonly setValue: (value: string) => void;
   readonly mode: Mode;
   readonly setMode: (mode: Mode) => void;
+  /** The records opened lately, latest first; empty without a `recentKey`. */
+  readonly recent: readonly GlobalSearchRecent[];
+  /**
+   * Notes a record as opened, such as from the application's own lists; the
+   * box notes the records it opens itself.
+   */
+  readonly remember: (record: GlobalSearchRecent) => void;
 }
 
 const GlobalSearchContext = createContext<GlobalSearchState | undefined>(
@@ -139,6 +161,36 @@ export const GLOBAL_SEARCH_SHORTCUT: string =
     ? '⌘K'
     : 'Ctrl K';
 
+function readRecent(key: string | undefined): GlobalSearchRecent[] {
+  if (!key || typeof localStorage === 'undefined') return [];
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(stored)
+      ? stored
+          .filter(
+            (entry): entry is GlobalSearchRecent =>
+              typeof entry === 'object' &&
+              entry !== null &&
+              typeof (entry as GlobalSearchRecent).group === 'string' &&
+              typeof (entry as GlobalSearchRecent).id === 'string' &&
+              typeof (entry as GlobalSearchRecent).title === 'string',
+          )
+          .slice(0, RECENT_LIMIT)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export interface GlobalSearchProviderProps {
+  /**
+   * Where this browser keeps the records the reader opened lately, such as
+   * a key naming the application and the signed-in user. Left out, the box
+   * remembers nothing.
+   */
+  readonly recentKey?: string;
+}
+
 /**
  * The search's state around the whole shell, so the box keeps what was
  * typed while it is closed; ⌘K (Ctrl+K off a Mac) opens and closes it from
@@ -146,10 +198,40 @@ export const GLOBAL_SEARCH_SHORTCUT: string =
  */
 export function GlobalSearchProvider({
   children,
-}: PropsWithChildren): ReactElement {
+  recentKey,
+}: PropsWithChildren<GlobalSearchProviderProps>): ReactElement {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const [mode, setMode] = useState<Mode>('search');
+  // Read again when the key changes, such as when another person signs in.
+  const [recentState, setRecentState] = useState(() => ({
+    key: recentKey,
+    records: readRecent(recentKey),
+  }));
+  if (recentState.key !== recentKey)
+    setRecentState({ key: recentKey, records: readRecent(recentKey) });
+  const recent = recentState.records;
+
+  const remember = useCallback(
+    (record: GlobalSearchRecent) => {
+      if (!recentKey) return;
+      setRecentState((current) => {
+        const records = [
+          record,
+          ...current.records.filter(
+            (entry) => entry.group !== record.group || entry.id !== record.id,
+          ),
+        ].slice(0, RECENT_LIMIT);
+        try {
+          localStorage.setItem(recentKey, JSON.stringify(records));
+        } catch {
+          // A full or blocked storage only costs the list.
+        }
+        return { key: recentKey, records };
+      });
+    },
+    [recentKey],
+  );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -169,8 +251,8 @@ export function GlobalSearchProvider({
   }, []);
 
   const state = useMemo<GlobalSearchState>(
-    () => ({ open, setOpen, value, setValue, mode, setMode }),
-    [open, value, mode],
+    () => ({ open, setOpen, value, setValue, mode, setMode, recent, remember }),
+    [open, value, mode, recent, remember],
   );
   return (
     <GlobalSearchContext.Provider value={state}>
@@ -347,15 +429,23 @@ function SearchPanel({
           label: group.label,
           count: found.total,
           icon: group.icon,
-          items: shown.map((row) => ({
-            id: String(row.id),
-            title: group.title(row),
-            detail: group.detail?.(row),
-            onSelect: () => {
-              leave();
-              group.open(row);
-            },
-          })),
+          items: shown.map((row) => {
+            const title = group.title(row);
+            return {
+              id: String(row.id),
+              title,
+              detail: group.detail?.(row),
+              onSelect: () => {
+                leave();
+                search.remember({
+                  group: group.key,
+                  id: String(row.id),
+                  title,
+                });
+                group.open(row);
+              },
+            };
+          }),
           more:
             group.showAll && found.total > shown.length
               ? {
@@ -395,6 +485,36 @@ function SearchPanel({
         },
       ];
     };
+    // Before anything is typed: the records opened lately, in a group the
+    // box still has, each with its group's icon and name.
+    const recentItems = search.recent.flatMap((record): GlobalSearchItem[] => {
+      const group = byKey.get(record.group);
+      if (!group) return [];
+      const Icon = group.icon;
+      return [
+        {
+          id: `${record.group}:${record.id}`,
+          title: record.title,
+          detail: group.label,
+          icon: Icon ? <Icon className='text-muted-foreground' /> : undefined,
+          onSelect: () => {
+            leave();
+            search.remember(record);
+            group.open({ id: record.id });
+          },
+        },
+      ];
+    });
+    const recentSection: Section[] = recentItems.length
+      ? [
+          {
+            key: 'recent',
+            label: t('recent'),
+            count: recentItems.length,
+            items: recentItems,
+          },
+        ]
+      : [];
     const content = sources.filter((source) => source.kind !== 'navigation');
     const navigation = sources.filter((source) => source.kind === 'navigation');
     return typed
@@ -402,10 +522,22 @@ function SearchPanel({
           before: [...recordSections, ...content.flatMap(sourceSection)],
           after: navigation.flatMap(sourceSection),
         }
-      : { before: navigation.flatMap(sourceSection), after: [] };
-    // `leave` and `t` change with every render and do what they did.
+      : {
+          before: [...navigation.flatMap(sourceSection), ...recentSection],
+          after: [],
+        };
+    // `leave`, `t` and `search.remember` change with every render and do what they did.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups, sources, records.data, loaded, typed, filter, filteredGroup]);
+  }, [
+    groups,
+    sources,
+    records.data,
+    loaded,
+    typed,
+    filter,
+    filteredGroup,
+    search.recent,
+  ]);
 
   const all = [...sections.before, ...sections.after];
   // A group picked before the words changed may have nothing for the new

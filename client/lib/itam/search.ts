@@ -1,10 +1,14 @@
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
-import type { GlobalSearchIcon } from '@nocobase/app-plugin-global-search/client';
-import { useMemo } from 'react';
+import {
+  useGlobalSearch,
+  type GlobalSearchIcon,
+} from '@nocobase/app-plugin-global-search/client';
+import { useEffect, useMemo } from 'react';
 
 import { useRouteTree } from '../../routing/route-context.js';
-import type { ItamRecord } from './api.js';
+import { useItamRecord, type ItamRecord } from './api.js';
 import { text } from './format.js';
+import { recordOrTabTarget } from './record-view.js';
 import { referenceLabel } from './references.js';
 
 /**
@@ -192,4 +196,32 @@ export function useRouteIcons(): ReadonlyMap<string, GlobalSearchIcon> {
       ),
     [routes],
   );
+}
+
+/** The search group a record route belongs to, such as `devices`. */
+function searchGroupOf(route: string): string | undefined {
+  return Object.entries(SEARCH_PAGES).find(
+    ([, page]) => page.route === route,
+  )?.[0];
+}
+
+/**
+ * Notes the record shown at `to` — a detail page's address, in the page or
+ * the record drawer — as one the global search lists as opened lately. The
+ * record is the query its page loads, so this asks for nothing more.
+ */
+export function useRememberRecord(to: string | undefined): void {
+  const remember = useGlobalSearch()?.remember;
+  const target = to ? recordOrTabTarget(to) : undefined;
+  const group = target ? searchGroupOf(target.route) : undefined;
+  const record = useItamRecord<ItamRecord>(
+    target?.path ?? '',
+    group ? target?.id : undefined,
+  );
+  const id = target?.id;
+  const title =
+    group && record.data ? searchRowTitle(group, record.data) : undefined;
+  useEffect(() => {
+    if (remember && group && id && title) remember({ group, id, title });
+  }, [remember, group, id, title]);
 }

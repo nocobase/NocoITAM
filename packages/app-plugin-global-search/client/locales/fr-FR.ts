@@ -9,6 +9,7 @@ const frFR: GlobalSearchResource = {
   askAbout: 'Demander à l’IA : {{q}}',
   askHint: 'Posez votre question ; la réponse s’affiche ici.',
   noResults: 'Aucun résultat pour « {{q}} »',
+  recent: 'Récents',
   showAllIn: 'Les {{count}} dans {{list}}',
   loading: 'Recherche…',
   all: 'Tout',

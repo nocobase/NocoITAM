@@ -9,6 +9,7 @@ const jaJP: GlobalSearchResource = {
   askAbout: 'AI に質問：{{q}}',
   askHint: '自分の言葉で質問すると、ここに回答が表示されます。',
   noResults: '「{{q}}」に一致する結果はありません',
+  recent: '最近',
   showAllIn: '{{list}}の {{count}} 件をすべて表示',
   loading: '検索中…',
   all: 'すべて',

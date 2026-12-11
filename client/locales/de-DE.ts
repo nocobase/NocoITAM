@@ -1962,6 +1962,7 @@ const deDE: AppResource = {
     },
   },
   search: {
+    commands: 'Erstellen',
     placeholder: 'Geräte, Personen, Bestellungen, Modelle suchen…',
     hint: 'Nummer, Seriennummer, Name oder Modell eingeben – auch mehrere Wörter in beliebiger Reihenfolge.',
     askPlaceholder:

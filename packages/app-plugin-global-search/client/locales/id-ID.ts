@@ -9,6 +9,7 @@ const idID: GlobalSearchResource = {
   askAbout: 'Tanya AI: {{q}}',
   askHint: 'Tanyakan dengan kata-kata Anda; jawabannya muncul di sini.',
   noResults: 'Tidak ada yang cocok dengan “{{q}}”',
+  recent: 'Terbaru',
   showAllIn: 'Semua {{count}} di {{list}}',
   loading: 'Mencari…',
   all: 'Semua',

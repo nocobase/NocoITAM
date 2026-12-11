@@ -1938,6 +1938,7 @@ const idID: AppResource = {
     },
   },
   search: {
+    commands: 'Buat',
     placeholder: 'Cari perangkat, personel, pesanan, model…',
     hint: 'Ketik nomor, nomor seri, nama, atau model — beberapa kata dalam urutan apa pun.',
     askPlaceholder:

@@ -1918,6 +1918,7 @@ const koKR: AppResource = {
     },
   },
   search: {
+    commands: '새로 만들기',
     placeholder: '기기, 직원, 구매 주문, 모델 검색…',
     hint: '번호, 일련번호, 이름 또는 모델을 입력하세요. 여러 단어를 순서와 관계없이 입력할 수 있습니다.',
     askPlaceholder: 'AI에게 질문 (예: 다음 달 보증이 끝나는 MacBook은?)',

@@ -1849,6 +1849,7 @@ const zhTW: AppResource = {
     },
   },
   search: {
+    commands: '新建',
     placeholder: '搜尋設備、人員、採購單、型號…',
     hint: '輸入編號、序號、人名或型號，多個詞不分先後。',
     askPlaceholder: '問 AI，例如：哪些 MacBook 的保固下個月到期',

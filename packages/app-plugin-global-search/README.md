@@ -4,7 +4,7 @@ One search box over an application: the records it registers, grouped by the lis
 
 ## Using it
 
-Register the plugin, register each record group from a server provider's `boot()` through `globalSearchToken`, wrap the shell in `GlobalSearchProvider` and render `GlobalSearchDialog` with the groups' labels and how they open, plus any page, command or other sources. The plugin's skill, [`skills/nocobase-app-plugin-global-search`](skills/nocobase-app-plugin-global-search/SKILL.md), describes the contract, the route and an example.
+Register the plugin, register each record group from a server provider's `boot()` through `globalSearchToken`, wrap the shell in `GlobalSearchProvider` and render `GlobalSearchDialog` with the groups' labels and how they open, plus any page, command or other sources; give the provider a `recentKey` to list the records each person opened lately. The plugin's skill, [`skills/nocobase-app-plugin-global-search`](skills/nocobase-app-plugin-global-search/SKILL.md), describes the contract, the route and an example.
 
 ## Public exports
 

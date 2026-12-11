@@ -1950,6 +1950,7 @@ const frFR: AppResource = {
     },
   },
   search: {
+    commands: 'Créer',
     placeholder: 'Rechercher appareils, personnes, commandes, modèles…',
     hint: 'Saisissez un numéro, un numéro de série, un nom ou un modèle — plusieurs mots dans n’importe quel ordre.',
     askPlaceholder:

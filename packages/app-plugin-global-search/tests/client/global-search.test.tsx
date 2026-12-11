@@ -25,12 +25,32 @@ globalThis.ResizeObserver ??= class {
 Element.prototype.scrollIntoView ??= function scrollIntoView(): void {};
 
 /** Opens the dialog once mounted, as the application's button would. */
-function Opened(props: GlobalSearchDialogProps): ReactElement {
+function Opened({
+  recentKey,
+  ...props
+}: GlobalSearchDialogProps & { readonly recentKey?: string }): ReactElement {
   return (
-    <GlobalSearchProvider>
+    <GlobalSearchProvider recentKey={recentKey}>
       <OpenOnMount />
+      <Reopen />
       <GlobalSearchDialog {...props} />
     </GlobalSearchProvider>
+  );
+}
+
+/** Opens the dialog again with an empty box. */
+function Reopen(): ReactElement {
+  const search = useGlobalSearch();
+  return (
+    <button
+      type='button'
+      onClick={() => {
+        search?.setValue('');
+        search?.setOpen(true);
+      }}
+    >
+      Reopen
+    </button>
   );
 }
 
@@ -181,6 +201,39 @@ describe('GlobalSearchDialog', () => {
 
     fireEvent.click(screen.getByText('Ann 3'));
     expect(opened).toEqual(['person 3']);
+  });
+
+  it('lists the records opened from it before anything is typed, latest first', async () => {
+    localStorage.clear();
+    const opened: string[] = [];
+    await renderWithApp(
+      <Opened groups={groups(opened, [])} recentKey='test.recent.ann' />,
+      { plugins: [globalSearch()], fetch: recordsApi([]) },
+    );
+    expect(screen.queryByText('Recent')).toBeNull();
+    await type('x');
+    fireEvent.click(await screen.findByText('Ann 3'));
+    fireEvent.click(screen.getByText('Reopen'));
+    await type('x');
+    fireEvent.click(await screen.findByText('Ann’s laptop'));
+    fireEvent.click(screen.getByText('Reopen'));
+    await type('');
+
+    expect(await screen.findByText('Recent')).toBeTruthy();
+    const rows = screen
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(rows).toEqual(['Ann’s laptopDevices', 'Ann 3People']);
+    // A recent record opens with its id.
+    fireEvent.click(screen.getByText('Ann 3'));
+    expect(opened).toEqual(['person 3', 'device d1', 'person 3']);
+    // Kept under the key, for the next visit.
+    expect(JSON.parse(localStorage.getItem('test.recent.ann') ?? '[]')).toEqual(
+      [
+        { group: 'people', id: '3', title: 'Ann 3' },
+        { group: 'devices', id: 'd1', title: 'Ann’s laptop' },
+      ],
+    );
   });
 
   it('opens a group’s list for every match', async () => {
