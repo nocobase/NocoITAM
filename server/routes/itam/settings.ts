@@ -1,8 +1,4 @@
-import { authenticationToken } from '@nocobase/app-plugin-authentication';
-import {
-  authorizationToken,
-  type AuthorizationEnv,
-} from '@nocobase/app-plugin-authorization/server';
+import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
   defineApiRoutes,
@@ -18,7 +14,10 @@ import {
   type ItamSettingsKey,
 } from '../../providers/itam/settings.js';
 import {
+  ItamRecord,
   errorResponse,
+  itamAccess,
+  itamApi,
   principalId,
   readJsonObject,
   requireGrant,
@@ -32,18 +31,27 @@ import { ValidationError } from '../../providers/itam/errors.js';
  */
 const SETTINGS_KEYS = new Set<string>(Object.keys(DEFAULT_ITAM_SETTINGS));
 
+const docs = itamApi('ITAM settings');
+
 export const settingsRoutes: AppApiRouteContribution<Application> =
   defineApiRoutes((app) => {
     const router = new Hono();
     const routes = new Hono<AuthorizationEnv>();
-    const auth = app.container.resolve(authenticationToken);
-    const authorization = app.container.resolve(authorizationToken);
     const settings = app.container.resolve(settingsServiceToken);
 
-    routes.use('*', auth.required(), authorization.middleware());
+    routes.use('*', ...itamAccess(app.container));
 
-    routes.get('/', async (context) =>
-      context.json({ data: await settings.all() }),
+    routes.get(
+      '/',
+      docs.closedRead({
+        summary: 'Get the ITAM settings',
+        operationId: 'getItamSettings',
+        description:
+          'The whole settings document: thresholds, numbering, the currency. Any signed-in person may read it.',
+        optOut:
+          'Configuration, not business data; Asset Steward reads the thresholds and currency it needs through its `itam context` command.',
+      }),
+      async (context) => context.json({ data: await settings.all() }),
     );
 
     // Database grants carry policies and are absent from the client's
@@ -52,56 +60,92 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
     // still authorized on its own.
     // The Collection's own actions; everything else is a business operation.
     const CRUD_ACTIONS = new Set(['read', 'create', 'update', 'delete']);
-    routes.get('/permissions', async (context) => {
-      const url = new URL(context.req.url);
-      const collection = url.searchParams.get('collection') ?? '';
-      const actions = (url.searchParams.get('actions') ?? '')
-        .split(',')
-        .map((action) => action.trim())
-        .filter(Boolean)
-        .slice(0, 32);
-      if (!/^[a-zA-Z]+$/.test(collection) || actions.length === 0) {
-        return context.json(
+    routes.get(
+      '/permissions',
+      docs.closedRead({
+        summary: 'Check which actions the reader holds on a Collection',
+        operationId: 'checkItamPermissions',
+        description:
+          'For the pages to decide what to show; every request is still authorized on its own.',
+        parameters: [
           {
-            code: 'VALIDATION',
-            message: 'collection and actions are required',
+            name: 'collection',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
           },
-          400,
-        );
-      }
-      const authz = context.get('authz');
-      // Database decisions are "conditional" (they carry a record filter and
-      // field sets), which `can()` reports as false; treat any non-deny as
-      // held. A business operation is asked for on its own resource, the way
-      // the route that performs it does (`decideFor` in `http.ts`).
-      const results = await Promise.all(
-        actions.map(async (action) => {
-          const decision = await authz.authorize(
-            CRUD_ACTIONS.has(action)
-              ? {
-                  resource: {
-                    type: 'database.collection',
-                    id: `main.${collection}`,
-                  },
-                  action,
-                }
-              : {
-                  resource: { type: 'composite', id: resourceIdOf(collection) },
-                  action,
-                },
+          {
+            name: 'actions',
+            in: 'query',
+            required: true,
+            description: 'Comma-separated, at most 32.',
+            schema: { type: 'string' },
+          },
+        ],
+        errors: [400],
+        optOut:
+          "The pages' own check of which buttons to show, not business data.",
+      }),
+      async (context) => {
+        const url = new URL(context.req.url);
+        const collection = url.searchParams.get('collection') ?? '';
+        const actions = (url.searchParams.get('actions') ?? '')
+          .split(',')
+          .map((action) => action.trim())
+          .filter(Boolean)
+          .slice(0, 32);
+        if (!/^[a-zA-Z]+$/.test(collection) || actions.length === 0) {
+          return context.json(
+            {
+              code: 'VALIDATION',
+              message: 'collection and actions are required',
+            },
+            400,
           );
-          return decision.effect !== 'deny';
-        }),
-      );
-      return context.json({
-        data: Object.fromEntries(
-          actions.map((action, index) => [action, results[index] ?? false]),
-        ),
-      });
-    });
+        }
+        const authz = context.get('authz');
+        // Database decisions are "conditional" (they carry a record filter and
+        // field sets), which `can()` reports as false; treat any non-deny as
+        // held. A business operation is asked for on its own resource, the way
+        // the route that performs it does (`decideFor` in `http.ts`).
+        const results = await Promise.all(
+          actions.map(async (action) => {
+            const decision = await authz.authorize(
+              CRUD_ACTIONS.has(action)
+                ? {
+                    resource: {
+                      type: 'database.collection',
+                      id: `main.${collection}`,
+                    },
+                    action,
+                  }
+                : {
+                    resource: {
+                      type: 'composite',
+                      id: resourceIdOf(collection),
+                    },
+                    action,
+                  },
+            );
+            return decision.effect !== 'deny';
+          }),
+        );
+        return context.json({
+          data: Object.fromEntries(
+            actions.map((action, index) => [action, results[index] ?? false]),
+          ),
+        });
+      },
+    );
 
     routes.put(
       '/:key',
+      docs.write({
+        summary: 'Change an ITAM setting',
+        operationId: 'setItamSetting',
+        description: `\`key\` is one of ${[...SETTINGS_KEYS].join(', ')}; the body is that setting's value. Needs the right to change the ITAM settings.`,
+        body: ItamRecord,
+      }),
       requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
       async (context) => {
         const key = context.req.param('key');

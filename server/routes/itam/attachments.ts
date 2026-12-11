@@ -1,9 +1,6 @@
 import { buildRepositoryPolicy } from '@nocobase/db';
 import { authenticationToken } from '@nocobase/app-plugin-authentication';
-import {
-  authorizationToken,
-  type AuthorizationEnv,
-} from '@nocobase/app-plugin-authorization/server';
+import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
 import {
   defineFileRepositoryApiRoutes,
   serverFileRepositoryManagerToken,
@@ -27,6 +24,8 @@ import {
 } from '../../providers/itam/attachments.js';
 import {
   errorResponse,
+  itamAccess,
+  itamApi,
   principalId,
   readJsonObject,
   type ItamContext,
@@ -103,16 +102,27 @@ export const attachmentFileRoutes: readonly AppRouteContribution<Application>[] 
   );
 
 const ownerType = z.enum(ATTACHMENT_OWNER_TYPES);
+const linkInput = z
+  .object({ fileIds: z.array(z.string().min(1).max(64)).min(1).max(50) })
+  .strict();
+const fileInput = z.object({ fileId: z.string().min(1).max(64) }).strict();
+const ownerTypeParam = {
+  name: 'ownerType',
+  in: 'path' as const,
+  required: true,
+  description: 'The Collection of the record the files are attached to.',
+  schema: { type: 'string' as const, enum: [...ATTACHMENT_OWNER_TYPES] },
+};
+
+const docs = itamApi('ITAM attachments');
 
 export const attachmentLinkRoutes: AppRouteContribution<Application> =
   defineApiRoutes<Application>((app) => {
     const router = new Hono();
     const routes = new Hono<AuthorizationEnv>();
-    const auth = app.container.resolve(authenticationToken);
-    const authorization = app.container.resolve(authorizationToken);
     const attachments = app.container.resolve(attachmentServiceToken);
 
-    routes.use('*', auth.required(), authorization.middleware());
+    routes.use('*', ...itamAccess(app.container));
 
     const allowed = async (
       context: ItamContext,
@@ -126,127 +136,160 @@ export const attachmentLinkRoutes: AppRouteContribution<Application> =
       return decision.effect !== 'deny';
     };
 
-    routes.get('/:ownerType/:ownerId', async (context) => {
-      try {
-        const type = ownerType.parse(context.req.param('ownerType'));
-        if (!(await allowed(context, type, 'read')))
-          return context.json(
-            { code: 'FORBIDDEN', message: 'Not allowed' },
-            403,
+    routes.get(
+      '/:ownerType/:ownerId',
+      docs.closedRead({
+        summary: "List a record's attachments",
+        operationId: 'listItamAttachments',
+        description:
+          "The record's files by group, each with its download URL; needs read on the record's Collection.",
+        parameters: [ownerTypeParam],
+        optOut:
+          "The attachments tab: file links whose downloads open with a person's session; agents do not open files.",
+      }),
+      async (context) => {
+        try {
+          const type = ownerType.parse(context.req.param('ownerType'));
+          if (!(await allowed(context, type, 'read')))
+            return context.json(
+              { code: 'FORBIDDEN', message: 'Not allowed' },
+              403,
+            );
+          const groups = await attachments.grouped(
+            type,
+            context.req.param('ownerId'),
           );
-        const groups = await attachments.grouped(
-          type,
-          context.req.param('ownerId'),
-        );
-        const files = app.container
-          .resolve(serverFileRepositoryManagerToken)
-          .repository('itamFiles', {
-            disk: 'local',
-            accessPath: ACCESS_PATH,
-            policy: FILE_POLICY,
-          });
-        const basePath = (app.publicBasePath ?? '').replace(/\/$/, '');
-        return context.json({
-          // Raw database rows do not carry the file plugin's derived content URL.
-          // Match its public route decoration, including the deployment base path.
-          data: groups.map((group) => ({
-            ...group,
-            files: group.files.map((file) => ({
-              ...file,
-              contentUrl: `${basePath}${files.getUrl({ id: String(file.id), ext: typeof file.ext === 'string' ? file.ext : '' })}`,
+          const files = app.container
+            .resolve(serverFileRepositoryManagerToken)
+            .repository('itamFiles', {
+              disk: 'local',
+              accessPath: ACCESS_PATH,
+              policy: FILE_POLICY,
+            });
+          const basePath = (app.publicBasePath ?? '').replace(/\/$/, '');
+          return context.json({
+            // Raw database rows do not carry the file plugin's derived content URL.
+            // Match its public route decoration, including the deployment base path.
+            data: groups.map((group) => ({
+              ...group,
+              files: group.files.map((file) => ({
+                ...file,
+                contentUrl: `${basePath}${files.getUrl({ id: String(file.id), ext: typeof file.ext === 'string' ? file.ext : '' })}`,
+              })),
             })),
-          })),
-        });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
+          });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
 
-    routes.post('/:ownerType/:ownerId', async (context) => {
-      try {
-        const type = ownerType.parse(context.req.param('ownerType'));
-        if (!(await allowed(context, type, 'update')))
+    routes.post(
+      '/:ownerType/:ownerId',
+      docs.write({
+        summary: 'Attach uploaded files to a record',
+        operationId: 'linkItamAttachments',
+        description: "Needs update on the record's Collection.",
+        parameters: [ownerTypeParam],
+        body: linkInput,
+        created: true,
+      }),
+      async (context) => {
+        try {
+          const type = ownerType.parse(context.req.param('ownerType'));
+          if (!(await allowed(context, type, 'update')))
+            return context.json(
+              { code: 'FORBIDDEN', message: 'Not allowed' },
+              403,
+            );
+          const { fileIds } = linkInput.parse(await readJsonObject(context));
           return context.json(
-            { code: 'FORBIDDEN', message: 'Not allowed' },
-            403,
+            {
+              data: await attachments.link(
+                type,
+                context.req.param('ownerId'),
+                fileIds,
+                { actorId: principalId(context) },
+              ),
+            },
+            201,
           );
-        const { fileIds } = z
-          .object({
-            fileIds: z.array(z.string().min(1).max(64)).min(1).max(50),
-          })
-          .strict()
-          .parse(await readJsonObject(context));
-        return context.json(
-          {
-            data: await attachments.link(
-              type,
-              context.req.param('ownerId'),
-              fileIds,
-              { actorId: principalId(context) },
-            ),
-          },
-          201,
-        );
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
 
     // The text of a document attached to a record, for AI to read into a
     // form on it (2026-10-23: a repair's report, a disposal's certificate).
     // Only a file linked to that record is read, under the record's `read`:
     // it is the text of a file the reader may already open.
-    routes.post('/:ownerType/:ownerId/document-text', async (context) => {
-      try {
-        const type = ownerType.parse(context.req.param('ownerType'));
-        if (!(await allowed(context, type, 'read')))
-          return context.json(
-            { code: 'FORBIDDEN', message: 'Not allowed' },
-            403,
+    routes.post(
+      '/:ownerType/:ownerId/document-text',
+      docs.write({
+        summary: "Read the text of a record's attached document",
+        operationId: 'readItamAttachmentText',
+        description:
+          "Only a file attached to that record, under read on the record's Collection; for AI fill to read into a form.",
+        parameters: [ownerTypeParam],
+        body: fileInput,
+      }),
+      async (context) => {
+        try {
+          const type = ownerType.parse(context.req.param('ownerType'));
+          if (!(await allowed(context, type, 'read')))
+            return context.json(
+              { code: 'FORBIDDEN', message: 'Not allowed' },
+              403,
+            );
+          const { fileId } = fileInput.parse(await readJsonObject(context));
+          const groups = await attachments.grouped(
+            type,
+            context.req.param('ownerId'),
           );
-        const { fileId } = z
-          .object({ fileId: z.string().min(1).max(64) })
-          .strict()
-          .parse(await readJsonObject(context));
-        const groups = await attachments.grouped(
-          type,
-          context.req.param('ownerId'),
-        );
-        if (
-          !groups.some((group) =>
-            group.files.some((file) => String(file.id) === fileId),
+          if (
+            !groups.some((group) =>
+              group.files.some((file) => String(file.id) === fileId),
+            )
           )
-        )
-          return context.json(
-            { code: 'NOT_FOUND', message: 'File not found' },
-            404,
-          );
-        const document = await app.container
-          .resolve(documentReaderToken)(fileId)
-          .catch(() => undefined);
-        return context.json({
-          data: {
-            text: document?.text ?? null,
-            truncated: document?.truncated ?? false,
-          },
-        });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
+            return context.json(
+              { code: 'NOT_FOUND', message: 'File not found' },
+              404,
+            );
+          const document = await app.container
+            .resolve(documentReaderToken)(fileId)
+            .catch(() => undefined);
+          return context.json({
+            data: {
+              text: document?.text ?? null,
+              truncated: document?.truncated ?? false,
+            },
+          });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
 
-    routes.delete('/links/:linkId', async (context) => {
-      try {
-        // The link's owner grant is checked through the collection the link
-        // belongs to; the service resolves it from the link itself.
-        await attachments.unlink(context.req.param('linkId'), {
-          actorId: principalId(context),
-        });
-        return context.json({ data: { deleted: 1 } });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
+    routes.delete(
+      '/links/:linkId',
+      docs.write({
+        summary: 'Detach a file from a record',
+        operationId: 'unlinkItamAttachment',
+      }),
+      async (context) => {
+        try {
+          // The link's owner grant is checked through the collection the link
+          // belongs to; the service resolves it from the link itself.
+          await attachments.unlink(context.req.param('linkId'), {
+            actorId: principalId(context),
+          });
+          return context.json({ data: { deleted: 1 } });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
 
     router.route('/itam/attachments', routes);
     return router;

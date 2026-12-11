@@ -3,11 +3,19 @@ import type {
   AgentsAccess,
   CallerIdentity,
 } from '@nocobase/app-plugin-agents/server/tokens';
-import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
+import {
+  authorizationToken,
+  type DatabaseAuthorizationParams,
+} from '@nocobase/app-plugin-authorization/server';
 import type { ServiceContainer } from '@nocobase/service-provider';
 
 import { heldCliActions } from '../cli-action-gate.js';
-import { GRANTABLE, PLAN_ACTION, VIEW_ACTION } from './actions.js';
+import {
+  GRANTABLE,
+  PLAN_ACTION,
+  READ_ACTIONS,
+  VIEW_ACTION,
+} from './actions.js';
 
 /**
  * Who holds which of ITAM's agent actions (actions.ts), as the Agents
@@ -29,12 +37,21 @@ export function itamActionGate(container: ServiceContainer): ActionGate {
     async allowed(identity: CallerIdentity) {
       const template = await heldCliActions(container, identity);
       const held = new Set([VIEW_ACTION, PLAN_ACTION]);
-      if (identity.kind !== 'run') return new Set([...held, ...template]);
+      if (identity.kind !== 'run')
+        return new Set([
+          ...held,
+          ...template,
+          ...(await heldReads(container, identity)),
+        ]);
       const configured = new Set(identity.agent?.actions ?? []);
+      const reads = configured.has(VIEW_ACTION)
+        ? await heldReads(container, identity)
+        : [];
       return new Set([
         ...[...held].filter(
           (action) => configured.has(action) && GRANTABLE.has(action),
         ),
+        ...reads,
         ...template,
       ]);
     },
@@ -42,6 +59,40 @@ export function itamActionGate(container: ServiceContainer): ActionGate {
     // confirms where the asking run works.
     consultable: (action) => action === PLAN_ACTION,
   };
+}
+
+/**
+ * The record reads of `/api/itam` (`READ_ACTIONS`, 2026-12-11) a caller
+ * holds: each by read on its Collection, under the person's grants and their
+ * key's scope. A database decision is conditional — it carries a record
+ * filter and field sets, which `can()` answers false for — so any decision
+ * but a refusal holds the read, as `decideFor` in the route takes it. A run
+ * holds them only when its agent reads (`VIEW_ACTION`).
+ */
+async function heldReads(
+  container: ServiceContainer,
+  identity: CallerIdentity,
+): Promise<string[]> {
+  const authorization = container.resolve(authorizationToken);
+  const principal = { type: 'user', id: identity.userId };
+  const access = authorization.for({
+    principal,
+    subjects: [
+      { type: 'authenticated', id: '*' },
+      ...(await authorization.subjects.resolveFor(principal)),
+    ],
+    ...(identity.keyScope ? { keyScope: identity.keyScope } : {}),
+  });
+  const held: string[] = [];
+  for (const [collection, key] of Object.entries(READ_ACTIONS)) {
+    const decision = await access.authorize<DatabaseAuthorizationParams>({
+      resource: { type: 'database.collection', id: `main.${collection}` },
+      action: 'read',
+      params: { fields: {} },
+    });
+    if (decision.effect !== 'deny') held.push(key);
+  }
+  return held;
 }
 
 /**

@@ -1,10 +1,34 @@
-import type {
-  AuthorizationEnv,
-  DatabaseAuthorizationConditions,
-  DatabaseAuthorizationParams,
+import {
+  authenticationToken,
+  type AuthEnv,
+} from '@nocobase/app-plugin-authentication';
+import {
+  agentsToken,
+  runIdentityOf,
+} from '@nocobase/app-plugin-agents/server/tokens';
+import {
+  authorizationToken,
+  type AuthorizationEnv,
+  type DatabaseAuthorizationConditions,
+  type DatabaseAuthorizationParams,
 } from '@nocobase/app-plugin-authorization/server';
+import {
+  ApiError,
+  apiErrorHandler,
+  apiErrorResponses,
+  cliRoute,
+  dataResponse,
+  declaredRouteActionOf,
+  describeRoute,
+  resolver,
+  routeAcceptsScheme,
+  type ApiResponseObject,
+  type DescribeRouteOptions,
+  type OpenAPIV3_1,
+} from '@nocobase/app-server/router';
+import type { ServiceContainer } from '@nocobase/service-provider';
 import type { Context, MiddlewareHandler } from 'hono';
-import type { ZodError } from 'zod';
+import { z, type ZodError, type ZodType } from 'zod';
 
 import {
   BusinessRuleError,
@@ -135,7 +159,11 @@ export function principalId(context: ItamContext): string {
 export function parseListOptions(context: ItamContext): ListOptions {
   const url = new URL(context.req.url);
   const params = url.searchParams;
-  const filter: Record<string, string | string[]> = {};
+  // `filter={"status":"inUse"}` as the command line sends an object, beside
+  // the page's `filter[status]=inUse`; a value that is no object is ignored.
+  const filter: Record<string, string | string[]> = jsonFilter(
+    params.get('filter'),
+  );
   for (const [key, value] of params.entries()) {
     const match = /^filter\[(.+)]$/.exec(key);
     if (!match) continue;
@@ -157,6 +185,24 @@ export function parseListOptions(context: ItamContext): ListOptions {
     filter,
     ids: ids ? ids.split(',').filter(Boolean) : undefined,
   };
+}
+
+function jsonFilter(value: string | null): Record<string, string | string[]> {
+  if (!value) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return {};
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  const filter: Record<string, string | string[]> = {};
+  for (const [field, item] of Object.entries(parsed)) {
+    if (Array.isArray(item)) filter[field] = item.map(String);
+    else if (item !== null && typeof item !== 'object')
+      filter[field] = String(item);
+  }
+  return filter;
 }
 
 function numberParam(value: string | null): number | undefined {
@@ -244,3 +290,275 @@ function isZodError(error: unknown): error is ZodError {
     (error as { name?: unknown }).name === 'ZodError'
   );
 }
+
+// --- Who may call a route, and how it is declared (2026-12-11) -------------
+
+/**
+ * The authentication and authorization every `/api/itam/*` route runs behind,
+ * deciding per route from its own declaration (`describeRoute`):
+ *
+ * - a read declared with `runToken` (`itamApi(...).read`) admits scoped
+ *   credentials — an agent's run token, a scoped API key — and a run only
+ *   when its agent holds the action the route names (as the commands of
+ *   `agent-commands.ts` do; the Agents plugin only filters what it offers);
+ * - every other route keeps refusing them: a run token is answered
+ *   `403 CREDENTIAL_NOT_ACCEPTED`, a scoped API key `403 SCOPED_KEY_FORBIDDEN`.
+ *
+ * Whatever the credential, the handler still decides with the person's own
+ * grants (`decideFor`), so opening a read to a run never widens it.
+ */
+export function itamAccess(container: ServiceContainer): MiddlewareHandler[] {
+  const auth = container.resolve(authenticationToken);
+  const scoped = auth.required({ scopedKeys: true });
+  const unscoped = auth.required();
+  const authenticate: MiddlewareHandler<AuthEnv> = (context, next) =>
+    routeAcceptsScheme(context, 'runToken')
+      ? scoped(context, next)
+      : unscoped(context, next);
+  const run: MiddlewareHandler<AuthEnv> = async (context, next) => {
+    const identity = runIdentityOf(context.get('auth'));
+    if (!identity) return next();
+    const action = declaredRouteActionOf(context);
+    const allowed =
+      action && container.has(agentsToken)
+        ? await container.resolve(agentsToken).gate.allowed(identity)
+        : new Set<string>();
+    if (action && allowed.has(action)) return next();
+    return apiErrorHandler(
+      new ApiError({
+        status: 'PERMISSION_DENIED',
+        reason: 'ACTION_NOT_ALLOWED',
+        domain: 'itam',
+        message: `This agent may not ${action ?? 'call this route'}.`,
+        metadata: { action: action ?? '' },
+      }),
+      context,
+    );
+  };
+  return [
+    authenticate,
+    container.resolve(authorizationToken).middleware() as MiddlewareHandler,
+    run,
+  ];
+}
+
+/** A read open to Asset Steward: a person's session or API key, or a run. */
+const AGENT_READ_SECURITY: OpenAPIV3_1.SecurityRequirementObject[] = [
+  { cookieAuth: [] },
+  { apiKeyAuth: [] },
+  { runToken: [] },
+];
+
+/** An ITAM record as the reader may see it. */
+export const ItamRecord = z.record(z.string(), z.unknown()).meta({
+  ref: 'ItamRecord',
+  description:
+    'An ITAM record with the fields the reader may read; a reference id often has its `…Name` beside it.',
+});
+
+/** What a list answers: one page of records and how many there are in all. */
+export const ItamPage = z
+  .object({
+    data: z.array(ItamRecord),
+    total: z.number().int(),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+  })
+  .meta({ ref: 'ItamPage' });
+
+/** A record's history, newest first: events and field changes. */
+export const ItamHistoryPage = z
+  .object({
+    data: z.array(ItamRecord),
+    total: z.number().int(),
+  })
+  .meta({ ref: 'ItamHistoryPage' });
+
+/** A JSON response whose whole body is `schema` (ITAM's lists are not `{ data, meta }`). */
+export const bodyResponse = (
+  schema: ZodType,
+  description = 'OK',
+): ApiResponseObject => ({
+  description,
+  content: { 'application/json': { schema: resolver(schema) } },
+});
+
+export const pageResponse = (): ApiResponseObject =>
+  bodyResponse(ItamPage, 'One page of records');
+export const historyResponse = (): ApiResponseObject =>
+  bodyResponse(ItamHistoryPage, "One page of the record's history");
+export const recordResponse = (): ApiResponseObject => dataResponse(ItamRecord);
+
+/** A parameter as `describeRoute` takes it. */
+export type RouteParameter = NonNullable<
+  DescribeRouteOptions['parameters']
+>[number];
+
+const query = (
+  name: string,
+  description: string,
+  schema: Extract<RouteParameter, { in: string }>['schema'],
+): RouteParameter => ({ name, in: 'query', description, schema });
+
+/** The query a list reads (`parseListOptions`). */
+export const LIST_QUERY: readonly RouteParameter[] = [
+  query('page', 'The page, from 1.', { type: 'integer', minimum: 1 }),
+  query('pageSize', 'Rows per page.', { type: 'integer', minimum: 1 }),
+  query('sort', 'The field to sort by.', { type: 'string' }),
+  query('order', 'The sort direction.', {
+    type: 'string',
+    enum: ['asc', 'desc'],
+  }),
+  query('q', 'Free text, matched word by word.', { type: 'string' }),
+  query(
+    'filter',
+    'Exact values by field, as `filter[status]=inUse` (repeat for several) or as one JSON object, `filter={"status":["inUse","onLoan"]}`; a date range is `field:gte` / `field:lte`.',
+    { type: 'object', additionalProperties: true },
+  ),
+  query('ids', 'Only these records, comma-separated ids.', { type: 'string' }),
+];
+
+/** The query a history reads. */
+export const HISTORY_QUERY: readonly RouteParameter[] = [
+  query('page', 'The page, from 1.', { type: 'integer', minimum: 1 }),
+  query('pageSize', 'Entries per page (30 when left out).', {
+    type: 'integer',
+    minimum: 1,
+  }),
+  query('kind', 'Events, field changes, or both merged (the default).', {
+    type: 'string',
+    enum: ['all', 'events', 'changes'],
+  }),
+];
+
+/**
+ * The body of the errors ITAM's handlers answer themselves (`errorResponse`):
+ * not the standard error body, which authentication and authorization answer.
+ */
+export const ItamError = z
+  .object({
+    code: z.enum([
+      'VALIDATION',
+      'FORBIDDEN',
+      'NOT_FOUND',
+      'DUPLICATE',
+      'DELETE_BLOCKED',
+      'BUSINESS_RULE',
+    ]),
+    message: z.string(),
+    field: z.string().optional(),
+    fields: z.array(z.string()).optional(),
+    rule: z.string().optional(),
+    impact: z.unknown().optional(),
+    issues: z
+      .array(z.object({ path: z.string(), message: z.string() }))
+      .optional(),
+  })
+  .meta({ ref: 'ItamError' });
+
+const ITAM_ERRORS = {
+  400: 'The input is invalid (`VALIDATION`).',
+  404: 'No such record the reader may see (`NOT_FOUND`).',
+  409: 'A value is already taken (`DUPLICATE`) or other records still depend on it (`DELETE_BLOCKED`).',
+  422: 'A business rule refuses it (`BUSINESS_RULE`), such as a status it cannot move from.',
+} as const;
+
+type ErrorStatus = keyof typeof ITAM_ERRORS;
+
+export interface ItamRouteDoc {
+  readonly summary: string;
+  readonly operationId: string;
+  readonly description?: string;
+  /** The JSON body the handler validates. */
+  readonly body?: ZodType;
+  /** The query (or path) parameters the handler reads. */
+  readonly parameters?: readonly RouteParameter[];
+  /** The success response; `{ data }` of anything when left out. */
+  readonly response?: ApiResponseObject;
+  /** Answered `201` rather than `200`. */
+  readonly created?: boolean;
+  /** ITAM's own error statuses beyond 403 (writes always list 400, 404 and 422). */
+  readonly errors?: readonly ErrorStatus[];
+}
+
+/**
+ * The declarations of one area of `/api/itam` (`tag`), a helper per kind of
+ * route; the decision each GET makes about agents is in its own declaration,
+ * where `pnpm nocobase openapi check` reads it:
+ *
+ * - `read`: a record read Asset Steward may make for the person it works
+ *   for — `runToken` beside a session and an API key, and a command named
+ *   `command` that needs the business action `action` (see
+ *   `providers/itam-agents/actions.ts`);
+ * - `closedRead`: any other GET, with the reason it stays closed to agents;
+ * - `write`: everything else, closed to agents.
+ *
+ * Only reads are on the command line; the rest stay off it (`cliRoute(false)`):
+ * a person changes records in the pages, and Asset Steward proposes a plan.
+ */
+export function itamApi(tag: string) {
+  const declaration = (
+    doc: ItamRouteDoc,
+    errors: readonly ErrorStatus[] = [],
+  ) => ({
+    tags: [tag],
+    summary: doc.summary,
+    operationId: doc.operationId,
+    ...(doc.description ? { description: doc.description } : {}),
+    ...(doc.parameters ? { parameters: [...doc.parameters] } : {}),
+    ...(doc.body
+      ? {
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: resolver(doc.body, 'input') },
+            },
+          },
+        }
+      : {}),
+    responses: {
+      [doc.created ? '201' : '200']: doc.response ?? dataResponse(z.unknown()),
+      ...apiErrorResponses,
+      ...Object.fromEntries(
+        [...new Set([...errors, ...(doc.errors ?? [])])].map((status) => [
+          String(status),
+          bodyResponse(ItamError, ITAM_ERRORS[status]),
+        ]),
+      ),
+    },
+  });
+  return {
+    read: (
+      doc: ItamRouteDoc & { readonly action: string; readonly command: string },
+    ) =>
+      describeRoute({
+        ...declaration(doc),
+        security: AGENT_READ_SECURITY,
+        ...cliRoute({ command: doc.command, action: doc.action }),
+      }),
+    closedRead: (doc: ItamRouteDoc & { readonly optOut: string }) =>
+      describeRoute({
+        ...declaration(doc),
+        ...cliRoute(false),
+        'x-agent-read-opt-out': doc.optOut,
+      }),
+    write: (doc: ItamRouteDoc) =>
+      describeRoute({
+        ...declaration(doc, [400, 404, 422]),
+        ...cliRoute(false),
+      }),
+  };
+}
+
+export type ItamApi = ReturnType<typeof itamApi>;
+
+/** Why the GETs most areas share stay closed to agents. */
+export const OPT_OUT = {
+  deleteImpact:
+    'Part of deleting a record, which a person confirms in the page; agents do not delete.',
+  lifecycle:
+    'The lifecycle as the settings flowchart draws it: configuration, not business data.',
+  counts:
+    "The list page's tab and filter counts; Asset Steward counts through its `itam stats` command.",
+  approvers: 'The approval flow settings, read by the settings page alone.',
+} as const;

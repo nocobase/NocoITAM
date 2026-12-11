@@ -1,8 +1,4 @@
-import { authenticationToken } from '@nocobase/app-plugin-authentication';
-import {
-  authorizationToken,
-  type DatabaseAuthorizationConditions,
-} from '@nocobase/app-plugin-authorization/server';
+import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
   defineApiRoutes,
@@ -32,11 +28,15 @@ import { PURCHASE_ORDER_LIFECYCLE } from '../../lifecycles/purchase-orders.js';
 import { approverDirectoryToken } from '../../providers/itam/approvers.js';
 import { ITAM_SETTINGS_RESOURCE } from '../../providers/itam/collections.js';
 import { lifecycleRuntimeToken } from '../../providers/itam/lifecycles.js';
+import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
 import { createCrudRoutes } from './crud-routes.js';
 import { listWithMine } from './mine-view.js';
 import {
+  OPT_OUT,
   decideCollection,
   errorResponse,
+  itamAccess,
+  itamApi,
   principalId,
   readJsonObject,
   requireGrant,
@@ -178,6 +178,45 @@ const captureSchema = z
   })
   .strict();
 
+const fileInput = z.object({ fileId: id }).strict();
+const linesInput = z
+  .object({ lines: z.array(lineSchema.strict()).max(200) })
+  .strict();
+const submitInput = z.object({ approverId: id.optional() }).strict();
+const decideInput = z
+  .object({
+    decision: z.enum(['approved', 'rejected']),
+    comment: z.string().max(2000).optional(),
+  })
+  .strict();
+// Placing the order answers both dates at once: when it went out, and what
+// the vendor promised. Neither reads on the page before this, so neither may
+// be left out here.
+const orderInput = z.object({ orderedAt: date, expectedAt: date }).strict();
+const receiveBatchInput = z
+  .object({
+    runId: id.nullable().optional(),
+    receipts: z.array(receiveSchema).min(1).max(200),
+  })
+  .strict();
+const receiptCheckInput = z
+  .object({ lines: z.array(batchLineSchema).max(200) })
+  .strict();
+const receiptRunInput = z
+  .object({
+    fileId: id.nullable().optional(),
+    documentName: z.string().trim().min(1).max(255),
+    // Pasted instead of, or beside, the file (2026-10-23).
+    text: z.string().max(40000).nullable().optional(),
+  })
+  .strict();
+const reasonInput = z
+  .object({ reason: z.string().trim().min(1).max(2000) })
+  .strict();
+
+const docs = itamApi('ITAM purchase orders');
+const read = READ_ACTIONS.purchaseOrders;
+
 /** How long an upload may wait unattached before AI 整理 reads it. */
 const CAPTURE_UPLOAD_WINDOW_MS = 60 * 60 * 1000;
 
@@ -200,8 +239,6 @@ function readableLines(
 export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
   defineApiRoutes((app) => {
     const router = new Hono();
-    const auth = app.container.resolve(authenticationToken);
-    const authorization = app.container.resolve(authorizationToken);
     const procurement = app.container.resolve(procurementServiceToken);
     const approvals = app.container.resolve(approvalServiceToken);
     const history = app.container.resolve(historyServiceToken);
@@ -228,6 +265,15 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
 
     const routes = createCrudRoutes({
       collection: 'purchaseOrders',
+      api: {
+        docs,
+        noun: 'purchase order',
+        nouns: 'purchase orders',
+        name: 'PurchaseOrder',
+        names: 'PurchaseOrders',
+        command: 'purchase-orders',
+        action: read,
+      },
       service: procurement,
       history,
       // 我的 and 待我审批, and whether each row waits on this reader
@@ -246,37 +292,61 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
       // (`SETTLED_EDITABLE`), and until then a request may be handed over
       // rather than cancelled and asked again.
       updateSchema: orderSchema.partial(),
-      middleware: [auth.required(), authorization.middleware()],
+      middleware: itamAccess(app.container),
       before: (routes, { decide, operationContext, operation }) => {
         // 设置 → 流程 → 采购 (2026-10-19): the lifecycle as its flowchart
         // draws it, from source, and whom a submitter may ask to approve —
         // read by anybody who may read orders, changed under the settings'
         // own grant.
-        routes.get('/lifecycle', async (context) => {
-          try {
-            await decide(context, 'read');
-            return context.json({
-              data: lifecycleDescriptionView(
-                lifecycles,
-                PURCHASE_ORDER_LIFECYCLE,
-              ),
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
-        routes.get('/lifecycle/approvers', async (context) => {
-          try {
-            await decide(context, 'read');
-            return context.json({
-              data: await approverDirectory.approverRangeView('purchaseOrder'),
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
+        routes.get(
+          '/lifecycle',
+          docs.closedRead({
+            summary: 'Describe the purchase order lifecycle',
+            operationId: 'getPurchaseOrderLifecycle',
+            optOut: OPT_OUT.lifecycle,
+          }),
+          async (context) => {
+            try {
+              await decide(context, 'read');
+              return context.json({
+                data: lifecycleDescriptionView(
+                  lifecycles,
+                  PURCHASE_ORDER_LIFECYCLE,
+                ),
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
+        );
+        routes.get(
+          '/lifecycle/approvers',
+          docs.closedRead({
+            summary: 'Get who may approve purchase orders',
+            operationId: 'getPurchaseOrderApproverRange',
+            optOut: OPT_OUT.approvers,
+          }),
+          async (context) => {
+            try {
+              await decide(context, 'read');
+              return context.json({
+                data: await approverDirectory.approverRangeView(
+                  'purchaseOrder',
+                ),
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
+        );
         routes.put(
           '/lifecycle/approvers',
+          docs.write({
+            summary: 'Set who may approve purchase orders',
+            operationId: 'setPurchaseOrderApproverRange',
+            description: 'Needs the right to change the ITAM settings.',
+            body: approverRangeSchema,
+          }),
           requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
           async (context) => {
             try {
@@ -298,222 +368,312 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
         // AI 整理 in the create dialog, before the order exists: both ask for
         // `create`, the grant the dialog itself needs. Registered first, so
         // `capture` is never read as an order id.
-        routes.post('/capture/match', async (context) => {
-          try {
-            // Organising a new order is a create; reading a document into a
-            // draft's lines (解析单据) is an update of that draft.
-            await decide(context, 'create').catch(() =>
-              decide(context, 'update'),
-            );
-            const input = captureSchema.parse(await readJsonObject(context));
-            return context.json({
-              data: await matchPurchaseCapture(database, input),
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
+        routes.post(
+          '/capture/match',
+          docs.write({
+            summary: 'Match a read document to a new purchase order',
+            operationId: 'matchPurchaseOrderCapture',
+            description:
+              'AI fill in the create dialog: matches what was read from a document to vendors, models and products. Stores nothing; needs the right to create or update purchase orders.',
+            body: captureSchema,
+          }),
+          async (context) => {
+            try {
+              // Organising a new order is a create; reading a document into a
+              // draft's lines (解析单据) is an update of that draft.
+              await decide(context, 'create').catch(() =>
+                decide(context, 'update'),
+              );
+              const input = captureSchema.parse(await readJsonObject(context));
+              return context.json({
+                data: await matchPurchaseCapture(database, input),
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
+        );
         // The text of a document uploaded for AI 整理. There is no order to
         // attach it to yet, so only a file attached to nothing, and uploaded
         // within the hour, is read: an id alone does not open somebody
         // else's attachment. The dialog attaches it to the order it saves.
-        routes.post('/capture/document-text', async (context) => {
-          try {
-            await decide(context, 'create');
-            const { fileId } = z
-              .object({ fileId: id })
-              .strict()
-              .parse(await readJsonObject(context));
-            if (!isFileId(fileId))
-              throw new RecordNotFoundError('itamFiles', fileId);
-            const fresh = await database
-              .query()
-              .selectFrom('itamFiles')
-              .select('id')
-              .where('id', '=', fileId)
-              // The file plugin stamps its rows in UTC without the `Z`
-              // (`toISOString().slice(0, -1)`), not in the local form
-              // `dbDateTime()` writes, so the window is compared that way.
-              .where(
-                'createdAt',
-                '>=',
-                new Date(Date.now() - CAPTURE_UPLOAD_WINDOW_MS)
-                  .toISOString()
-                  .slice(0, -1),
-              )
-              .executeTakeFirst();
-            // On a record already, asked apart: a link's file id is text and
-            // the file's a UUID, which PostgreSQL does not compare
-            // (2026-10-25).
-            const linked = await database
-              .query()
-              .selectFrom('attachmentLinks')
-              .select('id')
-              .where('fileId', '=', fileId)
-              .executeTakeFirst();
-            if (!fresh || linked)
-              throw new RecordNotFoundError('itamFiles', fileId);
-            const document = await readDocument(fileId).catch(() => undefined);
-            return context.json({
-              data: {
-                text: document?.text ?? null,
-                truncated: document?.truncated ?? false,
-              },
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
-        routes.get('/:id/lines', async (context) => {
-          try {
-            const conditions = await decide(context, 'read');
-            if (!(await procurement.get(context.req.param('id'), conditions)))
-              return context.json(
-                { code: 'NOT_FOUND', message: 'Record not found' },
-                404,
+        routes.post(
+          '/capture/document-text',
+          docs.write({
+            summary: 'Read the text of a document for a new purchase order',
+            operationId: 'readPurchaseOrderCaptureText',
+            description:
+              'Only a file uploaded within the hour and attached to nothing; needs the right to create purchase orders.',
+            body: fileInput,
+          }),
+          async (context) => {
+            try {
+              await decide(context, 'create');
+              const { fileId } = fileInput.parse(await readJsonObject(context));
+              if (!isFileId(fileId))
+                throw new RecordNotFoundError('itamFiles', fileId);
+              const fresh = await database
+                .query()
+                .selectFrom('itamFiles')
+                .select('id')
+                .where('id', '=', fileId)
+                // The file plugin stamps its rows in UTC without the `Z`
+                // (`toISOString().slice(0, -1)`), not in the local form
+                // `dbDateTime()` writes, so the window is compared that way.
+                .where(
+                  'createdAt',
+                  '>=',
+                  new Date(Date.now() - CAPTURE_UPLOAD_WINDOW_MS)
+                    .toISOString()
+                    .slice(0, -1),
+                )
+                .executeTakeFirst();
+              // On a record already, asked apart: a link's file id is text and
+              // the file's a UUID, which PostgreSQL does not compare
+              // (2026-10-25).
+              const linked = await database
+                .query()
+                .selectFrom('attachmentLinks')
+                .select('id')
+                .where('fileId', '=', fileId)
+                .executeTakeFirst();
+              if (!fresh || linked)
+                throw new RecordNotFoundError('itamFiles', fileId);
+              const document = await readDocument(fileId).catch(
+                () => undefined,
               );
-            return context.json({
-              data: readableLines(
-                await procurement.lines(context.req.param('id')),
-                await decideCollection(context, 'purchaseOrderLines', 'read'),
-              ),
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
-        routes.put('/:id/lines', async (context) => {
-          try {
-            const body = z
-              .object({ lines: z.array(lineSchema.strict()).max(200) })
-              .strict()
-              .parse(await context.req.json());
-            const conditions = await decide(context, 'update');
-            // Lines are a collection of their own: what the caller may read
-            // there decides what they may state here (a role without cost
-            // access sees no unit price, so it neither writes nor clears one).
-            const lineConditions = await decideCollection(
-              context,
-              'purchaseOrderLines',
-              'read',
-            );
-            return context.json({
-              data: readableLines(
-                await procurement.setLines(
-                  context.req.param('id'),
-                  body.lines,
-                  operationContext(context),
-                  conditions,
+              return context.json({
+                data: {
+                  text: document?.text ?? null,
+                  truncated: document?.truncated ?? false,
+                },
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
+        );
+        routes.get(
+          '/:id/lines',
+          docs.read({
+            summary: "List a purchase order's lines",
+            operationId: 'listPurchaseOrderLines',
+            description:
+              "A line's unit price only for a reader who may see line costs; a line's id is what receiving names.",
+            errors: [404],
+            command: 'purchase-orders lines',
+            action: read,
+          }),
+          async (context) => {
+            try {
+              const conditions = await decide(context, 'read');
+              if (!(await procurement.get(context.req.param('id'), conditions)))
+                return context.json(
+                  { code: 'NOT_FOUND', message: 'Record not found' },
+                  404,
+                );
+              return context.json({
+                data: readableLines(
+                  await procurement.lines(context.req.param('id')),
+                  await decideCollection(context, 'purchaseOrderLines', 'read'),
+                ),
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
+        );
+        routes.put(
+          '/:id/lines',
+          docs.write({
+            summary: "Set a purchase order's lines",
+            operationId: 'setPurchaseOrderLines',
+            body: linesInput,
+          }),
+          async (context) => {
+            try {
+              const body = linesInput.parse(await context.req.json());
+              const conditions = await decide(context, 'update');
+              // Lines are a collection of their own: what the caller may read
+              // there decides what they may state here (a role without cost
+              // access sees no unit price, so it neither writes nor clears one).
+              const lineConditions = await decideCollection(
+                context,
+                'purchaseOrderLines',
+                'read',
+              );
+              return context.json({
+                data: readableLines(
+                  await procurement.setLines(
+                    context.req.param('id'),
+                    body.lines,
+                    operationContext(context),
+                    conditions,
+                    lineConditions,
+                  ),
                   lineConditions,
                 ),
-                lineConditions,
-              ),
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
-        routes.get('/:id/approvals', async (context) => {
-          try {
-            const conditions = await decide(context, 'read');
-            if (!(await procurement.get(context.req.param('id'), conditions)))
-              return context.json(
-                { code: 'NOT_FOUND', message: 'Record not found' },
-                404,
-              );
-            return context.json({
-              data: await approvals.forSubject(
-                'purchaseOrder',
-                context.req.param('id'),
-              ),
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
-        routes.get('/:id/receipts', async (context) => {
-          try {
-            const conditions = await decide(context, 'read');
-            if (!(await procurement.get(context.req.param('id'), conditions)))
-              return context.json(
-                { code: 'NOT_FOUND', message: 'Record not found' },
-                404,
-              );
-            return context.json({
-              data: {
-                receipts: await procurement.receipts(context.req.param('id')),
-                generated: await procurement.generated(context.req.param('id')),
-              },
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
-        operation('submit', 'submit', (context, orderId, body, conditions) =>
-          procurement.submit(
-            orderId,
-            z.object({ approverId: id.optional() }).strict().parse(body)
-              .approverId,
-            operationContext(context),
-            conditions,
-          ),
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
         );
-        operation('withdraw', 'submit', (context, orderId, _body, conditions) =>
-          procurement.withdraw(orderId, operationContext(context), conditions),
+        routes.get(
+          '/:id/approvals',
+          docs.read({
+            summary: "List a purchase order's approvals",
+            operationId: 'listPurchaseOrderApprovals',
+            errors: [404],
+            command: 'purchase-orders approvals',
+            action: read,
+          }),
+          async (context) => {
+            try {
+              const conditions = await decide(context, 'read');
+              if (!(await procurement.get(context.req.param('id'), conditions)))
+                return context.json(
+                  { code: 'NOT_FOUND', message: 'Record not found' },
+                  404,
+                );
+              return context.json({
+                data: await approvals.forSubject(
+                  'purchaseOrder',
+                  context.req.param('id'),
+                ),
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
         );
-        operation('decide', 'approve', (context, orderId, body, conditions) => {
-          const input = z
-            .object({
-              decision: z.enum(['approved', 'rejected']),
-              comment: z.string().max(2000).optional(),
-            })
-            .strict()
-            .parse(body);
-          return procurement.decide(
-            orderId,
-            input.decision,
-            input.comment,
-            operationContext(context),
-            conditions,
-          );
-        });
-        operation('order', 'order', (context, orderId, body, conditions) =>
-          procurement.markOrdered(
-            orderId,
-            // Placing the order answers both dates at once: when it went
-            // out, and what the vendor promised. Neither reads on the page
-            // before this, so neither may be left out here.
-            z
-              .object({ orderedAt: date, expectedAt: date })
-              .strict()
-              .parse(body),
-            operationContext(context),
-            conditions,
-          ),
+        routes.get(
+          '/:id/receipts',
+          docs.read({
+            summary: "List a purchase order's receipts",
+            operationId: 'listPurchaseOrderReceipts',
+            description:
+              'What was received against it, and the devices, stock and entitlements receiving made.',
+            errors: [404],
+            command: 'purchase-orders receipts',
+            action: read,
+          }),
+          async (context) => {
+            try {
+              const conditions = await decide(context, 'read');
+              if (!(await procurement.get(context.req.param('id'), conditions)))
+                return context.json(
+                  { code: 'NOT_FOUND', message: 'Record not found' },
+                  404,
+                );
+              return context.json({
+                data: {
+                  receipts: await procurement.receipts(context.req.param('id')),
+                  generated: await procurement.generated(
+                    context.req.param('id'),
+                  ),
+                },
+              });
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
         );
-        operation('receive', 'receive', (context, orderId, body, conditions) =>
-          procurement.receive(
-            orderId,
-            receiveSchema.parse(body),
-            operationContext(context),
-            conditions,
-          ),
+        operation(
+          'submit',
+          'submit',
+          {
+            summary: 'Submit a purchase order for approval',
+            operationId: 'submitPurchaseOrder',
+            body: submitInput,
+          },
+          (context, orderId, body, conditions) =>
+            procurement.submit(
+              orderId,
+              submitInput.parse(body).approverId,
+              operationContext(context),
+              conditions,
+            ),
+        );
+        operation(
+          'withdraw',
+          'submit',
+          {
+            summary: 'Withdraw a purchase order from approval',
+            operationId: 'withdrawPurchaseOrder',
+          },
+          (context, orderId, _body, conditions) =>
+            procurement.withdraw(
+              orderId,
+              operationContext(context),
+              conditions,
+            ),
+        );
+        operation(
+          'decide',
+          'approve',
+          {
+            summary: 'Approve or reject a purchase order',
+            operationId: 'decidePurchaseOrder',
+            body: decideInput,
+          },
+          (context, orderId, body, conditions) => {
+            const input = decideInput.parse(body);
+            return procurement.decide(
+              orderId,
+              input.decision,
+              input.comment,
+              operationContext(context),
+              conditions,
+            );
+          },
+        );
+        operation(
+          'order',
+          'order',
+          {
+            summary: 'Mark a purchase order as ordered',
+            operationId: 'orderPurchaseOrder',
+            body: orderInput,
+          },
+          (context, orderId, body, conditions) =>
+            procurement.markOrdered(
+              orderId,
+              orderInput.parse(body),
+              operationContext(context),
+              conditions,
+            ),
+        );
+        operation(
+          'receive',
+          'receive',
+          {
+            summary: 'Receive a purchase order line',
+            operationId: 'receivePurchaseOrderLine',
+            body: receiveSchema,
+          },
+          (context, orderId, body, conditions) =>
+            procurement.receive(
+              orderId,
+              receiveSchema.parse(body),
+              operationContext(context),
+              conditions,
+            ),
         );
         // The batch receiving form: several lines in one transaction, filled
         // by hand or prepared from a delivery document (`runId`).
         operation(
           'receive-batch',
           'receive',
+          {
+            summary: "Receive several of a purchase order's lines",
+            operationId: 'receivePurchaseOrderLines',
+            body: receiveBatchInput,
+          },
           (context, orderId, body, conditions) =>
             procurement.receiveBatch(
               orderId,
-              z
-                .object({
-                  runId: id.nullable().optional(),
-                  receipts: z.array(receiveSchema).min(1).max(200),
-                })
-                .strict()
-                .parse(body),
+              receiveBatchInput.parse(body),
               operationContext(context),
               conditions,
             ),
@@ -524,14 +684,18 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
         operation(
           'receipt-check',
           'receive',
+          {
+            summary: 'Check a receipt before it is made',
+            operationId: 'checkPurchaseOrderReceipt',
+            description:
+              'What receiving these lines would run into: over-receipt, a serial twice or already on the books, a missing required serial. Changes nothing.',
+            body: receiptCheckInput,
+          },
           async (_context, orderId, body, conditions) => {
             await visible(orderId, conditions);
             return receiptRuns.check(
               orderId,
-              z
-                .object({ lines: z.array(batchLineSchema).max(200) })
-                .strict()
-                .parse(body).lines,
+              receiptCheckInput.parse(body).lines,
             );
           },
         );
@@ -545,9 +709,16 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
         operation(
           'document-text',
           'update',
+          {
+            summary: "Read the text of a purchase order's document",
+            operationId: 'readPurchaseOrderDocumentText',
+            description:
+              'Only a file attached to this order, under the grant that edits its lines.',
+            body: fileInput,
+          },
           async (_context, orderId, body, conditions) => {
             await visible(orderId, conditions);
-            const { fileId } = z.object({ fileId: id }).strict().parse(body);
+            const { fileId } = fileInput.parse(body);
             const linked = await database
               .query()
               .selectFrom('attachmentLinks')
@@ -570,75 +741,84 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
         operation(
           'receipt-runs',
           'receive',
+          {
+            summary: 'Start receiving a purchase order by document',
+            operationId: 'startPurchaseOrderReceiptRun',
+            body: receiptRunInput,
+          },
           async (context, orderId, body, conditions) => {
             await visible(orderId, conditions);
             return receiptRuns.start(
               orderId,
-              z
-                .object({
-                  fileId: id.nullable().optional(),
-                  documentName: z.string().trim().min(1).max(255),
-                  // Pasted instead of, or beside, the file (2026-10-23).
-                  text: z.string().max(40000).nullable().optional(),
-                })
-                .strict()
-                .parse(body),
+              receiptRunInput.parse(body),
               operationContext(context),
             );
           },
         );
-        routes.post('/:id/receipt-runs/:runId/:step', async (context) => {
-          try {
-            const orderId = context.req.param('id');
-            const runId = context.req.param('runId');
-            const step = z
-              .enum(['draft', 'fail', 'discard'])
-              .parse(context.req.param('step'));
-            await visible(orderId, await decide(context, 'receive'));
-            const body =
-              context.req.header('content-length') === '0' ||
-              !context.req.header('content-type')
-                ? {}
-                : await readJsonObject(context);
-            const actor = operationContext(context);
-            if (step === 'draft')
+        routes.post(
+          '/:id/receipt-runs/:runId/:step',
+          docs.write({
+            summary: 'Advance a receipt run',
+            operationId: 'advancePurchaseOrderReceiptRun',
+            description:
+              '`step` is `draft` (the body is what was read from the document), `fail` (the body is `{ reason }`) or `discard` (no body). Only the receiver who started the run.',
+            body: z.union([draftSchema, reasonInput]),
+          }),
+          async (context) => {
+            try {
+              const orderId = context.req.param('id');
+              const runId = context.req.param('runId');
+              const step = z
+                .enum(['draft', 'fail', 'discard'])
+                .parse(context.req.param('step'));
+              await visible(orderId, await decide(context, 'receive'));
+              const body =
+                context.req.header('content-length') === '0' ||
+                !context.req.header('content-type')
+                  ? {}
+                  : await readJsonObject(context);
+              const actor = operationContext(context);
+              if (step === 'draft')
+                return context.json({
+                  data: await receiptRuns.draft(
+                    orderId,
+                    runId,
+                    draftSchema.parse(body),
+                    actor,
+                  ),
+                });
+              if (step === 'fail')
+                return context.json({
+                  data: await receiptRuns.fail(
+                    orderId,
+                    runId,
+                    reasonInput.parse(body).reason,
+                    actor,
+                  ),
+                });
               return context.json({
-                data: await receiptRuns.draft(
-                  orderId,
-                  runId,
-                  draftSchema.parse(body),
-                  actor,
-                ),
+                data: await receiptRuns.discard(orderId, runId, actor),
               });
-            if (step === 'fail')
-              return context.json({
-                data: await receiptRuns.fail(
-                  orderId,
-                  runId,
-                  z
-                    .object({ reason: z.string().trim().min(1).max(2000) })
-                    .strict()
-                    .parse(body).reason,
-                  actor,
-                ),
-              });
-            return context.json({
-              data: await receiptRuns.discard(orderId, runId, actor),
-            });
-          } catch (error) {
-            return errorResponse(context, error);
-          }
-        });
-        operation('cancel', 'update', (context, orderId, body, conditions) =>
-          procurement.cancel(
-            orderId,
-            z
-              .object({ reason: z.string().trim().min(1).max(2000) })
-              .strict()
-              .parse(body).reason,
-            operationContext(context),
-            conditions,
-          ),
+            } catch (error) {
+              return errorResponse(context, error);
+            }
+          },
+        );
+        operation(
+          'cancel',
+          'update',
+          {
+            summary: 'Cancel a purchase order',
+            operationId: 'cancelPurchaseOrder',
+            body: reasonInput,
+          },
+          (context, orderId, body, conditions) =>
+            procurement.cancel(
+              orderId,
+              reasonInput.parse(body).reason,
+              operationContext(context),
+              conditions,
+            ),
         );
       },
     });

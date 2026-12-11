@@ -140,7 +140,8 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
         });
       return next();
     };
-    // Under a path of their own: `/itam/*` takes no run token.
+    // Under a path of their own: `/itam/*` takes a run token only on the reads
+    // it declares through `docs.read` (see `itamAccess` in `http.ts`).
     router.use(
       '/assistant/*',
       app.container.resolve(authenticationToken).required({ scopedKeys: true }),
