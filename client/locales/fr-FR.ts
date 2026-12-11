@@ -3473,7 +3473,7 @@ const frFR: AppResource = {
     askFailed: "La question n'a pas pu être envoyée.",
     demoReadOnly:
       "Ceci est une démo : impossible d'envoyer de nouvelles questions. Les conversations existantes restent consultables.",
-    conversationSource: 'Gestion des actifs informatiques',
+    conversationSource: 'Posée depuis une page',
     searchSource: 'Recherche globale',
     assistantName: 'Intendant des actifs',
     assistantDescription:

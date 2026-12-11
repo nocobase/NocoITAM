@@ -94,16 +94,16 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
         .planDecided(outcome)
         .catch(() => undefined);
     };
+    // A conversation's source, offered in the history's source filter
+    // beside the plugin's own 对话面板 (typed in the panel): 页面提问 for a
+    // question asked on one of ITAM's pages (its AI buttons, the ask box at
+    // the bottom of a page), 全局搜索 for one asked from the ⌘K box. For
+    // part of 2026-12-11 a search's question was also `itam` and the
+    // search's source was left out of the lists.
     agents.conversations.sources.register({
       key: 'itam',
       title: { key: 'ai.conversationSource', ns: 'itam' },
     });
-    // The global search's answers before 2026-12-11, when an answer was a
-    // conversation of its own source, listed nowhere until kept and deleted
-    // otherwise. Since then a question asked from the search is one of
-    // ITAM's conversations; the source stays registered so the few an
-    // installation still holds keep opening, and the lists leave them out
-    // (`client/lib/itam/conversations.ts`).
     agents.conversations.sources.register({
       key: 'itam-search',
       title: { key: 'ai.searchSource', ns: 'itam' },

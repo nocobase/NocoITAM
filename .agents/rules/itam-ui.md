@@ -277,11 +277,11 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   `SearchAnswer` in `client/components/itam/ai/search-answer.tsx`). Since
   2026-12-11 the question starts an ordinary ITAM conversation titled by
   the question (`useSearchQuestion` in `client/lib/itam/ask.ts`), kept in
-  the lists like any other; 继续追问 opens it in the panel. Until then it
-  was a temporary conversation of the source `itam-search`, deleted on
-  返回搜索 and swept after an hour by writing the Agents plugin's tables
-  directly; the source is still registered and left out of the lists for
-  the ones made then. From template 1.0.0-beta.64 until 2026-10-16, 问 AI
+  the lists like any other under the source 全局搜索 (`itam-search`), which
+  the history's source filter offers beside 对话面板 and 页面提问 (`itam`,
+  a question asked on a page); 继续追问 opens it in the panel. Until then it
+  was a temporary conversation of the same source, deleted on 返回搜索 and
+  swept after an hour by writing the Agents plugin's tables directly. From template 1.0.0-beta.64 until 2026-10-16, 问 AI
   handed the question to the panel and closed the dialog. Both the ask
   side and the conversations show only while `useItamAi().available`. Keyword search also matches
   through references (`searchByReference` in `collections.ts`: a device or

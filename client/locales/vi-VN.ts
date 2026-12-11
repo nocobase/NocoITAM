@@ -3406,7 +3406,7 @@ const viVN: AppResource = {
     askFailed: 'Không gửi được câu hỏi.',
     demoReadOnly:
       'Đây là bản demo: không thể gửi câu hỏi mới. Bạn vẫn có thể xem các cuộc trò chuyện có sẵn.',
-    conversationSource: 'Quản lý tài sản CNTT',
+    conversationSource: 'Hỏi từ trang',
     searchSource: 'Tìm kiếm toàn cục',
     assistantName: 'Quản gia Tài sản',
     assistantDescription:

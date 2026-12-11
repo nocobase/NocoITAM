@@ -32,10 +32,10 @@ import {
 import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
 
 /**
- * The source of the global search's answers before 2026-12-11, which the
- * conversation lists leave out (`itam-agents/index.ts`).
+ * The source of a question asked from the global search (全局搜索,
+ * `itam-agents/index.ts`), apart from those asked on a page (`ITAM_SOURCE`).
  */
-export const LEGACY_SEARCH_SOURCE = 'itam-search';
+export const SEARCH_SOURCE = 'itam-search';
 
 /**
  * Asking the assistant from outside its panel (2026-10-16, after NocoCRM's
@@ -307,10 +307,11 @@ export function useDiscuss(): (pins: readonly ChatContextItem[]) => void {
  * A question from the global search, answered in its dialog (2026-10-16,
  * after NocoCRM's): the conversation is created and the question sent,
  * nothing opened; its id comes back for the dialog to follow. Since
- * 2026-12-11 it is one of ITAM's conversations from the start, titled by
- * the question rather than the prompt it was sent in, so it stays in the
- * lists and the search finds it again; until then it was deleted unless
- * the reader went on asking.
+ * 2026-12-11 it is kept like any conversation, titled by the question
+ * rather than the prompt it was sent in, so it stays in the lists and the
+ * search finds it again; until then it was deleted unless the reader went
+ * on asking. Its source is the global search's (`SEARCH_SOURCE`), so the
+ * history's source filter tells it from a question asked on a page.
  */
 export function useSearchQuestion(): (question: string) => Promise<string> {
   const { t } = useTranslation();
@@ -321,7 +322,7 @@ export function useSearchQuestion(): (question: string) => Promise<string> {
     async (question) => {
       const conversationId = await startConversation({
         content: t('ai.prompts.globalSearch', { text: question }),
-        source: ITAM_SOURCE,
+        source: SEARCH_SOURCE,
       });
       await chatApi
         .updateConversation(conversationId, { title: question.slice(0, 200) })

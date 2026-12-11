@@ -5,7 +5,6 @@ import {
 import type { ConversationSummary } from '@nocobase/app-plugin-agents/shared/conversations';
 import { useEffect } from 'react';
 
-import { LEGACY_SEARCH_SOURCE } from './ask.js';
 import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
 
 /**
@@ -13,14 +12,12 @@ import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
  * the conversations page are the Agents plugin's since 2026-12-11.
  */
 
-/** The conversations a list shows: every page's, the global search's answers from before 2026-12-11 left out. */
+/** The conversations a list shows: every page's, the global search's included. */
 export function listedConversations(
   pages:
     readonly { readonly items: readonly ConversationSummary[] }[] | undefined,
 ): ConversationSummary[] {
-  return (pages ?? [])
-    .flatMap((page) => page.items)
-    .filter((conversation) => conversation.source !== LEGACY_SEARCH_SOURCE);
+  return (pages ?? []).flatMap((page) => page.items);
 }
 
 /**

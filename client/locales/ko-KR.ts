@@ -3378,7 +3378,7 @@ const koKR: AppResource = {
     askFailed: '질문을 보낼 수 없습니다.',
     demoReadOnly:
       '데모 환경이므로 새 질문을 보낼 수 없습니다. 기존 대화는 읽을 수 있습니다.',
-    conversationSource: 'IT 자산 관리',
+    conversationSource: '페이지에서 질문',
     searchSource: '전체 검색',
     assistantName: '자산 관리 에이전트',
     assistantDescription:

@@ -3442,7 +3442,7 @@ const idID: AppResource = {
     askFailed: 'Pertanyaan tidak dapat dikirim.',
     demoReadOnly:
       'Ini adalah demo: pertanyaan baru tidak dapat dikirim. Percakapan yang ada tetap dapat dibaca.',
-    conversationSource: 'Manajemen aset TI',
+    conversationSource: 'Ditanyakan di halaman',
     searchSource: 'Pencarian global',
     assistantName: 'Penjaga Aset',
     assistantDescription:

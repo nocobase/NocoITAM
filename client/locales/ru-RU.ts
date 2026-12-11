@@ -3605,7 +3605,7 @@ const ruRU: AppResource = {
     askFailed: 'Не удалось отправить вопрос.',
     demoReadOnly:
       'Это демоверсия: новые вопросы отправлять нельзя. Существующие беседы можно читать.',
-    conversationSource: 'Управление ИТ-активами',
+    conversationSource: 'Вопрос со страницы',
     searchSource: 'Глобальный поиск',
     assistantName: 'Хранитель активов',
     assistantDescription:

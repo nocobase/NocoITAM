@@ -3450,7 +3450,7 @@ const messages = {
     askFailed: 'The question could not be sent.',
     demoReadOnly:
       'This is a demo: new questions cannot be sent. The conversations already here can be read.',
-    conversationSource: 'IT asset management',
+    conversationSource: 'Asked on a page',
     searchSource: 'Global search',
     // The assistant's name (2026-10-16; it was Noco until then).
     assistantName: 'Asset Steward',

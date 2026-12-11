@@ -3473,7 +3473,7 @@ const deDE: AppResource = {
     askFailed: 'Die Frage konnte nicht gesendet werden.',
     demoReadOnly:
       'Dies ist eine Demo: Neue Fragen können nicht gesendet werden. Die vorhandenen Unterhaltungen lassen sich lesen.',
-    conversationSource: 'IT-Asset-Management',
+    conversationSource: 'Auf einer Seite gefragt',
     searchSource: 'Globale Suche',
     assistantName: 'Asset Steward',
     assistantDescription:
