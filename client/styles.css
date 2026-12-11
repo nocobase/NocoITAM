@@ -330,6 +330,13 @@ code[title^='itam_'] {
   display: none;
 }
 
+/* Application change (ITAM, 2026-12-11): an unread reply in the
+   conversations list shows by the dot before its title alone; its 新回复
+   chip, marked by client/lib/itam/conversation-reply-chip.ts, is hidden. */
+[data-itam-reply] {
+  display: none;
+}
+
 /* Application change (ITAM, 2026-12-11): on the conversations page the
    list's 新对话 and 收起 buttons (36px, gap-2) sat further apart than the
    conversation header's beside them (新对话, 详情, 更多: icon-sm, gap-1).
