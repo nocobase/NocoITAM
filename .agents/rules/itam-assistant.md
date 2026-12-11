@@ -749,7 +749,9 @@ document-text`, which reads only a file uploaded within the hour and
   offered gets an enabled Chat Agent (created when missing), the others are
   disabled, the default's is named 资产管家 with the reader's language's
   description and made the team default, the others named by model. The
-  plugin's `/settings/agents` page still shows them; the aim is to drop it.
+  plugin's own Agent page (`/settings/agents`) is hidden
+  (`excludedRouteIds` in `client/runtime.ts`), so this is the one place
+  they change.
   Switched off, the ask box, the header button and every AI shortcut
   (`useItamAi().available`) hide; the forms do not (below).
 - **A work's setup** (the `ai-work-agents` marker, by work): the model

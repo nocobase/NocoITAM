@@ -95,7 +95,7 @@ const zhCN: AppResource = {
     onboardingKits: '入职配置',
     // Named as NocoCRM's.
     aiGroup: 'Agent 团队',
-    agents: 'Agent',
+    agents: 'Agents',
     skills: '技能',
     aiModels: '模型',
     usage: '用量',
@@ -3523,7 +3523,7 @@ const zhCN: AppResource = {
   },
   // The Agents page (client/pages/itam/agents/, 2026-12-11).
   agentsPage: {
-    title: 'Agent',
+    title: 'Agents',
     description:
       '随时和资产管家对话；也让 Agent 在后台自动工作、提出建议，由你决定是否采纳。',
     chatTitle: '对话',

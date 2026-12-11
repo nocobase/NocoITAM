@@ -3695,7 +3695,7 @@ const viVN: AppResource = {
   },
   // The Agents page (client/pages/itam/agents/, 2026-12-11).
   agentsPage: {
-    title: 'Agent',
+    title: 'Tác tử',
     description:
       'Trò chuyện với Trợ lý tài sản bất cứ lúc nào, hoặc để các agent làm việc nền và đưa ra đề xuất để bạn chấp nhận hay bỏ qua.',
     chatTitle: 'Hỏi',

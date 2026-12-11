@@ -92,7 +92,7 @@ const zhTW: AppResource = {
     people: '人員',
     onboardingKits: '入職配置',
     aiGroup: 'Agent 團隊',
-    agents: 'Agent',
+    agents: 'Agents',
     skills: '技能',
     aiModels: '模型',
     usage: '用量',
@@ -3482,7 +3482,7 @@ const zhTW: AppResource = {
   },
   // The Agents page (client/pages/itam/agents/, 2026-12-11).
   agentsPage: {
-    title: 'Agent',
+    title: 'Agents',
     description:
       '隨時和資產管家對話；也讓 Agent 在背景自動工作、提出建議，由你決定是否採納。',
     chatTitle: '對話',
