@@ -14,7 +14,6 @@ import type { ReactElement } from 'react';
 import { Button } from '#components/ui/button';
 import { Spinner } from '#components/ui/spinner';
 import { ChatMarkdown } from '#components/itam/ai/chat-markdown';
-import { useAgentText } from '@/lib/itam/agent-text';
 
 /**
  * A question from the global search answered in its dialog (2026-10-16,
@@ -32,7 +31,6 @@ export function SearchAnswer({
   close,
 }: GlobalSearchAnswerProps): ReactElement {
   const { t } = useTranslation();
-  const agentText = useAgentText();
   const panel = useChatPanel();
   const detail = useConversation(conversationId);
   const conversation = detail.data;
@@ -46,9 +44,10 @@ export function SearchAnswer({
     (message) =>
       message.role === 'assistant' && appUIMessageText(message).trim(),
   );
-  const name =
-    (conversation?.agent ? agentText.name(conversation.agent) : null) ??
-    t('ai.assistantName');
+  // Asset Steward answers, whichever Chat Agent the plugin files the
+  // conversation under: the Chat Agents are named by their model, as in
+  // NocoCRM, so their name would say only which model (2026-12-11).
+  const name = t('ai.assistantName');
   return (
     <div className='flex max-h-[min(70svh,40rem)] flex-col'>
       <div className='flex items-start gap-2 border-b border-border px-4 py-3'>
