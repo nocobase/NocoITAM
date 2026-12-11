@@ -89,8 +89,8 @@ radius, xs text, medium weight, px-2 / py-0.5 padding and no border. Neutral
 outline variants use a muted fill. Background/text colors still convey status.
 The slot rule also covers plugin-owned Badge copies without editing Registry
 sources. The Agents plugin's own tag, `AgTag` (a pill marked
-`data-tone`), is not a Badge; `client/styles.css` gives it the same shape, drops
-its status dot and outlines its kind tag (`data-kind`: Chat, Coding) (2026-12-11). Do not override tag typography, radius or padding in individual pages.
+`data-tone`), is not a Badge; `client/styles.css` gives it the template's badge
+shape (not ITAM's), keeping its tones and status dot (2026-12-11). Do not override tag typography, radius or padding in individual pages.
 Step numbers, timeline dots and avatars are not tags.
 
 ### Detail information columns
