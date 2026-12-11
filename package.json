@@ -150,6 +150,7 @@
     "mammoth": "^1.13.0",
     "unpdf": "^1.8.1",
     "zod": "^4.6.6",
+    "@nocobase/app-plugin-global-search": "workspace:*",
     "@nocobase/app-plugin-import-export": "workspace:*"
   },
   "imports": {

@@ -5,7 +5,7 @@ import {
 import type { ConversationSummary } from '@nocobase/app-plugin-agents/shared/conversations';
 import { useCallback, useEffect } from 'react';
 
-import { SEARCH_SOURCE } from './ask.js';
+import { LEGACY_SEARCH_SOURCE } from './ask.js';
 import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
 
 /**
@@ -14,14 +14,14 @@ import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
  * the header button's latest conversation.
  */
 
-/** The conversations a list shows: every page's, the global search's unkept answers left out. */
+/** The conversations a list shows: every page's, the global search's answers from before 2026-12-11 left out. */
 export function listedConversations(
   pages:
     readonly { readonly items: readonly ConversationSummary[] }[] | undefined,
 ): ConversationSummary[] {
   return (pages ?? [])
     .flatMap((page) => page.items)
-    .filter((conversation) => conversation.source !== SEARCH_SOURCE);
+    .filter((conversation) => conversation.source !== LEGACY_SEARCH_SOURCE);
 }
 
 /** Markdown as one plain line: code blocks, marks, links' targets and list markers dropped. */

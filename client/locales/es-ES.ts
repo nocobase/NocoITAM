@@ -1953,15 +1953,12 @@ const esES: AppResource = {
     },
   },
   search: {
-    label: 'Buscar en el registro',
-    placeholder: 'Buscar dispositivos, personas, órdenes, modelos…',
+    pages: 'Páginas',
+    commands: 'Crear',
+    conversations: 'Conversaciones',
+    placeholder: 'Buscar dispositivos, personas, órdenes o ir a una página…',
     askPlaceholder:
       'Pregunte a la IA, p. ej. qué MacBook tienen una garantía que termina el mes que viene',
-    askLabel: 'Preguntar a la IA',
-    askAi: 'Preguntar a la IA',
-    askAbout: 'Preguntar a la IA: {{q}}',
-    noResults: 'Nada coincide con «{{q}}»',
-    showAllIn: 'Los {{count}} de {{list}}',
     context: 'Búsqueda',
     found: 'Encontrado por la IA · {{count}}',
     foundTitled: 'Encontrado por la IA: {{title}} · {{count}}',
@@ -1974,10 +1971,8 @@ const esES: AppResource = {
     openConversation: 'Abrir la conversación',
     failed:
       'La IA no ha podido terminar. Abra la conversación para ver el motivo.',
-    hint: 'Busque dispositivos, personas, órdenes y datos maestros por nombre, número o número de serie.',
     askHint:
       'Pregunte con sus propias palabras, p. ej. portátiles en reparación o prestados, o quién de I+D no tiene monitor.',
-    searchTab: 'Buscar',
     answering: '{{name}} está respondiendo…',
     backToResults: 'Volver a la búsqueda',
     continueAsking: 'Seguir preguntando',

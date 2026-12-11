@@ -1962,15 +1962,13 @@ const deDE: AppResource = {
     },
   },
   search: {
-    label: 'Register durchsuchen',
-    placeholder: 'Geräte, Personen, Bestellungen, Modelle suchen…',
+    pages: 'Seiten',
+    commands: 'Erstellen',
+    conversations: 'Unterhaltungen',
+    placeholder:
+      'Geräte, Personen, Bestellungen suchen oder zu einer Seite springen…',
     askPlaceholder:
       'KI fragen, z. B. welche MacBooks nächsten Monat aus der Garantie fallen',
-    askLabel: 'KI fragen',
-    askAi: 'KI fragen',
-    askAbout: 'KI fragen: {{q}}',
-    noResults: 'Keine Treffer für „{{q}}“',
-    showAllIn: 'Alle {{count}} in {{list}}',
     context: 'Suche',
     found: 'Von der KI gefunden · {{count}}',
     foundTitled: 'Von der KI gefunden: {{title}} · {{count}}',
@@ -1984,10 +1982,8 @@ const deDE: AppResource = {
     openConversation: 'Unterhaltung öffnen',
     failed:
       'Die KI konnte nicht abschließen. Öffnen Sie die Unterhaltung, um den Grund zu sehen.',
-    hint: 'Geräte, Personen, Bestellungen und Stammdaten nach Name, Nummer oder Seriennummer suchen.',
     askHint:
       'Fragen Sie in eigenen Worten, z. B. Laptops in Reparatur oder verliehen, oder wer in F&E keinen Monitor hat.',
-    searchTab: 'Suche',
     answering: '{{name}} antwortet…',
     backToResults: 'Zurück zur Suche',
     continueAsking: 'Weiterfragen',

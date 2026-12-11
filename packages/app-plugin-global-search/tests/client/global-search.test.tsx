@@ -1,0 +1,231 @@
+import { answerApi, renderWithApp } from '@nocobase/app-testing/client';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { useEffect, type ReactElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  GlobalSearchDialog,
+  GlobalSearchProvider,
+  matchesSearch,
+  useGlobalSearch,
+  type GlobalSearchAnswerProps,
+  type GlobalSearchDialogProps,
+  type GlobalSearchRecordGroup,
+  type GlobalSearchSource,
+} from '../../client/components/global-search.js';
+import globalSearch from '../../client/plugin.js';
+
+// cmdk measures its list and scrolls the selection into view; jsdom has
+// neither.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+} as unknown as typeof ResizeObserver;
+Element.prototype.scrollIntoView ??= function scrollIntoView(): void {};
+
+/** Opens the dialog once mounted, as the application's button would. */
+function Opened(props: GlobalSearchDialogProps): ReactElement {
+  return (
+    <GlobalSearchProvider>
+      <OpenOnMount />
+      <GlobalSearchDialog {...props} />
+    </GlobalSearchProvider>
+  );
+}
+
+function OpenOnMount(): null {
+  const search = useGlobalSearch();
+  useEffect(() => search?.setOpen(true), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+const people = Array.from({ length: 7 }, (_, index) => ({
+  id: index + 1,
+  name: `Ann ${index + 1}`,
+}));
+
+/** The server's answer: seven people and one device for any words but `settings`. */
+const recordsApi = (calls: string[]) =>
+  answerApi((call) => {
+    calls.push(
+      `${call.path}?${new URLSearchParams(call.query as Record<string, string>).toString()}`,
+    );
+    const query = call.query as Record<string, string>;
+    const limit = Number(query.limit ?? 5);
+    const all = [
+      { key: 'people', total: people.length, rows: people.slice(0, limit) },
+      { key: 'devices', total: 1, rows: [{ id: 'd1', name: 'Ann’s laptop' }] },
+    ];
+    // No record is called anything like a settings page.
+    if (query.q === 'settings') return { data: [] };
+    return {
+      data: query.groups
+        ? all.filter((group) => group.key === query.groups)
+        : all,
+    };
+  });
+
+const groups = (
+  opened: string[],
+  listed: string[],
+): GlobalSearchRecordGroup[] => [
+  {
+    key: 'people',
+    label: 'People',
+    title: (row) => String(row.name),
+    open: (row) => opened.push(`person ${String(row.id)}`),
+    showAll: (term) => listed.push(term),
+  },
+  {
+    key: 'devices',
+    label: 'Devices',
+    title: (row) => String(row.name),
+    detail: () => 'Laptop',
+    open: (row) => opened.push(`device ${String(row.id)}`),
+  },
+];
+
+const pages = (visited: string[]): GlobalSearchSource => ({
+  key: 'pages',
+  label: 'Pages',
+  kind: 'navigation',
+  items: (term) =>
+    ['Devices', 'People', 'Settings']
+      .filter((title) => matchesSearch(title, term))
+      .map((title) => ({
+        id: title,
+        title,
+        onSelect: () => visited.push(title),
+      })),
+});
+
+const type = async (text: string) => {
+  fireEvent.change(
+    screen.getByPlaceholderText('Search records, or jump to a page…'),
+    {
+      target: { value: text },
+    },
+  );
+  // The box waits for a pause in typing before it searches.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  });
+};
+
+describe('matchesSearch', () => {
+  it('matches every word, in any order, ignoring case', () => {
+    expect(matchesSearch('Spare MacBook Pro', 'pro mac')).toBe(true);
+    expect(matchesSearch('Spare MacBook Pro', 'pro air')).toBe(false);
+    expect(matchesSearch('Anything', '')).toBe(true);
+  });
+});
+
+describe('GlobalSearchDialog', () => {
+  it('lists the navigation before anything is typed', async () => {
+    const visited: string[] = [];
+    await renderWithApp(<Opened groups={[]} sources={[pages(visited)]} />, {
+      plugins: [globalSearch()],
+    });
+    expect(await screen.findByText('Pages')).toBeTruthy();
+    expect(screen.getByText('Settings')).toBeTruthy();
+    fireEvent.click(screen.getByText('People'));
+    expect(visited).toEqual(['People']);
+    // Choosing closes the dialog.
+    await waitFor(() => expect(screen.queryByText('Pages')).toBeNull());
+  });
+
+  it('groups the records with their counts, then the matching pages, and filters to one group', async () => {
+    const calls: string[] = [];
+    const opened: string[] = [];
+    const listed: string[] = [];
+    await renderWithApp(
+      <Opened groups={groups(opened, listed)} sources={[pages([])]} />,
+      { plugins: [globalSearch()], fetch: recordsApi(calls) },
+    );
+    await type('peo');
+    // `peo` matches the People page, and the server answers for it too.
+    expect(await screen.findByText('Ann 5')).toBeTruthy();
+    expect(screen.queryByText('Ann 6')).toBeNull();
+    expect(screen.getByText('All 7 in People')).toBeTruthy();
+    expect(calls).toEqual(['globalSearch/records?q=peo']);
+
+    const chips = screen.getByRole('group', { name: 'Show only' });
+    expect(chips.textContent).toBe('AllPeople7Devices1Pages1');
+
+    // One group on its own shows more of it.
+    fireEvent.click(screen.getByRole('button', { name: /People\s*7/ }));
+    expect(await screen.findByText('Ann 7')).toBeTruthy();
+    expect(calls.at(-1)).toBe(
+      'globalSearch/records?q=peo&groups=people&limit=20',
+    );
+    expect(screen.queryByText('Ann’s laptop')).toBeNull();
+    // The chips stay, with every group's count, to go back or pick another.
+    expect(screen.getByRole('group', { name: 'Show only' }).textContent).toBe(
+      'AllPeople7Devices1Pages1',
+    );
+
+    // Words the picked group has nothing for show everything else.
+    await type('settings');
+    expect(await screen.findByText('Settings')).toBeTruthy();
+    await type('peo');
+    expect(await screen.findByText('Ann 7')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Ann 3'));
+    expect(opened).toEqual(['person 3']);
+  });
+
+  it('opens a group’s list for every match', async () => {
+    const listed: string[] = [];
+    await renderWithApp(<Opened groups={groups([], listed)} />, {
+      plugins: [globalSearch()],
+      fetch: recordsApi([]),
+    });
+    await type('ann');
+    fireEvent.click(await screen.findByText('All 7 in People'));
+    expect(listed).toEqual(['ann']);
+  });
+
+  it('answers a question in the dialog, and goes back to the results', async () => {
+    const start = vi.fn(async (question: string) => `answer-${question}`);
+    const Answer = ({ question, id, back }: GlobalSearchAnswerProps) => (
+      <div>
+        <p>{`Answering ${question} as ${id ?? '…'}`}</p>
+        <button type='button' onClick={back}>
+          Back
+        </button>
+      </div>
+    );
+    await renderWithApp(
+      <Opened groups={groups([], [])} ask={{ start, Answer }} />,
+      { plugins: [globalSearch()], fetch: recordsApi([]) },
+    );
+    await type('laptops in repair');
+    fireEvent.click(await screen.findByText('Ask AI: laptops in repair'));
+    expect(
+      await screen.findByText(
+        'Answering laptops in repair as answer-laptops in repair',
+      ),
+    ).toBeTruthy();
+    expect(start).toHaveBeenCalledWith('laptops in repair');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText('Ann 1')).toBeTruthy();
+  });
+
+  it('asks from the 问 AI side of the switch on Enter', async () => {
+    const start = vi.fn(async () => 'id');
+    const Answer = ({ question }: GlobalSearchAnswerProps) => <p>{question}</p>;
+    await renderWithApp(
+      <Opened
+        groups={[]}
+        ask={{ start, Answer, placeholder: 'Ask about devices' }}
+      />,
+      { plugins: [globalSearch()] },
+    );
+    fireEvent.click(await screen.findByRole('tab', { name: 'Ask AI' }));
+    const box = await screen.findByPlaceholderText('Ask about devices');
+    fireEvent.change(box, { target: { value: 'who has no monitor' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(await screen.findByText('who has no monitor')).toBeTruthy();
+  });
+});

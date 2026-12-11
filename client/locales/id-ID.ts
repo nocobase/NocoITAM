@@ -1938,15 +1938,12 @@ const idID: AppResource = {
     },
   },
   search: {
-    label: 'Cari di register',
-    placeholder: 'Cari perangkat, personel, pesanan, model…',
+    pages: 'Halaman',
+    commands: 'Buat',
+    conversations: 'Percakapan',
+    placeholder: 'Cari perangkat, personel, pesanan, atau buka halaman…',
     askPlaceholder:
       'Tanya AI, mis. MacBook mana yang garansinya berakhir bulan depan',
-    askLabel: 'Tanya AI',
-    askAi: 'Tanya AI',
-    askAbout: 'Tanya AI: {{q}}',
-    noResults: 'Tidak ada yang cocok dengan “{{q}}”',
-    showAllIn: 'Semua {{count}} di {{list}}',
     context: 'Pencarian',
     found: 'Ditemukan AI · {{count}}',
     foundTitled: 'Ditemukan AI: {{title}} · {{count}}',
@@ -1959,10 +1956,8 @@ const idID: AppResource = {
     openConversation: 'Buka percakapan',
     failed:
       'AI tidak dapat menyelesaikan. Buka percakapan untuk melihat penyebabnya.',
-    hint: 'Cari perangkat, personel, pesanan, dan data referensi berdasarkan nama, nomor, atau nomor seri.',
     askHint:
       'Tanyakan dengan kata-kata Anda sendiri, mis. laptop yang sedang diperbaiki atau dipinjamkan, atau siapa di R&D yang belum punya monitor.',
-    searchTab: 'Cari',
     answering: '{{name}} sedang menjawab…',
     backToResults: 'Kembali ke pencarian',
     continueAsking: 'Lanjut bertanya',

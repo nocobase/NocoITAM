@@ -1,24 +1,12 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-
-import { useApi, type ItamRecord } from './api.js';
+import type { ItamRecord } from './api.js';
 import { text } from './format.js';
 import { referenceLabel } from './references.js';
-import { WORKBENCH_PATH } from './workbench.js';
-
-/** One group of the workbench search: the matches on one list page. */
-export interface SearchGroup {
-  /** The list page the group belongs to; see `SEARCH_PAGES`. */
-  readonly key: string;
-  readonly collection: string;
-  /** Every match, of which `rows` are the first few. */
-  readonly total: number;
-  readonly rows: readonly ItamRecord[];
-}
 
 /**
  * The list page each search group belongs to: its collection, its route,
  * the navigation title that names it, and the enum its status reads
- * through, if any. The server's `SEARCH_GROUPS` lists the same keys in the
+ * through, if any. The server's `SEARCH_GROUPS`
+ * (`server/providers/itam/global-search.ts`) lists the same keys in the
  * order they read.
  */
 export const SEARCH_PAGES: Readonly<
@@ -114,31 +102,6 @@ export const SEARCH_PAGES: Readonly<
     title: 'navigation.manufacturers',
   },
 };
-
-/**
- * The matches for `q`, one request for every group. The previous answer
- * stays on screen while the next one loads, so the list does not blink
- * empty between keystrokes.
- */
-export function useSearchResults(
-  q: string,
-): UseQueryResult<readonly SearchGroup[]> {
-  const api = useApi();
-  const term = q.trim();
-  return useQuery({
-    queryKey: ['itam', WORKBENCH_PATH, 'search', term],
-    queryFn: async () =>
-      (
-        await api.request<{ data: SearchGroup[] }>({
-          path: `${WORKBENCH_PATH}/search`,
-          query: { q: term },
-        })
-      ).data,
-    enabled: term.length > 0,
-    placeholderData: (previous) => previous,
-    staleTime: 30_000,
-  });
-}
 
 /**
  * The URL parameters a list reads "the records Asset Steward found" from: their ids

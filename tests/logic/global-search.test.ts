@@ -2,29 +2,32 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
-import { workbenchRoutes } from '../../server/routes/itam/workbench.js';
-import { createTestApp, json, type TestApp } from '../support/test-app.js';
+import {
+  createTestApp,
+  globalSearchRoutes,
+  json,
+  type TestApp,
+} from '../support/test-app.js';
 
 const manager = { user: 'mia', role: 'manager' as const };
 
 interface Group {
   readonly key: string;
-  readonly collection: string;
   readonly total: number;
   readonly rows: readonly Record<string, unknown>[];
 }
 
 /**
- * The workbench's search box: one request, grouped by the list page each
+ * The global search over ITAM's lists: one request, grouped by the list page each
  * result belongs to, each group read under the caller's own `read`.
  */
-describe('workbench search', () => {
+describe('the global search over ITAM\'s lists', () => {
   let app: TestApp;
 
   beforeEach(async () => {
     app = await createTestApp();
     await app.mount(masterDataRoutes);
-    await app.mount(workbenchRoutes);
+    await app.mount(globalSearchRoutes);
     const create = async (path: string, body: Record<string, unknown>) => {
       const response = await app.request(`/api/itam/master/${path}`, {
         ...json(body),
@@ -56,7 +59,7 @@ describe('workbench search', () => {
 
   const search = async (q: string, who: Record<string, string> = manager) => {
     const response = await app.request(
-      `/api/itam/workbench/search?q=${encodeURIComponent(q)}`,
+      `/api/globalSearch/records?q=${encodeURIComponent(q)}`,
       who,
     );
     return response;

@@ -12,8 +12,10 @@ import { Hono, type MiddlewareHandler } from 'hono';
 import { ITAM_RESOURCES } from '../../server/providers/itam/authz-resources.js';
 import { findItamCollection } from '../../server/providers/itam/collections.js';
 import importExport from '@nocobase/app-plugin-import-export/server';
+import globalSearch from '@nocobase/app-plugin-global-search/server';
 import ItamProvider from '../../server/providers/itam/index.js';
 import { registerItamImportExport } from '../../server/providers/itam/import-export.js';
+import { registerItamGlobalSearch } from '../../server/providers/itam/global-search.js';
 import { createTestDatabase, type TestDatabase } from './test-database.js';
 
 /**
@@ -291,6 +293,10 @@ export async function createTestApp(
   for (const Provider of importExport.serviceProviders ?? [])
     new Provider(app).register();
   const releaseImportExport = registerItamImportExport(container);
+  // The global search plugin and ITAM's groups on it, the same way.
+  for (const Provider of globalSearch.serviceProviders ?? [])
+    new Provider(app).register();
+  const releaseGlobalSearch = registerItamGlobalSearch(container);
 
   const root = new Hono();
   root.onError((error, context) => {
@@ -322,6 +328,7 @@ export async function createTestApp(
     },
     destroy: async () => {
       releaseImportExport();
+      releaseGlobalSearch();
       await db.destroy();
     },
   };
@@ -332,6 +339,10 @@ export const json = (body: unknown): RequestInit => ({
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+/** The global search plugin's route, `/api/globalSearch/records`, which ITAM's lists answer. */
+export const globalSearchRoutes: TestRouteContribution = (globalSearch.routes ??
+  [])[0] as TestRouteContribution;
 
 /** The import-export plugin's routes, `/api/importExport/*`, which ITAM's CSV import and export run on. */
 export const importExportRoutes: TestRouteContribution = (importExport.routes ??
