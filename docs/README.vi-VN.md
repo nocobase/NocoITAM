@@ -52,7 +52,7 @@ Chỉ muốn xem thử? [Dùng thử trực tuyến](https://solutions.nocobase.
 Để dùng thử với dữ liệu mẫu:
 
 ```text
-Cài đặt NocoITAM từ https://github.com/nocobase/NocoITAM, đặt tiếng Việt làm ngôn ngữ mặc định và khởi động với dữ liệu mẫu, làm theo AGENTS.md và README của nó.
+Cài đặt NocoITAM từ https://github.com/nocobase/NocoITAM và khởi động với dữ liệu mẫu, làm theo AGENTS.md và README của nó. Dữ liệu mẫu không có bản tiếng Việt, nên hãy giữ tiếng Anh làm ngôn ngữ mặc định.
 ```
 
 Để dùng thật, trên một cơ sở dữ liệu mới không có dữ liệu mẫu:

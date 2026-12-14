@@ -52,7 +52,7 @@ Hanya ingin melihat-lihat? [Coba online](https://solutions.nocobase.com/itam/): 
 Untuk mencobanya dengan data contoh:
 
 ```text
-Instal NocoITAM dari https://github.com/nocobase/NocoITAM, jadikan Bahasa Indonesia sebagai bahasa default, lalu jalankan dengan data contoh, mengikuti AGENTS.md dan README-nya.
+Instal NocoITAM dari https://github.com/nocobase/NocoITAM, lalu jalankan dengan data contoh, mengikuti AGENTS.md dan README-nya. Data contoh tidak tersedia dalam Bahasa Indonesia, jadi biarkan bahasa Inggris sebagai bahasa default.
 ```
 
 Untuk penggunaan sungguhan, pada database baru tanpa data contoh:

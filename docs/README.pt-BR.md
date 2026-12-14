@@ -52,7 +52,7 @@ Só quer dar uma olhada? [Experimente online](https://solutions.nocobase.com/ita
 Para experimentar com os dados de exemplo:
 
 ```text
-Instale o NocoITAM a partir de https://github.com/nocobase/NocoITAM, defina o português como idioma padrão e inicie-o com os dados de exemplo, seguindo o AGENTS.md e o README dele.
+Instale o NocoITAM a partir de https://github.com/nocobase/NocoITAM e inicie-o com os dados de exemplo, seguindo o AGENTS.md e o README dele. Os dados de exemplo não existem em português: mantenha o inglês como idioma padrão.
 ```
 
 Para usar de verdade, em um banco de dados novo sem dados de exemplo:

@@ -52,7 +52,7 @@ https://github.com/user-attachments/assets/029e8ee4-50c3-4bd3-9eac-5ad4dfccd014
 サンプルデータ付きで試すには：
 
 ```text
-https://github.com/nocobase/NocoITAM から NocoITAM をインストールし、既定の言語を日本語にして、サンプルデータ付きで起動してください。AGENTS.md と README に従ってください。
+https://github.com/nocobase/NocoITAM から NocoITAM をインストールし、サンプルデータ付きで起動してください。サンプルデータには日本語版がないため、既定の言語は英語のままにしてください。AGENTS.md と README に従ってください。
 ```
 
 本番で使うには、サンプルデータを入れずに新しいデータベースで：

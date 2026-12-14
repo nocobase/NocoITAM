@@ -52,7 +52,7 @@ https://github.com/user-attachments/assets/34e1eaf8-1a8c-4a23-8ba7-e48a2792cc56
 Чтобы попробовать с демо-данными:
 
 ```text
-Установи NocoITAM из https://github.com/nocobase/NocoITAM, сделай русский языком по умолчанию и запусти его с демо-данными, следуя его AGENTS.md и README.
+Установи NocoITAM из https://github.com/nocobase/NocoITAM и запусти его с демо-данными, следуя его AGENTS.md и README. Демо-данных нет на русском, поэтому оставь английский языком по умолчанию.
 ```
 
 Для настоящей работы, на новой базе данных без демо-данных:

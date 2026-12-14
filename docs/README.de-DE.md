@@ -52,7 +52,7 @@ Nur mal ansehen? [Online testen](https://solutions.nocobase.com/itam/): Sie sind
 Zum Ausprobieren mit den Beispieldaten:
 
 ```text
-Installiere NocoITAM von https://github.com/nocobase/NocoITAM, stelle Deutsch als Standardsprache ein und starte es mit den Beispieldaten. Folge dabei seiner AGENTS.md und README.
+Installiere NocoITAM von https://github.com/nocobase/NocoITAM und starte es mit den Beispieldaten. Die Beispieldaten gibt es nicht auf Deutsch, lass daher Englisch als Standardsprache. Folge dabei seiner AGENTS.md und README.
 ```
 
 Für den echten Einsatz, auf einer neuen Datenbank ohne Beispieldaten:

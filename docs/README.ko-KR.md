@@ -52,7 +52,7 @@ https://github.com/user-attachments/assets/7bccd7f4-c4c7-4a2f-8579-d6b7fb1b0a44
 샘플 데이터와 함께 사용해 보려면:
 
 ```text
-https://github.com/nocobase/NocoITAM 에서 NocoITAM을 설치하고, 기본 언어를 한국어로 설정한 뒤 샘플 데이터와 함께 시작해 줘. AGENTS.md와 README를 따라 줘.
+https://github.com/nocobase/NocoITAM 에서 NocoITAM을 설치하고 샘플 데이터와 함께 시작해 줘. 샘플 데이터에는 한국어 버전이 없으니 기본 언어는 영어로 둬. AGENTS.md와 README를 따라 줘.
 ```
 
 실제로 사용하려면, 샘플 데이터 없이 새 데이터베이스에서:

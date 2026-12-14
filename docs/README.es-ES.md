@@ -52,7 +52,7 @@ https://github.com/user-attachments/assets/239facf2-a475-4592-b4c3-6c25e0f38a66
 Para probarlo con los datos de ejemplo:
 
 ```text
-Instala NocoITAM desde https://github.com/nocobase/NocoITAM, pon el español como idioma predeterminado e inícialo con los datos de ejemplo, siguiendo su AGENTS.md y su README.
+Instala NocoITAM desde https://github.com/nocobase/NocoITAM e inícialo con los datos de ejemplo, siguiendo su AGENTS.md y su README. Los datos de ejemplo no existen en español: deja el inglés como idioma predeterminado.
 ```
 
 Para usarlo de verdad, en una base de datos nueva sin datos de ejemplo:
