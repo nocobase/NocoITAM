@@ -47,10 +47,18 @@ https://github.com/user-attachments/assets/029e8ee4-50c3-4bd3-9eac-5ad4dfccd014
 
 ### 1. インストール
 
-**コーディングエージェントでインストール。** いちばん簡単な方法です。NocoITAM を置くフォルダで Claude Code、Codex または Cursor を開き、次のように伝えます。
+**コーディングエージェントでインストール。** いちばん簡単な方法です。NocoITAM を置くフォルダで Claude Code、Codex または Cursor を開き、次のどちらかを伝えます。
+
+サンプルデータ付きで試すには：
 
 ```text
-https://github.com/nocobase/NocoITAM から NocoITAM をインストールして起動してください。リポジトリの AGENTS.md と README に従ってください。
+https://github.com/nocobase/NocoITAM から NocoITAM をインストールし、既定の言語を日本語にして、サンプルデータ付きで起動してください。AGENTS.md と README に従ってください。
+```
+
+本番で使うには、サンプルデータを入れずに新しいデータベースで：
+
+```text
+https://github.com/nocobase/NocoITAM から NocoITAM をインストールし、既定の言語を日本語にして、サンプルデータなしで起動してください。AGENTS.md と README に従ってください。
 ```
 
 **手動でインストール。** Node.js 24 以降と pnpm 11（`corepack enable`）が必要です。データは既定で SQLite ファイルに保存されます。PostgreSQL と MySQL も使えます。

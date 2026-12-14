@@ -47,10 +47,18 @@ https://github.com/user-attachments/assets/239facf2-a475-4592-b4c3-6c25e0f38a66
 
 ### 1. Instalar
 
-**Con un agente de programación.** La forma más fácil. Abre Claude Code, Codex o Cursor en la carpeta donde irá NocoITAM y dale esto:
+**Con un agente de programación.** La forma más fácil. Abre Claude Code, Codex o Cursor en la carpeta donde irá NocoITAM y dale una de estas instrucciones.
+
+Para probarlo con los datos de ejemplo:
 
 ```text
-Instala NocoITAM desde https://github.com/nocobase/NocoITAM e inícialo, siguiendo el AGENTS.md y el README del repositorio.
+Instala NocoITAM desde https://github.com/nocobase/NocoITAM, pon el español como idioma predeterminado e inícialo con los datos de ejemplo, siguiendo su AGENTS.md y su README.
+```
+
+Para usarlo de verdad, en una base de datos nueva sin datos de ejemplo:
+
+```text
+Instala NocoITAM desde https://github.com/nocobase/NocoITAM, pon el español como idioma predeterminado e inícialo sin los datos de ejemplo, siguiendo su AGENTS.md y su README.
 ```
 
 **A mano.** Necesitas Node.js 24 o posterior y pnpm 11 (`corepack enable`). Los datos se guardan por defecto en un archivo SQLite; PostgreSQL y MySQL también funcionan.

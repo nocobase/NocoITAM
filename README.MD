@@ -47,11 +47,21 @@ Just want a look? [Try it online](https://solutions.nocobase.com/itam/): you're 
 
 ### 1. Install
 
-**With a coding agent.** The easiest way. Open Claude Code, Codex or Cursor where NocoITAM should go, and give it this:
+**With a coding agent.** The easiest way. Open Claude Code, Codex or Cursor where NocoITAM should go, and give it one of these.
+
+To try it out with the sample data:
 
 ```text
-Install NocoITAM from https://github.com/nocobase/NocoITAM and start it, following its AGENTS.md and README.
+Install NocoITAM from https://github.com/nocobase/NocoITAM and start it with the sample data, following its AGENTS.md and README.
 ```
+
+To use it for real, on a new database with none of the sample data:
+
+```text
+Install NocoITAM from https://github.com/nocobase/NocoITAM and start it without the sample data, following its AGENTS.md and README.
+```
+
+For a Simplified Chinese installation, add "with Simplified Chinese as the default language" to either one.
 
 **By hand.** You need Node.js 24 or later and pnpm 11 (`corepack enable`). The data goes into a SQLite file by default; PostgreSQL and MySQL work too.
 

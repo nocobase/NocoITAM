@@ -47,10 +47,18 @@ Chỉ muốn xem thử? [Dùng thử trực tuyến](https://solutions.nocobase.
 
 ### 1. Cài đặt
 
-**Bằng agent lập trình.** Cách dễ nhất. Mở Claude Code, Codex hoặc Cursor trong thư mục sẽ chứa NocoITAM và đưa cho nó yêu cầu này:
+**Bằng agent lập trình.** Cách dễ nhất. Mở Claude Code, Codex hoặc Cursor trong thư mục sẽ chứa NocoITAM và đưa cho nó một trong các yêu cầu này.
+
+Để dùng thử với dữ liệu mẫu:
 
 ```text
-Cài đặt NocoITAM từ https://github.com/nocobase/NocoITAM và khởi chạy, làm theo AGENTS.md và README của kho mã.
+Cài đặt NocoITAM từ https://github.com/nocobase/NocoITAM, đặt tiếng Việt làm ngôn ngữ mặc định và khởi động với dữ liệu mẫu, làm theo AGENTS.md và README của nó.
+```
+
+Để dùng thật, trên một cơ sở dữ liệu mới không có dữ liệu mẫu:
+
+```text
+Cài đặt NocoITAM từ https://github.com/nocobase/NocoITAM, đặt tiếng Việt làm ngôn ngữ mặc định và khởi động không kèm dữ liệu mẫu, làm theo AGENTS.md và README của nó.
 ```
 
 **Cài thủ công.** Bạn cần Node.js 24 trở lên và pnpm 11 (`corepack enable`). Dữ liệu mặc định được lưu trong một tệp SQLite; PostgreSQL và MySQL cũng dùng được.

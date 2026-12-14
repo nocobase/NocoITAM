@@ -47,10 +47,18 @@ Hanya ingin melihat-lihat? [Coba online](https://solutions.nocobase.com/itam/): 
 
 ### 1. Instal
 
-**Dengan agen pemrograman.** Cara termudah. Buka Claude Code, Codex, atau Cursor di folder tempat NocoITAM akan disimpan, lalu berikan ini:
+**Dengan agen pemrograman.** Cara termudah. Buka Claude Code, Codex, atau Cursor di folder tempat NocoITAM akan disimpan, lalu berikan salah satu perintah ini.
+
+Untuk mencobanya dengan data contoh:
 
 ```text
-Instal NocoITAM dari https://github.com/nocobase/NocoITAM dan jalankan, dengan mengikuti AGENTS.md dan README repositori.
+Instal NocoITAM dari https://github.com/nocobase/NocoITAM, jadikan Bahasa Indonesia sebagai bahasa default, lalu jalankan dengan data contoh, mengikuti AGENTS.md dan README-nya.
+```
+
+Untuk penggunaan sungguhan, pada database baru tanpa data contoh:
+
+```text
+Instal NocoITAM dari https://github.com/nocobase/NocoITAM, jadikan Bahasa Indonesia sebagai bahasa default, lalu jalankan tanpa data contoh, mengikuti AGENTS.md dan README-nya.
 ```
 
 **Secara manual.** Anda memerlukan Node.js 24 atau lebih baru dan pnpm 11 (`corepack enable`). Data secara bawaan disimpan dalam file SQLite; PostgreSQL dan MySQL juga bisa dipakai.
