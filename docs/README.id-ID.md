@@ -47,7 +47,21 @@ Hanya ingin melihat-lihat? [Coba online](https://solutions.nocobase.com/itam/): 
 
 ### 1. Instal
 
-**Dengan agen pemrograman.** Cara termudah. Buka Claude Code, Codex, atau Cursor di folder tempat NocoITAM akan disimpan, lalu berikan salah satu perintah ini.
+**Dengan Docker.** Satu perintah, di Linux, macOS, atau Windows (di WSL) yang sudah terpasang Docker. Perintah ini menjalankan NocoITAM bersama PostgreSQL dan menyimpan semuanya di `~/.nocoitam`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh
+```
+
+Untuk mencobanya dengan data contoh:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh -s -- --sample-data
+```
+
+Opsi lain juga ditulis setelah `sh -s --`. Menjalankan perintah yang sama lagi akan memperbarui ke rilis terbaru, setelah mencadangkan data; `--help` menampilkan opsi lainnya. Penginstal berbahasa Inggris (atau Tionghoa Sederhana dengan `--lang zh-CN`) dan NocoITAM dimulai dalam bahasa itu; setiap orang bisa beralih ke bahasa Indonesia di menu akun.
+
+**Dengan agen pemrograman.** Cara termudah untuk mendapatkan kode sumbernya. Buka Claude Code, Codex, atau Cursor di folder tempat NocoITAM akan disimpan, lalu berikan salah satu perintah ini.
 
 Untuk mencobanya dengan data contoh:
 
@@ -77,7 +91,7 @@ APP_DEFAULT_LOCALE=id-ID APP_SAMPLE_DATA=true pnpm dev
 
 ### 2. Masuk
 
-Buka alamat `Local:` yang ditampilkan `pnpm dev`, biasanya `http://127.0.0.1:13000/main/`, lalu masuk sebagai `nocobase` dengan kata sandi `admin123`.
+Dengan Docker, buka alamat yang ditampilkan penginstal di akhir, lalu masuk dengan akun dan kata sandi yang ditunjukkannya. Jika tidak, buka alamat `Local:` yang ditampilkan `pnpm dev`, biasanya `http://127.0.0.1:13000/main/`, lalu masuk sebagai `nocobase` dengan kata sandi `admin123`.
 
 ### 3. Siapkan model AI
 
@@ -85,7 +99,7 @@ Tambahkan layanan model beserta kuncinya di **Pengaturan sistem → AI → Model
 
 [Dokumentasi NocoITAM](https://docs.nocobase.com/apps/itam/) (bahasa Inggris) membahas langkah selanjutnya, akun demo, peran, agen, konfigurasi (AI, MDM, basis data), deployment, dan pengembangan.
 
-Untuk produksi, lihat [Deploy ke server](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server); untuk mengubah kode atau beralih ke versi baru, lihat [Pengembangan](https://docs.nocobase.com/apps/itam/development) dan [Upgrade](https://docs.nocobase.com/apps/itam/upgrading).
+Untuk produksi, lihat [Deploy ke server](https://docs.nocobase.com/apps/itam/get-started#install); untuk mengubah kode atau beralih ke versi baru, lihat [Pengembangan](https://docs.nocobase.com/apps/itam/development) dan [Upgrade](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## Lisensi
 

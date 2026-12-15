@@ -9,6 +9,8 @@ name: Release
 # that fails stops it before anything is pushed; a push to main meanwhile
 # makes the push fail rather than release something unchecked. A release not
 # deployed here is deployed later by running deploy-studio.yml on its tag.
+# Its Docker image is published by V3 Solution Image in nocobase/nocobase, run
+# by hand once the tag is pushed (see .agents/rules/build-and-deploy.md).
 on:
   workflow_dispatch:
     inputs:
@@ -86,7 +88,13 @@ jobs:
           git push --atomic \
             "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
             HEAD:refs/heads/main "refs/tags/v$VERSION"
-          echo "Released $VERSION as v$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "Released $VERSION as v$VERSION"
+            echo
+            echo 'Publish its Docker image from nocobase/nocobase:'
+            echo
+            echo "    gh workflow run v3-solution-image.yml -R nocobase/nocobase -f solution=NocoITAM -f tag=v$VERSION"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     needs: release

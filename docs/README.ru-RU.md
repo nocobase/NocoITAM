@@ -47,7 +47,21 @@ https://github.com/user-attachments/assets/34e1eaf8-1a8c-4a23-8ba7-e48a2792cc56
 
 ### 1. Установка
 
-**С помощью агента для программирования.** Самый простой способ. Откройте Claude Code, Codex или Cursor в папке, где будет NocoITAM, и дайте ему одно из этих заданий.
+**С помощью Docker.** Одна команда в Linux, macOS или Windows (в WSL) с установленным Docker. Она запускает NocoITAM вместе с PostgreSQL и хранит всё в `~/.nocoitam`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh
+```
+
+Чтобы попробовать с примером данных:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh -s -- --sample-data
+```
+
+Остальные параметры тоже указываются после `sh -s --`. Повторный запуск команды обновляет до последней версии, предварительно сделав резервную копию данных; `--help` показывает остальные параметры. Установщик работает на английском (или на упрощённом китайском с `--lang zh-CN`), и NocoITAM запускается на этом языке; каждый может переключиться на русский в меню учётной записи.
+
+**С помощью агента для программирования.** Самый простой способ получить исходный код. Откройте Claude Code, Codex или Cursor в папке, где будет NocoITAM, и дайте ему одно из этих заданий.
 
 Чтобы попробовать с демо-данными:
 
@@ -77,7 +91,7 @@ APP_DEFAULT_LOCALE=ru-RU APP_SAMPLE_DATA=true pnpm dev
 
 ### 2. Вход
 
-Откройте адрес `Local:`, который выводит `pnpm dev`, обычно `http://127.0.0.1:13000/main/`, и войдите как `nocobase` с паролем `admin123`.
+Если вы ставили через Docker, откройте адрес, который установщик выводит в конце, и войдите с показанными учётной записью и паролем. Иначе откройте адрес `Local:`, который выводит `pnpm dev`, обычно `http://127.0.0.1:13000/main/`, и войдите как `nocobase` с паролем `admin123`.
 
 ### 3. Настройка модели ИИ
 
@@ -85,7 +99,7 @@ APP_DEFAULT_LOCALE=ru-RU APP_SAMPLE_DATA=true pnpm dev
 
 В [документации NocoITAM](https://docs.nocobase.com/apps/itam/) (на английском) описаны дальнейшие шаги, демо-учётные записи, роли, агенты, настройка (ИИ, MDM, базы данных), развёртывание и разработка.
 
-Развёртывание на сервере описано в разделе [Deploy to a server](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server), изменение кода и переход на новую версию — в разделах [Development](https://docs.nocobase.com/apps/itam/development) и [Upgrading](https://docs.nocobase.com/apps/itam/upgrading).
+Развёртывание на сервере описано в разделе [Deploy to a server](https://docs.nocobase.com/apps/itam/get-started#install), изменение кода и переход на новую версию — в разделах [Development](https://docs.nocobase.com/apps/itam/development) и [Upgrading](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## Лицензия
 

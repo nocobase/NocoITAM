@@ -47,7 +47,21 @@ Just want a look? [Try it online](https://solutions.nocobase.com/itam/): you're 
 
 ### 1. Install
 
-**With a coding agent.** The easiest way. Open Claude Code, Codex or Cursor where NocoITAM should go, and give it one of these.
+**With Docker.** One command, on Linux, macOS or Windows (in WSL) with Docker installed. It runs NocoITAM with PostgreSQL and keeps everything in `~/.nocoitam`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh
+```
+
+To try it out with the sample data:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh -s -- --sample-data
+```
+
+Other options also go after `sh -s --`, such as `--lang zh-CN`, which makes Simplified Chinese the default language. Running the command again moves to the latest release, backing up the data first; `--help` lists the other options.
+
+**With a coding agent.** The easiest way to get the source code. Open Claude Code, Codex or Cursor where NocoITAM should go, and give it one of these.
 
 To try it out with the sample data:
 
@@ -79,7 +93,7 @@ The default language is English. To make it Simplified Chinese, set `i18n.defaul
 
 ### 2. Sign in
 
-Open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/main/`, and sign in as `nocobase` with the password `admin123`.
+With Docker, open the address the installer prints when it finishes and sign in with the account and password it shows. Otherwise, open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/main/`, and sign in as `nocobase` with the password `admin123`.
 
 ### 3. Set up an AI model
 
@@ -87,7 +101,7 @@ Add a model service with its key on **System settings → AI → Model services*
 
 The [NocoITAM documentation](https://docs.nocobase.com/apps/itam/) covers the first steps, the demo accounts, roles, the agents, configuration (AI, MDM, databases), deployment and development.
 
-For production, see [Deploy to a server](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server); to change the code or move to a newer version, see [Development](https://docs.nocobase.com/apps/itam/development) and [Upgrading](https://docs.nocobase.com/apps/itam/upgrading).
+For production, see [Deploy to a server](https://docs.nocobase.com/apps/itam/get-started#install); to change the code or move to a newer version, see [Development](https://docs.nocobase.com/apps/itam/development) and [Upgrading](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## License
 

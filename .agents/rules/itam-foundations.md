@@ -239,6 +239,15 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   comment was never recorded. `summary: null` is only for a writer that has
   already recorded the act; a transition nobody else described keeps its
   summary.
+- **Database drivers** (2026-12-15). `@nocobase/db-sqlite` and
+  `@nocobase/db-postgres` are `dependencies`, PostgreSQL for the Docker
+  image, whose installer runs PostgreSQL (`build-and-deploy.md`);
+  `@nocobase/db-mysql` stays a devDependency. With two drivers in
+  `dependencies`, `pnpm nocobase config init` refuses without `--dialect`
+  when there is no terminal, so everything that runs it unattended names the
+  dialect: the READMEs `--dialect sqlite`, the installer `--dialect postgres`.
+  A MySQL deployment runs `config init --dialect mysql` in the source tree,
+  which moves that driver into `dependencies`.
 - **Every query runs on SQLite, PostgreSQL and MySQL** (2026-10-25). The
   application is developed on SQLite, which forgives what the others refuse;
   `NOCOBASE_TEST_DB_DIALECT=postgres` (or `mysql`) runs the tests on a server

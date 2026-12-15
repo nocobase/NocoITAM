@@ -47,7 +47,21 @@ https://github.com/user-attachments/assets/029e8ee4-50c3-4bd3-9eac-5ad4dfccd014
 
 ### 1. インストール
 
-**コーディングエージェントでインストール。** いちばん簡単な方法です。NocoITAM を置くフォルダで Claude Code、Codex または Cursor を開き、次のどちらかを伝えます。
+**Docker でインストール。** Docker が入った Linux、macOS、Windows（WSL 内）なら、コマンド 1 つで NocoITAM を PostgreSQL と一緒に起動できます。ファイルはすべて `~/.nocoitam` に置かれます。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh
+```
+
+サンプルデータ付きで試すには：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh -s -- --sample-data
+```
+
+ほかのオプションも `sh -s --` の後ろに付けます。同じコマンドをもう一度実行すると、データをバックアップしてから最新リリースに更新します。その他のオプションは `--help` で確認できます。インストーラーは英語（`--lang zh-CN` なら簡体字中国語）で表示され、NocoITAM もその言語で起動します。各ユーザーはアカウントメニューで日本語に切り替えられます。
+
+**コーディングエージェントでインストール。** ソースコードを入手するいちばん簡単な方法です。NocoITAM を置くフォルダで Claude Code、Codex または Cursor を開き、次のどちらかを伝えます。
 
 サンプルデータ付きで試すには：
 
@@ -77,7 +91,7 @@ APP_DEFAULT_LOCALE=ja-JP APP_SAMPLE_DATA=true pnpm dev
 
 ### 2. サインイン
 
-`pnpm dev` が表示する `Local:` のアドレス（通常は `http://127.0.0.1:13000/main/`）を開き、`nocobase` とパスワード `admin123` でサインインします。
+Docker でインストールした場合は、インストーラーが最後に表示するアドレスを開き、表示されたアカウントとパスワードでサインインします。それ以外の場合は、`pnpm dev` が表示する `Local:` のアドレス（通常は `http://127.0.0.1:13000/main/`）を開き、`nocobase` とパスワード `admin123` でサインインします。
 
 ### 3. AI モデルを設定
 
@@ -85,7 +99,7 @@ APP_DEFAULT_LOCALE=ja-JP APP_SAMPLE_DATA=true pnpm dev
 
 [NocoITAM のドキュメント](https://docs.nocobase.com/ja-JP/apps/itam/)では、その後の手順、デモアカウント、ロール、エージェント、設定（AI、MDM、データベース）、デプロイ、開発を説明しています。
 
-本番環境へのデプロイは[サーバーにデプロイする](https://docs.nocobase.com/ja-JP/apps/itam/get-started#サーバーにデプロイする)、コードの変更や新しいバージョンへの更新は[開発](https://docs.nocobase.com/ja-JP/apps/itam/development)と[アップグレード](https://docs.nocobase.com/ja-JP/apps/itam/upgrading)を参照してください。
+本番環境へのデプロイは[サーバーにデプロイする](https://docs.nocobase.com/ja-JP/apps/itam/get-started#インストール)、コードの変更や新しいバージョンへの更新は[開発](https://docs.nocobase.com/ja-JP/apps/itam/development)と[アップグレード](https://docs.nocobase.com/ja-JP/apps/itam/upgrading)を参照してください。
 
 ## ライセンス
 

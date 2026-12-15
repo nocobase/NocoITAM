@@ -47,7 +47,21 @@ Envie de jeter un œil ? [Essayer en ligne](https://solutions.nocobase.com/itam/
 
 ### 1. Installer
 
-**Avec un agent de code.** Le plus simple. Ouvrez Claude Code, Codex ou Cursor dans le dossier qui doit accueillir NocoITAM, et donnez-lui l’une de ces consignes.
+**Avec Docker.** Une seule commande, sous Linux, macOS ou Windows (dans WSL) avec Docker installé. Elle lance NocoITAM avec PostgreSQL et range tout dans `~/.nocoitam` :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh
+```
+
+Pour l’essayer avec les données d’exemple :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoITAM/main/scripts/get-nocoitam/install.sh | sh -s -- --sample-data
+```
+
+Les autres options se placent aussi après `sh -s --`. Relancer la commande passe à la dernière version, après une sauvegarde des données ; `--help` liste les autres options. L’installateur parle anglais (ou chinois simplifié avec `--lang zh-CN`) et NocoITAM démarre dans cette langue ; chacun peut passer au français dans le menu de son compte.
+
+**Avec un agent de code.** Le plus simple pour obtenir le code source. Ouvrez Claude Code, Codex ou Cursor dans le dossier qui doit accueillir NocoITAM, et donnez-lui l’une de ces consignes.
 
 Pour l’essayer avec les données d’exemple :
 
@@ -77,7 +91,7 @@ APP_DEFAULT_LOCALE=fr-FR APP_SAMPLE_DATA=true pnpm dev
 
 ### 2. Se connecter
 
-Ouvrez l’adresse `Local:` qu’affiche `pnpm dev`, en général `http://127.0.0.1:13000/main/`, et connectez-vous avec `nocobase` et le mot de passe `admin123`.
+Avec Docker, ouvrez l’adresse qu’affiche l’installateur à la fin et connectez-vous avec le compte et le mot de passe indiqués. Sinon, ouvrez l’adresse `Local:` qu’affiche `pnpm dev`, en général `http://127.0.0.1:13000/main/`, et connectez-vous avec `nocobase` et le mot de passe `admin123`.
 
 ### 3. Configurer un modèle d’IA
 
@@ -85,7 +99,7 @@ Ajoutez un service de modèle avec sa clé dans **Paramètres système → AI �
 
 La [documentation de NocoITAM](https://docs.nocobase.com/apps/itam/) (en anglais) couvre les étapes suivantes, les comptes de démonstration, les rôles, les agents, la configuration (IA, MDM, bases de données), le déploiement et le développement.
 
-Pour la mise en production, voir [Déployer sur un serveur](https://docs.nocobase.com/apps/itam/get-started#deploy-to-a-server) ; pour modifier le code ou passer à une nouvelle version, voir [Développement](https://docs.nocobase.com/apps/itam/development) et [Mise à niveau](https://docs.nocobase.com/apps/itam/upgrading).
+Pour la mise en production, voir [Déployer sur un serveur](https://docs.nocobase.com/apps/itam/get-started#install) ; pour modifier le code ou passer à une nouvelle version, voir [Développement](https://docs.nocobase.com/apps/itam/development) et [Mise à niveau](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## Licence
 
