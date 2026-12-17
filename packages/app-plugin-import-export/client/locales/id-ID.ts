@@ -48,8 +48,7 @@ const idID: ImportExportResource = {
     unknownItems: '{{field}}: tidak dikenal: {{value}}',
     noMatch: '{{field}}: tidak ada {{collection}} bernama "{{value}}"',
     duplicate: '{{field}}: "{{value}}" juga ada di baris {{line}}',
-    differs:
-      '{{field}} berbeda dari baris pertama "{{group}}" (baris {{line}})',
+    differs: '{{field}} berbeda dari baris {{line}} "{{group}}"',
     groupFailed: '"{{group}}" tidak diimpor: baris {{line}} bermasalah',
     exists: 'Data ini sudah ada',
     cannotCreate: 'Impor ini hanya memperbarui data yang sudah ada',

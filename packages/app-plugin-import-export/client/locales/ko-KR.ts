@@ -47,7 +47,7 @@ const koKR: ImportExportResource = {
     unknownItems: '{{field}}: 알 수 없는 값 {{value}}',
     noMatch: '{{field}}: 이름이 "{{value}}"인 {{collection}}이(가) 없습니다',
     duplicate: '{{field}}: "{{value}}"이(가) {{line}}행과 중복됩니다',
-    differs: '{{field}}이(가) "{{group}}"의 첫 행({{line}}행)과 다릅니다',
+    differs: '{{field}}이(가) "{{group}}"의 {{line}}행 값과 다릅니다',
     groupFailed:
       '"{{group}}"을(를) 가져오지 않았습니다: {{line}}행에 오류가 있습니다',
     exists: '이 레코드는 이미 있습니다',

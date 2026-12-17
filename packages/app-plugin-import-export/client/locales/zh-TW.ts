@@ -46,7 +46,7 @@ const zhTW: ImportExportResource = {
     unknownItems: '{{field}}：未知的{{value}}',
     noMatch: '{{field}}：沒有名為「{{value}}」的{{collection}}',
     duplicate: '{{field}}：「{{value}}」與第 {{line}} 列重複',
-    differs: '{{field}}與「{{group}}」的第一列（第 {{line}} 列）不一致',
+    differs: '{{field}}與「{{group}}」第 {{line}} 列的值不一致',
     groupFailed: '「{{group}}」未匯入：第 {{line}} 列有錯誤',
     exists: '此記錄已存在',
     cannotCreate: '此匯入只能更新既有記錄',

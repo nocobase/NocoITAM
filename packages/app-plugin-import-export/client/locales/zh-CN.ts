@@ -46,7 +46,7 @@ const zhCN: ImportExportResource = {
     unknownItems: '{{field}}：未知的{{value}}',
     noMatch: '{{field}}：没有名为“{{value}}”的{{collection}}',
     duplicate: '{{field}}：“{{value}}”与第 {{line}} 行重复',
-    differs: '{{field}}与“{{group}}”的第一行（第 {{line}} 行）不一致',
+    differs: '{{field}}与“{{group}}”第 {{line}} 行的值不一致',
     groupFailed: '“{{group}}”未导入：第 {{line}} 行有错误',
     exists: '该记录已存在',
     cannotCreate: '此导入只能更新已有记录',

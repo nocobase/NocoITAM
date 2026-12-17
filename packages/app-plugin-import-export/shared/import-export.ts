@@ -24,8 +24,9 @@ export interface RecordImportField {
  * A collection whose record is a document with lines: several rows of the
  * file make one record. `by` names the field the rows share (the file's own
  * document number), and `lines` maps a row's own fields to the keys a line
- * is written with. Every other field describes the document and is read from
- * the group's first row; a later row may repeat it but not contradict it.
+ * is written with. Every other field describes the document: any row of the
+ * group may state it, the first that does counts, and another row may repeat
+ * it but not contradict it.
  */
 export interface RecordImportGroup {
   readonly by: string;

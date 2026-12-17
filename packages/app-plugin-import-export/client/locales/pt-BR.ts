@@ -47,8 +47,7 @@ const ptBR: ImportExportResource = {
     unknownItems: '{{field}}: desconhecido: {{value}}',
     noMatch: '{{field}}: nenhum {{collection}} chamado "{{value}}"',
     duplicate: '{{field}}: "{{value}}" também aparece na linha {{line}}',
-    differs:
-      '{{field}} difere da primeira linha de "{{group}}" (linha {{line}})',
+    differs: '{{field}} difere da linha {{line}} de "{{group}}"',
     groupFailed: '"{{group}}" não importado: a linha {{line}} tem um erro',
     exists: 'Este registro já existe',
     cannotCreate: 'Esta importação só atualiza registros existentes',

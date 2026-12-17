@@ -47,7 +47,7 @@ const jaJP: ImportExportResource = {
     unknownItems: '{{field}}：不明な値 {{value}}',
     noMatch: '{{field}}：「{{value}}」という{{collection}}はありません',
     duplicate: '{{field}}：「{{value}}」は {{line}} 行目と重複しています',
-    differs: '{{field}}が「{{group}}」の最初の行（{{line}} 行目）と異なります',
+    differs: '{{field}}が「{{group}}」の {{line}} 行目の値と異なります',
     groupFailed:
       '「{{group}}」はインポートされません：{{line}} 行目にエラーがあります',
     exists: 'このレコードは既に存在します',

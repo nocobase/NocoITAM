@@ -47,8 +47,7 @@ const frFR: ImportExportResource = {
     unknownItems: '{{field}} : inconnu : {{value}}',
     noMatch: '{{field}} : aucun élément de {{collection}} nommé « {{value}} »',
     duplicate: '{{field}} : « {{value}} » figure aussi à la ligne {{line}}',
-    differs:
-      '{{field}} diffère de la première ligne de « {{group}} » (ligne {{line}})',
+    differs: '{{field}} diffère de la ligne {{line}} de « {{group}} »',
     groupFailed: '« {{group}} » non importé : la ligne {{line}} est en erreur',
     exists: 'Cet enregistrement existe déjà',
     cannotCreate:

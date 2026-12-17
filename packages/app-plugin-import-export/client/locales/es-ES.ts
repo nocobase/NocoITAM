@@ -47,8 +47,7 @@ const esES: ImportExportResource = {
     unknownItems: '{{field}}: desconocido: {{value}}',
     noMatch: '{{field}}: no hay {{collection}} llamado «{{value}}»',
     duplicate: '{{field}}: «{{value}}» también aparece en la línea {{line}}',
-    differs:
-      '{{field}} difiere de la primera fila de «{{group}}» (línea {{line}})',
+    differs: '{{field}} difiere de la línea {{line}} de «{{group}}»',
     groupFailed: '«{{group}}» no importado: la línea {{line}} tiene un error',
     exists: 'Este registro ya existe',
     cannotCreate: 'Esta importación solo actualiza registros existentes',

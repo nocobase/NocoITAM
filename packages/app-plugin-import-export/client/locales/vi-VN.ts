@@ -46,7 +46,7 @@ const viVN: ImportExportResource = {
     unknownItems: '{{field}}: không xác định: {{value}}',
     noMatch: '{{field}}: không có {{collection}} nào tên "{{value}}"',
     duplicate: '{{field}}: "{{value}}" cũng có ở dòng {{line}}',
-    differs: '{{field}} khác với dòng đầu tiên của "{{group}}" (dòng {{line}})',
+    differs: '{{field}} khác với dòng {{line}} của "{{group}}"',
     groupFailed: '"{{group}}" không được nhập: dòng {{line}} có lỗi',
     exists: 'Bản ghi này đã tồn tại',
     cannotCreate: 'Lần nhập này chỉ cập nhật bản ghi đã có',

@@ -96,67 +96,91 @@ const fail = (
 };
 
 /**
- * Folds the parsed rows into one record per group key: the first row states
- * the document, every row contributes a line. A row that contradicts the
- * document fails.
+ * Folds the parsed rows into one record per group key, every row
+ * contributing a line. A document column takes the first value a row of its
+ * group states, so the first row may leave it empty; a row that states
+ * another value fails. The definition's defaults fill only what no row
+ * states, once the group is assembled.
  */
 function assemble(
   group: RecordImportGroup,
   fields: readonly RecordImportField[],
   rows: RecordImportRow[],
+  stated: ReadonlyMap<number, Readonly<Record<string, unknown>>>,
+  defaults: Readonly<Record<string, unknown>> | undefined,
   rowPerRecord: boolean,
 ): GroupedRecord[] {
   const headerFields = fields.filter(
     (field) => field.key !== group.by && !(field.key in group.lines),
   );
+  // Where each group's document value was stated, for the `differs` report.
+  const statedOn = new Map<string, Map<string, number>>();
   const groups = new Map<string, GroupedRecord>();
   for (const row of [...rows]) {
+    const explicit = stated.get(row.line) ?? {};
     // Without a grouping column every row is a record of one line, keyed
     // by its line so the report can still name it.
-    const key = rowPerRecord ? `#${row.line}` : asText(row.values[group.by]);
-    if (!key) continue;
-    const problems: RecordImportProblem[] = [];
-    const existing = groups.get(key);
-    if (existing) {
-      // The document's own columns may repeat, but not disagree.
-      for (const field of headerFields) {
-        const value = row.values[field.key];
-        if (value === undefined) continue;
-        const stated = existing.header[field.key];
-        // Header cells are text, numbers or dates; JSON compares them all.
-        if (
-          stated !== undefined &&
-          JSON.stringify(stated) !== JSON.stringify(value)
-        )
-          problems.push(
-            problem(
-              'differs',
-              `${field.key}: differs from the first row of "${key}" (line ${existing.linesOf[0]})`,
-              field.key,
-              { group: key, line: existing.linesOf[0] ?? 0 },
-            ),
-          );
-      }
-      existing.lines.push(lineOf(group, row.values));
-      existing.linesOf.push(row.line);
-    } else {
-      const header: Record<string, unknown> = {};
-      for (const field of headerFields) {
-        const value = row.values[field.key];
-        if (value !== undefined) header[field.key] = value;
-        else if (field.required)
-          problems.push(
-            problem('required', `${field.key}: required`, field.key),
-          );
-      }
-      groups.set(key, {
-        key,
-        header,
-        lines: [lineOf(group, row.values)],
-        linesOf: [row.line],
-      });
+    const key = rowPerRecord ? `#${row.line}` : asText(explicit[group.by]);
+    if (!key) {
+      // A row without its key belongs to no document; it fails rather than
+      // vanish from the import, unless its key cell already failed to read.
+      if (!row.problems.some((entry) => entry.field === group.by))
+        fail(rows, row.line, [
+          problem('required', `${group.by}: required`, group.by),
+        ]);
+      continue;
     }
+    const problems: RecordImportProblem[] = [];
+    let entry = groups.get(key);
+    if (!entry) {
+      entry = { key, header: {}, lines: [], linesOf: [] };
+      groups.set(key, entry);
+      statedOn.set(key, new Map());
+    }
+    const lines = statedOn.get(key) ?? new Map<string, number>();
+    for (const field of headerFields) {
+      const value = explicit[field.key];
+      if (value === undefined) continue;
+      const first = lines.get(field.key);
+      if (first === undefined) {
+        entry.header[field.key] = value;
+        lines.set(field.key, row.line);
+      } else if (
+        // Header cells are text, numbers or dates; JSON compares them all.
+        JSON.stringify(entry.header[field.key]) !== JSON.stringify(value)
+      )
+        problems.push(
+          problem(
+            'differs',
+            `${field.key}: differs from line ${first} of "${key}"`,
+            field.key,
+            { group: key, line: first },
+          ),
+        );
+    }
+    entry.lines.push(lineOf(group, row.values));
+    entry.linesOf.push(row.line);
     fail(rows, row.line, problems);
+  }
+  for (const entry of groups.values()) {
+    for (const [field, value] of Object.entries(defaults ?? {}))
+      if (
+        field !== group.by &&
+        !(field in group.lines) &&
+        entry.header[field] === undefined &&
+        value !== undefined
+      )
+        entry.header[field] = value;
+    const missing = headerFields.filter(
+      (field) => field.required && entry.header[field.key] === undefined,
+    );
+    fail(
+      rows,
+      entry.linesOf[0] ?? 0,
+      missing.map((field) =>
+        problem('required', `${field.key}: required`, field.key),
+      ),
+    );
   }
   return [...groups.values()];
 }
@@ -310,7 +334,10 @@ function readCell(
         : { value: values };
     }
     case 'reference': {
-      const id = references.get(field.key)?.get(normalise(cell));
+      // An id matches as written, the way an export writes it; a name, or an
+      // id retyped with other case or punctuation, matches normalised.
+      const index = references.get(field.key);
+      const id = index?.get(cell) ?? index?.get(normalise(cell));
       return id
         ? { value: id }
         : {
@@ -379,9 +406,9 @@ async function analyse<Access>(
   options: { readonly check: boolean },
 ): Promise<Analysis> {
   const { fields, match, defaults, group } = definition;
-  // In a grouped file the document's own columns are read from the first
-  // row of each group, so a later row may leave them empty; what they
-  // require is checked once the group is assembled.
+  // In a grouped file the document's own columns may be stated by any row
+  // of the group and left empty on the others; what they require is checked
+  // once the group is assembled.
   const perGroup = (key: string) =>
     Boolean(group) && key !== group?.by && !(key in (group?.lines ?? {}));
   // A file without the grouping column holds one record per row
@@ -389,16 +416,28 @@ async function analyse<Access>(
   const rowPerRecord = Boolean(group && !mapping[group.by]);
   const table = parseCsv(csv);
   const references = new Map<string, Map<string, string>>();
+  // Fields naming the same collection share one lookup and one index.
+  const indexes = new Map<string, Map<string, string>>();
   for (const field of fields) {
     if (field.type !== 'reference' || !field.reference || !mapping[field.key])
       continue;
-    const index = new Map<string, string>();
-    for (const entry of await definition.lookup(field.reference, access)) {
-      for (const name of entry.names) {
-        const key = normalise(name);
+    let index = indexes.get(field.reference);
+    if (!index) {
+      index = new Map<string, string>();
+      const entries = await definition.lookup(field.reference, access);
+      for (const entry of entries)
+        for (const name of entry.names) {
+          const key = normalise(name);
+          if (key) index.set(key, entry.id);
+        }
+      // Ids come last, so an id another record's name normalises to still
+      // names its own record.
+      for (const entry of entries) {
+        const key = normalise(entry.id);
         if (key) index.set(key, entry.id);
       }
-      index.set(entry.id, entry.id);
+      for (const entry of entries) index.set(entry.id, entry.id);
+      indexes.set(field.reference, index);
     }
     references.set(field.key, index);
   }
@@ -413,10 +452,13 @@ async function analyse<Access>(
   }
   const seen = new Map<string, number>();
   const rows: RecordImportRow[] = [];
+  // What each row's cells state, apart from the defaults: a grouped import
+  // reads its documents from these alone.
+  const stated = new Map<number, Record<string, unknown>>();
   table.rows.forEach((raw, index) => {
     const line = index + 2;
     const problems: RecordImportProblem[] = [];
-    const values: Record<string, unknown> = { ...defaults };
+    const explicit: Record<string, unknown> = {};
     for (const field of fields) {
       const column = mapping[field.key];
       const cell = column ? (raw[column] ?? '').trim() : '';
@@ -433,8 +475,10 @@ async function analyse<Access>(
       }
       const read = readCell(field, cell, references, labels);
       if ('problem' in read) problems.push(read.problem);
-      else values[field.key] = read.value;
+      else explicit[field.key] = read.value;
     }
+    stated.set(line, explicit);
+    const values: Record<string, unknown> = { ...defaults, ...explicit };
     let existingId: string | undefined;
     for (const key of match ?? []) {
       const value = asText(values[key]);
@@ -473,7 +517,14 @@ async function analyse<Access>(
   });
 
   if (group) {
-    const groups = assemble(group, fields, rows, rowPerRecord);
+    const groups = assemble(
+      group,
+      fields,
+      rows,
+      stated,
+      defaults,
+      rowPerRecord,
+    );
     settleGroups(rows, groups);
     if (options.check && definition.checkGroup)
       for (const entry of groups) {

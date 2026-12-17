@@ -251,6 +251,65 @@ describe('validate and commit', () => {
     }
   });
 
+  it('matches a reference by the id an export wrote, as written or retyped, looking each collection up once', async () => {
+    const lookups: string[] = [];
+    const uuid = '0F8FAD5B-D9CB-469F-A165-70867728950E';
+    const { definition, written } = memoryImport({
+      fields: [
+        { key: 'code', type: 'text', required: true },
+        {
+          key: 'categoryId',
+          type: 'reference',
+          reference: 'categories',
+        },
+        { key: 'parentId', type: 'reference', reference: 'categories' },
+      ],
+      lookup: async (collection) => {
+        lookups.push(collection);
+        return [
+          { id: uuid, names: ['Office'] },
+          { id: 'b2c4e6f8-1a3b-4c5d-8e9f-0a1b2c3d4e5f', names: ['Store'] },
+        ];
+      },
+    });
+    const report = await commitImport(
+      definition,
+      [
+        'code,category,parent',
+        `U-1,${uuid},b2c4e6f8-1a3b-4c5d-8e9f-0a1b2c3d4e5f`,
+        `U-2,${uuid.toLowerCase()},B2C4E6F8_1A3B_4C5D_8E9F_0A1B2C3D4E5F`,
+        'U-3,office,0f8fad5b-0000-0000-0000-000000000000',
+      ].join('\n'),
+      { code: 'code', categoryId: 'category', parentId: 'parent' },
+      access,
+    );
+    expect(lookups).toEqual(['categories']);
+    expect(report.rows.map((row) => [row.status, messages(row)])).toEqual([
+      ['created', []],
+      ['created', []],
+      [
+        'error',
+        [
+          'parentId: no categories named "0f8fad5b-0000-0000-0000-000000000000"',
+        ],
+      ],
+    ]);
+    expect(written.created).toEqual([
+      {
+        source: 'import',
+        code: 'U-1',
+        categoryId: uuid,
+        parentId: 'b2c4e6f8-1a3b-4c5d-8e9f-0a1b2c3d4e5f',
+      },
+      {
+        source: 'import',
+        code: 'U-2',
+        categoryId: uuid,
+        parentId: 'b2c4e6f8-1a3b-4c5d-8e9f-0a1b2c3d4e5f',
+      },
+    ]);
+  });
+
   it('passes what authorize answered to every hook', async () => {
     const seen: unknown[] = [];
     const { definition } = memoryImport({
@@ -278,21 +337,31 @@ describe('validate and commit', () => {
 });
 
 describe('grouped imports', () => {
-  const grouped = () => {
+  const grouped = (
+    options: {
+      keyRequired?: boolean;
+      defaults?: Record<string, unknown>;
+    } = {},
+  ) => {
     const groups: {
       header: Record<string, unknown>;
       lines: Record<string, unknown>[];
     }[] = [];
     const { definition } = memoryImport({
       fields: [
-        { key: 'orderKey', type: 'text', required: true },
+        {
+          key: 'orderKey',
+          type: 'text',
+          required: options.keyRequired ?? true,
+        },
         { key: 'supplier', type: 'text', required: true },
+        { key: 'note', type: 'text' },
         { key: 'item', type: 'text', required: true },
         { key: 'quantity', type: 'number', required: true },
       ],
       match: undefined,
       existing: undefined,
-      defaults: undefined,
+      defaults: options.defaults,
       group: {
         by: 'orderKey',
         lines: { item: 'name', quantity: 'quantity' },
@@ -311,6 +380,7 @@ describe('grouped imports', () => {
   const mapping = {
     orderKey: 'order',
     supplier: 'supplier',
+    note: 'note',
     item: 'item',
     quantity: 'qty',
   };
@@ -386,7 +456,7 @@ describe('grouped imports', () => {
     );
     expect(report.rows.map((row) => [row.line, messages(row)])).toEqual([
       [2, ['"PO-1" not imported: line 3 failed']],
-      [3, ['supplier: differs from the first row of "PO-1" (line 2)']],
+      [3, ['supplier: differs from line 2 of "PO-1"']],
       [4, ['supplier: required']],
       [5, ['Supplier blocked']],
       [6, ['quantity: not a number (x)']],
@@ -442,5 +512,124 @@ describe('grouped imports', () => {
       [5, [expect.objectContaining({ code: 'required', field: 'supplier' })]],
     ]);
     expect(report).toMatchObject({ total: 4, creates: 1, errors: 3 });
+  });
+
+  it('takes a document field from the first row of its group that states it', async () => {
+    const { definition, groups } = grouped();
+    const report = await commitImport(
+      definition,
+      [
+        'order,supplier,note,item,qty',
+        'PO-1,,,Pen,2',
+        'PO-1,Acme,Rush,Ruler,3',
+        'PO-1,Acme,,Lamp,1',
+      ].join('\n'),
+      mapping,
+      access,
+    );
+    expect(report).toMatchObject({ creates: 1, errors: 0 });
+    expect(groups).toEqual([
+      {
+        header: { supplier: 'Acme', note: 'Rush' },
+        lines: [
+          { name: 'Pen', quantity: 2 },
+          { name: 'Ruler', quantity: 3 },
+          { name: 'Lamp', quantity: 1 },
+        ],
+      },
+    ]);
+  });
+
+  it('fails a row stating another value than the row that stated it first', async () => {
+    const { definition, groups } = grouped();
+    const report = await commitImport(
+      definition,
+      [
+        'order,supplier,note,item,qty',
+        'PO-1,Acme,,Pen,2',
+        'PO-1,,Rush,Ruler,3',
+        'PO-1,,Later,Lamp,1',
+      ].join('\n'),
+      mapping,
+      access,
+    );
+    expect(report.rows.map((row) => [row.line, row.problems])).toEqual([
+      [2, [expect.objectContaining({ code: 'groupFailed' })]],
+      [3, [expect.objectContaining({ code: 'groupFailed' })]],
+      [
+        4,
+        [
+          {
+            code: 'differs',
+            field: 'note',
+            message: 'note: differs from line 3 of "PO-1"',
+            params: { group: 'PO-1', line: 3 },
+          },
+        ],
+      ],
+    ]);
+    expect(groups).toEqual([]);
+  });
+
+  it('fills what no row states from the defaults, after the group is assembled', async () => {
+    const { definition, groups } = grouped({
+      defaults: { supplier: 'House', note: 'Imported', status: 'draft' },
+    });
+    const report = await commitImport(
+      definition,
+      [
+        'order,supplier,note,item,qty',
+        'PO-1,Acme,,Pen,2',
+        'PO-1,,,Ruler,3',
+        'PO-2,,,Desk,1',
+      ].join('\n'),
+      mapping,
+      access,
+    );
+    expect(report).toMatchObject({ creates: 2, errors: 0 });
+    expect(groups.map((group) => group.header)).toEqual([
+      { supplier: 'Acme', note: 'Imported', status: 'draft' },
+      { supplier: 'House', note: 'Imported', status: 'draft' },
+    ]);
+  });
+
+  it('asks for a document field only when no row of its group states it', async () => {
+    const { definition, groups } = grouped();
+    const report = await validateImport(
+      definition,
+      ['order,supplier,item,qty', 'PO-1,,Pen,2', 'PO-1,,Ruler,3'].join('\n'),
+      mapping,
+      access,
+    );
+    expect(report.rows.map((row) => [row.line, messages(row)])).toEqual([
+      [2, ['supplier: required']],
+      [3, ['"PO-1" not imported: line 2 failed']],
+    ]);
+    expect(groups).toEqual([]);
+  });
+
+  it('fails a row without its group key, even when the key is optional', async () => {
+    const { definition, groups } = grouped({ keyRequired: false });
+    const report = await commitImport(
+      definition,
+      ['order,supplier,item,qty', 'PO-1,Acme,Pen,2', ',Beta,Desk,1'].join('\n'),
+      mapping,
+      access,
+    );
+    expect(report.rows.map((row) => [row.status, row.problems])).toEqual([
+      ['created', []],
+      [
+        'error',
+        [
+          {
+            code: 'required',
+            field: 'orderKey',
+            message: 'orderKey: required',
+          },
+        ],
+      ],
+    ]);
+    expect(report).toMatchObject({ creates: 1, errors: 1 });
+    expect(groups).toHaveLength(1);
   });
 });

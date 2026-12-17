@@ -47,8 +47,7 @@ const deDE: ImportExportResource = {
     unknownItems: '{{field}}: unbekannt: {{value}}',
     noMatch: '{{field}}: kein Eintrag in {{collection}} namens „{{value}}“',
     duplicate: '{{field}}: „{{value}}“ steht auch in Zeile {{line}}',
-    differs:
-      '{{field}} weicht von der ersten Zeile von „{{group}}“ ab (Zeile {{line}})',
+    differs: '{{field}} weicht von Zeile {{line}} von „{{group}}“ ab',
     groupFailed:
       '„{{group}}“ nicht importiert: Zeile {{line}} hat einen Fehler',
     exists: 'Dieser Datensatz existiert bereits',

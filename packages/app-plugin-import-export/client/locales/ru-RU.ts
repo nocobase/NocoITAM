@@ -58,8 +58,7 @@ const ruRU: ImportExportResource = {
     unknownItems: '{{field}}: неизвестно: {{value}}',
     noMatch: '{{field}}: в «{{collection}}» нет «{{value}}»',
     duplicate: '{{field}}: «{{value}}» уже есть в строке {{line}}',
-    differs:
-      '{{field}} отличается от первой строки «{{group}}» (строка {{line}})',
+    differs: '{{field}} отличается от строки {{line}} «{{group}}»',
     groupFailed: '«{{group}}» не импортирован: в строке {{line}} ошибка',
     exists: 'Эта запись уже существует',
     cannotCreate: 'Этот импорт только обновляет существующие записи',

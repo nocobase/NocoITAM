@@ -46,8 +46,7 @@ const enUS = {
     unknownItems: '{{field}}: unknown {{value}}',
     noMatch: '{{field}}: no {{collection}} named "{{value}}"',
     duplicate: '{{field}}: "{{value}}" also appears on line {{line}}',
-    differs:
-      '{{field}} differs from the first row of "{{group}}" (line {{line}})',
+    differs: '{{field}} differs from line {{line}} of "{{group}}"',
     groupFailed: '"{{group}}" not imported: line {{line}} has a problem',
     exists: 'This record already exists',
     cannotCreate: 'This import only updates existing records',
