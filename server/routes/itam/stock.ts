@@ -20,7 +20,13 @@ import {
 } from '../../providers/itam/stock.js';
 import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
 import { createCrudRoutes } from './crud-routes.js';
-import { OPT_OUT, errorResponse, itamAccess, itamApi } from './http.js';
+import {
+  OPT_OUT,
+  errorResponse,
+  itamAccess,
+  itamApi,
+  maybeDecide,
+} from './http.js';
 
 /** `/api/itam/stock`: accessories, consumables and components. */
 const id = z.string().min(1).max(64);
@@ -241,7 +247,10 @@ export const stockRoutes: AppApiRouteContribution<Application> =
                 );
               }
               return context.json({
-                data: await stock.purchases(context.req.param('id')),
+                data: await stock.purchases(
+                  context.req.param('id'),
+                  await maybeDecide(context, 'purchaseOrderLines', 'read'),
+                ),
               });
             } catch (error) {
               return errorResponse(context, error);

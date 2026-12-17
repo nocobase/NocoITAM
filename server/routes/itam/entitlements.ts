@@ -19,7 +19,13 @@ import {
 } from '../../providers/itam/entitlements.js';
 import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
 import { createCrudRoutes } from './crud-routes.js';
-import { OPT_OUT, errorResponse, itamAccess, itamApi } from './http.js';
+import {
+  OPT_OUT,
+  errorResponse,
+  itamAccess,
+  itamApi,
+  maybeDecide,
+} from './http.js';
 
 /**
  * `/api/itam/entitlements`: both kinds of software entitlement with seat
@@ -208,7 +214,10 @@ export const entitlementRoutes: AppApiRouteContribution<Application> =
                   404,
                 );
               return context.json({
-                data: await entitlements.purchases(context.req.param('id')),
+                data: await entitlements.purchases(
+                  context.req.param('id'),
+                  await maybeDecide(context, 'purchaseOrderLines', 'read'),
+                ),
               });
             } catch (error) {
               return errorResponse(context, error);

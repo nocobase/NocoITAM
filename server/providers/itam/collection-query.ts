@@ -92,7 +92,7 @@ const CASELESS_LIMIT = 1000;
  * ILIKE nor lower(). The Repository's match can ignore case, so the ids it
  * finds stand in for each LIKE. Empty on every other database.
  */
-export async function caselessMatches(
+async function caselessMatches(
   database: DatabaseManager,
   definition: ItamCollectionDefinition,
   q: string | undefined,
@@ -149,7 +149,28 @@ export async function caselessMatches(
   return found;
 }
 
-export function applyListFilters(
+// Matching or ordering by a value reveals it even when the response masks it.
+// Use the same columns for the page, its total and the PostgreSQL search.
+function queryDefinition(
+  definition: ItamCollectionDefinition,
+  output: readonly string[],
+): ItamCollectionDefinition {
+  const fields = output.filter(
+    (field) => !definition.sensitiveFields?.includes(field),
+  );
+  return {
+    ...definition,
+    fields,
+    searchFields: definition.searchFields.filter((field) =>
+      fields.includes(field),
+    ),
+    searchByReference: definition.searchByReference?.filter(({ field }) =>
+      fields.includes(field),
+    ),
+  };
+}
+
+function applyListFilters(
   query: SelectQuery,
   definition: ItamCollectionDefinition,
   options: ListOptions,
@@ -162,7 +183,11 @@ export function applyListFilters(
   const col = (field: string) => `${definition.name}.${field}`;
   let next = query.where((eb) => compileAuthzScope(eb, conditions.scope));
   if (extra) next = extra(next);
-  if (options.ids && options.ids.length > 0) {
+  if (
+    options.ids &&
+    options.ids.length > 0 &&
+    definition.fields.includes('id')
+  ) {
     next = next.where(col('id'), 'in', options.ids);
   }
   for (const [key, value] of Object.entries(options.filter ?? {})) {
@@ -278,27 +303,27 @@ export async function listCollection(
   const fields = outputFields(definition.fields, conditions);
   const page = Math.max(1, options.page ?? 1);
   const pageSize = Math.min(200, Math.max(1, options.pageSize ?? 20));
-  // `a,b` sorts by a, then by b among equals (2026-10-21: a department's
-  // people by status, then by employee number); only registered fields.
-  const [requested, ...thenBy] = (options.sort ?? definition.defaultSort)
+  const queryable = queryDefinition(definition, fields);
+  const canSort = (key: string) => {
+    const reference = definition.sortByReference?.[key];
+    return queryable.fields.includes(reference ? reference.field : key);
+  };
+  // Ignore unavailable keys, including tie-breakers and implicit defaults.
+  const [sort, ...thenBy] = (options.sort ?? '')
     .split(',')
-    .map((key) => key.trim());
-  const byReference = definition.sortByReference?.[requested];
-  const sort =
-    !byReference && definition.fields.includes(requested)
-      ? requested
-      : byReference
-        ? undefined
-        : definition.defaultSort;
+    .map((key) => key.trim())
+    .filter(canSort);
+  const primary = sort ?? [definition.defaultSort, 'id'].find(canSort);
+  const byReference = primary && definition.sortByReference?.[primary];
   const order = options.order === 'desc' ? 'desc' : 'asc';
-  const caseless = await caselessMatches(database, definition, options.q);
+  const caseless = await caselessMatches(database, queryable, options.q);
 
   const countRow = await applyListFilters(
     database
       .query()
       .selectFrom(definition.name)
       .select((eb) => [eb.fn.countAll().as('total')]),
-    definition,
+    queryable,
     options,
     conditions,
     extra,
@@ -317,24 +342,24 @@ export async function listCollection(
           )
           .selectAll(definition.name)
       : base.selectAll(),
-    definition,
+    queryable,
     options,
     conditions,
     extra,
     caseless,
   );
   if (byReference) {
-    listQuery = listQuery
-      .orderBy('sortRef.name', order)
-      .orderBy(`${definition.name}.name`, order);
-  } else if (sort) {
-    listQuery = listQuery.orderBy(sort, order);
+    listQuery = listQuery.orderBy('sortRef.name', order);
+    if (queryable.fields.includes('name'))
+      listQuery = listQuery.orderBy(`${definition.name}.name`, order);
+  } else if (primary) {
+    listQuery = listQuery.orderBy(primary, order);
     for (const key of thenBy)
-      if (key !== sort && definition.fields.includes(key))
+      if (key !== primary && queryable.fields.includes(key))
         listQuery = listQuery.orderBy(key, order);
     // Rows tied on the sort key (repairs sent the same day) keep a stable,
     // newest-first order instead of insertion order.
-    if (sort !== 'createdAt' && definition.fields.includes('createdAt'))
+    if (primary !== 'createdAt' && queryable.fields.includes('createdAt'))
       listQuery = listQuery.orderBy(`${definition.name}.createdAt`, order);
   }
   const rows = await listQuery
@@ -363,7 +388,7 @@ export async function countCollection(
       .query()
       .selectFrom(definition.name)
       .select((eb) => [eb.fn.countAll().as('total')]),
-    definition,
+    queryDefinition(definition, outputFields(definition.fields, conditions)),
     { filter },
     conditions,
     extra,

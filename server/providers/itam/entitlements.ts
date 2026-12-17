@@ -34,6 +34,7 @@ import {
 import type { HistoryService } from './history.js';
 import { reference, unrestrictedImpact } from './delete-parts.js';
 import type { OperationContext } from './devices.js';
+import { purchaseHistory } from './purchase-history.js';
 import type { SettingsService } from './settings.js';
 import { addDays, isoDate, today } from './dates.js';
 
@@ -133,7 +134,10 @@ export interface EntitlementService {
     context: OperationContext,
   ): Promise<Row>;
   /** The purchase orders the entitlement came in through, newest receipt first. */
-  purchases(id: string): Promise<readonly Row[]>;
+  purchases(
+    id: string,
+    lineAccess: DatabaseAuthorizationConditions | undefined,
+  ): Promise<readonly Row[]>;
   /**
    * Adds or removes seats outside a purchase, the way a stock item takes
    * manual stock in: the count is not an editable field, so a change to it
@@ -890,38 +894,8 @@ export function createEntitlementService(
         connection,
       ),
 
-    async purchases(id) {
-      return database
-        .query()
-        .selectFrom('purchaseReceipts')
-        .innerJoin(
-          'purchaseOrders',
-          'purchaseOrders.id',
-          'purchaseReceipts.purchaseOrderId',
-        )
-        .innerJoin(
-          'purchaseOrderLines',
-          'purchaseOrderLines.id',
-          'purchaseReceipts.lineId',
-        )
-        .select([
-          'purchaseReceipts.id as id',
-          'purchaseReceipts.quantity as quantity',
-          'purchaseReceipts.createdAt as receivedAt',
-          'purchaseOrders.id as purchaseOrderId',
-          'purchaseOrders.orderNo as orderNo',
-          'purchaseOrders.reason as reason',
-          'purchaseOrders.status as status',
-          'purchaseOrders.vendorId as vendorId',
-          'purchaseOrders.orderedAt as orderedAt',
-          'purchaseOrders.currency as currency',
-          'purchaseOrderLines.unitPrice as unitPrice',
-        ])
-        .where('purchaseReceipts.generatedType', '=', 'entitlement')
-        .where('purchaseReceipts.generatedId', '=', id)
-        .orderBy('purchaseReceipts.createdAt', 'desc')
-        .execute<Row>()
-        .then((rows) => rows.map((row) => decodeRow(row)));
+    purchases(id, lineAccess) {
+      return purchaseHistory(database, 'entitlement', id, lineAccess);
     },
 
     async create(input, context, conditions) {
