@@ -219,6 +219,37 @@ describe('approver range', () => {
     );
   });
 
+  // A request already names its approver; the reference lookup sends the ids
+  // alone, so the name reads back without `filter[subject]`, even once the
+  // approver has left the range, and only for the ids asked.
+  it('reads back the approvers a request already names', async () => {
+    await save({ roles: ['finance'], revision: 0, requestId: 'r1' });
+    const lookup = async (query: string, user = 'mia') =>
+      (
+        (await (
+          await root.request(`/api/itam/users/approvers?${query}`, {
+            headers: { 'x-test-user': user },
+          })
+        ).json()) as { data: { id: string; name: string }[] }
+      ).data;
+    // Mia is out of the disposals' range now, and is the reader.
+    expect(await lookup('ids=mia')).toEqual([
+      expect.objectContaining({ id: 'mia', name: 'Mia' }),
+    ]);
+    expect(ids(await lookup('ids=mia,sam'))).toEqual(['mia', 'sam']);
+    expect(ids(await lookup('ids=mia&ids=ann'))).toEqual(['ann', 'mia']);
+    expect(
+      ids(await lookup('filter[subject]=disposal&ids=mia', 'ann')),
+    ).toEqual(['mia']);
+    expect(await lookup('ids=nobody')).toEqual([]);
+    // Without ids, the candidate list and its rules stand.
+    expect(ids(await lookup('filter[subject]=disposal'))).toEqual(['ann']);
+    expect(ids(await lookup('filter[subject]=purchaseOrder', 'ann'))).toEqual([
+      'mia',
+    ]);
+    expect(await lookup('q=mia')).toEqual([]);
+  });
+
   it('conflicts on a stale page and saves a resent request once', async () => {
     await save({ users: ['ann'], revision: 0, requestId: 'r1' });
     // The same request again: the first version, nothing new.
