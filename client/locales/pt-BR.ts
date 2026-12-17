@@ -2367,6 +2367,8 @@ const ptBR: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Aqui só são permitidos endereços públicos do Jamf Pro. Para usar um servidor privado, peça ao administrador que configure deviceSync.jamf em config.yml.',
       'Nothing to receive': 'Nada a receber',
       'Some lines of this batch cannot be received':
         'Algumas linhas deste lote não podem ser recebidas',

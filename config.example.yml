@@ -308,6 +308,14 @@ database:
 #     clientSecret: your-client-secret
 #   # Jamf Pro 10.49+: an API client whose role holds only Read Computers and
 #   # Read Mobile Devices; or JAMF_URL, JAMF_CLIENT_ID, JAMF_CLIENT_SECRET.
+#   # For an on-premises server, set all three values below in config.yml
+#   # or use the environment variables above, then restart the server.
+#   # Only operator configuration permits private IPv4 (RFC 1918) and unique
+#   # local IPv6 addresses. Settings accepts only public addresses. To migrate
+#   # a private connection saved in Settings, supply the secret again here.
+#   # Use the direct HTTPS URL. Each pull checks and pins every DNS answer.
+#   # Loopback, link-local and metadata endpoints remain blocked. Redirects
+#   # are refused and each request times out after 30 seconds.
 #   jamf:
 #     url: https://example.jamfcloud.com
 #     clientId: 00000000-0000-0000-0000-000000000000

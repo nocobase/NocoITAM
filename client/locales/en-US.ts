@@ -2384,6 +2384,8 @@ const messages = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.',
       'Nothing to receive': 'Nothing to receive',
       'Some lines of this batch cannot be received':
         'Some lines of this batch cannot be received',

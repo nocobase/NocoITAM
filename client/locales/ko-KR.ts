@@ -2326,6 +2326,8 @@ const koKR: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        '여기서는 Jamf Pro 공인 주소만 사용할 수 있습니다. 내부 서버를 사용하려면 관리자에게 config.yml의 deviceSync.jamf 설정을 요청하세요.',
       'Nothing to receive': '입고할 항목이 없습니다',
       'Some lines of this batch cannot be received':
         '이 배치에 입고할 수 없는 품목이 있습니다. 표시된 문제를 먼저 해결하십시오',

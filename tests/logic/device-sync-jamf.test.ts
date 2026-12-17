@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Response, type RequestInit } from 'undici';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import deviceSyncConfig from '../../server/config/device-sync.js';
 import {
@@ -20,6 +21,10 @@ import {
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
+
+vi.mock('node:dns/promises', () => ({
+  lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+}));
 
 const config = {
   url: 'https://acme.jamfcloud.com/',

@@ -2364,6 +2364,8 @@ const idID: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Hanya alamat publik Jamf Pro yang diizinkan di sini. Untuk server privat, minta administrator mengatur deviceSync.jamf di config.yml.',
       'Nothing to receive': 'Tidak ada yang perlu diterima',
       'Some lines of this batch cannot be received':
         'Beberapa baris dalam batch ini tidak dapat diterima',

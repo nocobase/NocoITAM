@@ -2342,6 +2342,8 @@ const viVN: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Ở đây chỉ được dùng địa chỉ Jamf Pro công cộng. Với máy chủ nội bộ, hãy yêu cầu quản trị viên cấu hình deviceSync.jamf trong config.yml.',
       'Nothing to receive': 'Không có gì để nhận',
       'Some lines of this batch cannot be received':
         'Một số dòng của lô này không thể nhận',

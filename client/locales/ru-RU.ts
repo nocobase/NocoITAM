@@ -2508,6 +2508,8 @@ const ruRU: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Здесь разрешены только публичные адреса Jamf Pro. Для подключения к внутреннему серверу попросите администратора настроить deviceSync.jamf в config.yml.',
       'Nothing to receive': 'Нечего принимать',
       'Some lines of this batch cannot be received':
         'Некоторые позиции этой партии нельзя принять',

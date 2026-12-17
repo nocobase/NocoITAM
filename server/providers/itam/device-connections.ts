@@ -18,8 +18,10 @@ import {
   configuredSources,
   DEVICE_SOURCES,
   type DeviceSourceKey,
+  type EffectiveDeviceSyncConfig,
   type HttpOptions,
 } from './device-sources.js';
+import { jamfAddresses } from './jamf-address.js';
 import { demoPlatforms } from './device-demo-source.js';
 import { BusinessRuleError } from './errors.js';
 import type { HistoryService } from './history.js';
@@ -84,7 +86,7 @@ export interface ConnectionInput {
   readonly tenantId?: string;
   readonly url?: string;
   readonly clientId?: string;
-  /** Left out when saving again keeps the secret already stored. */
+  /** Omit to keep the stored secret for the same Jamf address or Intune. */
   readonly clientSecret?: string;
 }
 
@@ -98,7 +100,7 @@ export interface DeviceConnectionsService {
   secretsReady(): boolean;
   describe(): Promise<ConnectionView[]>;
   /** The connections a pull uses: `config.yml`'s, then the page's. */
-  effective(): Promise<DeviceSyncConfig>;
+  effective(): Promise<EffectiveDeviceSyncConfig>;
   /**
    * The platforms the demo stands in for: its records are there and no
    * connection names the platform.
@@ -211,13 +213,16 @@ export function createDeviceConnectionsService(deps: {
     }
   };
 
-  /** `config.yml`'s connection of the platform, when it is complete. */
+  /** Mark the complete operator connection here, never on input or a stored row. */
   const fromConfig = (
     source: DeviceSourceKey,
-  ): (IntuneSourceConfig & JamfSourceConfig) | undefined => {
+  ):
+    | (IntuneSourceConfig & JamfSourceConfig & { origin?: 'config' })
+    | undefined => {
     const values: (IntuneSourceConfig & JamfSourceConfig) | undefined =
       deps.config()?.[source];
-    return complete(source, values) ? values : undefined;
+    if (!complete(source, values)) return undefined;
+    return source === 'jamf' ? { ...values, origin: 'config' } : values;
   };
 
   const view = (
@@ -253,23 +258,20 @@ export function createDeviceConnectionsService(deps: {
     input: ConnectionInput,
     row: Row | undefined,
   ) => {
-    const stored = opened(row);
+    const url = trimmed(input.url ?? row?.url).replace(/\/+$/, '');
+    const reuseSecret = source !== 'jamf' || url === row?.url;
     const values = {
-      tenantId: trimmed(input.tenantId ?? stored?.tenantId),
-      url: trimmed(input.url ?? stored?.url).replace(/\/+$/, ''),
-      clientId: trimmed(input.clientId ?? stored?.clientId),
+      tenantId: trimmed(input.tenantId ?? row?.tenantId),
+      url,
+      clientId: trimmed(input.clientId ?? row?.clientId),
       clientSecret:
-        trimmed(input.clientSecret) || trimmed(stored?.clientSecret),
+        trimmed(input.clientSecret) ||
+        (reuseSecret ? trimmed(opened(row)?.clientSecret) : ''),
     };
     if (source === 'intune' && !values.tenantId)
       throw new BusinessRuleError(
         'The tenant ID is required',
         'deviceSync.tenantRequired',
-      );
-    if (source === 'jamf' && !/^https:\/\/[^/\s]+/.test(values.url))
-      throw new BusinessRuleError(
-        'The Jamf Pro address must start with https://',
-        'deviceSync.urlInvalid',
       );
     if (!values.clientId)
       throw new BusinessRuleError(
@@ -316,12 +318,9 @@ export function createDeviceConnectionsService(deps: {
 
     async effective() {
       const stored = await rows();
-      const result: DeviceSyncConfig = {};
-      for (const source of DEVICE_SOURCES) {
-        const values = fromConfig(source) ?? opened(stored.get(source));
-        if (values) (result as Record<string, unknown>)[source] = values;
-      }
-      return result;
+      const intune = fromConfig('intune') ?? opened(stored.get('intune'));
+      const jamf = fromConfig('jamf') ?? opened(stored.get('jamf'));
+      return { ...(intune && { intune }), ...(jamf && { jamf }) };
     },
 
     async save(source, input, actorId) {
@@ -334,6 +333,7 @@ export function createDeviceConnectionsService(deps: {
         );
       const existing = (await rows()).get(source);
       const values = merged(source, input, existing);
+      if (source === 'jamf') await jamfAddresses(values.url);
       const now = new Date();
       const record = {
         tenantId: source === 'intune' ? values.tenantId : null,
