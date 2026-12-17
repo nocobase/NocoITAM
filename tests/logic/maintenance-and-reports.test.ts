@@ -473,6 +473,63 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect(listed.map((row) => row.id)).toEqual([spare.id]);
   });
 
+  it('judges low stock by the free quantity on the card, the list and the reminder alike', async () => {
+    // The card used to compare the total with the water level, so ten in
+    // stock with eight out read as fine while the view and the reminder
+    // called it low (fixed 2026-12-17).
+    const componentCategory = await create('master/categories', {
+      name: 'RAM',
+      appliesTo: 'component',
+    });
+    const maker = await create('master/manufacturers', {
+      name: 'Test Kingston',
+    });
+    const componentModel = await create('master/models', {
+      name: '16GB DDR5',
+      categoryId: componentCategory.id,
+      manufacturerId: maker.id,
+    });
+    const item = (name: string) =>
+      create('stock', {
+        kind: 'component',
+        name,
+        categoryId: componentCategory.id,
+        modelId: componentModel.id,
+        locationId,
+        totalQuantity: 10,
+        minimumQuantity: 5,
+      });
+    const low = await item('16GB DDR5 A');
+    const atLevel = await item('16GB DDR5 B');
+    const database = app.container.resolve(databaseManagerToken);
+    for (const [id, used] of [
+      [low.id, 8],
+      [atLevel.id, 5],
+    ] as const)
+      await database
+        .query()
+        .updateTable('stockItems')
+        .set({ usedQuantity: used })
+        .where('id', '=', id)
+        .execute();
+
+    // Two free against five is low; five free against five is not.
+    const stats = await data<{ total: number; belowMinimum: number }>(
+      await get('stock/stats?kind=component'),
+    );
+    expect(stats).toMatchObject({ total: 2, belowMinimum: 1 });
+    const listed = await data<{ id: string }[]>(
+      await get('stock?filter[kind]=component&filter[view]=lowStock'),
+    );
+    expect(listed.map((row) => row.id)).toEqual([low.id]);
+    const reminders = await app.container
+      .resolve(maintenanceServiceToken)
+      .reminderCounts();
+    expect(
+      reminders.find((entry) => entry.kind === 'lowComponents')?.count,
+    ).toBe(1);
+  });
+
   it('counts subscriptions paying for idle seats, not perpetual licences', async () => {
     // Both have every seat free, past the idle ratio (2026-10-28).
     const subscription = await create('entitlements', {
