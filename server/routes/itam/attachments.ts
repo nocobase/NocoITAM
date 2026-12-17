@@ -11,7 +11,7 @@ import {
   defineRootRoutes,
   type AppRouteContribution,
 } from '@nocobase/app-server/router';
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 
 import {
@@ -23,7 +23,9 @@ import {
   type AttachmentOwnerType,
 } from '../../providers/itam/attachments.js';
 import {
+  decideFor,
   errorResponse,
+  ForbiddenError,
   itamAccess,
   itamApi,
   principalId,
@@ -33,8 +35,7 @@ import {
 
 /**
  * File upload / download for ITAM attachments, plus the links between files
- * and records. The file plugin's routes are public by design; every path
- * they expose is listed here and put behind authentication. Linking a file
+ * and records. The file plugin's routes are public by default. Linking a file
  * to a record, or detaching it, requires the record's `update` grant; reading
  * its attachments requires `read`.
  */
@@ -42,22 +43,36 @@ export const ATTACHMENT_RESOURCE = 'itamAttachments';
 const ACCESS_PATH = '/uploads/itam';
 
 /**
- * Since template beta.43 a file Repository is bound to a Policy. These routes
- * authorize every call themselves against the owner record's grants (an
- * upload needs the record's `update`, a read its `read`), so the Repository
- * Policy leaves the rows open and the route stays the gate — the same
- * arrangement as `unrestricted()` for the ITAM services.
+ * The file repository has no owner column. Access checks belong on the
+ * routes, before the plugin reads the request body or touches storage.
  */
 const FILE_POLICY = buildRepositoryPolicy((policy) =>
   policy.read(true).create(true).update(true).delete(true),
 );
-const FILE_ACTIONS = [
-  'findMany',
-  'findOne',
-  'deleteOne',
-  'uploadOne',
-  'uploadMany',
-] as const;
+const FILE_ACTIONS = ['findOne', 'deleteOne', 'uploadMany'] as const;
+
+// The repository requests have no owner record. Check the attachment grant
+// itself, and never turn a scoped read into a repository-wide listing.
+function requireAttachmentAccess(
+  action: 'read' | 'create',
+): MiddlewareHandler<AuthorizationEnv> {
+  return async (context, next) => {
+    try {
+      const conditions = await decideFor(context, 'attachmentLinks', action, {
+        fields: action === 'create' ? { input: ['fileId'] } : {},
+      });
+      if (
+        conditions.scope !== true ||
+        (action === 'read' && !conditions.allFields)
+      ) {
+        throw new ForbiddenError('Not allowed');
+      }
+    } catch (error) {
+      return errorResponse(context, error);
+    }
+    await next();
+  };
+}
 
 const fileContributions = defineFileRepositoryApiRoutes({
   repositories: [
@@ -79,7 +94,7 @@ const fileContributions = defineFileRepositoryApiRoutes({
   ],
 });
 
-/** The plugin's routers, each mounted behind `auth.required()` on its exact paths. */
+/** Mount access checks before the file plugin's routers. */
 export const attachmentFileRoutes: readonly AppRouteContribution<Application>[] =
   fileContributions.map((contribution) =>
     contribution.scope === 'api'
@@ -89,6 +104,17 @@ export const attachmentFileRoutes: readonly AppRouteContribution<Application>[] 
           for (const action of FILE_ACTIONS) {
             router.use(`/${ATTACHMENT_RESOURCE}:${action}`, auth.required());
           }
+          const access = itamAccess(app.container);
+          router.use(
+            `/${ATTACHMENT_RESOURCE}/findMany`,
+            ...access,
+            requireAttachmentAccess('read'),
+          );
+          router.use(
+            `/${ATTACHMENT_RESOURCE}/uploadOne`,
+            ...access,
+            requireAttachmentAccess('create'),
+          );
           router.route('/', await contribution.createRouter(app));
           return router;
         })

@@ -339,6 +339,54 @@ test('builds the quality dataset at startup, matching what the API enforces', as
   expect(again.manifest.entities).toEqual(manifest.entities);
 });
 
+test('checks attachment access before listing or storing files', async ({
+  app,
+  testApp,
+  request,
+}) => {
+  const manifest = await readManifest(
+    app.paths.storage('quality/manifest.json'),
+  );
+  const login = (key: string) =>
+    signIn(testApp, {
+      email: manifest.identities.find((user) => user.key === key)!.signIn.email,
+      password,
+    });
+  const member = await login('member');
+  const support = await login('support');
+  const filename = 'attachment-access.txt';
+  const list = (cookie = '') =>
+    request('/itamAttachments/findMany', {
+      method: 'POST',
+      headers: { cookie, Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filter: { filename } }),
+    });
+  const upload = (cookie = '') => {
+    const body = new FormData();
+    body.set('file', new File(['evidence'], filename, { type: 'text/plain' }));
+    return request('/itamAttachments/uploadOne', {
+      method: 'POST',
+      headers: { cookie, Origin: origin },
+      body,
+    });
+  };
+
+  expect((await list()).status).toBe(401);
+  expect((await upload()).status).toBe(401);
+  expect((await list(member.cookie)).status).toBe(403);
+  expect((await upload(member.cookie)).status).toBe(403);
+  expect(await (await list(support.cookie)).json()).toMatchObject({ data: [] });
+
+  const created = await upload(support.cookie);
+  expect(created.status).toBe(201);
+  const { data } = await created.json();
+  const listed = await list(support.cookie);
+  expect(listed.status).toBe(200);
+  expect(await listed.json()).toMatchObject({
+    data: [{ id: data.record.id, filename }],
+  });
+});
+
 test('refuses a database holding business data it did not write', async ({
   app,
   testApp,

@@ -39,9 +39,15 @@ function: Record history and files
     "permission": true
   },
   {
+    "key": "records.list-files",
+    "title": "An operator finds a file in the attachment library",
+    "expected": "Only signed-in users with full attachment read access can see the matching files.",
+    "permission": true
+  },
+  {
     "key": "records.upload",
     "title": "An operator adds supporting evidence to a record",
-    "expected": "The uploaded file appears in the record's attachments.",
+    "expected": "The uploaded file appears in the record's attachments. Uploads by guests or users without attachment creation permission leave no file behind.",
     "permission": true
   },
   {
