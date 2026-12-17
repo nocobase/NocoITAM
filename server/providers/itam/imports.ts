@@ -141,7 +141,6 @@ export const IMPORT_SPECS: Readonly<Record<string, ImportSpec>> = {
       text('code'),
       text('specification'),
       num('warrantyMonths'),
-      num('replacementMonths'),
       date('releaseDate'),
       date('eolDate'),
       date('eosDate'),

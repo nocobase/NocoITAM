@@ -892,10 +892,8 @@ export default class ItamProvider extends ServiceProvider<Application> {
         onboarding: container.resolve(onboardingServiceToken),
         settings: container.resolve(settingsServiceToken),
         runner: createAssistantRunner(container),
-        locale: () =>
-          process.env.APP_DEFAULT_LOCALE ??
-          this.app.config?.get<AppI18nConfig>('i18n')?.defaultLocale ??
-          'en-US',
+        // The AI working language (`ai-language.ts`).
+        locale: () => container.resolve(aiLanguageToken).current(),
         touched: () => container.resolve(itamChangesToken).touched(),
         log: (message, error) => {
           if (container.has(loggingToken))

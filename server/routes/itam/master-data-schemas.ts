@@ -86,7 +86,6 @@ const schemas: Readonly<
     imageFileId: optionalId,
     imageCredit: optionalText,
     warrantyMonths: optionalInt,
-    replacementMonths: optionalInt,
     releaseDate: optionalDate,
     eolDate: optionalDate,
     eosDate: optionalDate,
