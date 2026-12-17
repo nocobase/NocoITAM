@@ -826,8 +826,9 @@ function FilterChip({
 /**
  * The server's groups for `term`, with `group`'s rows read again at more
  * rows when one is picked on its own; the others keep their counts for the
- * chips. The previous answer stays on screen while the next one loads, so
- * the list does not blink empty between keystrokes.
+ * chips. Only answers for `term` show: one for words no longer typed would
+ * put their rows and counts beside the new ones, so until the answer for
+ * everything arrives the list holds at most the picked group's own answer.
  */
 function useRecordResults(
   term: string,
@@ -839,18 +840,18 @@ function useRecordResults(
   const all = useRecordRequest(term, null);
   const only = useRecordRequest(group ? term : '', group);
   if (!term) return { data: undefined, loading: false };
-  // Until the picked group's own answer for these words arrives, it shows
-  // the rows the answer for everything has: the last one may be for other
-  // words, and mixing it in would show their rows and count.
+  const everything = all.loading ? undefined : all.data;
   const picked =
     group && !only.loading
       ? only.data?.find((found) => found.key === group)
       : undefined;
+  if (!everything)
+    return { data: picked ? [picked] : undefined, loading: true };
   return {
     data: picked
-      ? all.data?.map((found) => (found.key === group ? picked : found))
-      : all.data,
-    loading: all.loading,
+      ? everything.map((found) => (found.key === group ? picked : found))
+      : everything,
+    loading: false,
   };
 }
 

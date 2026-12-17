@@ -415,6 +415,87 @@ describe('GlobalSearchDialog', () => {
       expect(chips()).toContain('People2');
     });
 
+    /**
+     * The server's groups differ by the words: `one` finds seven people and
+     * a device, `two` two people and no device; a request named in `held`
+     * waits until the test releases it.
+     */
+    const byWordsApi = (held: Map<string, Promise<void>>) =>
+      answerApi(async (call) => {
+        const query = call.query as Record<string, string>;
+        await held.get(`${query.q}|${query.groups ?? ''}`);
+        const rows = named(query.q!);
+        const all = [
+          {
+            key: 'people',
+            total: rows.length,
+            rows: rows.slice(0, Number(query.limit ?? 5)),
+          },
+          ...(query.q === 'one'
+            ? [
+                {
+                  key: 'devices',
+                  total: 1,
+                  rows: [{ id: 'd1', name: 'Laptop' }],
+                },
+              ]
+            : []),
+        ];
+        return {
+          data: query.groups
+            ? all.filter((group) => group.key === query.groups)
+            : all,
+        };
+      });
+
+    it('shows nothing of the previous words while the answer for everything loads after the picked group’s', async () => {
+      const held = new Map<string, Promise<void>>();
+      await renderWithApp(
+        <Opened groups={groups([], [])} sources={[pages([])]} />,
+        { plugins: [globalSearch()], fetch: byWordsApi(held) },
+      );
+      await type('one');
+      expect(await screen.findByText('First 5')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /People\s*7/ }));
+      expect(await screen.findByText('First 7')).toBeTruthy();
+
+      const release = hold(held, 'two|');
+      await type('two');
+      expect(await screen.findByText('Second 2')).toBeTruthy();
+      expect(screen.queryByText(/^First \d$/)).toBeNull();
+      expect(screen.queryByText('Laptop')).toBeNull();
+      expect(screen.queryByRole('button', { name: /People\s*7/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Devices/ })).toBeNull();
+      await release();
+      expect(screen.getByText('Second 2')).toBeTruthy();
+      expect(screen.queryByText('Laptop')).toBeNull();
+      expect(screen.queryByText(/^First \d$/)).toBeNull();
+    });
+
+    it('shows nothing of the previous words when the picked group has nothing for the new ones and everything is still loading', async () => {
+      const held = new Map<string, Promise<void>>();
+      await renderWithApp(
+        <Opened groups={groups([], [])} sources={[pages([])]} />,
+        { plugins: [globalSearch()], fetch: byWordsApi(held) },
+      );
+      await type('one');
+      expect(await screen.findByText('First 5')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /Devices\s*1/ }));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+
+      const release = hold(held, 'two|');
+      await type('two');
+      expect(screen.queryByText('Laptop')).toBeNull();
+      expect(screen.queryByText(/^First \d$/)).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Show only' })).toBeNull();
+      expect(screen.getByText('Searching…')).toBeTruthy();
+      await release();
+      expect(await screen.findByText('Second 2')).toBeTruthy();
+      expect(screen.queryByText('Laptop')).toBeNull();
+    });
+
     it('drops the answer for words replaced before it arrived', async () => {
       const held = new Map<string, Promise<void>>();
       await render(held);
