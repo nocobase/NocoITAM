@@ -1,5 +1,6 @@
 import { createUuid, useToaster } from '@nocobase/app-client';
 import {
+  agentsQueryClient,
   chatKeys,
   newConversationAgent,
   useChatAgents,
@@ -19,7 +20,6 @@ import {
 } from '@nocobase/app-plugin-agents/shared/conversations';
 import type { ModelRef } from '@nocobase/app-plugin-agents/shared/models';
 import { useTranslation } from '@nocobase/i18n/client';
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useAiStatus } from './ai.js';
@@ -320,7 +320,6 @@ export function useSearchQuestion(): (question: string) => Promise<string> {
   const { t } = useTranslation();
   const startConversation = useStartConversation();
   const chatApi = useChatApi();
-  const queryClient = useQueryClient();
   return useCallback(
     async (question) => {
       const conversationId = await startConversation({
@@ -330,9 +329,11 @@ export function useSearchQuestion(): (question: string) => Promise<string> {
       await chatApi
         .updateConversation(conversationId, { title: question.slice(0, 200) })
         .catch(() => undefined);
-      void queryClient.invalidateQueries({ queryKey: chatKeys.lists });
+      // The conversation lists live in the Agents plugin's own query
+      // client, not the application's, so the new title shows there.
+      void agentsQueryClient().invalidateQueries({ queryKey: chatKeys.lists });
       return conversationId;
     },
-    [t, startConversation, chatApi, queryClient],
+    [t, startConversation, chatApi],
   );
 }

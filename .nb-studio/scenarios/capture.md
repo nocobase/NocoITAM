@@ -43,6 +43,26 @@ function: AI form capture
     "key": "capture.disposal",
     "title": "An operator reads a disposal certificate",
     "expected": "The form suggests the certificate details for review."
+  },
+  {
+    "key": "capture.refineClear",
+    "title": "An operator empties a value while refining a maker, model or category",
+    "expected": "After Save, the record shows that value as empty."
+  },
+  {
+    "key": "capture.closeWhileReading",
+    "title": "A buyer closes AI organise while a document is still uploading or being read",
+    "expected": "Reopening the dialog shows it ready for new material, and the late reading fills nothing."
+  },
+  {
+    "key": "capture.formSwitch",
+    "title": "An administrator turns off Form capture's Purchasing forms while Asset Steward stays on",
+    "expected": "Without reloading the page, the new purchase order dialog opens as the plain form with no AI organise tab."
+  },
+  {
+    "key": "capture.formSwitchStewardOff",
+    "title": "An administrator turns Asset Steward off while Form capture's Purchasing forms stay on",
+    "expected": "The new purchase order dialog still opens on AI organise."
   }
 ]
 ```

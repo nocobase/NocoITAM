@@ -19,6 +19,8 @@ const state = vi.hoisted(() => ({
   created: [] as unknown[],
   updated: [] as unknown[],
   /** A task's own answer, over `answer`. */
+  // The model's category, with the extended fields its template asks for.
+  category: undefined as Record<string, unknown> | undefined,
   answers: {} as Record<
     string,
     { reading: Record<string, unknown> | null; said: string }
@@ -70,7 +72,7 @@ vi.mock('../../client/lib/itam/api.js', () => ({
     },
     isSuccess: true,
   }),
-  useItamRecord: () => ({ data: undefined }),
+  useItamRecord: () => ({ data: state.category, isSuccess: true }),
   useItamMutations: () => ({
     create: {
       mutateAsync: (values: unknown) => {
@@ -134,7 +136,8 @@ vi.mock('../../client/components/itam/field-input.js', () => ({
       id={id}
       aria-label={id}
       value={value === null || value === undefined ? '' : String(value)}
-      onChange={(event) => onChange(event.target.value)}
+      // Emptied, as the real inputs answer it.
+      onChange={(event) => onChange(event.target.value || null)}
     />
   ),
 }));
@@ -147,6 +150,7 @@ beforeEach(() => {
     said: 'No EOL date published; check the code.',
   };
   state.requests = [];
+  state.category = undefined;
   state.created = [];
   state.updated = [];
   state.answers = {};
@@ -322,6 +326,99 @@ it('refines a model on the books in its own form', async () => {
       }),
     },
   ]);
+});
+
+// A value emptied while refining is saved as emptied (it was dropped, and the
+// record kept it), and what stayed as the record had it is not sent again.
+it('saves a value emptied while refining a model', async () => {
+  await act(async () => {
+    render(
+      <MasterCreateDialog
+        collection='models'
+        open
+        record={{
+          id: 'm9',
+          name: 'OptiPlex 7010',
+          manufacturerId: 'mfr-dell',
+          code: 'OLD',
+          warrantyMonths: 12,
+        }}
+        onOpenChange={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+  });
+  fireEvent.change(screen.getByLabelText('form-code'), {
+    target: { value: '' },
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  });
+  expect(state.updated).toHaveLength(1);
+  const { input } = state.updated[0] as { input: Record<string, unknown> };
+  expect(input).toMatchObject({ code: null, $origin: 'ai' });
+  expect(input).not.toHaveProperty('manufacturerId');
+});
+
+// The extended fields are one stored object: emptying the last of them
+// saves it empty, and emptying one keeps the others (2026-12-17; before, the
+// old values stayed on the record).
+const refineWithAttributes = async (attributes: Record<string, unknown>) => {
+  state.category = {
+    id: 'cat-laptop',
+    fieldTemplate: [
+      { key: 'cpu', label: 'CPU', type: 'text' },
+      { key: 'ram', label: 'RAM', type: 'text' },
+    ],
+  };
+  await act(async () => {
+    render(
+      <MasterCreateDialog
+        collection='models'
+        open
+        record={{
+          id: 'm9',
+          name: 'MacBook Pro 14',
+          manufacturerId: 'mfr-dell',
+          categoryId: 'cat-laptop',
+          attributes,
+        }}
+        onOpenChange={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+  });
+};
+const saveRefine = async () => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  });
+  expect(state.updated).toHaveLength(1);
+  return (state.updated[0] as { input: Record<string, unknown> }).input;
+};
+
+it('saves the extended fields empty when the last one is emptied', async () => {
+  await refineWithAttributes({ cpu: 'M3' });
+  expect(screen.getByLabelText('form-attributes.cpu')).toHaveValue('M3');
+  fireEvent.change(screen.getByLabelText('form-attributes.cpu'), {
+    target: { value: '' },
+  });
+  expect(await saveRefine()).toMatchObject({ attributes: {} });
+});
+
+it('keeps the other extended fields when one is emptied', async () => {
+  await refineWithAttributes({ cpu: 'M3', ram: '16 GB' });
+  fireEvent.change(screen.getByLabelText('form-attributes.cpu'), {
+    target: { value: '' },
+  });
+  const input = await saveRefine();
+  expect(input.attributes).toEqual({ ram: '16 GB' });
+  expect(input).not.toHaveProperty('attributes.cpu');
+});
+
+it('sends no extended fields when none of them changed', async () => {
+  await refineWithAttributes({ cpu: 'M3', ram: '16 GB' });
+  expect(await saveRefine()).not.toHaveProperty('attributes');
 });
 
 // A software product has no category fields to wait for: 完善 asks at once

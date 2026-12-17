@@ -409,7 +409,9 @@ function CategoryCreateForm({
       }
       fields={fields}
       columns={2}
-      {...(record ? { recordId: text(record.id) } : {})}
+      // 完善 edits the record: the form sends what differs from it, so a value
+      // emptied here is sent as emptied rather than dropped.
+      {...(record ? { recordId: text(record.id), initial: record } : {})}
       values={values}
       onValuesChange={(next, key) => {
         setValues(next);

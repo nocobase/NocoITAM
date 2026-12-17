@@ -100,6 +100,11 @@ function: Software entitlements
     "key": "entitlements.attachments",
     "title": "A license manager checks supporting files",
     "expected": "The entitlement lists its linked license file."
+  },
+  {
+    "key": "entitlements.inlinePrice",
+    "title": "An asset manager changes a subscription's unit price and currency in place",
+    "expected": "After Save, the unit price shows the new amount in the new currency."
   }
 ]
 ```

@@ -123,12 +123,18 @@ export function InlineField({
       Boolean(renderInput) ||
       field.type === 'multiselect' ||
       Boolean(field.dependent) ||
-      Boolean(field.alternateField);
+      Boolean(field.alternateField) ||
+      // An amount with its currency: picking the currency opens a list in a
+      // pop-up, which takes the focus, so leaving the amount cannot save.
+      Boolean(field.currencyField);
     const immediate =
       !composite &&
       (field.type === 'boolean' ||
         field.type === 'select' ||
         field.type === 'reference' ||
+        field.type === 'currency' ||
+        // A position is picked from its department's list.
+        Boolean(field.positionOf) ||
         // A date is picked from a calendar, and the pick is the answer.
         field.type === 'date');
     // A write-only field cannot be emptied by leaving the editor empty —

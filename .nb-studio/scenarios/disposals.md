@@ -66,6 +66,11 @@ function: Disposals
     "key": "disposals.attachments",
     "title": "An operator checks disposal evidence",
     "expected": "The disposal lists the attached certificate."
+  },
+  {
+    "key": "disposals.executeAfterInlineEdit",
+    "title": "The owner executes a disposal after changing its recipient and data wipe in place",
+    "expected": "The execution dialog opens with the new recipient and data wipe, and the executed disposal keeps them."
   }
 ]
 ```
