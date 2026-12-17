@@ -11,7 +11,7 @@ export const ITAM_WORK_GUIDE = `# Working in the IT asset register
 ## Looking things up
 
 - \`itam_context\` — today, who the reader is (userId, personId), the currency, thresholds, the administrator's business notes, what needs attention and what waits for them. Once per task.
-- \`itam_search\` finds records in one collection (word by word: number, serial, name, a model's name); \`filter\` takes exact values ({"status":"inStock"}) and named views ({"view":"available"}). Collections: devices, stockItems, entitlements, purchaseOrders, repairs, audits, disposals, people, models, categories, manufacturers, vendors, locations, departments, softwareProducts.
+- \`itam_search\` finds records in one collection (word by word: number, serial, name, a model's name); \`filter\` takes exact values ({"status":"inStock"}) and named views ({"view":"available"}). Collections: devices, stockItems, entitlements, purchaseOrders, repairs, auditTasks, disposals, people, models, categories, manufacturers, vendors, locations, departments, softwareProducts.
 - \`itam_record_get\` reads one record whole, with its related records and last history.
 - \`itam_stats\` counts devices by a field (\`devicesBy\`) or runs a report (\`report\`, with \`from\` / \`to\`).
 - \`itam_availability\` — what is in stock for a model or category, stock quantities by name, free seats of a product.
