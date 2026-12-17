@@ -508,7 +508,11 @@ async function materialOf(
         () => ({}),
       );
       const idle = await reader
-        .list('devices', { filter: { view: 'idle', modelId }, pageSize: 5 })
+        .list('devices', {
+          filter: { view: 'idle' },
+          serverFilter: { modelId },
+          pageSize: 5,
+        })
         .catch(() => null);
       const model = await reader.get('models', modelId).catch(() => undefined);
       const categoryId = asText(model?.categoryId);
@@ -590,7 +594,10 @@ async function earlierDecisions(
   const listed = await approvals
     .list(
       {
-        filter: { subjectType: subject, status: ['approved', 'rejected'] },
+        serverFilter: {
+          subjectType: subject,
+          status: ['approved', 'rejected'],
+        },
         sort: 'decidedAt',
         order: 'desc',
         pageSize: 12,

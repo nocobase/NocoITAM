@@ -140,7 +140,7 @@ export function registerItamGlobalSearch(
         if (!conditions) return null;
         const result = await domains.list(
           group.collection,
-          { q, filter: group.filter, page: 1, pageSize: limit },
+          { q, serverFilter: group.filter, page: 1, pageSize: limit },
           conditions,
         );
         if (result.total === 0) return { total: 0, rows: [] };

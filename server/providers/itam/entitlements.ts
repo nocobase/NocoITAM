@@ -736,7 +736,11 @@ export function createEntitlementService(
       return listCollection(
         database,
         definition,
-        { ...options, filter: { ...rest, ...named.filter } },
+        {
+          ...options,
+          filter: rest,
+          serverFilter: { ...options.serverFilter, ...named.filter },
+        },
         conditions,
         {},
         named.extra,
