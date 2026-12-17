@@ -166,8 +166,7 @@ describe('stock and software entitlements', () => {
     });
     expect(refused.status).toBe(400);
     expect(
-      ((await refused.json()) as { error: { issues: { path: string }[] } })
-        .error.issues,
+      ((await refused.json()) as { issues: { path: string }[] }).issues,
     ).toEqual([expect.objectContaining({ path: 'name' })]);
   });
 
