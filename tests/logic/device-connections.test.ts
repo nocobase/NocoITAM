@@ -16,6 +16,8 @@ import {
   createDeviceConnectionsService,
   deviceConnectionsServiceToken,
 } from '../../server/providers/itam/device-connections.js';
+import { configuredSources } from '../../server/providers/itam/device-sources.js';
+import { createDeviceSyncService } from '../../server/providers/itam/device-sync.js';
 import {
   historyServiceToken,
   type HistoryService,
@@ -24,8 +26,10 @@ import { deviceSyncRoutes } from '../../server/routes/itam/device-sync.js';
 import { createTestDatabase, schemaClient } from '../support/test-database.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
 
+const dns = vi.hoisted(() => ({ privateHost: 'private.example' }));
 vi.mock('node:dns/promises', () => ({
   lookup: async (host: string) => {
+    if (host === dns.privateHost) return [{ address: '10.1.2.3', family: 4 }];
     const addresses = [{ address: '93.184.216.34', family: 4 }];
     if (host === 'mixed.example')
       addresses.push({ address: '10.0.0.1', family: 4 });
@@ -66,6 +70,7 @@ describe('device sync connections entered on the settings page', () => {
   });
 
   afterEach(async () => {
+    dns.privateHost = 'private.example';
     vi.mocked(fetch).mockReset();
     await app.destroy();
   });
@@ -267,21 +272,109 @@ describe('device sync connections entered on the settings page', () => {
     for (const url of [
       'https://127.0.0.1:1',
       'https://[::1]',
+      'https://169.254.169.254',
+      'https://[::ffff:127.0.0.1]',
+      'https://2130706433',
+      'https://10.1.2.3',
+      'https://private.example',
       'https://mixed.example',
     ]) {
-      const input = { url, clientId: 'c', clientSecret: 'first' };
+      const input = {
+        url,
+        clientId: 'c',
+        clientSecret: 'first',
+        origin: 'config',
+        allowPrivateHosts: ['private.example'],
+      };
       for (const response of [
         await app.request(path + '/test', { ...json(input), ...support }),
         await app.request(path, { ...put(input), ...support }),
       ]) {
         expect(response.status).toBe(422);
-        expect(await response.json()).toMatchObject({
+        const body = await response.json();
+        expect(body).toMatchObject({
           rule: 'deviceSync.urlInvalid',
         });
+        if (url === 'https://private.example' || url === 'https://10.1.2.3')
+          expect(body).toMatchObject({
+            message: expect.stringMatching(
+              /public.*deviceSync\.jamf.*config\.yml/,
+            ),
+          });
       }
     }
     expect(fetch).not.toHaveBeenCalled();
     expect(await connections().effective()).toEqual({});
+
+    // The same hostname was public when saved. A later pull must still
+    // apply the settings policy, even if the request claimed config origin.
+    dns.privateHost = '';
+    const saved = await app.request(path, {
+      ...put({
+        url: 'https://private.example',
+        clientId: 'c',
+        clientSecret: 'first',
+        origin: 'config',
+      }),
+      ...support,
+    });
+    expect(saved.status).toBe(200);
+    dns.privateHost = 'private.example';
+    const [source] = configuredSources(await connections().effective());
+    await expect(
+      source.pages()[Symbol.asyncIterator]().next(),
+    ).rejects.toMatchObject({ rule: 'deviceSync.urlInvalid' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('tests and schedules the private Jamf server defined by the operator, ignoring caller overrides', async () => {
+    const database = app.container.resolve(databaseManagerToken);
+    const history = app.container.resolve(historyServiceToken);
+    const jamf = {
+      url: 'https://private.example',
+      clientId: 'operator',
+      clientSecret: 'fake',
+    };
+    const service = createDeviceConnectionsService({
+      database,
+      history,
+      config: () => ({ jamf }),
+      secrets: () => secrets,
+    });
+    const sync = createDeviceSyncService({
+      database,
+      history,
+      sources: async () => configuredSources(await service.effective()),
+    });
+    const token = () => reply(200, { access_token: 'token' });
+    const inventory = () => reply(200, { results: [{ id: 1 }] });
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(token())
+      .mockResolvedValueOnce(inventory())
+      .mockResolvedValueOnce(token())
+      .mockResolvedValueOnce(inventory())
+      .mockResolvedValueOnce(reply(200, { results: [] }));
+    const override = { url: 'https://10.0.0.9', clientSecret: 'other' };
+    await expect(service.save('jamf', override)).rejects.toMatchObject({
+      rule: 'deviceSync.managedByConfig',
+    });
+    await expect(service.test('jamf', override)).resolves.toEqual({
+      devices: 1,
+    });
+    expect(await sync.runAll('schedule')).toMatchObject([
+      { source: 'jamf', status: 'succeeded', seen: 1 },
+    ]);
+    expect(fetch).toHaveBeenCalledTimes(5);
+    for (const [url, init] of vi.mocked(fetch).mock.calls) {
+      expect(new URL(String(url)).origin).toBe(jamf.url);
+      expect(init?.dispatcher).toBeDefined();
+      expect(init?.redirect).toBe('manual');
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      if (init?.method === 'POST')
+        expect(
+          new URLSearchParams(String(init.body)).get('client_secret'),
+        ).toBe(jamf.clientSecret);
+    }
   });
 
   it('refuses what is incomplete or not an https address', async () => {

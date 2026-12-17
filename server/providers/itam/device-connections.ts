@@ -18,6 +18,7 @@ import {
   configuredSources,
   DEVICE_SOURCES,
   type DeviceSourceKey,
+  type EffectiveDeviceSyncConfig,
   type HttpOptions,
 } from './device-sources.js';
 import { jamfAddresses } from './jamf-address.js';
@@ -99,7 +100,7 @@ export interface DeviceConnectionsService {
   secretsReady(): boolean;
   describe(): Promise<ConnectionView[]>;
   /** The connections a pull uses: `config.yml`'s, then the page's. */
-  effective(): Promise<DeviceSyncConfig>;
+  effective(): Promise<EffectiveDeviceSyncConfig>;
   /**
    * The platforms the demo stands in for: its records are there and no
    * connection names the platform.
@@ -212,13 +213,16 @@ export function createDeviceConnectionsService(deps: {
     }
   };
 
-  /** `config.yml`'s connection of the platform, when it is complete. */
+  /** Mark the complete operator connection here, never on input or a stored row. */
   const fromConfig = (
     source: DeviceSourceKey,
-  ): (IntuneSourceConfig & JamfSourceConfig) | undefined => {
+  ):
+    | (IntuneSourceConfig & JamfSourceConfig & { origin?: 'config' })
+    | undefined => {
     const values: (IntuneSourceConfig & JamfSourceConfig) | undefined =
       deps.config()?.[source];
-    return complete(source, values) ? values : undefined;
+    if (!complete(source, values)) return undefined;
+    return source === 'jamf' ? { ...values, origin: 'config' } : values;
   };
 
   const view = (
@@ -314,12 +318,9 @@ export function createDeviceConnectionsService(deps: {
 
     async effective() {
       const stored = await rows();
-      const result: DeviceSyncConfig = {};
-      for (const source of DEVICE_SOURCES) {
-        const values = fromConfig(source) ?? opened(stored.get(source));
-        if (values) (result as Record<string, unknown>)[source] = values;
-      }
-      return result;
+      const intune = fromConfig('intune') ?? opened(stored.get('intune'));
+      const jamf = fromConfig('jamf') ?? opened(stored.get('jamf'));
+      return { ...(intune && { intune }), ...(jamf && { jamf }) };
     },
 
     async save(source, input, actorId) {

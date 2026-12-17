@@ -2261,6 +2261,8 @@ const zhCN: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        '这里只允许使用 Jamf Pro 公网地址。如需连接内网服务器，请联系运维人员在 config.yml 中配置 deviceSync.jamf。',
       'Nothing to receive': '没有要入库的内容',
       'Some lines of this batch cannot be received':
         '这一批有不能入库的行，请先处理标出的问题',

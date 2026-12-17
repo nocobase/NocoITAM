@@ -25,8 +25,14 @@ function: Device synchronization
   {
     "key": "mdm.rejectPrivateJamf",
     "title": "An administrator checks whether a private Jamf Pro address is allowed",
-    "expected": "Testing or saving the address shows that Jamf Pro must resolve to public IP addresses.",
+    "expected": "Settings rejects the private address and directs the administrator to configure deviceSync.jamf in config.yml.",
     "permission": true
+  },
+  {
+    "key": "mdm.onPremJamf",
+    "title": "An operator syncs an on-premises Jamf Pro server configured in config.yml",
+    "expected": "The scheduled sync shows the enrolled devices from the private Jamf Pro server.",
+    "requires": ["device"]
   },
   {
     "key": "mdm.disconnect",

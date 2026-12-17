@@ -1,6 +1,6 @@
 import { fetch, type RequestInit, type Response } from 'undici';
 
-import { jamfAddresses, jamfAgent } from './jamf-address.js';
+import { jamfAddresses, jamfAgent, type JamfOrigin } from './jamf-address.js';
 import type {
   IntuneSourceConfig,
   JamfSourceConfig,
@@ -414,13 +414,16 @@ export function jamfMobile(record: Record<string, unknown>): ObservedDevice {
  */
 export function createJamfSource(
   config: Required<JamfSourceConfig>,
-  options: HttpOptions & { readonly pageSize?: number } = {},
+  options: HttpOptions & {
+    readonly pageSize?: number;
+    readonly origin?: JamfOrigin;
+  } = {},
 ): DeviceSource {
   const base = config.url.replace(/\/+$/, '');
   return {
     key: 'jamf',
     async *pages() {
-      const dispatcher = jamfAgent(await jamfAddresses(base));
+      const dispatcher = jamfAgent(await jamfAddresses(base, options.origin));
       try {
         const send = options.fetch ?? fetch;
         yield* jamfPages(config, base, options.pageSize ?? 200, {
@@ -570,14 +573,14 @@ export function consoleUrl(
   return null;
 }
 
-/** The sources `config.yml` fully configures, ready to read. */
+/** Only the connection service knows which values came from the operator. */
+export interface EffectiveDeviceSyncConfig {
+  readonly intune?: IntuneSourceConfig;
+  readonly jamf?: JamfSourceConfig & { readonly origin?: JamfOrigin };
+}
+
 export function configuredSources(
-  config:
-    | {
-        readonly intune?: IntuneSourceConfig;
-        readonly jamf?: JamfSourceConfig;
-      }
-    | undefined,
+  config: EffectiveDeviceSyncConfig | undefined,
   options: HttpOptions = {},
 ): DeviceSource[] {
   const sources: DeviceSource[] = [];
@@ -606,7 +609,7 @@ export function configuredSources(
           clientId: jamf.clientId.trim(),
           clientSecret: jamf.clientSecret.trim(),
         },
-        options,
+        { ...options, origin: jamf.origin },
       ),
     );
   return sources;

@@ -5,24 +5,28 @@ import { Agent } from 'undici';
 
 import { BusinessRuleError } from './errors.js';
 
-// Exclude special-purpose networks (IANA IPv4 and IPv6 registries), multicast
-// and the Azure platform address. Only native IPv6 global unicast is eligible,
-// excluding mapped IPv4, translation, local and reserved prefixes by default.
+// Keep the private ranges separate from addresses forbidden to both sources.
+// Separate families prevent mapped IPv4 from matching the IPv6 exception.
+const privateV4 = new BlockList();
+privateV4.addSubnet('10.0.0.0', 8);
+privateV4.addSubnet('172.16.0.0', 12);
+privateV4.addSubnet('192.168.0.0', 16);
+const privateV6 = new BlockList();
+privateV6.addSubnet('fc00::', 7, 'ipv6');
+
+// Special-purpose networks (IANA registries), multicast and platform services.
 const excluded = new BlockList();
 for (const [network, bits] of [
   ['0.0.0.0', 8],
-  ['10.0.0.0', 8],
   ['100.64.0.0', 10],
   ['127.0.0.0', 8],
   ['168.63.129.16', 32],
   ['169.254.0.0', 16],
-  ['172.16.0.0', 12],
   ['192.0.0.0', 24],
   ['192.0.2.0', 24],
   ['192.31.196.0', 24],
   ['192.52.193.0', 24],
   ['192.88.99.0', 24],
-  ['192.168.0.0', 16],
   ['192.175.48.0', 24],
   ['198.18.0.0', 15],
   ['198.51.100.0', 24],
@@ -37,18 +41,31 @@ excluded.addSubnet('2001:db8::', 32, 'ipv6');
 excluded.addSubnet('2002::', 16, 'ipv6');
 excluded.addSubnet('2620:4f:8000::', 48, 'ipv6');
 excluded.addSubnet('3fff::', 20, 'ipv6');
+// The EC2 metadata endpoint is inside the unique local range.
+excluded.addSubnet('fd00:ec2::', 64, 'ipv6');
 
-function isPublic({ address, family }: LookupAddress): boolean {
-  if (family !== isIP(address)) return false;
-  if (family === 4) return !excluded.check(address);
-  return (
-    family === 6 &&
-    globalV6.check(address, 'ipv6') &&
-    !excluded.check(address, 'ipv6')
-  );
+export type JamfOrigin = 'config' | 'settings';
+
+function addressScope({
+  address,
+  family,
+}: LookupAddress): 'public' | 'private' | 'blocked' {
+  if (family !== isIP(address)) return 'blocked';
+  if (family === 4)
+    return excluded.check(address)
+      ? 'blocked'
+      : privateV4.check(address)
+        ? 'private'
+        : 'public';
+  if (family !== 6 || excluded.check(address, 'ipv6')) return 'blocked';
+  if (privateV6.check(address, 'ipv6')) return 'private';
+  return globalV6.check(address, 'ipv6') ? 'public' : 'blocked';
 }
 
-export async function jamfAddresses(base: string): Promise<LookupAddress[]> {
+export async function jamfAddresses(
+  base: string,
+  origin: JamfOrigin = 'settings',
+): Promise<LookupAddress[]> {
   const url = URL.parse(base);
   if (
     !url ||
@@ -68,9 +85,15 @@ export async function jamfAddresses(base: string): Promise<LookupAddress[]> {
   const addresses = family
     ? [{ address: host, family }]
     : await resolveHost(host);
-  if (!addresses.length || !addresses.every(isPublic))
+  const scopes = addresses.map(addressScope);
+  if (!addresses.length || scopes.includes('blocked'))
     throw new BusinessRuleError(
-      'The Jamf Pro address must resolve only to public IP addresses',
+      'The Jamf Pro address resolves to a prohibited network',
+      'deviceSync.urlInvalid',
+    );
+  if (origin !== 'config' && scopes.includes('private'))
+    throw new BusinessRuleError(
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.',
       'deviceSync.urlInvalid',
     );
   return addresses;

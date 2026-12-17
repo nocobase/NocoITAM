@@ -41,91 +41,123 @@ describe('Jamf destinations read during sync', () => {
     'https://127.1',
     'https://0x7f000001',
     'https://0.0.0.0',
-    'https://10.1.2.3',
+    'https://2130706433',
     'https://100.64.0.1',
     'https://169.254.169.254',
-    'https://172.31.1.2',
-    'https://192.168.1.1',
     'https://192.0.2.1',
     'https://224.1.2.3',
     'https://255.255.255.255',
     'https://[::]',
     'https://[::ffff:127.0.0.1]',
+    'https://[::ffff:10.1.2.3]',
+    'https://[fd00:ec2::254]',
     'https://[fe80::1]',
-    'https://[fc00::1]',
     'https://[2001:db8::1]',
     'https://[2002:7f00:1::]',
   ])(
     'blocks %s even for connections loaded from configuration',
     async (url) => {
       const send = vi.fn();
-      const [source] = configuredSources(
-        { jamf: { ...jamf, url } },
-        { fetch: send },
-      );
-      await expect(collect(source)).rejects.toMatchObject({
-        rule: 'deviceSync.urlInvalid',
-      });
+      for (const origin of ['settings', 'config'] as const) {
+        const [source] = configuredSources(
+          { jamf: { ...jamf, url, origin } },
+          { fetch: send },
+        );
+        await expect(collect(source)).rejects.toMatchObject({
+          rule: 'deviceSync.urlInvalid',
+        });
+      }
       expect(send).not.toHaveBeenCalled();
     },
   );
 
-  it('pins all sockets to the checked DNS answers and checks again on the next pull', async () => {
-    const addresses = [
-      { address: '93.184.216.34', family: 4 },
-      { address: '2606:4700:4700::1111', family: 6 },
-    ];
-    lookup
-      .mockResolvedValueOnce(addresses)
-      .mockResolvedValueOnce([{ address: '127.0.0.1', family: 4 }]);
-    // Intercept the real dispatcher at the TLS boundary. No socket leaves the test.
-    const connect = vi.spyOn(tls, 'connect').mockImplementation(() => {
-      const socket = new tls.TLSSocket(new Socket());
-      queueMicrotask(() => socket.destroy(new Error('simulated disconnect')));
-      return socket;
-    });
-    try {
-      const send = vi.fn(fetch).mockResolvedValueOnce(signIn());
-      const source = createJamfSource(jamf, {
-        fetch: send,
-        attempts: 2,
-        sleep: async () => undefined,
-      });
-      await expect(collect(source)).rejects.toMatchObject({
-        code: 'UNAVAILABLE',
-      });
-      expect(connect).toHaveBeenCalledTimes(2);
-      expect(
-        send.mock.calls.every(
-          ([, init]) => init?.dispatcher === send.mock.calls[0][1]?.dispatcher,
-        ),
-      ).toBe(true);
-      for (const [options] of connect.mock.calls) {
-        expect(options).toMatchObject({
-          servername: 'mdm.example',
-          host: 'mdm.example',
-        });
-        const resolve = (options as tls.ConnectionOptions).lookup!;
-        const all = vi.fn();
-        resolve('mdm.example', { all: true }, all);
-        expect(all).toHaveBeenCalledWith(null, addresses);
-        const one = vi.fn();
-        resolve('mdm.example', {}, one);
-        expect(one).toHaveBeenCalledWith(null, addresses[0].address, 4);
-      }
-      expect(lookup).toHaveBeenCalledTimes(1);
-      await expect(collect(source)).rejects.toMatchObject({
-        rule: 'deviceSync.urlInvalid',
-      });
-      expect(send).toHaveBeenCalledTimes(3);
-    } finally {
-      connect.mockRestore();
-    }
+  it.each([
+    'https://10.1.2.3',
+    'https://172.31.1.2',
+    'https://192.168.1.1',
+    'https://[fc00::1]',
+  ])('allows %s only for the operator connection', async (url) => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(signIn())
+      .mockResolvedValueOnce(Response.json({ results: [{ id: 1 }] }))
+      .mockResolvedValueOnce(Response.json({ results: [] }));
+    const values = { ...jamf, url };
+    await expect(
+      collect(createJamfSource(values, { fetch: send })),
+    ).rejects.toMatchObject({ rule: 'deviceSync.urlInvalid' });
+    expect(send).not.toHaveBeenCalled();
+    const pages = await collect(
+      createJamfSource(values, { fetch: send, origin: 'config' }),
+    );
+    expect(pages.flat()).toMatchObject([{ externalId: 'computer:1' }]);
   });
+
+  it.each(['settings', 'config'] as const)(
+    'pins %s sockets to checked DNS answers and checks again on the next pull',
+    async (origin) => {
+      lookup.mockClear();
+      const addresses =
+        origin === 'config'
+          ? [{ address: '192.168.1.1', family: 4 }]
+          : [
+              { address: '93.184.216.34', family: 4 },
+              { address: '2606:4700:4700::1111', family: 6 },
+            ];
+      lookup
+        .mockResolvedValueOnce(addresses)
+        .mockResolvedValueOnce([{ address: '127.0.0.1', family: 4 }]);
+      // Intercept the real dispatcher at the TLS boundary. No socket leaves the test.
+      const connect = vi.spyOn(tls, 'connect').mockImplementation(() => {
+        const socket = new tls.TLSSocket(new Socket());
+        queueMicrotask(() => socket.destroy(new Error('simulated disconnect')));
+        return socket;
+      });
+      try {
+        const send = vi.fn(fetch).mockResolvedValueOnce(signIn());
+        const source = createJamfSource(jamf, {
+          origin,
+          fetch: send,
+          attempts: 2,
+          sleep: async () => undefined,
+        });
+        await expect(collect(source)).rejects.toMatchObject({
+          code: 'UNAVAILABLE',
+        });
+        expect(connect).toHaveBeenCalledTimes(2);
+        expect(
+          send.mock.calls.every(
+            ([, init]) =>
+              init?.dispatcher === send.mock.calls[0][1]?.dispatcher,
+          ),
+        ).toBe(true);
+        for (const [options] of connect.mock.calls) {
+          expect(options).toMatchObject({
+            servername: 'mdm.example',
+            host: 'mdm.example',
+          });
+          const resolve = (options as tls.ConnectionOptions).lookup!;
+          const all = vi.fn();
+          resolve('mdm.example', { all: true }, all);
+          expect(all).toHaveBeenCalledWith(null, addresses);
+          const one = vi.fn();
+          resolve('mdm.example', {}, one);
+          expect(one).toHaveBeenCalledWith(null, addresses[0].address, 4);
+        }
+        expect(lookup).toHaveBeenCalledTimes(1);
+        await expect(collect(source)).rejects.toMatchObject({
+          rule: 'deviceSync.urlInvalid',
+        });
+        expect(send).toHaveBeenCalledTimes(3);
+      } finally {
+        connect.mockRestore();
+      }
+    },
+  );
 });
 
 describe('device management HTTP requests', () => {
-  it.each(['jamf', 'intune'] as const)(
+  it.each(['jamf', 'intune', 'private Jamf'] as const)(
     'refuses redirects during %s sign-in and inventory reads',
     async (key) => {
       for (const signedIn of [false, true]) {
@@ -138,12 +170,11 @@ describe('device management HTTP requests', () => {
           }),
         );
         const [source] = configuredSources(
-          {
-            [key]:
-              key === 'jamf'
-                ? { ...jamf, url: 'https://93.184.216.34' }
-                : intune,
-          },
+          key === 'private Jamf'
+            ? { jamf: { ...jamf, url: 'https://10.1.2.3', origin: 'config' } }
+            : key === 'jamf'
+              ? { jamf: { ...jamf, url: 'https://93.184.216.34' } }
+              : { intune },
           { fetch: send },
         );
         await expect(collect(source)).rejects.toMatchObject({

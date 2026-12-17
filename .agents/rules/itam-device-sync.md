@@ -59,10 +59,7 @@ product or in release notes, until it is listed here.
   `secrets rotate` reseals it. The secret is written, never answered: a
   save without one keeps the stored one for the same Jamf address or
   Intune. Since 2026-12-17, changing the Jamf address requires a secret
-  for both testing and saving. Jamf must resolve only to public IPs. Each
-  test or pull pins those answers for all its requests, including retries
-  and pagination. Neither platform follows redirects, and Intune accepts
-  next pages only from the Microsoft Graph origin.
+  for both testing and saving.
   Without `secrets.keys` the page
   refuses to store (`deviceSync.secretsNotConfigured`) rather than store it
   in plain text. Saving and disconnecting take the settings grant and leave
@@ -74,6 +71,18 @@ product or in release notes, until it is listed here.
   `server/providers/itam/device-sources.ts` connects a source only when all
   of its values are there, and the config's validator refuses a half-filled
   one or a `${NAME}` placeholder.
+- **On-premises Jamf Pro** (2026-12-17). For private servers the operator
+  sets `deviceSync.jamf` in `config.yml` or the three `JAMF_*` variables.
+  Only `fromConfig` marks a complete operator connection as `config`, so
+  its tests and pulls may use RFC 1918 IPv4 and unique local IPv6 addresses.
+  Never accept that marker from a settings request. New and previously saved
+  settings connections must resolve exclusively to public addresses, even
+  on a scheduled pull. Both sources reject loopback, link-local, metadata,
+  IPv4-mapped IPv6 and reserved addresses. A Jamf test or pull resolves
+  once (10 seconds), checks every answer and pins all sockets to those
+  answers through retries and pagination, retaining the hostname for TLS.
+  Both platforms refuse redirects and time out each attempt after 30 seconds.
+  Intune accepts next pages only from the Microsoft Graph HTTPS origin.
 - **Matching** (`device-sync.ts`): the serial, trimmed and upper-cased
   (`normalizeSerial`), against every register device's; placeholders such as
   "To be filled by O.E.M." or all zeros never match. One device: linked

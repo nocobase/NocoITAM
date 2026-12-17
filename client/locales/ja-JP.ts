@@ -2341,6 +2341,8 @@ const jaJP: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'ここでは Jamf Pro の公開アドレスのみ使用できます。社内サーバーを使用する場合は、管理者に config.yml の deviceSync.jamf の設定を依頼してください。',
       'Nothing to receive': '入荷する内容がありません',
       'Some lines of this batch cannot be received':
         'このバッチには入荷できない行があります。表示された問題を先に解決してください',

@@ -2379,6 +2379,8 @@ const deDE: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Hier sind nur öffentliche Jamf Pro-Adressen zulässig. Bitten Sie bei einem privaten Server die Administration, deviceSync.jamf in config.yml zu konfigurieren.',
       'Nothing to receive': 'Nichts zu buchen',
       'Some lines of this batch cannot be received':
         'Einige Positionen dieses Vorgangs können nicht gebucht werden',

@@ -2234,6 +2234,8 @@ const zhTW: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        '這裡只允許使用 Jamf Pro 公用位址。如需連線至內網伺服器，請聯絡管理員在 config.yml 中設定 deviceSync.jamf。',
       'Nothing to receive': '沒有要入庫的內容',
       'Some lines of this batch cannot be received':
         '這一批有無法入庫的列，請先處理標示的問題',
