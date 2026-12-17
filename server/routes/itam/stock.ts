@@ -29,7 +29,9 @@ const optionalText = z.string().trim().max(512).nullable().optional();
 export const stockSchema = z.object({
   kind: z.enum(STOCK_KINDS),
   name: z.string().trim().min(1).max(255),
-  categoryId: id,
+  // Follows the model, as on devices: the service reads it from the model,
+  // so the create dialog, which no longer shows it, need not send it.
+  categoryId: id.optional(),
   modelId: id,
   manufacturerId: id.nullable().optional(),
   locationId: id,

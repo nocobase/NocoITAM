@@ -140,6 +140,36 @@ describe('stock and software entitlements', () => {
     await app.destroy();
   });
 
+  it('creates each kind from its model and location alone, as the create dialog sends it', async () => {
+    const kinds = [
+      ['accessory', fixture.accessoryModelId, fixture.accessoryCategoryId],
+      ['consumable', fixture.consumableModelId, fixture.consumableCategoryId],
+      ['component', fixture.componentModelId, fixture.componentCategoryId],
+    ] as const;
+    for (const [kind, modelId, categoryId] of kinds) {
+      // No category: the dialog no longer shows it, it follows the model.
+      const created = await post('stock', {
+        kind,
+        name: `New ${kind}`,
+        modelId,
+        locationId: fixture.locationId,
+      });
+      expect(created.status).toBe(201);
+      expect(await data(created)).toMatchObject({ kind, modelId, categoryId });
+    }
+    // A value the schema refuses names its field.
+    const refused = await post('stock', {
+      kind: 'consumable',
+      name: 'x'.repeat(256),
+      modelId: fixture.consumableModelId,
+      locationId: fixture.locationId,
+    });
+    expect(refused.status).toBe(400);
+    expect(
+      ((await refused.json()) as { issues: { path: string }[] }).issues,
+    ).toEqual([expect.objectContaining({ path: 'name' })]);
+  });
+
   it('issues and returns accessories, tracking holdings and availability', async () => {
     const created = await post('stock', {
       kind: 'accessory',

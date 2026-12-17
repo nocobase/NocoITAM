@@ -17,8 +17,13 @@ function: Stock and holdings
   },
   {
     "key": "stock.create",
-    "title": "An operator registers accessory stock",
-    "expected": "The accessory appears with its opening quantity."
+    "title": "An operator registers accessory, consumable or component stock",
+    "expected": "After choosing a model and a location, the new item opens with the model's name, category and manufacturer."
+  },
+  {
+    "key": "stock.createRejected",
+    "title": "An operator corrects a stock item the server refuses",
+    "expected": "The reason shows in the interface language under the field it concerns, and everything entered stays in the dialog."
   },
   {
     "key": "stock.edit",
