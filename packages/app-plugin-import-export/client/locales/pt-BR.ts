@@ -17,6 +17,8 @@ const ptBR: ImportExportResource = {
   chooseFile: 'Escolher um arquivo CSV',
   dropHint: 'Clique para escolher ou solte um arquivo aqui',
   replaceFile: 'Clique para escolher outro arquivo',
+  readFailed:
+    'Não foi possível ler o arquivo. Escolha-o novamente ou outro arquivo.',
   mapping: 'Mapeamento de colunas',
   mappingField: 'Campo',
   mappingColumn: 'Coluna no arquivo',

@@ -317,4 +317,115 @@ describe('GlobalSearchDialog', () => {
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(await screen.findByText('who has no monitor')).toBeTruthy();
   });
+
+  describe('answers that arrive late', () => {
+    /** People for the words: seven Firsts for `one`, two Seconds for `two`. */
+    const named = (q: string) =>
+      Array.from({ length: q === 'one' ? 7 : 2 }, (_, index) => ({
+        id: `${q}${index + 1}`,
+        name: `${q === 'one' ? 'First' : 'Second'} ${index + 1}`,
+      }));
+
+    /**
+     * The server's people for the words; a request named in `held` waits
+     * until the test releases it, as a slow answer would.
+     */
+    const heldApi = (held: Map<string, Promise<void>>) =>
+      answerApi(async (call) => {
+        const query = call.query as Record<string, string>;
+        await held.get(`${query.q}|${query.groups ?? ''}`);
+        const rows = named(query.q!);
+        const all = [
+          {
+            key: 'people',
+            total: rows.length,
+            rows: rows.slice(0, Number(query.limit ?? 5)),
+          },
+          { key: 'devices', total: 1, rows: [{ id: 'd1', name: 'Laptop' }] },
+        ];
+        return {
+          data: query.groups
+            ? all.filter((group) => group.key === query.groups)
+            : all,
+        };
+      });
+
+    const hold = (held: Map<string, Promise<void>>, request: string) => {
+      let release!: () => void;
+      held.set(
+        request,
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+      );
+      return async () => {
+        release();
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+      };
+    };
+
+    const chips = () =>
+      screen.getByRole('group', { name: 'Show only' }).textContent;
+
+    const render = async (held: Map<string, Promise<void>>) =>
+      renderWithApp(<Opened groups={groups([], [])} sources={[pages([])]} />, {
+        plugins: [globalSearch()],
+        fetch: heldApi(held),
+      });
+
+    it('shows a picked group’s rows and count for the new words while its own answer loads', async () => {
+      const held = new Map<string, Promise<void>>();
+      await render(held);
+      await type('one');
+      expect(await screen.findByText('First 5')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /People\s*7/ }));
+      expect(await screen.findByText('First 7')).toBeTruthy();
+
+      const release = hold(held, 'two|people');
+      await type('two');
+      expect(await screen.findByText('Second 2')).toBeTruthy();
+      expect(screen.queryByText(/^First \d$/)).toBeNull();
+      expect(chips()).toContain('People2');
+      await release();
+      expect(screen.getByText('Second 2')).toBeTruthy();
+      expect(screen.queryByText(/^First \d$/)).toBeNull();
+      expect(chips()).toContain('People2');
+    });
+
+    it('shows only the new words’ rows when a group is picked after the words were cleared and typed again', async () => {
+      const held = new Map<string, Promise<void>>();
+      await render(held);
+      await type('one');
+      expect(await screen.findByText('First 5')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /People\s*7/ }));
+      expect(await screen.findByText('First 7')).toBeTruthy();
+
+      await type('');
+      await type('two');
+      expect(await screen.findByText('Second 2')).toBeTruthy();
+      const release = hold(held, 'two|people');
+      fireEvent.click(screen.getByRole('button', { name: /People\s*2/ }));
+      expect(screen.queryByText(/^First \d$/)).toBeNull();
+      expect(screen.getByText('Second 2')).toBeTruthy();
+      expect(chips()).toContain('People2');
+      await release();
+      expect(screen.queryByText(/^First \d$/)).toBeNull();
+      expect(chips()).toContain('People2');
+    });
+
+    it('drops the answer for words replaced before it arrived', async () => {
+      const held = new Map<string, Promise<void>>();
+      await render(held);
+      const release = hold(held, 'one|');
+      await type('one');
+      await type('two');
+      expect(await screen.findByText('Second 2')).toBeTruthy();
+      await release();
+      expect(screen.getByText('Second 2')).toBeTruthy();
+      expect(screen.queryByText(/^First \d$/)).toBeNull();
+      expect(chips()).toContain('People2');
+    });
+  });
 });

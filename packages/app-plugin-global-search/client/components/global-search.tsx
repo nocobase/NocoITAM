@@ -839,9 +839,13 @@ function useRecordResults(
   const all = useRecordRequest(term, null);
   const only = useRecordRequest(group ? term : '', group);
   if (!term) return { data: undefined, loading: false };
-  const picked = group
-    ? only.data?.find((found) => found.key === group)
-    : undefined;
+  // Until the picked group's own answer for these words arrives, it shows
+  // the rows the answer for everything has: the last one may be for other
+  // words, and mixing it in would show their rows and count.
+  const picked =
+    group && !only.loading
+      ? only.data?.find((found) => found.key === group)
+      : undefined;
   return {
     data: picked
       ? all.data?.map((found) => (found.key === group ? picked : found))
@@ -864,6 +868,9 @@ function useRecordRequest(
     readonly data: readonly GlobalSearchRecordGroupResult[];
   }>();
   const key = `${term}|${group ?? ''}`;
+  // Cleared words drop the last answer: the next words start from nothing
+  // rather than from the answer to words no longer typed.
+  if (!term && result) setResult(undefined);
   useEffect(() => {
     if (!term) return;
     const controller = new AbortController();
@@ -876,7 +883,10 @@ function useRecordRequest(
         signal: controller.signal,
       })
       .then(
-        ({ data }) => setResult({ key, data }),
+        ({ data }) => {
+          // An answer for words replaced since is not this request's.
+          if (!controller.signal.aborted) setResult({ key, data });
+        },
         () => {
           if (!controller.signal.aborted) setResult({ key, data: [] });
         },
