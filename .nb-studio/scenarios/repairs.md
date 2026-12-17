@@ -12,8 +12,9 @@ function: Repairs
   },
   {
     "key": "repairs.create",
-    "title": "A technician opens a repair for a device",
-    "expected": "The numbered repair is in progress and the device is under repair."
+    "title": "IT support and IT Asset Managers open repairs for devices",
+    "expected": "Each IT role can create a numbered repair that shows the selected kind of fault and is in progress. The device is under repair. A member without create permission is refused and no repair is created.",
+    "permission": true
   },
   {
     "key": "repairs.edit",
