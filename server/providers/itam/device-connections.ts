@@ -20,6 +20,7 @@ import {
   type DeviceSourceKey,
   type HttpOptions,
 } from './device-sources.js';
+import { jamfAddresses } from './jamf-address.js';
 import { demoPlatforms } from './device-demo-source.js';
 import { BusinessRuleError } from './errors.js';
 import type { HistoryService } from './history.js';
@@ -84,7 +85,7 @@ export interface ConnectionInput {
   readonly tenantId?: string;
   readonly url?: string;
   readonly clientId?: string;
-  /** Left out when saving again keeps the secret already stored. */
+  /** Omit to keep the stored secret for the same Jamf address or Intune. */
   readonly clientSecret?: string;
 }
 
@@ -253,23 +254,20 @@ export function createDeviceConnectionsService(deps: {
     input: ConnectionInput,
     row: Row | undefined,
   ) => {
-    const stored = opened(row);
+    const url = trimmed(input.url ?? row?.url).replace(/\/+$/, '');
+    const reuseSecret = source !== 'jamf' || url === row?.url;
     const values = {
-      tenantId: trimmed(input.tenantId ?? stored?.tenantId),
-      url: trimmed(input.url ?? stored?.url).replace(/\/+$/, ''),
-      clientId: trimmed(input.clientId ?? stored?.clientId),
+      tenantId: trimmed(input.tenantId ?? row?.tenantId),
+      url,
+      clientId: trimmed(input.clientId ?? row?.clientId),
       clientSecret:
-        trimmed(input.clientSecret) || trimmed(stored?.clientSecret),
+        trimmed(input.clientSecret) ||
+        (reuseSecret ? trimmed(opened(row)?.clientSecret) : ''),
     };
     if (source === 'intune' && !values.tenantId)
       throw new BusinessRuleError(
         'The tenant ID is required',
         'deviceSync.tenantRequired',
-      );
-    if (source === 'jamf' && !/^https:\/\/[^/\s]+/.test(values.url))
-      throw new BusinessRuleError(
-        'The Jamf Pro address must start with https://',
-        'deviceSync.urlInvalid',
       );
     if (!values.clientId)
       throw new BusinessRuleError(
@@ -334,6 +332,7 @@ export function createDeviceConnectionsService(deps: {
         );
       const existing = (await rows()).get(source);
       const values = merged(source, input, existing);
+      if (source === 'jamf') await jamfAddresses(values.url);
       const now = new Date();
       const record = {
         tenantId: source === 'intune' ? values.tenantId : null,

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { randomBytes } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
 
 import {
   createSecretsService,
@@ -7,6 +8,7 @@ import {
   type SecretsService,
 } from '@nocobase/app-server/secrets';
 import { databaseManagerToken } from '@nocobase/db';
+import { fetch, Response } from 'undici';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import migration from '../../database/main/migrations/202610150002_device_sync_connections.js';
@@ -22,6 +24,14 @@ import {
 import { deviceSyncRoutes } from '../../server/routes/itam/device-sync.js';
 import { createTestDatabase, schemaClient } from '../support/test-database.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
+
+vi.mock('node:dns/promises', () => ({
+  lookup: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]),
+}));
+vi.mock('undici', async (original) => ({
+  ...(await original<typeof import('undici')>()),
+  fetch: vi.fn(),
+}));
 
 const support = { user: 'sam', role: 'support' as const };
 const employee = { user: 'eve', role: 'employee' as const };
@@ -52,6 +62,7 @@ describe('device sync connections entered on the settings page', () => {
   });
 
   afterEach(async () => {
+    vi.mocked(fetch).mockReset();
     await app.destroy();
   });
 
@@ -184,6 +195,100 @@ describe('device sync connections entered on the settings page', () => {
     ]);
   });
 
+  it('requires a new secret for a different Jamf server, port or path on test and save', async () => {
+    const path = '/api/itam/device-sync/connections/jamf';
+    const saved = {
+      url: 'https://old.example/team',
+      clientId: 'c',
+      clientSecret: 'first',
+    };
+    await connections().save('jamf', saved);
+    const changed = 'https://new.example/team';
+    for (const url of [
+      changed,
+      'https://old.example:8443/team',
+      'https://old.example/other',
+    ]) {
+      for (const response of [
+        await app.request(path + '/test', { ...json({ url }), ...support }),
+        await app.request(path, {
+          ...put({ url, clientSecret: '  ' }),
+          ...support,
+        }),
+      ]) {
+        expect(response.status).toBe(422);
+        expect(await response.json()).toMatchObject({
+          rule: 'deviceSync.secretRequired',
+        });
+      }
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    expect((await connections().effective()).jamf).toMatchObject(saved);
+
+    for (const input of [
+      { url: saved.url + '/' },
+      { url: changed, clientSecret: 'second' },
+    ]) {
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(reply(200, { access_token: 'token' }))
+        .mockResolvedValueOnce(reply(200, { results: [{ id: 1 }] }));
+      const test = await app.request(path + '/test', {
+        ...json(input),
+        ...support,
+      });
+      expect(await test.json()).toEqual({ data: { ok: true, devices: 1 } });
+    }
+    const tokens = vi
+      .mocked(fetch)
+      .mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(
+      tokens.map(([url, init]) => [
+        url,
+        new URLSearchParams(String(init?.body)).get('client_secret'),
+      ]),
+    ).toEqual([
+      [saved.url + '/api/oauth/token', 'first'],
+      [changed + '/api/oauth/token', 'second'],
+    ]);
+    expect((await connections().effective()).jamf).toMatchObject(saved);
+    await connections().save('jamf', { url: changed, clientSecret: 'second' });
+    expect((await connections().effective()).jamf).toMatchObject({
+      url: changed,
+      clientSecret: 'second',
+    });
+  });
+
+  it('rejects unsafe Jamf destinations before sending or saving credentials', async () => {
+    const path = '/api/itam/device-sync/connections/jamf';
+    for (const url of [
+      'https://127.0.0.1:1',
+      'https://[::1]',
+      'https://mixed.example',
+    ]) {
+      const input = { url, clientId: 'c', clientSecret: 'first' };
+      if (url.includes('mixed')) {
+        const mixed = [
+          { address: '93.184.216.34', family: 4 },
+          { address: '10.0.0.1', family: 4 },
+        ];
+        vi.mocked(lookup)
+          .mockResolvedValueOnce(mixed)
+          .mockResolvedValueOnce(mixed);
+      }
+      for (const response of [
+        await app.request(path + '/test', { ...json(input), ...support }),
+        await app.request(path, { ...put(input), ...support }),
+      ]) {
+        expect(response.status).toBe(422);
+        expect(await response.json()).toMatchObject({
+          rule: 'deviceSync.urlInvalid',
+        });
+      }
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    expect(await connections().effective()).toEqual({});
+  });
+
   it('refuses what is incomplete or not an https address', async () => {
     const refused = async (source: string, body: unknown) =>
       (await (
@@ -205,7 +310,8 @@ describe('device sync connections entered on the settings page', () => {
         clientSecret: 's',
       }),
     ).toMatchObject({
-      message: 'The Jamf Pro address must start with https://',
+      message:
+        'Enter a valid Jamf Pro HTTPS address without credentials, a query or a fragment',
     });
     expect(
       (
@@ -291,29 +397,25 @@ describe('device sync connections entered on the settings page', () => {
       reply(200, { value: [{ id: 'd1' }, { id: 'd2' }] }),
       reply(401, { error_description: 'AADSTS7000215: Invalid client secret' }),
     ];
-    vi.stubGlobal('fetch', async (url: string) => {
-      fetches.push(url);
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      fetches.push(String(url));
       return answers.shift()!;
     });
-    try {
-      const test = (clientSecret: string) =>
-        app.request('/api/itam/device-sync/connections/intune/test', {
-          ...json({ tenantId: 't', clientId: 'c', clientSecret }),
-          ...support,
-        });
-      expect(await (await test('s')).json()).toEqual({
-        data: { ok: true, devices: 2 },
+    const test = (clientSecret: string) =>
+      app.request('/api/itam/device-sync/connections/intune/test', {
+        ...json({ tenantId: 't', clientId: 'c', clientSecret }),
+        ...support,
       });
-      expect(await (await test('wrong')).json()).toEqual({
-        data: {
-          ok: false,
-          failureCode: 'AUTH_FAILED',
-          failure: 'AADSTS7000215: Invalid client secret',
-        },
-      });
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    expect(await (await test('s')).json()).toEqual({
+      data: { ok: true, devices: 2 },
+    });
+    expect(await (await test('wrong')).json()).toEqual({
+      data: {
+        ok: false,
+        failureCode: 'AUTH_FAILED',
+        failure: 'AADSTS7000215: Invalid client secret',
+      },
+    });
     // One attempt each: a token and a page, then the refused token.
     expect(fetches).toHaveLength(3);
     expect(fetches[0]).toContain('login.microsoftonline.com/t/');

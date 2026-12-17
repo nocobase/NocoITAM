@@ -57,7 +57,13 @@ product or in release notes, until it is listed here.
   purpose `itam/device-sync-client-secret`, bound to the platform key) and
   registered as a secrets store, so `nocobase secrets status` counts it and
   `secrets rotate` reseals it. The secret is written, never answered: a
-  save without one keeps the stored one. Without `secrets.keys` the page
+  save without one keeps the stored one for the same Jamf address or
+  Intune. Since 2026-12-17, changing the Jamf address requires a secret
+  for both testing and saving. Jamf must resolve only to public IPs. Each
+  test or pull pins those answers for all its requests, including retries
+  and pagination. Neither platform follows redirects, and Intune accepts
+  next pages only from the Microsoft Graph origin.
+  Without `secrets.keys` the page
   refuses to store (`deviceSync.secretsNotConfigured`) rather than store it
   in plain text. Saving and disconnecting take the settings grant and leave
   a history event on `deviceSyncConnections` / the platform key, without
