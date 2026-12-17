@@ -23,7 +23,7 @@ function: Global search
   {
     "key": "globalSearch.commandSameList",
     "title": "A user starts a new record from search while already on that list",
-    "expected": "The creation form opens empty over the list, and opens empty again each time after it is closed."
+    "expected": "The creation form opens empty over the list, and opens empty again each time after it is closed. Going back from the record it created shows the list without the form."
   }
 ]
 ```

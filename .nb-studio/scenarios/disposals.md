@@ -70,7 +70,7 @@ function: Disposals
   {
     "key": "disposals.retrySubmit",
     "title": "An operator retries a disposal whose submission failed",
-    "expected": "The dialog says the request was kept as a draft; trying again submits that request, and the disposals list holds one request, not two."
+    "expected": "The dialog says the request was kept as a draft and its fields stay as they were sent; trying again submits that request, and the disposals list holds one request, not two."
   }
 ]
 ```
