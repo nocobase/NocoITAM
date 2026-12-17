@@ -24,31 +24,49 @@ import { OWNED_BY_USER } from './recovery.js';
  *
  * An account may go when nothing in ITAM still names it as somebody who has
  * to act: the 负责人 of an asset or of a record still open, the 入职负责人
- * of a joiner, an approver a pending request waits on, or the sign-in of a
- * person in the register. Anything else naming it — who created a record,
- * who did something in its history, who decided an approval, the 负责人 of
- * a document long closed — is a fact about the past (the authentication
- * plugin's delete is a soft delete, so the row stays). An account that
- * still answers for something is refused with `USER_HOLDS_RECORDS`; the
- * page says to hand those over or to disable it.
+ * of a joiner, or an approver a pending request waits on — refused with
+ * `USER_HOLDS_RECORDS` — and when the person it signs in as, if any, holds
+ * nothing — refused with `USER_PERSON_HOLDS_ASSETS`. Anything else naming
+ * it — who created a record, who did something in its history, who decided
+ * an approval, the 负责人 of a document long closed — is a fact about the
+ * past (the authentication
+ * plugin's delete is a soft delete, so the row stays). The page says what
+ * to hand over or take back, or to disable the account instead.
  *
- * Deleting it revokes its permission sets in the same transaction, so the
- * pickers that list who holds an ITAM operation no longer offer it.
+ * Deleting it unlinks the person it signed in as, who stays in the
+ * register, and revokes its permission sets, in the same transaction, so
+ * the pickers that list who holds an ITAM operation no longer offer it.
  */
 
 export const USER_HOLDS_RECORDS = 'USER_HOLDS_RECORDS';
+export const USER_PERSON_HOLDS_ASSETS = 'USER_PERSON_HOLDS_ASSETS';
+
+export interface DeletionBlocker {
+  /** The refusal's reason, which the page words. */
+  readonly reason: typeof USER_HOLDS_RECORDS | typeof USER_PERSON_HOLDS_ASSETS;
+  /** What was found first, for the server's own message. */
+  readonly kind: string;
+}
 
 /**
- * What an account still answers for, by collection; empty when it may go.
- * The records are offboarding's (`OWNED_BY_USER`), with the same notion of
- * still open, so an account may be deleted exactly when a leaver signing in
- * with it would have nothing left to hand over.
+ * The first thing that keeps an account from being deleted, or null when it
+ * may go; it stops at the first, so a refusal reads no more than it needs.
+ *
+ * Records the account answers for are offboarding's (`OWNED_BY_USER`), with
+ * the same notion of still open, and a pending approval that names it. A
+ * person in the register linked to it is identity, not a duty (2026-12-17):
+ * the account goes and the person stays, unlinked, unless that person still
+ * holds a device, stock or a seat — what offboarding would have to take
+ * back, which deleting the sign-in must not hide.
  */
-export async function userResponsibilities(
+export async function deletionBlocker(
   connection: DatabaseConnection,
   userId: string,
-): Promise<readonly string[]> {
-  const held = new Set<string>();
+): Promise<DeletionBlocker | null> {
+  const records = (kind: string): DeletionBlocker => ({
+    reason: USER_HOLDS_RECORDS,
+    kind,
+  });
   for (const entry of OWNED_BY_USER) {
     let query = connection.query
       .selectFrom(entry.collection)
@@ -62,27 +80,65 @@ export async function userResponsibilities(
         '>=',
         addDays(today(), -entry.since.days),
       );
-    if (await query.executeTakeFirst<Row>()) held.add(entry.collection);
+    if (await query.executeTakeFirst<Row>()) return records(entry.collection);
   }
-  // The sign-in of a person in the register: deleting it would leave the
-  // person naming an account nobody can open.
   const person = await connection.query
     .selectFrom('people')
     .select(['id'])
     .where('userId', '=', userId)
     .executeTakeFirst<Row>();
-  if (person) held.add('personSignIn');
-  // An approver a pending request waits on. Few are pending at a time; the
-  // approver list is JSON, read here rather than matched in SQL so SQLite and
-  // PostgreSQL answer alike.
-  const pending = await connection.query
-    .selectFrom('approvals')
-    .select(['approverIds'])
-    .where('status', '=', 'pending')
-    .execute<Row>();
-  if (pending.some((row) => approverIdsOf(row.approverIds).includes(userId)))
-    held.add('approvals');
-  return [...held];
+  if (person) {
+    const kind = await personHolding(connection, String(person.id));
+    if (kind) return { reason: USER_PERSON_HOLDS_ASSETS, kind };
+  }
+  // An approver a pending request waits on. The approver list is JSON, read
+  // here rather than matched in SQL so SQLite and PostgreSQL answer alike;
+  // it is read last, only when nothing else refused, and a page at a time.
+  for (let offset = 0; ; offset += PAGE) {
+    const pending = await connection.query
+      .selectFrom('approvals')
+      .select(['approverIds'])
+      .where('status', '=', 'pending')
+      .orderBy('id')
+      .limit(PAGE)
+      .offset(offset)
+      .execute<Row>();
+    if (pending.some((row) => approverIdsOf(row.approverIds).includes(userId)))
+      return records('approvals');
+    if (pending.length < PAGE) return null;
+  }
+}
+
+const PAGE = 500;
+
+/** What a person still holds, as the 归属 tab lists it, or null. */
+async function personHolding(
+  connection: DatabaseConnection,
+  personId: string,
+): Promise<string | null> {
+  const device = await connection.query
+    .selectFrom('devices')
+    .select(['id'])
+    .where('assigneeType', '=', 'person')
+    .where('assigneeId', '=', personId)
+    .executeTakeFirst<Row>();
+  if (device) return 'devices';
+  const stock = await connection.query
+    .selectFrom('stockHoldings')
+    .select(['id'])
+    .where('holderType', '=', 'person')
+    .where('holderId', '=', personId)
+    .where('quantity', '>', 0)
+    .executeTakeFirst<Row>();
+  if (stock) return 'stockHoldings';
+  const seat = await connection.query
+    .selectFrom('entitlementSeats')
+    .select(['id'])
+    .where('holderType', '=', 'person')
+    .where('holderId', '=', personId)
+    .where('releasedAt', 'is', null)
+    .executeTakeFirst<Row>();
+  return seat ? 'entitlementSeats' : null;
 }
 
 function approverIdsOf(value: unknown): readonly unknown[] {
@@ -109,11 +165,13 @@ export function installUserDeletion(
     _actorId,
     connection,
   ) => {
-    const held = await userResponsibilities(connection, userId);
-    if (held.length > 0)
+    const blocker = await deletionBlocker(connection, userId);
+    if (blocker)
       throw new UserRoleScopeError(
-        USER_HOLDS_RECORDS,
-        `This user still answers for ITAM records (${held.join(', ')}); hand them over or disable the account instead.`,
+        blocker.reason,
+        blocker.reason === USER_HOLDS_RECORDS
+          ? `This user still answers for ITAM records (${blocker.kind}); hand them over or disable the account instead.`
+          : `The person linked to this user still holds ITAM assets (${blocker.kind}); take them back or disable the account instead.`,
         409,
       );
   };
@@ -121,6 +179,12 @@ export function installUserDeletion(
     userId,
     connection,
   ) => {
+    // The person record stays, no longer naming an account nobody can open.
+    await connection.query
+      .updateTable('people')
+      .set({ userId: null, updatedAt: new Date() })
+      .where('userId', '=', userId)
+      .execute();
     const sets = permissionSets.withTransaction(connection);
     await sets.replaceSubjectAssignments({
       subject: { type: 'user', id: userId },

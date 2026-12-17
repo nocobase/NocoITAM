@@ -286,9 +286,13 @@ waive`, people `update`, `people.onboardingWaived`, migration
   ITAM adds both hooks to the plugin's own `app` scope at boot (a second
   scope would be a second role picker on the user form). An account is
   refused with `USER_HOLDS_RECORDS` while it is the 负责人 of anything in
-  `OWNED_BY_USER` that is still open — the same rule offboarding uses — an
-  approver a pending request names, or a person's linked sign-in; deleting
-  revokes its permission sets in the same transaction. The page maps each
-  refusal by its reason (`user-row-extras.tsx`) and anything else to the
-  plain failure. Closed documents, creators and history keep the id of a
-  deleted account, whose row the authentication plugin only soft-deletes.
+  `OWNED_BY_USER` that is still open — the same rule offboarding uses — or
+  an approver a pending request names, and with `USER_PERSON_HOLDS_ASSETS`
+  while the person it signs in as still holds a device, stock or a seat.
+  A linked person alone is identity, not a duty (decided after review,
+  2026-12-17): deleting unlinks the person, who stays in the register, and
+  revokes the account's permission sets, in the same transaction. The page
+  maps each refusal by its reason (`user-row-extras.tsx`) and anything else
+  to the plain failure. Closed documents, creators and history keep the id
+  of a deleted account, whose row the authentication plugin only
+  soft-deletes.

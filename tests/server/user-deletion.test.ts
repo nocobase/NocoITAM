@@ -13,8 +13,9 @@ import { createStandaloneServer } from '../../server/standalone.js';
  * users plugin deletes only through a role scope's deletion hooks, which
  * ITAM adds to the plugin's `app` scope. An account nothing names as
  * somebody who has to act goes, with its roles; one that is still a
- * record's 负责人, a pending approver or a person's sign-in stays, refused
- * with its own reason, never the "deletion not configured" one.
+ * record's 负责人 or a pending approver, or whose person still holds
+ * something, stays, refused with its own reason, never the "deletion not
+ * configured" one. A person linked to it alone is no duty.
  */
 const test = createAppTest({
   createServer: createStandaloneServer,
@@ -99,29 +100,6 @@ test('an account still answering for records stays, refused with that reason', a
     expect(await listed(admin, id)).toBe(true);
   };
 
-  // The sign-in of a person in the register.
-  const signInOf = await createMember(admin, 'linkedperson');
-  await connection.query
-    .insertInto('people')
-    .values({
-      id: 'person-linked',
-      name: 'Linked person',
-      departmentId: 'dept-any',
-      employmentStatus: 'active',
-      userId: signInOf,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .execute();
-  await refused(signInOf);
-  // Unlinked, nothing holds it any more.
-  await connection.query
-    .updateTable('people')
-    .set({ userId: null })
-    .where('id', '=', 'person-linked')
-    .execute();
-  expect((await remove(admin, signInOf)).status).toBe(204);
-
   // An approver a pending request waits on; a decided one does not count.
   const approver = await createMember(admin, 'approver');
   const approval = (id: string, status: string) => ({
@@ -181,6 +159,117 @@ test('an account still answering for records stays, refused with that reason', a
     })
     .execute();
   await refused(owner);
+});
+
+test('a person’s sign-in goes unless the person still holds something', async ({
+  testApp,
+  connection,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const now = new Date();
+  const person = (id: string, userId: string) =>
+    connection.query
+      .insertInto('people')
+      .values({
+        id,
+        name: id,
+        departmentId: 'dept-any',
+        employmentStatus: 'active',
+        userId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .execute();
+  const linkOf = async (id: string) =>
+    (
+      await connection.query
+        .selectFrom('people')
+        .select(['userId'])
+        .where('id', '=', id)
+        .executeTakeFirst()
+    )?.userId;
+
+  // Linked and holding nothing: the account goes, the person stays unlinked.
+  const linked = await createMember(admin, 'linkedonly');
+  await person('person-linked', linked);
+  expect((await remove(admin, linked)).status).toBe(204);
+  expect(await listed(admin, linked)).toBe(false);
+  expect(await linkOf('person-linked')).toBeNull();
+
+  // Using a device somebody else answers for: refused with that reason,
+  // and deleted once the device is back.
+  const user = await createMember(admin, 'deviceuser');
+  const keeper = await createMember(admin, 'keeper');
+  await person('person-user', user);
+  await connection.query
+    .insertInto('devices')
+    .values({
+      id: 'device-lent',
+      deviceNo: 'D-0001',
+      name: 'Laptop',
+      modelId: 'model-any',
+      categoryId: 'category-any',
+      manufacturerId: 'manufacturer-any',
+      status: 'inUse',
+      ownership: 'owned',
+      locationId: 'location-any',
+      depreciationMethod: 'none',
+      ownerId: keeper,
+      assigneeType: 'person',
+      assigneeId: 'person-user',
+      createdAt: now,
+      updatedAt: now,
+    })
+    .execute();
+  const response = await remove(admin, user);
+  expect(response.status).toBe(400);
+  expect((await response.json()).error.reason).toBe('USER_PERSON_HOLDS_ASSETS');
+  expect(await listed(admin, user)).toBe(true);
+  expect(await linkOf('person-user')).toBe(user);
+  await connection.query
+    .updateTable('devices')
+    .set({ status: 'inStock', assigneeType: null, assigneeId: null })
+    .where('id', '=', 'device-lent')
+    .execute();
+  expect((await remove(admin, user)).status).toBe(204);
+  expect(await linkOf('person-user')).toBeNull();
+});
+
+test('a closed document does not keep its owner, and stays readable', async ({
+  testApp,
+  connection,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const now = new Date();
+  const owner = await createMember(admin, 'closedowner');
+  await connection.query
+    .insertInto('purchaseOrders')
+    .values({
+      id: 'po-closed',
+      orderNo: 'PO-0001',
+      reason: 'newHire',
+      status: 'completed',
+      ownerId: owner,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .execute();
+  expect((await remove(admin, owner)).status).toBe(204);
+  expect(
+    await connection.query
+      .selectFrom('purchaseOrders')
+      .select(['ownerId'])
+      .where('id', '=', 'po-closed')
+      .executeTakeFirst(),
+  ).toEqual({ ownerId: owner });
+  // The account row stays behind, soft-deleted, for history to name.
+  expect(
+    await connection.query
+      .selectFrom('user')
+      .select(['id'])
+      .where('id', '=', owner)
+      .executeTakeFirst(),
+  ).toEqual({ id: owner });
 });
 
 test('deleting stays guarded: oneself, and someone without the action', async ({

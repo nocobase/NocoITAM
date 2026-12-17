@@ -126,11 +126,12 @@ it('offers inviting, a password reset and deletion to whoever may', async () => 
 
 it('deletes a user once confirmed, and says why when it is refused', async () => {
   const user = userEvent.setup();
-  // Answered in turn: a failure that is not about records, a refusal that
-  // is, then the deletion.
+  // Answered in turn: a failure that is not about records, the two
+  // refusals that are, then the deletion.
   const answers = [
     'USER_DELETION_NOT_CONFIGURED',
     'USER_HOLDS_RECORDS',
+    'USER_PERSON_HOLDS_ASSETS',
     undefined,
   ];
   const { api } = setup(everything, () => {
@@ -176,6 +177,10 @@ it('deletes a user once confirmed, and says why when it is refused', async () =>
     await within(dialog).findByText(users.errors.holdsRecords),
   ).toBeVisible();
   await confirm();
+  expect(
+    await within(dialog).findByText(users.errors.personHoldsAssets),
+  ).toBeVisible();
+  await confirm();
   await waitFor(() =>
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
   );
@@ -183,7 +188,7 @@ it('deletes a user once confirmed, and says why when it is refused', async () =>
     api.mock.calls.filter(
       ([call]) => call.method === 'DELETE' && call.path === 'users/alice',
     ),
-  ).toHaveLength(3);
+  ).toHaveLength(4);
 });
 
 it('offers none of them without the users plugin actions', async () => {

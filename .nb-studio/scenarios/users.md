@@ -53,6 +53,18 @@ function: User administration
     "permission": true
   },
   {
+    "key": "users.deleteHolder",
+    "title": "An administrator tries to delete the account of a person who still holds a device",
+    "expected": "The account stays in the user list, and the dialog says the linked person still holds devices, accessories or licenses and to take them back or disable the account instead.",
+    "permission": true
+  },
+  {
+    "key": "users.deleteLinked",
+    "title": "An administrator deletes the account of a person who holds nothing",
+    "expected": "The account leaves the user list, and the person stays in People without a linked account.",
+    "permission": true
+  },
+  {
     "key": "users.invite",
     "title": "A recipient accepts an emailed invitation",
     "expected": "The invitation opens registration for the invited address.",

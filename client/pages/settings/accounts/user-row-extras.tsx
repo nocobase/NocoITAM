@@ -14,13 +14,14 @@ import { useUsersClient } from './data.js';
 
 /**
  * What a refused deletion says, by the reason the server gave: deleting
- * oneself, an account ITAM still names as somebody who has to act
- * (server/providers/itam/user-deletion.ts), the last holder of the
- * administrator role. Anything else is a plain failure.
+ * oneself, an account ITAM still names as somebody who has to act, one
+ * whose person still holds assets (server/providers/itam/user-deletion.ts),
+ * the last holder of the administrator role. Anything else is a plain failure.
  */
 const DELETE_FAILURES: Readonly<Record<string, string>> = {
   SELF_DELETE_NOT_ALLOWED: 'users.errors.self',
   USER_HOLDS_RECORDS: 'users.errors.holdsRecords',
+  USER_PERSON_HOLDS_ASSETS: 'users.errors.personHoldsAssets',
   LAST_ASSIGNMENT: 'users.errors.lastAdministrator',
 };
 
