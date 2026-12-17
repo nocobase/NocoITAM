@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { databaseManagerToken } from '@nocobase/db';
+import { Response } from 'undici';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import migration from '../../database/main/migrations/202610140001_device_sync.js';

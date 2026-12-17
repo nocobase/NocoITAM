@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { randomBytes } from 'node:crypto';
-import { lookup } from 'node:dns/promises';
 
 import {
   createSecretsService,
@@ -26,7 +25,12 @@ import { createTestDatabase, schemaClient } from '../support/test-database.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
 
 vi.mock('node:dns/promises', () => ({
-  lookup: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]),
+  lookup: async (host: string) => {
+    const addresses = [{ address: '93.184.216.34', family: 4 }];
+    if (host === 'mixed.example')
+      addresses.push({ address: '10.0.0.1', family: 4 });
+    return addresses;
+  },
 }));
 vi.mock('undici', async (original) => ({
   ...(await original<typeof import('undici')>()),
@@ -266,15 +270,6 @@ describe('device sync connections entered on the settings page', () => {
       'https://mixed.example',
     ]) {
       const input = { url, clientId: 'c', clientSecret: 'first' };
-      if (url.includes('mixed')) {
-        const mixed = [
-          { address: '93.184.216.34', family: 4 },
-          { address: '10.0.0.1', family: 4 },
-        ];
-        vi.mocked(lookup)
-          .mockResolvedValueOnce(mixed)
-          .mockResolvedValueOnce(mixed);
-      }
       for (const response of [
         await app.request(path + '/test', { ...json(input), ...support }),
         await app.request(path, { ...put(input), ...support }),

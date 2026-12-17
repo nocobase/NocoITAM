@@ -1,4 +1,5 @@
-import { lookup } from 'node:dns/promises';
+import type { LookupAddress } from 'node:dns';
+import { Socket } from 'node:net';
 import tls from 'node:tls';
 
 import { fetch, Response, type RequestInit } from 'undici';
@@ -11,7 +12,8 @@ import {
   type DeviceSource,
 } from '../../server/providers/itam/device-sources.js';
 
-vi.mock('node:dns/promises', () => ({ lookup: vi.fn() }));
+const lookup = vi.hoisted(() => vi.fn<() => Promise<LookupAddress[]>>());
+vi.mock('node:dns/promises', () => ({ lookup }));
 
 const jamf = {
   url: 'https://mdm.example',
@@ -23,7 +25,11 @@ const intune = {
   clientId: 'client',
   clientSecret: 'secret',
 };
-const collect = async (source: DeviceSource) => Array.fromAsync(source.pages());
+const collect = async (source: DeviceSource) => {
+  const pages = [];
+  for await (const page of source.pages()) pages.push(page);
+  return pages;
+};
 const signIn = () => Response.json({ access_token: 'token' });
 
 describe('Jamf destinations read during sync', () => {
@@ -69,12 +75,12 @@ describe('Jamf destinations read during sync', () => {
       { address: '93.184.216.34', family: 4 },
       { address: '2606:4700:4700::1111', family: 6 },
     ];
-    vi.mocked(lookup)
+    lookup
       .mockResolvedValueOnce(addresses)
       .mockResolvedValueOnce([{ address: '127.0.0.1', family: 4 }]);
     // Intercept the real dispatcher at the TLS boundary. No socket leaves the test.
     const connect = vi.spyOn(tls, 'connect').mockImplementation(() => {
-      const socket = new tls.TLSSocket();
+      const socket = new tls.TLSSocket(new Socket());
       queueMicrotask(() => socket.destroy(new Error('simulated disconnect')));
       return socket;
     });

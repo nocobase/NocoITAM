@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { Response, type RequestInit } from 'undici';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import deviceSyncConfig from '../../server/config/device-sync.js';

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { Response } from 'undici';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
