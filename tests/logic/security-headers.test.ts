@@ -14,6 +14,10 @@ describe('security headers', () => {
   const respond = async (path = '/anything') => {
     const router = new Hono();
     securityHeadersHttpMiddleware.register(router, undefined as never);
+    router.get('/restricted', (context) => {
+      context.header('Content-Security-Policy', "default-src 'none'");
+      return context.text('ok');
+    });
     router.get('*', (context) => context.text('ok'));
     return router.request(path);
   };
@@ -22,6 +26,13 @@ describe('security headers', () => {
     const response = await respond();
     expect(response.headers.get('content-security-policy')).toBe(
       "img-src 'self' data: blob:",
+    );
+  });
+
+  it('appends the image policy to an existing route policy', async () => {
+    const response = await respond('/restricted');
+    expect(response.headers.get('content-security-policy')).toBe(
+      "default-src 'none', img-src 'self' data: blob:",
     );
   });
 

@@ -27,7 +27,7 @@ export const securityHeadersHttpMiddleware = defineHttpMiddleware<Application>({
         'Content-Security-Policy',
         "img-src 'self' data: blob:",
         // Added to whatever a response set for itself rather than replacing it.
-        { append: false },
+        { append: true },
       );
     });
   },
