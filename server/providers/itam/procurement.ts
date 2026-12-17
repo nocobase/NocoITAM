@@ -1068,7 +1068,7 @@ export function createProcurementService(deps: {
     async list(options, conditions) {
       const { view, ...rest } = options.filter ?? {};
       const filter: Record<string, string | readonly string[] | Date> = {
-        ...rest,
+        ...options.serverFilter,
       };
       if (view === 'pendingApproval') filter.status = 'pendingApproval';
       else if (view === 'awaitingReceipt')
@@ -1089,7 +1089,7 @@ export function createProcurementService(deps: {
       return listCollection(
         database,
         definition,
-        { ...options, filter },
+        { ...options, filter: rest, serverFilter: filter },
         conditions,
       );
     },

@@ -1285,7 +1285,11 @@ export function createDeviceService(
       return listCollection(
         database,
         definition,
-        { ...options, filter: { ...rest, ...named.filter } },
+        {
+          ...options,
+          filter: rest,
+          serverFilter: { ...options.serverFilter, ...named.filter },
+        },
         conditions,
         { jsonFields: JSON_FIELDS },
         named.extra,

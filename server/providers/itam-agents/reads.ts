@@ -335,7 +335,7 @@ export async function getRecord(
       reader,
       (
         await reader.list('devices', {
-          filter: { assigneeType: 'person', assigneeId: id },
+          serverFilter: { assigneeType: 'person', assigneeId: id },
           pageSize: 50,
         })
       ).data.map(summarize),
@@ -452,10 +452,14 @@ export async function availability(
 ): Promise<Row> {
   const content: Record<string, unknown> = {};
   if (input.modelId || input.categoryId) {
-    const filter: Record<string, string> = { view: 'available' };
+    const filter: Record<string, string> = {};
     if (input.modelId) filter.modelId = input.modelId;
     if (input.categoryId) filter.categoryId = input.categoryId;
-    const available = await reader.list('devices', { filter, pageSize: 20 });
+    const available = await reader.list('devices', {
+      filter: { view: 'available' },
+      serverFilter: filter,
+      pageSize: 20,
+    });
     content.availableDevices = {
       total: available.total,
       rows: await withNames(reader, available.data.map(summarize)),
@@ -473,7 +477,7 @@ export async function availability(
   }
   if (input.softwareProductId) {
     const entitlements = await reader.list('entitlements', {
-      filter: { softwareProductId: input.softwareProductId },
+      serverFilter: { softwareProductId: input.softwareProductId },
       pageSize: 20,
     });
     content.entitlements = entitlements.data.map((row) => ({

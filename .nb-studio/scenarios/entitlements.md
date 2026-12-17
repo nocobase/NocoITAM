@@ -16,6 +16,18 @@ function: Software entitlements
     "permission": true
   },
   {
+    "key": "entitlements.listByGrant",
+    "title": "A reader filters and sorts software entitlements",
+    "expected": "The list reflects filters and sorting on readable fields. Adding a masked product key or a cost field the reader cannot see leaves the same records, total, and order, even when used to break ties.",
+    "permission": true
+  },
+  {
+    "key": "entitlements.overAllocatedView",
+    "title": "A license manager checks over-allocated entitlements",
+    "expected": "The Over-allocated view and its count include only over-allocated entitlements the reader can access, even when the permission set hides compliance status.",
+    "permission": true
+  },
+  {
     "key": "entitlements.deleteNeedsDelete",
     "title": "An IT Asset Manager deletes an unused entitlement",
     "expected": "The IT Asset Manager sees Delete on an unused entitlement and it leaves the list after confirming. IT support sees no Delete action and a direct delete request is refused with the entitlement still listed.",
@@ -81,7 +93,8 @@ function: Software entitlements
   {
     "key": "entitlements.purchase",
     "title": "A license manager traces a purchase",
-    "expected": "The purchase tab identifies the source order for received seats."
+    "expected": "The purchase history identifies the source order for received seats and includes the unit price only for readers allowed to see it on the order line.",
+    "permission": true
   },
   {
     "key": "entitlements.attachments",

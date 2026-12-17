@@ -65,7 +65,8 @@ function: Stock and holdings
   {
     "key": "stock.purchase",
     "title": "An operator traces a stock receipt",
-    "expected": "Purchase history identifies the originating order."
+    "expected": "Purchase history identifies the originating order and includes the unit price only for readers allowed to see it on the order line.",
+    "permission": true
   },
   {
     "key": "stock.attachments",
