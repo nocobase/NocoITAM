@@ -9,6 +9,7 @@ import type {
   RecordImportReport,
   RecordImportRow,
 } from '../../server/tokens.js';
+import { ImportReportSchema } from '../../server/routes/schemas.js';
 import { memoryImport } from '../helpers/collection.js';
 
 const access = { actor: 'ann' };
@@ -372,6 +373,9 @@ describe('validate and commit', () => {
       for (const { validated, committed, written } of [forward, reversed]) {
         expect(outcome(validated)).toEqual(expected);
         expect(outcome(committed)).toEqual(expected);
+        // Both reports are what the routes declare they answer.
+        expect(ImportReportSchema.safeParse(validated).error).toBeUndefined();
+        expect(ImportReportSchema.safeParse(committed).error).toBeUndefined();
         expect(written).toEqual([
           { source: 'import', code: 'R-2', categoryId: 'AB_12' },
           { source: 'import', code: 'R-4', categoryId: 'AB_12' },
@@ -409,6 +413,7 @@ describe('validate and commit', () => {
           'ambiguous',
         ]);
         expect(report).toMatchObject({ creates: 0, errors: 2 });
+        expect(ImportReportSchema.safeParse(report).error).toBeUndefined();
       }
       expect(groups).toEqual([]);
     });

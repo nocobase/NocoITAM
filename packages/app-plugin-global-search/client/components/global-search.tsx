@@ -826,8 +826,9 @@ function FilterChip({
 /**
  * The server's groups for `term`, with `group`'s rows read again at more
  * rows when one is picked on its own; the others keep their counts for the
- * chips. The previous answer stays on screen while the next one loads, so
- * the list does not blink empty between keystrokes.
+ * chips. Only answers for `term` show: one for words no longer typed would
+ * put their rows and counts beside the new ones, so until the answer for
+ * everything arrives the list holds at most the picked group's own answer.
  */
 function useRecordResults(
   term: string,
@@ -839,14 +840,18 @@ function useRecordResults(
   const all = useRecordRequest(term, null);
   const only = useRecordRequest(group ? term : '', group);
   if (!term) return { data: undefined, loading: false };
-  const picked = group
-    ? only.data?.find((found) => found.key === group)
-    : undefined;
+  const everything = all.loading ? undefined : all.data;
+  const picked =
+    group && !only.loading
+      ? only.data?.find((found) => found.key === group)
+      : undefined;
+  if (!everything)
+    return { data: picked ? [picked] : undefined, loading: true };
   return {
     data: picked
-      ? all.data?.map((found) => (found.key === group ? picked : found))
-      : all.data,
-    loading: all.loading,
+      ? everything.map((found) => (found.key === group ? picked : found))
+      : everything,
+    loading: false,
   };
 }
 
@@ -864,6 +869,9 @@ function useRecordRequest(
     readonly data: readonly GlobalSearchRecordGroupResult[];
   }>();
   const key = `${term}|${group ?? ''}`;
+  // Cleared words drop the last answer: the next words start from nothing
+  // rather than from the answer to words no longer typed.
+  if (!term && result) setResult(undefined);
   useEffect(() => {
     if (!term) return;
     const controller = new AbortController();
@@ -876,7 +884,10 @@ function useRecordRequest(
         signal: controller.signal,
       })
       .then(
-        ({ data }) => setResult({ key, data }),
+        ({ data }) => {
+          // An answer for words replaced since is not this request's.
+          if (!controller.signal.aborted) setResult({ key, data });
+        },
         () => {
           if (!controller.signal.aborted) setResult({ key, data: [] });
         },

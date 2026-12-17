@@ -17,6 +17,8 @@ const jaJP: ImportExportResource = {
   chooseFile: 'CSV ファイルを選択',
   dropHint: 'クリックして選択するか、ここにドロップ',
   replaceFile: 'クリックして別のファイルを選択',
+  readFailed:
+    'ファイルを読み込めませんでした。もう一度選ぶか、別のファイルを選択してください。',
   mapping: '列の対応付け',
   mappingField: '項目',
   mappingColumn: 'ファイルの列',

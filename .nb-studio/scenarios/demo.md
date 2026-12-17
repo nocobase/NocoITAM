@@ -30,6 +30,11 @@ function: Demo mode
     "key": "demo.settings",
     "title": "A visitor checks the demo reset policy",
     "expected": "The demo information page has no redundant refresh toolbar."
+  },
+  {
+    "key": "demo.counts",
+    "title": "An administrator reviews what the generated demo data contains",
+    "expected": "Every count card on the Demo data page has a readable title in the page language, such as Conversations with its count, never an internal key."
   }
 ]
 ```

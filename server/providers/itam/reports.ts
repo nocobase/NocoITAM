@@ -829,16 +829,23 @@ export function createReportService(
         .selectAll()
         .orderBy('name')
         .execute<Row>();
-      const rows = entitlements.map((l) => ({
-        id: l.id,
-        name: l.name,
-        entitlementKind: l.kind,
-        seatCount: num(l.seatCount),
-        assignedCount: num(l.assignedCount),
-        complianceStatus: l.complianceStatus,
-        overBy: Math.max(0, num(l.assignedCount) - num(l.seatCount)),
-        idle: Math.max(0, num(l.seatCount) - num(l.assignedCount)),
-      }));
+      const rows = entitlements.map((l) => {
+        // A null seat count means unlimited seats (site, free and flat-priced
+        // licences): such an entitlement is never over-allocated nor idle.
+        const seatCount = l.seatCount == null ? null : num(l.seatCount);
+        const assignedCount = num(l.assignedCount);
+        return {
+          id: l.id,
+          name: l.name,
+          entitlementKind: l.kind,
+          seatCount,
+          assignedCount,
+          complianceStatus: l.complianceStatus,
+          overBy:
+            seatCount === null ? 0 : Math.max(0, assignedCount - seatCount),
+          idle: seatCount === null ? 0 : Math.max(0, seatCount - assignedCount),
+        };
+      });
       return {
         sections: [
           {
@@ -865,7 +872,7 @@ export function createReportService(
         ],
         totals: {
           entitlements: rows.length,
-          seats: rows.reduce((sum, r) => sum + r.seatCount, 0),
+          seats: rows.reduce((sum, r) => sum + (r.seatCount ?? 0), 0),
           assigned: rows.reduce((sum, r) => sum + r.assignedCount, 0),
           overAllocated: rows.filter((r) => r.overBy > 0).length,
         },

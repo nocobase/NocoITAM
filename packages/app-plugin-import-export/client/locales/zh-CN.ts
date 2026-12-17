@@ -16,6 +16,7 @@ const zhCN: ImportExportResource = {
   chooseFile: '选择 CSV 文件',
   dropHint: '点击选择，或把文件拖到这里',
   replaceFile: '点击更换文件',
+  readFailed: '无法读取该文件，请重新选择或换一个文件。',
   mapping: '列映射',
   mappingField: '字段',
   mappingColumn: '文件中的列',

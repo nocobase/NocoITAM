@@ -87,6 +87,11 @@ function: Employee onboarding and offboarding
     "key": "people.related",
     "title": "An operator checks the employee’s related records",
     "expected": "The record’s tabs show its holdings without unrelated entries."
+  },
+  {
+    "key": "people.inlinePosition",
+    "title": "An asset manager sets an employee's position in place, adding one the department lacks",
+    "expected": "The employee shows the new position, and the department's position list includes it."
   }
 ]
 ```

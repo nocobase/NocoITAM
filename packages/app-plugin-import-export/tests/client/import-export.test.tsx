@@ -343,4 +343,211 @@ describe('ImportExport', () => {
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '导入 CSV' })).toBeTruthy();
   });
+
+  describe('choosing files', () => {
+    /** A browser file read the test finishes, or fails, when it wants. */
+    class HeldReader {
+      static reads: HeldReader[] = [];
+      result: string | null = null;
+      error: DOMException | null = null;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      file?: File;
+      readAsText(file: File) {
+        this.file = file;
+        HeldReader.reads.push(this);
+      }
+      async finish() {
+        this.result = await this.file!.text();
+        this.onload?.();
+      }
+      fail() {
+        this.error = new DOMException('unreadable', 'NotReadableError');
+        this.onerror?.();
+      }
+    }
+
+    /** A later answer the test gives when it wants. */
+    const held = () => {
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { released, release };
+    };
+
+    const csvFile = (name: string, header: string) =>
+      new File([`${header}\nA-1\n`], name, { type: 'text/csv' });
+
+    /**
+     * The import's steps, each column of the file offered and the first one
+     * mapped to the code; `wait` holds back the answer to one step.
+     */
+    const fileApi = (
+      bodies: { path: string; json: unknown }[],
+      wait: { step?: string; until?: Promise<void> } = {},
+    ) =>
+      answerApi(async (call) => {
+        if (call.method === 'GET') return { data: { fields, match: ['code'] } };
+        bodies.push({ path: call.path, json: call.json });
+        if (wait.step && call.path.endsWith(`/${wait.step}`)) await wait.until;
+        const csv = (call.json as { csv: string }).csv;
+        const columns = csv.split('\n')[0]!.split(',');
+        if (call.path.endsWith('/preview'))
+          return {
+            data: {
+              columns,
+              sample: [],
+              total: 1,
+              fields,
+              mapping: { code: columns[0] },
+            },
+          };
+        return {
+          data: {
+            total: 1,
+            creates: 1,
+            updates: 0,
+            errors: 0,
+            rows: [{ line: 2, status: 'create', problems: [], values: {} }],
+          },
+        };
+      });
+
+    const openWizard = async (fetch: ReturnType<typeof answerApi>) => {
+      await renderWithApp(
+        <ImportExport
+          collection='products'
+          canImport
+          fieldLabel={fieldLabel}
+        />,
+        { plugins: [importExport()], fetch },
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+      const input = screen.getByLabelText('CSV file');
+      await waitFor(() => expect(input.hasAttribute('disabled')).toBe(false));
+      return input;
+    };
+
+    const choose = (input: HTMLElement, file: File) =>
+      fireEvent.change(input, { target: { files: [file] } });
+
+    const drop = (input: HTMLElement, file: File) =>
+      fireEvent.drop(input.closest('label')!, {
+        dataTransfer: { files: [file] },
+      });
+
+    afterEach(() => {
+      HeldReader.reads = [];
+      vi.unstubAllGlobals();
+    });
+
+    it('keeps the preview, mapping and import with the last file chosen when an earlier one is read later', async () => {
+      vi.stubGlobal('FileReader', HeldReader);
+      const bodies: { path: string; json: unknown }[] = [];
+      const input = await openWizard(fileApi(bodies));
+
+      choose(input, csvFile('first.csv', 'FirstSku'));
+      choose(input, csvFile('second.csv', 'SecondSku'));
+      const [first, second] = HeldReader.reads;
+      await second!.finish();
+      expect(await screen.findByText('second.csv · 1 rows')).toBeTruthy();
+      // The first file answers last, and is no longer the one shown.
+      await first!.finish();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Validate' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Import 1 record' }),
+      );
+      expect(await screen.findByText('Import finished.')).toBeTruthy();
+      expect(screen.getByText('second.csv · 1 rows')).toBeTruthy();
+      const second_ = 'SecondSku\nA-1\n';
+      expect(bodies).toEqual([
+        {
+          path: 'importExport/imports/products/preview',
+          json: expect.objectContaining({ csv: second_ }),
+        },
+        {
+          path: 'importExport/imports/products/validate',
+          json: expect.objectContaining({
+            csv: second_,
+            mapping: { code: 'SecondSku' },
+          }),
+        },
+        {
+          path: 'importExport/imports/products/commit',
+          json: expect.objectContaining({
+            csv: second_,
+            mapping: { code: 'SecondSku' },
+          }),
+        },
+      ]);
+    });
+
+    it('says when a file cannot be read, and reads the next one chosen', async () => {
+      vi.stubGlobal('FileReader', HeldReader);
+      const bodies: { path: string; json: unknown }[] = [];
+      const input = await openWizard(fileApi(bodies));
+
+      choose(input, csvFile('broken.csv', 'Sku'));
+      HeldReader.reads[0]!.fail();
+      expect(
+        await screen.findByText(
+          'The file could not be read. Choose it again or pick another file.',
+        ),
+      ).toBeTruthy();
+      expect(bodies).toEqual([]);
+
+      choose(input, csvFile('broken.csv', 'Sku'));
+      await HeldReader.reads[1]!.finish();
+      expect(await screen.findByText('broken.csv · 1 rows')).toBeTruthy();
+      expect(
+        screen.queryByText(
+          'The file could not be read. Choose it again or pick another file.',
+        ),
+      ).toBeNull();
+    });
+
+    it('keeps the file while it is previewed or imported: neither choosing nor dropping replaces it', async () => {
+      const bodies: { path: string; json: unknown }[] = [];
+      const preview = held();
+      const wait: { step?: string; until?: Promise<void> } = {
+        step: 'preview',
+        until: preview.released,
+      };
+      const input = await openWizard(fileApi(bodies, wait));
+      const label = input.closest('label')!;
+
+      choose(input, csvFile('kept.csv', 'KeptSku'));
+      await waitFor(() => expect(input.hasAttribute('disabled')).toBe(true));
+      expect(label.className).toContain('pointer-events-none');
+      drop(input, csvFile('dropped.csv', 'DroppedSku'));
+      preview.release();
+      expect(await screen.findByText('kept.csv · 1 rows')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Validate' }));
+      const commit = held();
+      wait.step = 'commit';
+      wait.until = commit.released;
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Import 1 record' }),
+      );
+      await waitFor(() => expect(input.hasAttribute('disabled')).toBe(true));
+      drop(input, csvFile('dropped.csv', 'DroppedSku'));
+      choose(input, csvFile('chosen.csv', 'ChosenSku'));
+      commit.release();
+      expect(await screen.findByText('Import finished.')).toBeTruthy();
+      expect(screen.getByText('kept.csv · 1 rows')).toBeTruthy();
+      expect(bodies.map((body) => body.path.split('/').pop())).toEqual([
+        'preview',
+        'validate',
+        'commit',
+      ]);
+      expect(
+        bodies.every(
+          (body) => (body.json as { csv: string }).csv === 'KeptSku\nA-1\n',
+        ),
+      ).toBe(true);
+    });
+  });
 });

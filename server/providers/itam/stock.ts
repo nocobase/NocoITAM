@@ -709,7 +709,7 @@ export function createStockService(
    * predicate the `lowStock` reminder counts, for all three kinds. It
    * compares two columns minus a third, which neither a filter parameter
    * nor `whereRef` can state, so the ids are resolved first and the list
-   * filters on them. Empty
+   * and the stats card filter on them. Empty
    * means no row: `''` is nobody's id.
    */
   const lowStockIds = async (): Promise<readonly string[]> => {
@@ -787,10 +787,11 @@ export function createStockService(
       const monthStart = dbMonthStart();
       const [total, belowMinimum, outOfStock] = await Promise.all([
         count({}),
-        count({}, (query) =>
-          query
-            .whereRef('totalQuantity', '<', 'minimumQuantity')
-            .where('minimumQuantity', '>', 0),
+        // The free quantity against the water level, as the 低于水位 view
+        // and the reminder judge it: what is out or used up is not on the
+        // shelf (fixed 2026-12-17; it compared the total before).
+        lowStockIds().then((ids) =>
+          count({}, (query) => query.where('id', 'in', ids)),
         ),
         count({}, (query) =>
           query.whereRef('totalQuantity', '<=', 'usedQuantity'),

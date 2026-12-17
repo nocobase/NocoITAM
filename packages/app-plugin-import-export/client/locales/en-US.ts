@@ -16,6 +16,8 @@ const enUS = {
   chooseFile: 'Choose a CSV file',
   dropHint: 'Click to choose, or drop a file here',
   replaceFile: 'Click to choose another file',
+  readFailed:
+    'The file could not be read. Choose it again or pick another file.',
   mapping: 'Column mapping',
   mappingField: 'Field',
   mappingColumn: 'Column in the file',

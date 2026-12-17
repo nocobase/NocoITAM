@@ -473,6 +473,63 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect(listed.map((row) => row.id)).toEqual([spare.id]);
   });
 
+  it('judges low stock by the free quantity on the card, the list and the reminder alike', async () => {
+    // The card used to compare the total with the water level, so ten in
+    // stock with eight out read as fine while the view and the reminder
+    // called it low (fixed 2026-12-17).
+    const componentCategory = await create('master/categories', {
+      name: 'RAM',
+      appliesTo: 'component',
+    });
+    const maker = await create('master/manufacturers', {
+      name: 'Test Kingston',
+    });
+    const componentModel = await create('master/models', {
+      name: '16GB DDR5',
+      categoryId: componentCategory.id,
+      manufacturerId: maker.id,
+    });
+    const item = (name: string) =>
+      create('stock', {
+        kind: 'component',
+        name,
+        categoryId: componentCategory.id,
+        modelId: componentModel.id,
+        locationId,
+        totalQuantity: 10,
+        minimumQuantity: 5,
+      });
+    const low = await item('16GB DDR5 A');
+    const atLevel = await item('16GB DDR5 B');
+    const database = app.container.resolve(databaseManagerToken);
+    for (const [id, used] of [
+      [low.id, 8],
+      [atLevel.id, 5],
+    ] as const)
+      await database
+        .query()
+        .updateTable('stockItems')
+        .set({ usedQuantity: used })
+        .where('id', '=', id)
+        .execute();
+
+    // Two free against five is low; five free against five is not.
+    const stats = await data<{ total: number; belowMinimum: number }>(
+      await get('stock/stats?kind=component'),
+    );
+    expect(stats).toMatchObject({ total: 2, belowMinimum: 1 });
+    const listed = await data<{ id: string }[]>(
+      await get('stock?filter[kind]=component&filter[view]=lowStock'),
+    );
+    expect(listed.map((row) => row.id)).toEqual([low.id]);
+    const reminders = await app.container
+      .resolve(maintenanceServiceToken)
+      .reminderCounts();
+    expect(
+      reminders.find((entry) => entry.kind === 'lowComponents')?.count,
+    ).toBe(1);
+  });
+
   it('counts subscriptions paying for idle seats, not perpetual licences', async () => {
     // Both have every seat free, past the idle ratio (2026-10-28).
     const subscription = await create('entitlements', {
@@ -504,6 +561,79 @@ describe('maintenance, reminders, workbench and reports', () => {
       await get('entitlements?filter[view]=idleSubscriptions'),
     );
     expect(listed.map((row) => row.id)).toEqual([subscription.id]);
+  });
+
+  it('reports unlimited-seat licences as neither over-allocated nor idle', async () => {
+    const licence = (name: string, body: Record<string, unknown>) =>
+      create('entitlements', {
+        kind: 'perpetual',
+        softwareProductId: 'sp-microsoft-365',
+        name,
+        ...body,
+      });
+    const site = await licence('A site licence', { licensingModel: 'site' });
+    const free = await licence('B free licence', { licensingModel: 'free' });
+    const over = await licence('C over licence', {
+      licensingModel: 'perUser',
+      seatCount: 2,
+    });
+    const zero = await licence('D zero licence', {
+      licensingModel: 'perUser',
+      seatCount: 0,
+    });
+    const idle = await licence('E idle licence', {
+      licensingModel: 'perUser',
+      seatCount: 10,
+    });
+    const database = app.container.resolve(databaseManagerToken);
+    for (const [id, assignedCount] of [
+      [site.id, 40],
+      [free.id, 3],
+      [over.id, 5],
+      [zero.id, 1],
+      [idle.id, 4],
+    ] as const) {
+      await database
+        .query()
+        .updateTable('entitlements')
+        .set({ assignedCount })
+        .where('id', '=', id)
+        .execute();
+    }
+
+    const report = await data<{
+      totals: Record<string, number>;
+      sections: { key: string; rows: Record<string, unknown>[] }[];
+    }>(await get('reports/softwareCompliance'));
+    const section = (key: string) =>
+      report.sections.find((entry) => entry.key === key)?.rows ?? [];
+    const byName = Object.fromEntries(
+      section('entitlements').map((row) => [row.name, row]),
+    );
+    for (const name of ['A site licence', 'B free licence']) {
+      expect(byName[name]).toMatchObject({
+        seatCount: null,
+        overBy: 0,
+        idle: 0,
+      });
+    }
+    expect(byName['A site licence']?.assignedCount).toBe(40);
+    expect(byName['D zero licence']).toMatchObject({ seatCount: 0, overBy: 1 });
+    expect(
+      section('overAllocated').map((row) => [row.name, row.overBy]),
+    ).toEqual([
+      ['C over licence', 3],
+      ['D zero licence', 1],
+    ]);
+    expect(section('idle').map((row) => [row.name, row.idle])).toEqual([
+      ['E idle licence', 6],
+    ]);
+    expect(report.totals).toMatchObject({
+      entitlements: 5,
+      seats: 12,
+      assigned: 53,
+      overAllocated: 2,
+    });
   });
 
   it('answers 需要关注 live, without waiting for the daily job', async () => {

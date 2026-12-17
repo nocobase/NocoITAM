@@ -19,6 +19,16 @@ function: Global search
     "key": "globalSearch.command",
     "title": "A user starts a new record from search",
     "expected": "The creation form opens for the selected record type."
+  },
+  {
+    "key": "globalSearch.filterGroup",
+    "title": "A user narrows search results to one group and searches for other words",
+    "expected": "With a group chip picked, the list and every chip count show only matches for the words now typed, never rows or counts from the earlier words."
+  },
+  {
+    "key": "globalSearch.askedQuestionListed",
+    "title": "A user asks Asset Steward a question from the global search",
+    "expected": "Without reloading the page, the conversation list shows a conversation titled with the question."
   }
 ]
 ```

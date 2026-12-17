@@ -16,6 +16,7 @@ const viVN: ImportExportResource = {
   chooseFile: 'Chọn tệp CSV',
   dropHint: 'Nhấp để chọn hoặc kéo tệp vào đây',
   replaceFile: 'Nhấp để chọn tệp khác',
+  readFailed: 'Không thể đọc tệp. Hãy chọn lại hoặc chọn tệp khác.',
   mapping: 'Ghép cột',
   mappingField: 'Trường',
   mappingColumn: 'Cột trong tệp',

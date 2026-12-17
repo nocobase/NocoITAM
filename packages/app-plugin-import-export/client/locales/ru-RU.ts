@@ -20,6 +20,7 @@ const ruRU: ImportExportResource = {
   chooseFile: 'Выберите файл CSV',
   dropHint: 'Нажмите, чтобы выбрать, или перетащите файл сюда',
   replaceFile: 'Нажмите, чтобы выбрать другой файл',
+  readFailed: 'Не удалось прочитать файл. Выберите его снова или другой файл.',
   mapping: 'Сопоставление столбцов',
   mappingField: 'Поле',
   mappingColumn: 'Столбец в файле',

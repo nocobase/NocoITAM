@@ -85,7 +85,8 @@ vi.mock('../../client/components/itam/field-input.js', () => ({
       id={id}
       aria-label={id}
       value={value === null || value === undefined ? '' : String(value)}
-      onChange={(event) => onChange(event.target.value)}
+      // Emptied, as the real inputs answer it.
+      onChange={(event) => onChange(event.target.value || null)}
     />
   ),
 }));
@@ -177,4 +178,33 @@ it('refines a maker on the books', async () => {
       }),
     },
   ]);
+});
+
+// A value emptied while refining is saved as emptied, and what stayed as the
+// record had it is not sent again.
+it('saves a value emptied while refining a maker', async () => {
+  await act(async () => {
+    render(
+      <ManufacturerCaptureDialog
+        open
+        onOpenChange={vi.fn()}
+        record={{
+          id: 'mfr-dell',
+          name: 'Dell',
+          website: 'https://www.dell.com',
+        }}
+        onCreated={vi.fn()}
+      />,
+    );
+  });
+  fireEvent.change(screen.getByLabelText('form-website'), {
+    target: { value: '' },
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  });
+  expect(state.updated).toHaveLength(1);
+  const { input } = state.updated[0] as { input: Record<string, unknown> };
+  expect(input).toMatchObject({ website: null });
+  expect(input).not.toHaveProperty('name');
 });

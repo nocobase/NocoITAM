@@ -462,9 +462,15 @@ export const deviceSyncRoutes: AppApiRouteContribution<Application> =
       docs.write({
         summary: 'Unlink a platform record from its device',
         operationId: 'unlinkManagedDevice',
+        description:
+          "Needs the device update grant, then the linked device's own.",
       }),
       async (context) => {
         try {
+          // Decided before the record is read, so a caller without the
+          // grant cannot tell a missing, an unlinked and a linked record
+          // apart by the response.
+          await decideFor(context, 'devices', 'update');
           const row = await database
             .query()
             .selectFrom('managedDevices')

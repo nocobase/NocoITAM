@@ -1,7 +1,7 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
-import { useState, type PointerEvent, type ReactElement } from 'react';
+import { useRef, useState, type PointerEvent, type ReactElement } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,6 +62,9 @@ export function PositionSelect({
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
+  // Choosing 添加职位 closes the list right after it is chosen (the value
+  // changes first); that close opens the field, it does not dismiss.
+  const addingRef = useRef(false);
   const positions = positionsOf(department.data?.positions);
   const current = text(value);
   const names =
@@ -115,14 +118,21 @@ export function PositionSelect({
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
+                // An inline editor around it saves on Enter; this Enter adds.
+                event.stopPropagation();
                 void add();
               }
             }}
           />
-          <Button disabled={saving || !draft.trim()} onClick={() => void add()}>
+          <Button
+            type='button'
+            disabled={saving || !draft.trim()}
+            onClick={() => void add()}
+          >
             {t('positions.add')}
           </Button>
           <Button
+            type='button'
             variant='ghost'
             disabled={saving}
             onClick={() => {
@@ -149,13 +159,19 @@ export function PositionSelect({
       items={items}
       value={current || null}
       onValueChange={(next) => {
-        if (next === NEW) setAdding(true);
-        else onChange(next === null ? null : next);
+        if (next === NEW) {
+          addingRef.current = true;
+          setAdding(true);
+        } else onChange(next === null ? null : next);
       }}
       disabled={disabled}
       defaultOpen={autoFocus}
       onOpenChange={(open) => {
-        if (!open) onDismiss?.();
+        if (open || addingRef.current) {
+          addingRef.current = false;
+          return;
+        }
+        onDismiss?.();
       }}
     >
       <SelectTrigger id={id} className='w-full' onBlur={onBlur}>

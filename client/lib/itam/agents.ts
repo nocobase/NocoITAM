@@ -380,6 +380,7 @@ export function useSaveAgentSwitch(
   { readonly enabled?: boolean; readonly triggers?: Record<string, boolean> }
 > {
   const api = useApi();
+  const client = useQueryClient();
   const refresh = useRefreshRuns();
   return useMutation({
     mutationFn: (input) =>
@@ -388,7 +389,14 @@ export function useSaveAgentSwitch(
         method: 'PUT',
         json: input,
       }),
-    onSuccess: refresh,
+    onSuccess: async () => {
+      // A switch also decides what the AI status reports (Asset Steward,
+      // 表单整理 and its forms), which pages keep for five minutes.
+      await Promise.all([
+        refresh(),
+        client.invalidateQueries({ queryKey: ['itam', 'itam/ai', 'status'] }),
+      ]);
+    },
   });
 }
 

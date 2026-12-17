@@ -17,6 +17,8 @@ const koKR: ImportExportResource = {
   chooseFile: 'CSV 파일 선택',
   dropHint: '클릭해 선택하거나 여기로 끌어다 놓으세요',
   replaceFile: '클릭해 다른 파일 선택',
+  readFailed:
+    '파일을 읽을 수 없습니다. 다시 선택하거나 다른 파일을 선택하세요.',
   mapping: '열 매핑',
   mappingField: '필드',
   mappingColumn: '파일의 열',

@@ -30,6 +30,26 @@ function: CSV import and export
     "key": "importExport.groupedImport",
     "title": "An operator imports purchase orders whose order details appear on a later row",
     "expected": "Each order is created with the details stated on any of its rows; rows with conflicting details or without an order key are reported as errors and nothing is created for them."
+  },
+  {
+    "key": "importExport.ambiguousReference",
+    "title": "An operator imports purchase orders naming a vendor that two vendors' names resemble",
+    "expected": "The row says more than one vendor has that name and asks for its ID, and no part of that order is created."
+  },
+  {
+    "key": "importExport.replaceFile",
+    "title": "An operator replaces the chosen CSV file before importing",
+    "expected": "The column mapping, validation and import all use the last file chosen."
+  },
+  {
+    "key": "importExport.unreadableFile",
+    "title": "An operator recovers from a CSV file that cannot be read",
+    "expected": "A message says the file could not be read, and choosing a file again loads its column mapping."
+  },
+  {
+    "key": "importExport.lockedWhileImporting",
+    "title": "An operator tries to change the file while an import runs",
+    "expected": "The file picker is disabled and a dropped file is ignored until the import finishes."
   }
 ]
 ```

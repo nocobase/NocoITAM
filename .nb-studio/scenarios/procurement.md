@@ -144,6 +144,11 @@ function: Purchase orders
     "key": "procurement.failedReading",
     "title": "A receiver reviews a failed document reading",
     "expected": "The reading is closed as failed without receiving goods."
+  },
+  {
+    "key": "procurement.inlineCurrency",
+    "title": "The owner changes a draft order's currency in place",
+    "expected": "Picking a currency from the list saves it, and the order shows the new currency."
   }
 ]
 ```

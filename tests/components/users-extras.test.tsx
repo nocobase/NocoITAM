@@ -126,15 +126,31 @@ it('offers inviting, a password reset and deletion to whoever may', async () => 
 
 it('deletes a user once confirmed, and says why when it is refused', async () => {
   const user = userEvent.setup();
-  let refuse = true;
-  const { api } = setup(everything, () =>
-    refuse
+  // Answered in turn: a failure that is not about records, the two
+  // refusals that are, then the deletion.
+  const answers = [
+    'USER_DELETION_NOT_CONFIGURED',
+    'USER_HOLDS_RECORDS',
+    'USER_PERSON_HOLDS_ASSETS',
+    undefined,
+  ];
+  const { api } = setup(everything, () => {
+    const reason = answers.shift();
+    return reason
       ? Response.json(
-          { error: { code: 'BAD_REQUEST', message: 'holds records' } },
+          {
+            error: {
+              code: 400,
+              status: 'FAILED_PRECONDITION',
+              reason,
+              domain: 'users',
+              message: 'The server’s own words',
+            },
+          },
           { status: 400 },
         )
-      : new Response(null, { status: 204 }),
-  );
+      : new Response(null, { status: 204 });
+  });
   await screen.findByRole('link', { name: 'Alice' });
   await user.click(screen.getByRole('button', { name: 'Actions for Alice' }));
   await user.click(
@@ -146,16 +162,25 @@ it('deletes a user once confirmed, and says why when it is refused', async () =>
       users.confirm.deleteTitle.replace('{{name}}', 'Alice'),
     ),
   ).toBeVisible();
-  await user.click(
-    within(dialog).getByRole('button', { name: users.actions.delete }),
-  );
+  const confirm = () =>
+    user.click(
+      within(dialog).getByRole('button', { name: users.actions.delete }),
+    );
+  // Not every 400 is about records.
+  await confirm();
+  expect(
+    await within(dialog).findByText(enUS.admin.common.failed),
+  ).toBeVisible();
+  expect(within(dialog).queryByText(users.errors.holdsRecords)).toBeNull();
+  await confirm();
   expect(
     await within(dialog).findByText(users.errors.holdsRecords),
   ).toBeVisible();
-  refuse = false;
-  await user.click(
-    within(dialog).getByRole('button', { name: users.actions.delete }),
-  );
+  await confirm();
+  expect(
+    await within(dialog).findByText(users.errors.personHoldsAssets),
+  ).toBeVisible();
+  await confirm();
   await waitFor(() =>
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
   );
@@ -163,7 +188,7 @@ it('deletes a user once confirmed, and says why when it is refused', async () =>
     api.mock.calls.filter(
       ([call]) => call.method === 'DELETE' && call.path === 'users/alice',
     ),
-  ).toHaveLength(2);
+  ).toHaveLength(4);
 });
 
 it('offers none of them without the users plugin actions', async () => {

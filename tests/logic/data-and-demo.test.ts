@@ -43,6 +43,12 @@ import {
   importExportRoutes,
 } from '../support/test-app.js';
 import { timeLimit } from '../support/test-database.js';
+import { IMPORT_SPECS } from '../../server/providers/itam/imports.js';
+import {
+  DATA_WIPE_OPTIONS,
+  WIPE_METHODS,
+} from '../../server/providers/itam/disposals.js';
+import { findItamCollection } from '../../server/providers/itam/collections.js';
 
 // Full-story imports exercise the real services and exceed the default 30-second budget.
 // Keep the longer budget local to this integration file.
@@ -282,6 +288,63 @@ describe('CSV import / export and demo data', () => {
       (await post('imports/devices/commit', { csv: devicesCsv }, employee))
         .status,
     ).toBe(403);
+  });
+
+  // A model has no replacement cycle of its own — its category has
+  // (2026-12-17): a file's cycle column maps to nothing, and the rest of the
+  // row still imports.
+  it('imports models with only the fields a model has', async () => {
+    const step = (collection: string, name: string, csv: string) =>
+      post(`imports/${collection}/${name}`, { csv });
+    await step('manufacturers', 'commit', 'name\nDemo Lenovo\n');
+    await step(
+      'categories',
+      'commit',
+      'name,appliesTo,replacementMonths\nDesktop,device,60\n',
+    );
+    const models = [
+      'name,categoryId,manufacturerId,warrantyMonths,replacementMonths',
+      'ThinkCentre M90,Desktop,Demo Lenovo,36,48',
+    ].join('\n');
+    const preview = await data<{ mapping: Record<string, string> }>(
+      await step('models', 'preview', models),
+    );
+    expect(preview.mapping).toEqual({
+      name: 'name',
+      categoryId: 'categoryId',
+      manufacturerId: 'manufacturerId',
+      warrantyMonths: 'warrantyMonths',
+    });
+    const committed = await step('models', 'commit', models);
+    expect(committed.status).toBe(200);
+    expect(await data(committed)).toMatchObject({ creates: 1, errors: 0 });
+    const database = app.container.resolve(databaseManagerToken).query();
+    expect(
+      await database
+        .selectFrom('models')
+        .select(['warrantyMonths'])
+        .where('name', '=', 'ThinkCentre M90')
+        .executeTakeFirst(),
+    ).toMatchObject({ warrantyMonths: 36 });
+    // The category keeps its cycle.
+    expect(
+      await database
+        .selectFrom('categories')
+        .select(['replacementMonths'])
+        .where('name', '=', 'Desktop')
+        .executeTakeFirst(),
+    ).toMatchObject({ replacementMonths: 60 });
+    // And no list maps a column its records do not have; an order's lines
+    // carry the item columns.
+    const unknown = Object.entries(IMPORT_SPECS)
+      .filter(([collection]) => collection !== 'purchaseOrders')
+      .flatMap(([collection, spec]) => {
+        const fields = findItamCollection(collection)?.fields ?? [];
+        return spec.fields
+          .filter((field) => !fields.includes(field.key))
+          .map((field) => `${collection}.${field.key}`);
+      });
+    expect(unknown).toEqual([]);
   });
 
   it('imports purchase orders as documents, one order per order number', async () => {
@@ -692,6 +755,38 @@ describe('CSV import / export and demo data', () => {
     // It is the user's kit, not the demo's: clearing leaves it.
     expect((await clearDemo()).status).toBe(200);
     expect((await kits()).map((kit) => kit.id)).toEqual([empty.id]);
+  });
+
+  // What the demo writes reads back as the application writes it
+  // (2026-12-17): wipe answers from their lists, and a history event's
+  // details as a JSON object rather than a string of one.
+  it('writes its disposals and its order history as the application does', async () => {
+    expect((await generateDemo()).status).toBe(200);
+    const database = app.container.resolve(databaseManagerToken).query();
+    const disposals = await database
+      .selectFrom('disposals')
+      .select(['dataWipe', 'wipeMethod'])
+      .execute<{ dataWipe: string | null; wipeMethod: string | null }>();
+    expect(disposals.length).toBeGreaterThan(0);
+    for (const disposal of disposals) {
+      if (disposal.dataWipe !== null)
+        expect(DATA_WIPE_OPTIONS).toContain(disposal.dataWipe);
+      if (disposal.wipeMethod !== null)
+        expect(WIPE_METHODS).toContain(disposal.wipeMethod);
+    }
+    const events = await database
+      .selectFrom('historyEvents')
+      .select(['payload'])
+      .where('subjectType', '=', 'purchaseOrders')
+      .where('sourceType', '=', 'demo')
+      .execute<{ payload: unknown }>();
+    expect(events.length).toBeGreaterThan(0);
+    // A JSON column reads back as the object written; a string written
+    // into it reads back as that string.
+    for (const { payload } of events) {
+      expect(payload).toBeTypeOf('object');
+      expect(payload).not.toBeNull();
+    }
   });
 
   // A draft made by hand for a demo device (改为报废, 2026-10-23) goes with

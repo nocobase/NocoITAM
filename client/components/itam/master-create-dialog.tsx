@@ -35,6 +35,7 @@ import {
   applyMasterCapture,
   attributeKey,
   withAttributes,
+  withEditedAttributes,
   type MasterCapture,
   type MasterCaptureCollection,
 } from '@/lib/itam/master-capture';
@@ -122,9 +123,18 @@ function MasterCreateForm({
         .map((field) => (narrow ? narrow(field) : field)),
     [meta, narrow],
   );
+  // The record as the form holds it, its extended fields as
+  // `attributes.<key>`: what an edit starts from and is compared with.
+  const recordValues = useMemo(
+    () => (record ? { ...record, ...attributeValues(record) } : undefined),
+    [record],
+  );
   const [values, setValues] = useState<Record<string, unknown>>(() =>
-    record
-      ? { ...initialFormValues(fields, record), ...attributeValues(record) }
+    recordValues
+      ? {
+          ...initialFormValues(fields, recordValues),
+          ...attributeValues(record),
+        }
       : initialFormValues(fields, initial),
   );
   // A model fills its category's extended fields (2026-10-06), right after
@@ -296,7 +306,12 @@ function MasterCreateForm({
               })
             : t(`${meta.i18n}.new`)
         }
-        {...(record ? { recordId: text(record.id) } : {})}
+        // 完善 edits the record: the form sends what differs from it, so a
+        // value emptied here is sent as emptied rather than dropped. The
+        // extended fields are compared the way the form holds them.
+        {...(record
+          ? { recordId: text(record.id), initial: recordValues }
+          : {})}
         fields={formFields}
         columns={2}
         prelude={
@@ -398,8 +413,9 @@ function MasterCreateForm({
             const saved = await mutations.update.mutateAsync({
               id: text(record.id),
               input: {
-                ...withAttributes(
+                ...withEditedAttributes(
                   payload,
+                  values,
                   shared.map((field) => field.key),
                 ),
                 // Checked by 完善: its history says so.
