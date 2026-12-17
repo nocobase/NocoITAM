@@ -11,6 +11,8 @@ import { purchaseOrderRoutes } from '../../server/routes/itam/purchase-orders.js
 import { repairRoutes } from '../../server/routes/itam/repairs.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { stockRoutes } from '../../server/routes/itam/stock.js';
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
+import { disposalServiceToken } from '../../server/providers/itam/disposals.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
 
 const manager = { user: 'mia', role: 'manager' as const };
@@ -509,6 +511,59 @@ describe('repairs, audits and disposals', () => {
       deviceIds: [device.id],
     });
     expect(writtenOff.status).toBe(201);
+  });
+
+  // The wipe answer is a code from its list whoever writes it — the routes
+  // and the services the demo and the agents call alike.
+  it('stores only known wipe codes on a disposal, created or edited', async () => {
+    const disposals = app.container.resolve(disposalServiceToken);
+    const context = { actorId: 'mia' };
+    const draft = (extra: Record<string, unknown>) =>
+      disposals.create(
+        {
+          method: 'scrap',
+          reason: 'damaged',
+          description: 'Battery swollen',
+          recipientName: 'Recycler',
+          ...extra,
+        } as never,
+        context,
+        unrestricted('disposals', 'create'),
+      );
+    await expect(
+      draft({ deviceIds: [(await createDevice()).id], dataWipe: 'done' }),
+    ).rejects.toMatchObject({ field: 'dataWipe' });
+    await expect(
+      draft({
+        deviceIds: [(await createDevice()).id],
+        dataWipe: 'wiped',
+        wipeMethod: 'software',
+      }),
+    ).rejects.toMatchObject({ field: 'wipeMethod' });
+    const created = await draft({
+      deviceIds: [(await createDevice()).id],
+      dataWipe: 'wiped',
+      wipeMethod: 'erase',
+    });
+    expect(created).toMatchObject({ dataWipe: 'wiped', wipeMethod: 'erase' });
+
+    const id = String(created.id);
+    const edit = (input: Record<string, unknown>) =>
+      disposals.update(id, input, context, unrestricted('disposals', 'update'));
+    await expect(edit({ dataWipe: 'done' })).rejects.toMatchObject({
+      field: 'dataWipe',
+    });
+    await expect(edit({ wipeMethod: 'software' })).rejects.toMatchObject({
+      field: 'wipeMethod',
+    });
+    await edit({ dataWipe: 'wiped', wipeMethod: 'physicalDestruction' });
+    expect(
+      await disposals.get(id, unrestricted('disposals', 'view')),
+    ).toMatchObject({ dataWipe: 'wiped', wipeMethod: 'physicalDestruction' });
+    await edit({ dataWipe: 'notRequired', wipeMethod: null });
+    expect(
+      await disposals.get(id, unrestricted('disposals', 'view')),
+    ).toMatchObject({ dataWipe: 'notRequired', wipeMethod: null });
   });
 
   it('lists the disposals a device is on, newest first, for its page', async () => {

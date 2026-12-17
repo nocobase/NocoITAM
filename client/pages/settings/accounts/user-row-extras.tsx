@@ -9,8 +9,21 @@ import { PASSWORD_PARAM, useListLink } from './dialog-param.js';
 import type { RowAction } from '#components/row-actions';
 import { useUserPermission } from '../hooks.js';
 import { ConfirmAction } from '../shared.js';
-import { errorReason, errorStatus, useAdminText } from '../common/hooks.js';
+import { errorReason, useAdminText } from '../common/hooks.js';
 import { useUsersClient } from './data.js';
+
+/**
+ * What a refused deletion says, by the reason the server gave: deleting
+ * oneself, an account ITAM still names as somebody who has to act, one
+ * whose person still holds assets (server/providers/itam/user-deletion.ts),
+ * the last holder of the administrator role. Anything else is a plain failure.
+ */
+const DELETE_FAILURES: Readonly<Record<string, string>> = {
+  SELF_DELETE_NOT_ALLOWED: 'users.errors.self',
+  USER_HOLDS_RECORDS: 'users.errors.holdsRecords',
+  USER_PERSON_HOLDS_ASSETS: 'users.errors.personHoldsAssets',
+  LAST_ASSIGNMENT: 'users.errors.lastAdministrator',
+};
 
 /**
  * A row's Reset password and Delete, items of the row's "⋮" menu after the
@@ -52,14 +65,10 @@ export function useUserExtras(
       setDeleting(false);
       reload();
     } catch (caught) {
+      // Each refusal by its own reason: a bare 400 also answers for a
+      // deletion the server cannot do at all, which is not about records.
       setError(
-        errorReason(caught) === 'SELF_DELETE_NOT_ALLOWED'
-          ? text('users.errors.self')
-          : errorStatus(caught) === 400
-            ? text('users.errors.holdsRecords')
-            : errorReason(caught) === 'LAST_ASSIGNMENT'
-              ? text('users.errors.lastAdministrator')
-              : text('common.failed'),
+        text(DELETE_FAILURES[errorReason(caught) ?? ''] ?? 'common.failed'),
       );
     } finally {
       setBusy(false);

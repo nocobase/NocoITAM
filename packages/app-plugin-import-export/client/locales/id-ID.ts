@@ -18,6 +18,7 @@ const idID: ImportExportResource = {
   chooseFile: 'Pilih file CSV',
   dropHint: 'Klik untuk memilih, atau seret file ke sini',
   replaceFile: 'Klik untuk memilih file lain',
+  readFailed: 'File tidak dapat dibaca. Pilih lagi atau pilih file lain.',
   mapping: 'Pemetaan kolom',
   mappingField: 'Field',
   mappingColumn: 'Kolom di file',

@@ -68,7 +68,9 @@ const adminDeDE: AdminResource = {
         'Der letzten Administratorin oder dem letzten Administrator kann die Rolle nicht entzogen werden.',
       self: 'Sie können sich nicht selbst löschen.',
       holdsRecords:
-        'Dieser Benutzer ist noch für Datensätze verantwortlich; deaktivieren Sie ihn stattdessen.',
+        'Dieser Benutzer ist noch für Datensätze zuständig (als Verantwortlicher eines Assets oder offenen Vorgangs, als Onboarding-Verantwortlicher oder als Genehmiger einer offenen Anfrage) und kann daher nicht gelöscht werden. Übergeben Sie diese zuerst an jemand anderen oder deaktivieren Sie das Konto stattdessen.',
+      personHoldsAssets:
+        'Die mit diesem Benutzer verknüpfte Person hat noch Geräte, Zubehör oder Lizenzen und kann daher nicht gelöscht werden. Nehmen Sie diese zuerst zurück oder deaktivieren Sie das Konto stattdessen.',
       emailsRequired: 'Geben Sie mindestens eine Adresse ein',
       emailsInvalid: 'Diese Adressen sind ungültig: {{list}}',
       emailsTooMany: 'Laden Sie höchstens {{max}} Adressen auf einmal ein',

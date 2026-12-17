@@ -2,9 +2,11 @@
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { aiLanguageToken } from '../../server/providers/itam/ai-language.js';
 import { addDays, today } from '../../server/providers/itam/dates.js';
 import {
   createOnboardingAdvisor,
+  onboardingAdvisorToken,
   type AdviceAnswer,
   type AgentRunner,
   type OnboardingAdvisor,
@@ -159,6 +161,41 @@ describe('onboarding advisor', () => {
     const after = await macbook(person.id);
     expect(after.proposals[0]?.id).toBe(longer.id);
     expect(after.proposals[0]?.reason).toBeUndefined();
+  });
+
+  // The advisor the application registers writes in the AI working language
+  // (设置 → 通用 → AI 工作语言), and follows it when it is changed.
+  it('asks in the AI working language, following a change of it', async () => {
+    // Enough laptops that each joiner has a choice to make.
+    for (let index = 0; index < 6; index += 1)
+      await laptop(`C02ADV02${index}`, `${2027 + index}-01-01`);
+    // Read at start, as the application does, and kept current by saves.
+    await app.container.resolve(aiLanguageToken).load();
+    const registered = app.container.resolve(onboardingAdvisorToken);
+    const settings = app.container.resolve(settingsServiceToken);
+    const locales: string[] = [];
+    const runner: AgentRunner = {
+      available: async () => true,
+      async run(input) {
+        locales.push(input.locale);
+        return { items: [], summary: '' };
+      },
+    };
+    const askIn = async (aiLanguage: 'zh-CN' | 'en-US') => {
+      await settings.set('general', {
+        ...(await settings.get('general')),
+        aiLanguage,
+      });
+      const person = await joiner({ name: `Joiner ${aiLanguage}` });
+      expect(
+        await registered.advise(person.id, { runner, trigger: 'demo' }),
+      ).toMatchObject({ started: true });
+      await registered.idle();
+    };
+    await askIn('zh-CN');
+    await askIn('en-US');
+    await askIn('zh-CN');
+    expect(locales).toEqual(['zh-CN', 'en-US', 'zh-CN']);
   });
 
   it('offers no device on an open disposal, a draft included', async () => {

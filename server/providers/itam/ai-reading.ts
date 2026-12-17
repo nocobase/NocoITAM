@@ -98,7 +98,10 @@ export const READING_GRANTS: Readonly<
     ['softwareProducts', 'create'],
     ['softwareProducts', 'update'],
   ],
-  manufacturer: [['manufacturers', 'create']],
+  manufacturer: [
+    ['manufacturers', 'create'],
+    ['manufacturers', 'update'],
+  ],
   deliveryDocument: [['purchaseOrders', 'receive']],
   repairTriage: [['repairs', 'create']],
   disposalTriage: [['disposals', 'create']],

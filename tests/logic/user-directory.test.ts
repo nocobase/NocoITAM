@@ -224,4 +224,19 @@ describe('user directory', () => {
       'Eve',
     ]);
   });
+
+  it('reads a repair owner back whoever they are, and only those asked', async () => {
+    // Root and a leaver are never offered, yet the repair that names them
+    // still reads their names.
+    expect(await names('/api/itam/users/repair-owners?ids=root')).toEqual([
+      'Administrator',
+    ]);
+    expect(
+      await names('/api/itam/users/repair-owners?ids=lee&ids=root'),
+    ).toEqual(['Administrator', 'Lee']);
+    expect(await names('/api/itam/users/repair-owners')).toEqual([
+      'Mia',
+      'Sam',
+    ]);
+  });
 });
