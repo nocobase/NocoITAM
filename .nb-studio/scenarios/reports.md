@@ -1,0 +1,59 @@
+---
+function: Reports
+---
+
+```json
+[
+  {
+    "key": "reports.itRolesOnly",
+    "title": "Reports open to IT roles only",
+    "expected": "The IT Asset Manager and IT support open Reports and see asset counts and cost totals. A Member-only person has no Reports entry and a direct report request returns no figures.",
+    "permission": true
+  },
+  {
+    "key": "reports.ledger",
+    "title": "An analyst exports the device ledger",
+    "expected": "The CSV contains the registered device number."
+  },
+  {
+    "key": "reports.distribution",
+    "title": "An analyst reviews asset distribution",
+    "expected": "The report groups registered assets by their assigned dimensions."
+  },
+  {
+    "key": "reports.costs",
+    "title": "An analyst checks asset costs",
+    "expected": "The cost report presents amounts for the selected period."
+  },
+  {
+    "key": "reports.person",
+    "title": "An analyst checks an employee’s annual depreciation",
+    "expected": "The employee row shows the assigned device count and depreciation."
+  },
+  {
+    "key": "reports.expiry",
+    "title": "An analyst reviews upcoming expirations",
+    "expected": "The report shows expiring records or an empty result for the period."
+  },
+  {
+    "key": "reports.compliance",
+    "title": "An analyst reviews software compliance",
+    "expected": "The report shows software allocation and compliance results."
+  },
+  {
+    "key": "reports.repairs",
+    "title": "An analyst checks repair volume",
+    "expected": "The report totals include recorded repairs."
+  },
+  {
+    "key": "reports.audits",
+    "title": "An analyst checks stocktake results",
+    "expected": "The report shows count results or an empty result for the period."
+  },
+  {
+    "key": "reports.changes",
+    "title": "An analyst reviews changes to the register",
+    "expected": "The report shows changes within the reporting period."
+  }
+]
+```

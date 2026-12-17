@@ -1,0 +1,129 @@
+---
+function: Device register
+---
+
+```json
+[
+  {
+    "key": "devices.deleteAdminOnly",
+    "title": "Only the administrator deletes a device",
+    "expected": "The deleted device disappears from the list. Neither IT role alone can delete it.",
+    "permission": true
+  },
+  {
+    "key": "devices.assignByItRoles",
+    "title": "IT staff assign a device to an employee",
+    "expected": "The device shows the chosen employee and a new assignment in history. A Member cannot change the holder.",
+    "permission": true
+  },
+  {
+    "key": "devices.costFieldsByGrant",
+    "title": "A reader checks the cost of a device",
+    "expected": "Both IT roles read purchase price, book value and depreciation on a device. A person whose permission set reads devices without those fields sees the device but no cost values in the list, the detail page or an export.",
+    "permission": true
+  },
+  {
+    "key": "devices.create",
+    "title": "A technician registers a serialized device",
+    "expected": "The new device has a unique number and the category defaults. A duplicate serial cannot create a second device."
+  },
+  {
+    "key": "devices.batch",
+    "title": "A technician registers a shipment by serial number",
+    "expected": "The devices have consecutive numbers and retain their individual serial numbers."
+  },
+  {
+    "key": "devices.inUse",
+    "title": "A technician registers a device already in use",
+    "expected": "The new record identifies its current employee and shows In use."
+  },
+  {
+    "key": "devices.edit",
+    "title": "A technician updates a device specification",
+    "expected": "The edited device retains the new value independently of the model."
+  },
+  {
+    "key": "devices.find",
+    "title": "A technician finds a device by model name",
+    "expected": "The results contain devices of the matching model."
+  },
+  {
+    "key": "devices.transfer",
+    "title": "A technician transfers a device to a new holder",
+    "expected": "The new holder replaces the old one in the current allocation and the change appears in history.",
+    "permission": true
+  },
+  {
+    "key": "devices.return",
+    "title": "A technician returns an assigned device to stock",
+    "expected": "The device is in stock and its previous assignment is closed.",
+    "permission": true
+  },
+  {
+    "key": "devices.loan",
+    "title": "A technician lends a device",
+    "expected": "The device shows On loan and a loan without a due date is refused."
+  },
+  {
+    "key": "devices.reserve",
+    "title": "A technician sets aside a device",
+    "expected": "The device is reserved for the selected recipient."
+  },
+  {
+    "key": "devices.unreserve",
+    "title": "A technician releases a reservation",
+    "expected": "The device is available in stock again."
+  },
+  {
+    "key": "devices.lost",
+    "title": "A technician reports a missing device",
+    "expected": "The register shows the device as lost."
+  },
+  {
+    "key": "devices.restore",
+    "title": "A technician recovers a lost device",
+    "expected": "The device leaves Lost and returns to the register as available."
+  },
+  {
+    "key": "devices.retire",
+    "title": "A technician retires a device",
+    "expected": "The device is retired and unavailable for assignment."
+  },
+  {
+    "key": "devices.reactivate",
+    "title": "A technician reactivates a retired device",
+    "expected": "The device returns to stock."
+  },
+  {
+    "key": "devices.correct",
+    "title": "An authorized manager corrects an erroneous device status",
+    "expected": "The corrected status is visible and a disposed device cannot be moved back into service.",
+    "permission": true
+  },
+  {
+    "key": "devices.related",
+    "title": "A technician checks equipment linked to a device",
+    "expected": "The related records show the device's installed components or allocated seats."
+  },
+  {
+    "key": "devices.documents",
+    "title": "A technician traces the disposals of a device",
+    "expected": "The device's documents identify its disposal records in reverse chronological order."
+  },
+  {
+    "key": "devices.value",
+    "title": "An accountant checks a device's book value",
+    "expected": "The book value reflects straight-line depreciation over the selected service life."
+  },
+  {
+    "key": "devices.history",
+    "title": "A technician reviews device activity",
+    "expected": "The history shows assignment, transfer and return in sequence."
+  },
+  {
+    "key": "devices.attachments",
+    "title": "A technician reviews supporting files",
+    "expected": "The device attachment list contains the linked file."
+  }
+]
+```

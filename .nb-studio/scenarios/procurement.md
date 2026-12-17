@@ -1,0 +1,144 @@
+---
+function: Purchase orders
+---
+
+```json
+[
+  {
+    "key": "procurement.ownerOnlyEditSubmit",
+    "title": "The owner submits a purchase order for approval",
+    "expected": "The request waits for its designated approver. Even an administrator who does not own it cannot submit it on the owner’s behalf.",
+    "permission": true
+  },
+  {
+    "key": "procurement.namedApproverDecides",
+    "title": "The named approver approves a purchase order",
+    "expected": "The order shows Approved. Another manager and IT support cannot decide it.",
+    "permission": true
+  },
+  {
+    "key": "procurement.cancelInvolvedOnly",
+    "title": "Only the owner or the approver cancels a submitted purchase order",
+    "expected": "The order's owner and its named approver can cancel it and it shows Canceled. Another IT support person is refused and the order keeps its status.",
+    "permission": true
+  },
+  {
+    "key": "procurement.myRequestsView",
+    "title": "Mine lists only the requests waiting on the reader or owned by them",
+    "expected": "In the purchase order list's Mine view the owner sees their own orders and the named approver sees those waiting on their decision marked as waiting on them. The other IT support person sees neither order there.",
+    "permission": true
+  },
+  {
+    "key": "procurement.create",
+    "title": "A buyer opens a purchase order",
+    "expected": "The request appears as a numbered draft."
+  },
+  {
+    "key": "procurement.lines",
+    "title": "The owner revises a draft order's lines",
+    "expected": "The draft lists the replacement lines with their quantities and prices.",
+    "permission": true
+  },
+  {
+    "key": "procurement.withdraw",
+    "title": "The owner withdraws a pending order",
+    "expected": "The order returns to draft and no longer waits for approval.",
+    "permission": true
+  },
+  {
+    "key": "procurement.reject",
+    "title": "The assigned approver rejects a purchase order",
+    "expected": "The approval record shows a rejection and the order cannot be placed as approved.",
+    "permission": true
+  },
+  {
+    "key": "procurement.handover",
+    "title": "A buyer hands an open order to a colleague",
+    "expected": "The named colleague becomes responsible for the order.",
+    "permission": true
+  },
+  {
+    "key": "procurement.order",
+    "title": "A buyer places an approved order",
+    "expected": "The order shows the order date and awaits receipt."
+  },
+  {
+    "key": "procurement.partial",
+    "title": "A buyer records a partial delivery",
+    "expected": "The order remains partially received with the undelivered quantity outstanding."
+  },
+  {
+    "key": "procurement.receive",
+    "title": "A buyer receives the remaining purchased stock",
+    "expected": "The stock balance reflects the receipt and the order is fully received."
+  },
+  {
+    "key": "procurement.batch",
+    "title": "A buyer receives multiple serialized items together",
+    "expected": "Each accepted serial produces one device. An invalid batch creates no devices."
+  },
+  {
+    "key": "procurement.seats",
+    "title": "A buyer receives software seats",
+    "expected": "The receipt creates an entitlement on the specified terms."
+  },
+  {
+    "key": "procurement.document",
+    "title": "A receiver extracts text from an attached order document",
+    "expected": "The extracted text belongs to the selected order's attachment."
+  },
+  {
+    "key": "procurement.draft",
+    "title": "A receiver saves a proposed delivery for review",
+    "expected": "The receipt history retains the proposed delivery and the receiver's selections."
+  },
+  {
+    "key": "procurement.discard",
+    "title": "A receiver abandons a document reading",
+    "expected": "The run closes without receiving goods."
+  },
+  {
+    "key": "procurement.delete",
+    "title": "An administrator removes an order after clearing generated items",
+    "expected": "The order can no longer be found after deletion.",
+    "permission": true
+  },
+  {
+    "key": "procurement.legacy",
+    "title": "A buyer follows an old procurement link",
+    "expected": "The equivalent purchase order page opens at the current address."
+  },
+  {
+    "key": "procurement.edit",
+    "title": "An owner edits a purchase draft",
+    "expected": "The draft retains the revised description. An unrelated user cannot change it.",
+    "permission": true
+  },
+  {
+    "key": "procurement.resubmit",
+    "title": "The owner resubmits a rejected order",
+    "expected": "The corrected order is awaiting a new approval.",
+    "permission": true
+  },
+  {
+    "key": "procurement.generated",
+    "title": "A buyer traces assets created by receiving",
+    "expected": "The order’s generated items list identifies received assets."
+  },
+  {
+    "key": "procurement.attachments",
+    "title": "A buyer checks the original quote",
+    "expected": "The purchase order lists its attached quote."
+  },
+  {
+    "key": "procurement.validate",
+    "title": "A receiver checks an invalid delivery before posting",
+    "expected": "The preview identifies the problem and the order remains unreceived."
+  },
+  {
+    "key": "procurement.failedReading",
+    "title": "A receiver reviews a failed document reading",
+    "expected": "The reading is closed as failed without receiving goods."
+  }
+]
+```

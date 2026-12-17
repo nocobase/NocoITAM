@@ -1,0 +1,29 @@
+---
+function: Manufacturers
+---
+
+```json
+[
+  {
+    "key": "manufacturers.create",
+    "title": "An operator adds a manufacturer",
+    "expected": "The directory lists the new manufacturer under the supplied name."
+  },
+  {
+    "key": "manufacturers.edit",
+    "title": "An operator renames a manufacturer",
+    "expected": "The manufacturer detail shows the new name after reopening."
+  },
+  {
+    "key": "manufacturers.delete",
+    "title": "An operator removes an unused manufacturer",
+    "expected": "The deleted manufacturer no longer appears in the directory.",
+    "permission": true
+  },
+  {
+    "key": "manufacturers.related",
+    "title": "An operator checks the manufacturer’s related records",
+    "expected": "The record’s tabs show its models and software products without unrelated entries."
+  }
+]
+```
