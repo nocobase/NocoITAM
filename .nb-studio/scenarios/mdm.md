@@ -75,7 +75,8 @@ function: Device synchronization
   {
     "key": "mdm.unlink",
     "title": "An operator breaks an incorrect match",
-    "expected": "The platform record stays unlinked after another sync."
+    "expected": "The platform record stays unlinked after another sync. A user without device update access gets the same 403 response whether the record is missing, unlinked or linked, and an operator whose update access excludes the linked device is refused; in both cases the link stays unchanged.",
+    "permission": true
   },
   {
     "key": "mdm.ignore",

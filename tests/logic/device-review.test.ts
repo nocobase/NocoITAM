@@ -1,5 +1,7 @@
 // @vitest-environment node
+import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { databaseManagerToken } from '@nocobase/db';
+import type { MiddlewareHandler } from 'hono';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import migration from '../../database/main/migrations/202610150001_device_sync_dismissals.js';
@@ -396,6 +398,43 @@ describe('device review', () => {
     expect(types).toEqual(
       expect.arrayContaining(['managedLinked', 'managedUnlinked']),
     );
+  });
+
+  it('refuses an unlink without the device update grant before reading the record', async () => {
+    const laptop = await device('GATE-LINKED');
+    await pull(
+      observed('linked', { serialNo: 'GATE-LINKED' }),
+      observed('loose', { serialNo: 'NOT-ON-THE-BOOKS' }),
+    );
+    const linked = await managedId('linked');
+    const loose = await managedId('loose');
+    const unlink = (id: string, who?: Record<string, string>) =>
+      request(`device-sync/devices/${id}/unlink`, {}, who);
+
+    // Missing, unlinked and linked read the same to a caller without the
+    // grant, so the response does not tell them apart.
+    const refusals = await Promise.all(
+      ['no-such-record', loose, linked].map(async (id) => {
+        const response = await unlink(id, employee);
+        return [response.status, (await response.json()) as unknown];
+      }),
+    );
+    expect(refusals.map(([status]) => status)).toEqual([403, 403, 403]);
+    expect(refusals[1]![1]).toEqual(refusals[0]![1]);
+    expect(refusals[2]![1]).toEqual(refusals[0]![1]);
+    expect(await sync.forDevice(laptop)).toMatchObject([
+      { externalId: 'linked' },
+    ]);
+
+    // With the grant: a missing record, one not linked, then the unlink.
+    expect((await unlink('no-such-record')).status).toBe(404);
+    const notLinked = await unlink(loose);
+    expect(notLinked.status).toBe(422);
+    expect(JSON.stringify(await notLinked.json())).toContain(
+      'deviceSync.notLinked',
+    );
+    expect((await unlink(linked, support)).status).toBe(200);
+    expect(await sync.forDevice(laptop)).toEqual([]);
   });
 
   it('links a device put on the register to the platform record of its serial at once (补登记)', async () => {
@@ -813,5 +852,93 @@ describe('device sync exemptions migration', () => {
     } finally {
       await db.destroy();
     }
+  });
+});
+
+describe('unlinking a record linked to a device out of scope', () => {
+  let app: TestApp;
+
+  beforeEach(async () => {
+    app = await createTestApp({ seeds: true });
+    // Support's device updates reach only `devices.id = OTHER`: the grant
+    // passes, the linked device itself is out of its scope.
+    const authorization = app.container.resolve(authorizationToken);
+    const original = authorization.middleware();
+    Object.assign(authorization, {
+      middleware: () =>
+        (async (context, next) =>
+          original(context, async () => {
+            const scope = context.get('authz');
+            const authorize = scope.authorize.bind(scope);
+            context.set('authz', {
+              ...scope,
+              authorize: async (request: {
+                resource: { id: string };
+                action: string;
+              }) => {
+                const decision = await authorize(request);
+                if (
+                  request.resource.id.replace(/^main\./, '') !== 'devices' ||
+                  request.action !== 'update' ||
+                  decision.effect !== 'conditional'
+                )
+                  return decision;
+                return {
+                  ...decision,
+                  conditions: {
+                    ...decision.conditions,
+                    scope: {
+                      kind: 'filter',
+                      version: 1,
+                      collection: 'devices',
+                      root: {
+                        kind: 'condition',
+                        path: ['id'],
+                        operator: '$eq',
+                        value: 'OTHER',
+                      },
+                    },
+                  },
+                };
+              },
+            });
+            await next();
+          })) as MiddlewareHandler,
+    });
+    for (const routes of [masterDataRoutes, deviceRoutes, deviceSyncRoutes])
+      await app.mount(routes);
+  });
+
+  afterEach(async () => {
+    await app.destroy();
+  });
+
+  it('refuses the unlink and leaves the link alone', async () => {
+    const created = await app.request('/api/itam/devices', {
+      ...json({
+        modelId: 'model-thinkpad-t14-gen5',
+        locationId: 'loc-hq',
+        serialNo: 'SCOPED-1',
+      }),
+      ...manager,
+    });
+    const laptop = ((await created.json()) as { data: { id: string } }).data.id;
+    const sync = app.container.resolve(deviceSyncServiceToken);
+    await sync.ingest(
+      'intune',
+      pagesOf([observed('scoped', { serialNo: 'SCOPED-1' })]),
+      'schedule',
+    );
+    const [record] = await sync.forDevice(laptop);
+
+    const response = await app.request(
+      `/api/itam/device-sync/devices/${record!.id}/unlink`,
+      { ...json({}), ...support },
+    );
+    expect(response.status).toBe(422);
+    expect(JSON.stringify(await response.json())).toContain(
+      'deviceSync.noDevice',
+    );
+    expect(await sync.forDevice(laptop)).toHaveLength(1);
   });
 });
