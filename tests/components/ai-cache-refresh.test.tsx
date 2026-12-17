@@ -6,11 +6,6 @@ import { expect, it, vi } from 'vitest';
 import { useSaveAgentSwitch } from '../../client/lib/itam/agents.js';
 import { useSearchQuestion } from '../../client/lib/itam/ask.js';
 
-const state = vi.hoisted(() => ({
-  // The Agents plugin keeps its conversation lists in a client of its own.
-  agentsInvalidated: [] as unknown[],
-}));
-
 vi.mock('@nocobase/i18n/client', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -18,12 +13,6 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@nocobase/app-plugin-agents/client/chat')
   >()),
-  agentsQueryClient: () => ({
-    invalidateQueries: (filters: unknown) => {
-      state.agentsInvalidated.push(filters);
-      return Promise.resolve();
-    },
-  }),
   useChatApi: () => ({ updateConversation: () => Promise.resolve() }),
 }));
 vi.mock('../../client/lib/itam/ai-chat.js', async (importOriginal) => ({
@@ -44,18 +33,25 @@ const wrapperFor =
   );
 
 // A question from the global search is kept like any conversation: the
-// plugin's lists show it once it is asked.
+// plugin's lists, which live in its own query client, show it once it is
+// asked; the application's client holds no list to refresh.
 it('refreshes the Agents plugin’s conversation lists after a search question', async () => {
-  const { chatKeys } = await import('@nocobase/app-plugin-agents/client/chat');
+  const { agentsQueryClient, chatKeys } =
+    await import('@nocobase/app-plugin-agents/client/chat');
+  const app = new QueryClient();
+  const list = chatKeys.list({ archived: false });
+  for (const client of [app, agentsQueryClient()])
+    client.setQueryData(list, { pages: [], pageParams: [] });
   const { result } = renderHook(() => useSearchQuestion(), {
-    wrapper: wrapperFor(new QueryClient()),
+    wrapper: wrapperFor(app),
   });
   let id = '';
   await act(async () => {
     id = await result.current('Which laptops are out of warranty?');
   });
   expect(id).toBe('conv-1');
-  expect(state.agentsInvalidated).toEqual([{ queryKey: chatKeys.lists }]);
+  expect(agentsQueryClient().getQueryState(list)?.isInvalidated).toBe(true);
+  expect(app.getQueryState(list)?.isInvalidated).toBe(false);
 });
 
 // A switch on the Agents page decides what the AI status reports, which the

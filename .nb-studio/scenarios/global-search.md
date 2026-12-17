@@ -19,6 +19,11 @@ function: Global search
     "key": "globalSearch.command",
     "title": "A user starts a new record from search",
     "expected": "The creation form opens for the selected record type."
+  },
+  {
+    "key": "globalSearch.askedQuestionListed",
+    "title": "A user asks Asset Steward a question from the global search",
+    "expected": "Without reloading the page, the conversation list shows a conversation titled with the question."
   }
 ]
 ```
