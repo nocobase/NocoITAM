@@ -16,6 +16,7 @@ const zhTW: ImportExportResource = {
   chooseFile: '選擇 CSV 檔案',
   dropHint: '點擊選擇，或把檔案拖到這裡',
   replaceFile: '點擊更換檔案',
+  readFailed: '無法讀取此檔案，請重新選擇或改選其他檔案。',
   mapping: '欄位對應',
   mappingField: '欄位',
   mappingColumn: '檔案中的欄',

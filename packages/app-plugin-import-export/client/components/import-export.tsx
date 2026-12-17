@@ -2,7 +2,7 @@ import { useApiClient } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { cn } from 'cn';
 import { Download, FileUp, Upload } from 'lucide-react';
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { Badge } from './ui/badge.js';
 import { Button } from './ui/button.js';
@@ -419,22 +419,39 @@ function ImportWizard({
     }
   };
 
+  // Each file chosen gets the next number; a read or preview that answers
+  // after another file was chosen belongs to a file no longer shown.
+  const loading = useRef(0);
   const load = (file: File) => {
+    const current = ++loading.current;
+    // What was read from the last file goes at once, so nothing validates
+    // or imports one file under another's mapping while this one is read.
+    setCsv(undefined);
+    setFileName(file.name);
+    setPreview(undefined);
+    setMapping({});
+    setReport(undefined);
+    setCommitted(false);
+    setError(undefined);
     const reader = new FileReader();
     reader.onload = () => {
+      if (current !== loading.current) return;
       const content = typeof reader.result === 'string' ? reader.result : '';
       setCsv(content);
-      setFileName(file.name);
-      setPreview(undefined);
-      setReport(undefined);
-      setCommitted(false);
       void run<RecordImportPreview>('preview', { csv: content }).then(
         (result) => {
-          if (!result) return;
+          if (!result || current !== loading.current) return;
           setPreview(result);
           setMapping({ ...result.mapping });
         },
       );
+    };
+    // A file the browser cannot read says so; choosing it, or another,
+    // again starts over.
+    reader.onerror = () => {
+      if (current !== loading.current) return;
+      setFileName(undefined);
+      setError(new Error(t('readFailed')));
     };
     reader.readAsText(file);
   };
@@ -470,18 +487,19 @@ function ImportWizard({
             className={cn(
               'flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center transition-colors hover:bg-muted/50',
               dragging && 'border-primary bg-muted/50',
-              !fields && 'pointer-events-none opacity-50',
+              // While the server works on a file, it stays the file.
+              (!fields || busy) && 'pointer-events-none opacity-50',
             )}
             onDragOver={(event) => {
               event.preventDefault();
-              setDragging(true);
+              if (fields && !busy) setDragging(true);
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={(event) => {
               event.preventDefault();
               setDragging(false);
               const file = event.dataTransfer.files[0];
-              if (file && fields) load(file);
+              if (file && fields && !busy) load(file);
             }}
           >
             <FileUp className='mb-1 size-5 text-muted-foreground' />
@@ -499,10 +517,10 @@ function ImportWizard({
               accept='.csv,text/csv'
               aria-label={t('file')}
               className='sr-only'
-              disabled={!fields}
+              disabled={!fields || busy}
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file) load(file);
+                if (file && !busy) load(file);
                 // The same file chosen again, after it was edited, loads again.
                 event.target.value = '';
               }}
