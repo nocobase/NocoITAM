@@ -190,6 +190,7 @@ Standard Repository writes require an operation key through the registered submi
 | [.agents/rules/itam-authorization.md](.agents/rules/itam-authorization.md) | Changing a grant, a composite resource, a page grant, a permission set or what a role may do                                                             |
 | [.agents/rules/itam-data-and-demo.md](.agents/rules/itam-data-and-demo.md) | Changing a seed, the demo generator or the demo's accounts                                                                                               |
 | [.agents/rules/itam-ui.md](.agents/rules/itam-ui.md)                       | Changing a list, detail page, form, dialog, the record drawer, master-data pages, the global search, menus or tags                                       |
+| [.agents/rules/itam-quality-data.md](.agents/rules/itam-quality-data.md)   | The quality test dataset (`APP_TEST_DATA=quality`): its identities, records, manifest, declarations and isolation checks                                 |
 
 ## Visible and manageable role assignments
 
