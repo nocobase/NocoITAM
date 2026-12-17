@@ -2,7 +2,12 @@ import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import { z } from 'zod';
 
-import { scopeFor, type ActorScope } from '../itam/ai-bridge.js';
+import {
+  hasScopedKey,
+  scopeFor,
+  type Actor,
+  type ActorScope,
+} from '../itam/ai-bridge.js';
 import type { ListOptions, ListResult, Row } from '../itam/collection-query.js';
 import { today } from '../itam/dates.js';
 import { COUNT_FIELDS } from '../itam/devices.js';
@@ -47,21 +52,20 @@ export const SEARCHABLE_COLLECTIONS: readonly [string, ...string[]] = [
 
 export interface Reader {
   readonly scope: ActorScope;
+  readonly scopedKey: boolean;
   readonly actorId: string;
   readonly container: ServiceContainer;
   list(collection: string, options: ListOptions): Promise<ListResult>;
   get(collection: string, id: string): Promise<Row | undefined>;
 }
 
-export function readerFor(
-  container: ServiceContainer,
-  actorId: string,
-): Reader {
-  const scope = scopeFor(container, actorId);
+export function readerFor(container: ServiceContainer, actor: Actor): Reader {
+  const scope = scopeFor(container, actor);
   const domains = createDomainAccess(container);
   return {
     scope,
-    actorId,
+    scopedKey: hasScopedKey(actor),
+    actorId: scope.actorId,
     container,
     async list(collection, options) {
       return domains.list(
@@ -171,6 +175,8 @@ export async function withNames(
   reader: Reader,
   rows: readonly Row[],
 ): Promise<Row[]> {
+  // The bulk lookup reads labels directly, without record or field filters.
+  if (reader.scopedKey) return [...rows];
   const names = await referenceNames(
     reader.container.resolve(databaseManagerToken),
     rows,
@@ -282,6 +288,8 @@ export async function getRecord(
 ): Promise<Row> {
   const record = await reader.get(collection, id);
   if (!record) throw new RecordNotFoundError(collection, id);
+  // History and related rows can contain data outside the key's grant.
+  if (reader.scopedKey) return { record, related: {}, history: [] };
   const container = reader.container;
   const history = await container
     .resolve(historyServiceToken)

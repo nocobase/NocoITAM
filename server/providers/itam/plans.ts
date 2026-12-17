@@ -8,7 +8,12 @@ import {
 } from '@nocobase/service-provider';
 
 import type { AiRecordTool } from '../../routes/itam/ai-records.js';
-import { scopeFor } from './ai-bridge.js';
+import {
+  actorIdOf,
+  scopeFor,
+  type Actor,
+  type ActorScope,
+} from './ai-bridge.js';
 import {
   AI_WRITE_TOOLS,
   runWrite,
@@ -179,14 +184,10 @@ export const MAX_STEPS = 30;
 export interface PlanService {
   /** Tells the proposing conversation how a decision came out. */
   onDecided?: (outcome: PlanOutcome) => Promise<void>;
-  create(
-    actorId: string,
-    input: PlanInput,
-    source: PlanSource,
-  ): Promise<PlanView>;
-  get(actorId: string, id: string): Promise<PlanView>;
+  create(actor: Actor, input: PlanInput, source: PlanSource): Promise<PlanView>;
+  get(actor: Actor, id: string): Promise<PlanView>;
   list(
-    actorId: string,
+    actor: Actor,
     options: {
       readonly status?: PlanStatus;
       readonly conversationId?: string;
@@ -195,11 +196,11 @@ export interface PlanService {
     },
   ): Promise<{ data: PlanView[]; total: number }>;
   execute(
-    actorId: string,
+    actor: Actor,
     id: string,
     input: { readonly revision: number; readonly skip?: readonly number[] },
   ): Promise<PlanView>;
-  void(actorId: string, id: string, revision: number): Promise<PlanView>;
+  void(actor: Actor, id: string, revision: number): Promise<PlanView>;
   expireDue(): Promise<number>;
 }
 
@@ -210,11 +211,10 @@ export function createPlanService(container: ServiceContainer): PlanService {
 
   /** Each step as its screen sees it, or the first refused. */
   async function rehearse(
-    actorId: string,
+    scope: ActorScope,
     title: string,
     steps: readonly PlanStepInput[],
   ): Promise<StepCheck[]> {
-    const scope = scopeFor(container, actorId);
     const checks: StepCheck[] = [];
     for (const [index, step] of steps.entries()) {
       const position = index + 1;
@@ -237,7 +237,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
           `steps.${position}`,
           `${screened.code}${screened.field ? `: ${screened.field}` : ''}`,
         );
-      checks.push(await checkOf(actorId, params));
+      checks.push(await checkOf(scope, params));
     }
     return checks;
   }
@@ -283,8 +283,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
   }
 
   /** The step's parameters, each id with the name it stands for. */
-  async function checkOf(actorId: string, params: Row): Promise<StepCheck> {
-    const scope = scopeFor(container, actorId);
+  async function checkOf(scope: ActorScope, params: Row): Promise<StepCheck> {
     const flat: Record<string, unknown> = {};
     const input =
       params.input && typeof params.input === 'object'
@@ -422,10 +421,10 @@ export function createPlanService(container: ServiceContainer): PlanService {
     };
   }
 
-  async function get(actorId: string, id: string): Promise<PlanView> {
+  async function get(actor: Actor, id: string): Promise<PlanView> {
     const plan = await load(id);
     // A plan is its proposer's: the person the assistant works for.
-    if (plan.proposerUserId !== actorId)
+    if (plan.proposerUserId !== actorIdOf(actor))
       throw new PlanError('NOT_FOUND', 'No such plan');
     return plan;
   }
@@ -444,12 +443,12 @@ export function createPlanService(container: ServiceContainer): PlanService {
   }
 
   async function decidable(
-    actorId: string,
+    actor: Actor,
     id: string,
     revision: number,
   ): Promise<PlanView> {
     await expireDue();
-    const plan = await get(actorId, id);
+    const plan = await get(actor, id);
     if (plan.status !== 'pending')
       throw new PlanError(
         plan.status === 'expired' ? 'PLAN_EXPIRED' : 'PLAN_DECIDED',
@@ -461,7 +460,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
   }
 
   const service: PlanService = {
-    async create(actorId, input, source) {
+    async create(actor, input, source) {
       if (!input.steps.length || input.steps.length > MAX_STEPS)
         throw new PlanError(
           'INVALID_INPUT',
@@ -469,7 +468,8 @@ export function createPlanService(container: ServiceContainer): PlanService {
           'steps',
         );
       const title = input.title.trim().slice(0, 255);
-      const checks = await rehearse(actorId, title, input.steps);
+      const scope = scopeFor(container, actor);
+      const checks = await rehearse(scope, title, input.steps);
       const now = new Date();
       const id = randomUUID();
       await database().transaction(async (connection) => {
@@ -481,7 +481,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
             summary: input.summary?.trim() || null,
             status: 'pending',
             revision: 1,
-            proposerUserId: actorId,
+            proposerUserId: scope.actorId,
             agentId: source.agentId,
             agentName: source.agentName,
             runId: source.runId,
@@ -510,12 +510,12 @@ export function createPlanService(container: ServiceContainer): PlanService {
             })
             .execute();
       });
-      return get(actorId, id);
+      return get(actor, id);
     },
 
     get,
 
-    async list(actorId, options) {
+    async list(actor, options) {
       // Read only (2026-10-25): it used to expire the overdue plans first,
       // a write Demo Mode refuses, and the chat then showed no plan at all.
       // `load` reads an overdue plan as expired, so the status is filtered
@@ -523,7 +523,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
       let select = query()
         .selectFrom('itamPlans')
         .select(['id'])
-        .where('proposerUserId', '=', actorId);
+        .where('proposerUserId', '=', actorIdOf(actor));
       if (options.conversationId)
         select = select.where('conversationId', '=', options.conversationId);
       const ids = (
@@ -545,8 +545,8 @@ export function createPlanService(container: ServiceContainer): PlanService {
       };
     },
 
-    async execute(actorId, id, input) {
-      const plan = await decidable(actorId, id, input.revision);
+    async execute(actor, id, input) {
+      const plan = await decidable(actor, id, input.revision);
       const skipped = new Set(input.skip ?? []);
       if (plan.steps.every((step) => skipped.has(step.position)))
         throw new PlanError('INVALID_INPUT', 'Nothing left to do', 'skip');
@@ -564,7 +564,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
         ) !== 1
       )
         throw new PlanError('CONFLICT', 'The plan changed');
-      const scope = scopeFor(container, actorId);
+      const scope = scopeFor(container, actor);
       const refs = new Map<string, string>();
       let failure: PlanFailure | null = null;
       for (const step of plan.steps) {
@@ -602,7 +602,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
         .updateTable('itamPlans')
         .set({
           status: failure ? 'failed' : 'executed',
-          deciderUserId: actorId,
+          deciderUserId: actorIdOf(actor),
           decidedAt: now,
           failure,
           updatedAt: now,
@@ -614,14 +614,14 @@ export function createPlanService(container: ServiceContainer): PlanService {
       return done;
     },
 
-    async void(actorId, id, revision) {
-      const plan = await decidable(actorId, id, revision);
+    async void(actor, id, revision) {
+      const plan = await decidable(actor, id, revision);
       const now = new Date();
       await query()
         .updateTable('itamPlans')
         .set({
           status: 'voided',
-          deciderUserId: actorId,
+          deciderUserId: actorIdOf(actor),
           decidedAt: now,
           updatedAt: now,
         })

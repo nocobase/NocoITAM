@@ -1,15 +1,26 @@
-import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
-import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
+import {
+  authorizationToken,
+  type AuthorizationContext,
+  type DatabaseAuthorizationConditions,
+} from '@nocobase/app-plugin-authorization/server';
 import type { ServiceContainer } from '@nocobase/service-provider';
 
 import { ForbiddenError } from '../../routes/itam/http.js';
 import { decideWith, type Authorize } from './authz-resources.js';
 
-/**
- * An authorization scope for a user outside an HTTP request: the assistant's
- * commands and plans (`itam-agents/`) decide as the person a run works for,
- * exactly as a route would for that user.
- */
+/** HTTP commands carry the whole request scope. Background tools have only a user id. */
+export type Actor = AuthorizationContext | string;
+
+export const actorIdOf = (actor: Actor): string =>
+  typeof actor === 'string' ? actor : actor.identity.principal.id;
+
+/** A personal "same as me" key also has a keyScope, with null permissions. */
+export function hasScopedKey(actor: Actor): boolean {
+  if (typeof actor === 'string') return false;
+  const key = actor.identity.keyScope;
+  return !!key && (key.permissions !== null || key.personless === true);
+}
+
 export interface ActorScope {
   readonly actorId: string;
   /** Conditions for an action, or a forbidden error. */
@@ -24,24 +35,35 @@ export interface ActorScope {
   ): Promise<DatabaseAuthorizationConditions | undefined>;
 }
 
-/** An authorization scope for a user outside an HTTP request. */
+async function userScope(container: ServiceContainer, id: string) {
+  const authorization = container.resolve(authorizationToken);
+  const principal = { type: 'user', id };
+  return authorization.for({
+    principal,
+    subjects: [
+      { type: 'authenticated', id: '*' },
+      ...(await authorization.subjects.resolveFor(principal)),
+    ],
+  });
+}
+
+/** Resolve memberships once per tool call, sharing the result across parallel reads. */
 export function scopeFor(
   container: ServiceContainer,
-  actorId: string,
+  actor: Actor,
 ): ActorScope {
-  const authorization = container.resolve(authorizationToken);
-  const scope = authorization.for({
-    principal: { type: 'user', id: actorId },
-    subjects: [{ type: 'authenticated', id: '*' }],
-  });
-  // The same decision the routes make, so a tool never holds an operation a
-  // request would be refused (`decideWith` in `authz-resources.ts`).
-  // Overloaded per resource type; this decision spans two of them.
-  const authorize = scope.authorize.bind(scope) as unknown as Authorize;
-  const may: ActorScope['may'] = async (collection, action) =>
-    decideWith(authorize, collection, action);
+  let resolved: Promise<AuthorizationContext> | undefined;
+  const may: ActorScope['may'] = async (collection, action) => {
+    const scope =
+      typeof actor === 'string'
+        ? await (resolved ??= userScope(container, actor))
+        : actor;
+    // Overloaded per resource type; this decision spans two of them.
+    const authorize = scope.authorize.bind(scope) as unknown as Authorize;
+    return decideWith(authorize, collection, action);
+  };
   return {
-    actorId,
+    actorId: actorIdOf(actor),
     may,
     async decide(collection, action) {
       const conditions = await may(collection, action);

@@ -3,14 +3,20 @@ import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { createAppTest } from '@nocobase/app-testing/server';
 import { authenticationToken } from '@nocobase/app-plugin-authentication';
+import { scopedApiKeysToken } from '@nocobase/app-plugin-api-keys/server';
+import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import {
   signIn,
   DEFAULT_ADMIN_CREDENTIALS,
   type TestSession,
 } from '@nocobase/app-plugin-authentication/testing';
 
-import { VIEW_ACTION } from '../../server/providers/itam-agents/actions.js';
+import {
+  PLAN_ACTION,
+  VIEW_ACTION,
+} from '../../server/providers/itam-agents/actions.js';
 import { createStandaloneServer } from '../../server/standalone.js';
+import { readerFor } from '../../server/providers/itam-agents/reads.js';
 
 /**
  * The record reads of /api/itam open to an agent's run (2026-12-11): a run
@@ -50,7 +56,20 @@ const write = (session: TestSession, path: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-test('an agent run reads the opened ITAM records and nothing else', async ({
+const proposal = {
+  title: 'Add a location',
+  steps: [
+    {
+      op: 'create_record',
+      params: {
+        collection: 'locations',
+        input: { name: 'Proposed room', type: 'room' },
+      },
+    },
+  ],
+};
+
+test('an agent run reads records and proposes plans only with the corresponding actions', async ({
   app,
   testApp,
 }) => {
@@ -59,7 +78,7 @@ test('an agent run reads the opened ITAM records and nothing else', async ({
   // Two runs for the administrator: one whose agent reads, one whose agent
   // was configured without reading.
   const agents: Record<string, readonly string[]> = {
-    reading: [VIEW_ACTION],
+    reading: [VIEW_ACTION, PLAN_ACTION],
     'not-reading': [],
   };
   app.container
@@ -137,6 +156,38 @@ test('an agent run reads the opened ITAM records and nothing else', async ({
     'Server room',
   );
   expect((await asRun('reading', '/itam/devices')).status).toBe(200);
+  const command = `/assistant/records/locations/${location.id}`;
+  expect(await (await asRun('reading', command)).json()).toMatchObject({
+    data: { record: { name: 'Server room' } },
+  });
+  expect((await asRun('not-reading', command)).status).toBe(403);
+  const proposed = await asRun('reading', '/assistant/plans', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: 'http://localhost',
+      'Idempotency-Key': randomUUID(),
+    },
+    body: JSON.stringify(proposal),
+  });
+  expect(proposed.status).toBe(201);
+  const { data: plan } = (await proposed.json()) as {
+    data: { id: string; status: string };
+  };
+  expect(plan.status).toBe('pending');
+  for (const decision of ['execute', 'void']) {
+    const response = await asRun(
+      'reading',
+      `/assistant/plans/${plan.id}/${decision}`,
+      {
+        method: 'POST',
+      },
+    );
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      error: { reason: 'CREDENTIAL_NOT_ACCEPTED' },
+    });
+  }
 
   // A write with the same credential stops at admission, and changes nothing.
   const update = await asRun(
@@ -173,6 +224,136 @@ test('an agent run reads the opened ITAM records and nothing else', async ({
   expect(
     ((await refused.json()) as { error: { reason: string } }).error.reason,
   ).toBe('ACTION_NOT_ALLOWED');
+});
+
+test('assistant commands keep a team member’s API key within its read scope', async ({
+  app,
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const username = 'assistantmember';
+  const password = `Member-${randomUUID()}!`;
+  const created = await write(admin, '/users', {
+    name: username,
+    username,
+    email: `${username}@example.test`,
+    password,
+    roleScopes: { app: ['member'] },
+  });
+  expect(created.status).toBe(201);
+  const member = await signIn(testApp, { username, password });
+  const userId = member.user.id;
+  expect(
+    await readerFor(app.container, userId).scope.may('locations', 'read'),
+  ).toBeUndefined();
+  const authz = app.container.resolve(authorizationToken);
+  const team = { type: 'test.team', id: 'asset-managers' };
+  const release = authz.subjects.add(team.type, {
+    resolveFor: async (principal) => (principal.id === userId ? [team.id] : []),
+    filterActive: async (ids) => ids,
+  });
+  const assignment = await authz.permissionSets.assign({
+    subject: team,
+    permissionSet: 'itam-asset-manager',
+  });
+  try {
+    const location = await write(admin, '/itam/master/locations', {
+      name: 'Key test room',
+      type: 'room',
+    });
+    expect(location.status).toBe(201);
+    const {
+      data: { id },
+    } = (await location.json()) as { data: { id: string } };
+    const keys = app.container.resolve(scopedApiKeysToken);
+    const { secret } = await keys.create(
+      userId,
+      {
+        name: 'Locations only',
+        permissions: {
+          grants: [
+            {
+              resource: { type: 'database.collection', id: 'main.locations' },
+              actions: [{ action: 'read' }],
+            },
+          ],
+        },
+      },
+      await keys.identityOf(admin.user.id),
+    );
+    const base = `http://localhost${testApp.publicBasePath}/api/assistant`;
+    const asKey = (path: string, body?: unknown) =>
+      testApp.fetch(
+        new Request(`${base}/${path}`, {
+          method: body ? 'POST' : 'GET',
+          headers: {
+            'x-api-key': secret,
+            'content-type': 'application/json',
+            origin: 'http://localhost',
+            'Idempotency-Key': randomUUID(),
+          },
+          body: JSON.stringify(body),
+        }),
+      );
+    const pathToRecord = `records/locations/${id}`;
+    const anonymous = await testApp.fetch(
+      new Request(`${base}/${pathToRecord}`),
+    );
+    expect(anonymous.status).toBe(401);
+    const record = await asKey(pathToRecord);
+    expect(await record.json()).toMatchObject({
+      data: { record: { name: 'Key test room' }, history: [], related: {} },
+    });
+    const found = await asKey('search', { collection: 'locations', ids: [id] });
+    expect(await found.json()).toMatchObject({ data: { rows: [{ id }] } });
+    expect(
+      (await write(member, '/assistant/search', { collection: 'devices' }))
+        .status,
+    ).toBe(200);
+    expect((await asKey('search', { collection: 'devices' })).status).toBe(403);
+    expect((await asKey('records/devices/unknown')).status).toBe(403);
+
+    for (const path of [
+      'context',
+      'onboarding/unknown',
+      'device-sync/review',
+    ]) {
+      expect((await asKey(path)).status).toBe(403);
+    }
+    expect((await asKey('stats', { report: 'repairs' })).status).toBe(403);
+
+    const proposed = await write(member, '/assistant/plans', proposal);
+    expect(proposed.status).toBe(201);
+    const { data: plan } = (await proposed.json()) as {
+      data: { id: string; revision: number };
+    };
+    expect(plan).toMatchObject({
+      status: 'pending',
+      steps: [{ status: 'pending' }],
+    });
+    const path = `plans/${plan.id}`;
+    for (const decision of ['execute', 'void']) {
+      const denied = await asKey(`${path}/${decision}`, {
+        revision: plan.revision,
+      });
+      expect(denied.status).toBe(403);
+      expect(await denied.json()).toMatchObject({
+        error: { reason: 'SCOPED_KEY_FORBIDDEN' },
+      });
+      expect(await (await member.fetch(`/assistant/${path}`)).json()).toEqual({
+        data: plan,
+      });
+    }
+    expect((await asKey('plans', proposal)).status).toBe(403);
+    expect((await asKey('plans')).status).toBe(403);
+    expect((await asKey(path)).status).toBe(403);
+    expect(
+      await readerFor(app.container, userId).get('locations', id),
+    ).toMatchObject({ id });
+  } finally {
+    await authz.permissionSets.revoke(assignment.id);
+    release();
+  }
 });
 
 test('the record reads are offered to whoever may read their Collection', async ({

@@ -282,6 +282,7 @@ export async function createTestApp(
   // MANAGER_USERS are managers, everyone else an employee.
   container.instance(authorizationToken, {
     middleware: () => authzMiddleware,
+    subjects: { resolveFor: async () => [] },
     for: (identity: { principal: { id: string } }) =>
       scopeFor(
         identity.principal.id,
