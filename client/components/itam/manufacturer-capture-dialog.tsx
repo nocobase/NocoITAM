@@ -208,7 +208,9 @@ function ManufacturerCaptureForm({
           ? t('masterEnrich.title', { name: text(record.name) })
           : t('manufacturers.new')
       }
-      {...(record ? { recordId: text(record.id) } : {})}
+      // 完善 edits the record: the form sends what differs from it, so a value
+      // emptied here is sent as emptied rather than dropped.
+      {...(record ? { recordId: text(record.id), initial: record } : {})}
       fields={FIELDS}
       values={values}
       onValuesChange={(next, key) => {

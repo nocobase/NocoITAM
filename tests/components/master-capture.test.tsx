@@ -134,7 +134,8 @@ vi.mock('../../client/components/itam/field-input.js', () => ({
       id={id}
       aria-label={id}
       value={value === null || value === undefined ? '' : String(value)}
-      onChange={(event) => onChange(event.target.value)}
+      // Emptied, as the real inputs answer it.
+      onChange={(event) => onChange(event.target.value || null)}
     />
   ),
 }));
@@ -322,6 +323,38 @@ it('refines a model on the books in its own form', async () => {
       }),
     },
   ]);
+});
+
+// A value emptied while refining is saved as emptied (it was dropped, and the
+// record kept it), and what stayed as the record had it is not sent again.
+it('saves a value emptied while refining a model', async () => {
+  await act(async () => {
+    render(
+      <MasterCreateDialog
+        collection='models'
+        open
+        record={{
+          id: 'm9',
+          name: 'OptiPlex 7010',
+          manufacturerId: 'mfr-dell',
+          code: 'OLD',
+          warrantyMonths: 12,
+        }}
+        onOpenChange={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+  });
+  fireEvent.change(screen.getByLabelText('form-code'), {
+    target: { value: '' },
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  });
+  expect(state.updated).toHaveLength(1);
+  const { input } = state.updated[0] as { input: Record<string, unknown> };
+  expect(input).toMatchObject({ code: null, $origin: 'ai' });
+  expect(input).not.toHaveProperty('manufacturerId');
 });
 
 // A software product has no category fields to wait for: 完善 asks at once

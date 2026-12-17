@@ -296,7 +296,9 @@ function MasterCreateForm({
               })
             : t(`${meta.i18n}.new`)
         }
-        {...(record ? { recordId: text(record.id) } : {})}
+        // 完善 edits the record: the form sends what differs from it, so a
+        // value emptied here is sent as emptied rather than dropped.
+        {...(record ? { recordId: text(record.id), initial: record } : {})}
         fields={formFields}
         columns={2}
         prelude={

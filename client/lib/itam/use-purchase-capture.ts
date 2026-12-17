@@ -4,7 +4,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import { useAiReading, useItamAi } from './ai-chat.js';
+import { useAiReading, useFormAi } from './ai-chat.js';
 import { useApi } from './api.js';
 import { errorMessage, text, todayIso } from './format.js';
 import { PURCHASE_ORDERS_PATH } from './procurement.js';
@@ -111,7 +111,9 @@ export function usePurchaseOrderCapture({
   const { t } = useTranslation();
   const api = useApi();
   const queryClient = useQueryClient();
-  const ai = useItamAi();
+  // 表单整理's switch for this form decides, not Asset Steward's
+  // (2026-12-11): the forms are a work of their own.
+  const ai = useFormAi(orderId ? 'purchaseLines' : 'purchaseOrder');
   const read = useAiReading();
   const files = useService(clientFileRepositoryManagerToken);
   const [session, setSession] = useState<Session>();
@@ -199,12 +201,16 @@ export function usePurchaseOrderCapture({
       ask('organise', next);
       return;
     }
+    // Closing the dialog or asking again while the file is still uploading
+    // or being read drops this reading, as it does a model's late answer.
+    const asked = ++askedRef.current;
     setSession({ mode: 'organise', phase: 'uploading' });
     void (async () => {
       try {
         const { record } = await files
           .repository('itamAttachments')
           .uploadOne({ file });
+        if (asked !== askedRef.current) return;
         const id = text(record.id);
         // A draft keeps the document at once, and its text is read as one
         // of its own attachments; a new order takes it once it is saved.
@@ -227,6 +233,7 @@ export function usePurchaseOrderCapture({
           method: 'POST',
           json: { fileId: id },
         });
+        if (asked !== askedRef.current) return;
         const next: Material = {
           pasted,
           file,
@@ -237,11 +244,12 @@ export function usePurchaseOrderCapture({
         setFileId(id);
         ask('organise', next);
       } catch (error) {
-        setSession({
-          mode: 'organise',
-          phase: 'failed',
-          message: errorMessage(error),
-        });
+        if (asked === askedRef.current)
+          setSession({
+            mode: 'organise',
+            phase: 'failed',
+            message: errorMessage(error),
+          });
       }
     })();
   };
