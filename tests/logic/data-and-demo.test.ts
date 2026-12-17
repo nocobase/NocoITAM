@@ -474,6 +474,56 @@ describe('CSV import / export and demo data', () => {
       Number(order.orderNo.replace(/\D/g, '')),
     );
     expect(numbers).toEqual([numbers[0], numbers[0]! + 1, numbers[0]! + 2]);
+
+    // A vendor named by its id, as an export of ids writes it, is that
+    // vendor, even retyped in capitals.
+    const { vendorId } = await data<{ vendorId: string }>(
+      await get(`purchase-orders/${committed.rows[0]?.id}`),
+    );
+    const byId = [
+      'Order No,reason,vendor,itemType,model,qty',
+      `PO-G,newHire,${vendorId.toUpperCase()},device,T14,1`,
+    ].join('\n');
+    expect(
+      await data<Report>(await step('purchaseOrders', 'validate', byId)),
+    ).toMatchObject({ creates: 1, errors: 0 });
+
+    // Once two vendors' names compare alike, the name names neither: the
+    // row says so and its order is not written, when validating or not.
+    // (Imported, the name would match the existing vendor and update it.)
+    await app.container
+      .resolve(databaseManagerToken)
+      .query()
+      .insertInto('vendors')
+      .values({
+        id: 'look-alike-vendor',
+        name: 'Demo-Supplier',
+        types: ['equipment'],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .execute();
+    const ambiguous = [
+      'Order No,reason,vendor,itemType,model,qty',
+      'PO-H,newHire,,device,T14,1',
+      'PO-H,newHire,demo supplier,accessory,USB-C Dock,1',
+    ].join('\n');
+    for (const name of ['validate', 'commit']) {
+      const report = await data<Report>(
+        await step('purchaseOrders', name, ambiguous),
+      );
+      expect(report.rows.map((row) => row.problems)).toEqual([
+        [expect.objectContaining({ code: 'groupFailed' })],
+        [
+          expect.objectContaining({
+            code: 'ambiguous',
+            field: 'vendorId',
+            params: { value: 'demo supplier', collection: 'vendors' },
+          }),
+        ],
+      ]);
+    }
+    expect(await data<unknown[]>(await get('purchase-orders'))).toHaveLength(3);
   });
 
   it('shows the demo’s platforms as connected and syncs them from the demo', async () => {

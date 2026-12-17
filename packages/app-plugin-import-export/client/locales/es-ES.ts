@@ -21,7 +21,7 @@ const esES: ImportExportResource = {
   mappingField: 'Campo',
   mappingColumn: 'Columna del archivo',
   groupedRows:
-    'Las filas que comparten «{{field}}» forman un registro: la primera fila indica el documento y cada fila es una línea. Sin esa columna, cada fila es un registro propio.',
+    'Las filas que comparten «{{field}}» forman un registro y cada fila es una línea. Cada campo del documento toma el primer valor que indica una fila del grupo; las filas siguientes pueden dejarlo vacío o repetirlo, pero no cambiarlo. Sin esa columna, cada fila es un registro propio.',
   byName: 'asociado por nombre de {{collection}}',
   notMapped: 'Sin asignar',
   creates_one: '{{count}} por crear',
@@ -46,6 +46,8 @@ const esES: ImportExportResource = {
     notAnOption: '{{field}}: «{{value}}» no es uno de {{options}}',
     unknownItems: '{{field}}: desconocido: {{value}}',
     noMatch: '{{field}}: no hay {{collection}} llamado «{{value}}»',
+    ambiguous:
+      '{{field}}: hay más de un {{collection}} llamado «{{value}}»; indique su ID',
     duplicate: '{{field}}: «{{value}}» también aparece en la línea {{line}}',
     differs: '{{field}} difiere de la línea {{line}} de «{{group}}»',
     groupFailed: '«{{group}}» no importado: la línea {{line}} tiene un error',

@@ -20,7 +20,7 @@ const zhCN: ImportExportResource = {
   mappingField: '字段',
   mappingColumn: '文件中的列',
   groupedRows:
-    '同一“{{field}}”的多行合并为一条记录：第一行填单据本身，每一行是一条明细。不映射这一列时，每行是一条记录。',
+    '同一“{{field}}”的多行合并为一条记录，每一行是一条明细。单据字段取同组中第一次填写的值，后续行可以留空或重复，但不能填不同的值。不映射这一列时，每行是一条记录。',
   byName: '按{{collection}}名称匹配',
   notMapped: '未映射',
   creates_one: '新增 {{count}} 条',
@@ -45,6 +45,7 @@ const zhCN: ImportExportResource = {
     notAnOption: '{{field}}：“{{value}}”不在可选值中（{{options}}）',
     unknownItems: '{{field}}：未知的{{value}}',
     noMatch: '{{field}}：没有名为“{{value}}”的{{collection}}',
+    ambiguous: '{{field}}：有多条{{collection}}都叫“{{value}}”，请改填 ID',
     duplicate: '{{field}}：“{{value}}”与第 {{line}} 行重复',
     differs: '{{field}}与“{{group}}”第 {{line}} 行的值不一致',
     groupFailed: '“{{group}}”未导入：第 {{line}} 行有错误',

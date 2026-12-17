@@ -60,6 +60,7 @@ export type RecordImportProblemCode =
   | 'notAnOption'
   | 'unknownItems'
   | 'noMatch'
+  | 'ambiguous'
   | 'duplicate'
   | 'differs'
   | 'groupFailed'

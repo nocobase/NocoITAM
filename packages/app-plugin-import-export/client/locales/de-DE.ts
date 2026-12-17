@@ -21,7 +21,7 @@ const deDE: ImportExportResource = {
   mappingField: 'Feld',
   mappingColumn: 'Spalte in der Datei',
   groupedRows:
-    'Zeilen mit gleichem Wert in „{{field}}“ bilden einen Datensatz: Die erste Zeile beschreibt den Beleg, jede Zeile ist eine Position. Ohne diese Spalte ist jede Zeile ein eigener Datensatz.',
+    'Zeilen mit gleichem Wert in „{{field}}“ bilden einen Datensatz, jede Zeile ist eine Position. Jedes Belegfeld übernimmt den ersten Wert, den eine Zeile der Gruppe angibt; spätere Zeilen dürfen es leer lassen oder wiederholen, aber nicht ändern. Ohne diese Spalte ist jede Zeile ein eigener Datensatz.',
   byName: 'über den Namen ({{collection}}) zugeordnet',
   notMapped: 'Nicht zugeordnet',
   creates_one: '{{count}} anzulegen',
@@ -46,6 +46,8 @@ const deDE: ImportExportResource = {
     notAnOption: '{{field}}: „{{value}}“ ist keiner der Werte {{options}}',
     unknownItems: '{{field}}: unbekannt: {{value}}',
     noMatch: '{{field}}: kein Eintrag in {{collection}} namens „{{value}}“',
+    ambiguous:
+      '{{field}}: mehrere Einträge in {{collection}} heißen „{{value}}“; bitte die ID angeben',
     duplicate: '{{field}}: „{{value}}“ steht auch in Zeile {{line}}',
     differs: '{{field}} weicht von Zeile {{line}} von „{{group}}“ ab',
     groupFailed:

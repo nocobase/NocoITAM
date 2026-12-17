@@ -85,9 +85,11 @@ const fail = (
   line: number,
   problems: readonly RecordImportProblem[],
 ): void => {
+  // Most rows have nothing to add; a large file calls this once per record.
+  if (problems.length === 0) return;
   const index = rows.findIndex((row) => row.line === line);
   const row = rows[index];
-  if (row && problems.length > 0)
+  if (row)
     rows[index] = {
       ...row,
       status: 'error',
@@ -194,14 +196,15 @@ function settleGroups(
   rows: RecordImportRow[],
   groups: readonly GroupedRecord[],
 ): void {
+  // A group's lines belong to it alone, so statuses read up front stay
+  // right for every other group.
+  const statusOf = new Map(rows.map((row) => [row.line, row.status]));
   for (const entry of groups) {
-    const failed = entry.linesOf.find(
-      (line) => rows.find((row) => row.line === line)?.status === 'error',
-    );
+    const failed = entry.linesOf.find((line) => statusOf.get(line) === 'error');
     if (failed === undefined) continue;
     for (const line of entry.linesOf) {
-      const row = rows.find((candidate) => candidate.line === line);
-      if (!row || row.status === 'error') continue;
+      const status = statusOf.get(line);
+      if (status === undefined || status === 'error') continue;
       fail(rows, line, [
         problem(
           'groupFailed',
@@ -230,7 +233,36 @@ const optionOf = (
   return field.options?.find((option) => normalise(option) === wanted);
 };
 
-/** Reads one cell by its field's type, or says why it cannot. */
+/**
+ * The records a reference field may name: ids as written, and every name
+ * and id compared normalised, each with all the records it may mean.
+ */
+interface ReferenceIndex {
+  readonly ids: ReadonlyMap<string, string>;
+  readonly normalised: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+function referenceIndex(
+  entries: readonly {
+    readonly id: string;
+    readonly names: readonly string[];
+  }[],
+): ReferenceIndex {
+  const ids = new Map<string, string>();
+  const normalised = new Map<string, Set<string>>();
+  for (const entry of entries) {
+    ids.set(entry.id, entry.id);
+    for (const name of [...entry.names, entry.id]) {
+      const key = normalise(name);
+      if (!key) continue;
+      const found = normalised.get(key) ?? new Set<string>();
+      found.add(entry.id);
+      normalised.set(key, found);
+    }
+  }
+  return { ids, normalised };
+}
+
 /** Whether `YYYY-MM-DD` names a day that exists (no 2026-02-30). */
 function isCalendarDate(iso: string): boolean {
   const [year, month, day] = iso.split('-').map(Number) as [
@@ -246,10 +278,11 @@ function isCalendarDate(iso: string): boolean {
   );
 }
 
+/** Reads one cell by its field's type, or says why it cannot. */
 function readCell(
   field: RecordImportField,
   cell: string,
-  references: ReadonlyMap<string, ReadonlyMap<string, string>>,
+  references: ReadonlyMap<string, ReferenceIndex>,
   labels: RecordImportLabels | undefined,
 ): { value: unknown } | { problem: RecordImportProblem } {
   switch (field.type) {
@@ -335,11 +368,22 @@ function readCell(
     }
     case 'reference': {
       // An id matches as written, the way an export writes it; a name, or an
-      // id retyped with other case or punctuation, matches normalised.
+      // id retyped with other case or punctuation, matches normalised, and
+      // only when it names one record.
       const index = references.get(field.key);
-      const id = index?.get(cell) ?? index?.get(normalise(cell));
-      return id
-        ? { value: id }
+      const exact = index?.ids.get(cell);
+      if (exact) return { value: exact };
+      const candidates = index?.normalised.get(normalise(cell));
+      if (candidates?.size === 1) return { value: [...candidates][0] };
+      return candidates && candidates.size > 1
+        ? {
+            problem: problem(
+              'ambiguous',
+              `${field.key}: more than one ${field.reference ?? ''} named "${cell}"`,
+              field.key,
+              { value: cell, collection: field.reference ?? '' },
+            ),
+          }
         : {
             problem: problem(
               'noMatch',
@@ -415,28 +459,15 @@ async function analyse<Access>(
   // (2026-12-10): the key is then not asked for.
   const rowPerRecord = Boolean(group && !mapping[group.by]);
   const table = parseCsv(csv);
-  const references = new Map<string, Map<string, string>>();
+  const references = new Map<string, ReferenceIndex>();
   // Fields naming the same collection share one lookup and one index.
-  const indexes = new Map<string, Map<string, string>>();
+  const indexes = new Map<string, ReferenceIndex>();
   for (const field of fields) {
     if (field.type !== 'reference' || !field.reference || !mapping[field.key])
       continue;
     let index = indexes.get(field.reference);
     if (!index) {
-      index = new Map<string, string>();
-      const entries = await definition.lookup(field.reference, access);
-      for (const entry of entries)
-        for (const name of entry.names) {
-          const key = normalise(name);
-          if (key) index.set(key, entry.id);
-        }
-      // Ids come last, so an id another record's name normalises to still
-      // names its own record.
-      for (const entry of entries) {
-        const key = normalise(entry.id);
-        if (key) index.set(key, entry.id);
-      }
-      for (const entry of entries) index.set(entry.id, entry.id);
+      index = referenceIndex(await definition.lookup(field.reference, access));
       indexes.set(field.reference, index);
     }
     references.set(field.key, index);

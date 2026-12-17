@@ -21,7 +21,7 @@ const ptBR: ImportExportResource = {
   mappingField: 'Campo',
   mappingColumn: 'Coluna no arquivo',
   groupedRows:
-    'Linhas com o mesmo "{{field}}" formam um registro: a primeira linha descreve o documento, cada linha é uma linha do documento. Sem essa coluna, cada linha é um registro próprio.',
+    'Linhas com o mesmo "{{field}}" formam um registro, e cada linha é uma linha do documento. Cada campo do documento usa o primeiro valor informado por uma linha do grupo; as linhas seguintes podem deixá-lo vazio ou repeti-lo, mas não alterá-lo. Sem essa coluna, cada linha é um registro próprio.',
   byName: 'associado pelo nome em {{collection}}',
   notMapped: 'Não mapeado',
   creates_one: '{{count}} a criar',
@@ -46,6 +46,8 @@ const ptBR: ImportExportResource = {
     notAnOption: '{{field}}: "{{value}}" não está entre {{options}}',
     unknownItems: '{{field}}: desconhecido: {{value}}',
     noMatch: '{{field}}: nenhum {{collection}} chamado "{{value}}"',
+    ambiguous:
+      '{{field}}: há mais de um {{collection}} chamado "{{value}}"; use o ID',
     duplicate: '{{field}}: "{{value}}" também aparece na linha {{line}}',
     differs: '{{field}} difere da linha {{line}} de "{{group}}"',
     groupFailed: '"{{group}}" não importado: a linha {{line}} tem um erro',

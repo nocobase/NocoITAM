@@ -21,7 +21,7 @@ const jaJP: ImportExportResource = {
   mappingField: '項目',
   mappingColumn: 'ファイルの列',
   groupedRows:
-    '同じ「{{field}}」を持つ行は 1 件のレコードになります。最初の行が書類本体、各行が明細になります。この列を対応付けない場合は、1 行が 1 件のレコードになります。',
+    '同じ「{{field}}」を持つ行は 1 件のレコードになり、各行が明細になります。書類の項目はグループ内で最初に入力された値を使います。後の行は空欄か同じ値にでき、異なる値は入力できません。この列を対応付けない場合は、1 行が 1 件のレコードになります。',
   byName: '{{collection}}の名前で照合',
   notMapped: '未対応付け',
   creates_one: '新規 {{count}} 件',
@@ -46,6 +46,8 @@ const jaJP: ImportExportResource = {
     notAnOption: '{{field}}：「{{value}}」は選択肢（{{options}}）にありません',
     unknownItems: '{{field}}：不明な値 {{value}}',
     noMatch: '{{field}}：「{{value}}」という{{collection}}はありません',
+    ambiguous:
+      '{{field}}：「{{value}}」という{{collection}}が複数あります。ID を指定してください',
     duplicate: '{{field}}：「{{value}}」は {{line}} 行目と重複しています',
     differs: '{{field}}が「{{group}}」の {{line}} 行目の値と異なります',
     groupFailed:

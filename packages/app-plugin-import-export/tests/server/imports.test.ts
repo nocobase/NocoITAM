@@ -5,7 +5,10 @@ import {
   previewImport,
   validateImport,
 } from '../../server/imports.js';
-import type { RecordImportRow } from '../../server/tokens.js';
+import type {
+  RecordImportReport,
+  RecordImportRow,
+} from '../../server/tokens.js';
 import { memoryImport } from '../helpers/collection.js';
 
 const access = { actor: 'ann' };
@@ -308,6 +311,107 @@ describe('validate and commit', () => {
         parentId: 'b2c4e6f8-1a3b-4c5d-8e9f-0a1b2c3d4e5f',
       },
     ]);
+  });
+
+  describe('a reference that normalises to more than one record', () => {
+    const definitionWith = (
+      entries: { id: string; names: string[] }[],
+      written: Record<string, unknown>[],
+    ) =>
+      memoryImport({
+        fields: [
+          { key: 'code', type: 'text', required: true },
+          { key: 'categoryId', type: 'reference', reference: 'categories' },
+        ],
+        lookup: async () => entries,
+        create: async (values) => {
+          written.push({ ...values });
+          return { id: `new-${written.length}` };
+        },
+      }).definition;
+    const run = async (entries: { id: string; names: string[] }[]) => {
+      const written: Record<string, unknown>[] = [];
+      const definition = definitionWith(entries, written);
+      const csv = 'code,category\nR-1,ab12\nR-2,AB_12\nR-3,ABC\nR-4,Store\n';
+      const mapping = { code: 'code', categoryId: 'category' };
+      const validated = await validateImport(definition, csv, mapping, access);
+      const committed = await commitImport(definition, csv, mapping, access);
+      return { validated, committed, written };
+    };
+    const outcome = (report: RecordImportReport) =>
+      report.rows.map((row) => [row.values.categoryId ?? null, row.problems]);
+
+    it('refuses it in either lookup order, and takes an id written exactly', async () => {
+      const entries = [
+        { id: 'AB-12', names: ['Office'] },
+        { id: 'AB_12', names: ['Store'] },
+        { id: 'ab-c', names: ['Desk'] },
+        { id: 'c9', names: ['ABC'] },
+      ];
+      const forward = await run(entries);
+      const reversed = await run([...entries].reverse());
+      const ambiguous = (value: string) => [
+        null,
+        [
+          {
+            code: 'ambiguous',
+            field: 'categoryId',
+            message: `categoryId: more than one categories named "${value}"`,
+            params: { value, collection: 'categories' },
+          },
+        ],
+      ];
+      const expected = [
+        ambiguous('ab12'),
+        // Written exactly, an id names its own record.
+        ['AB_12', []],
+        // A name and another record's id normalise alike.
+        ambiguous('ABC'),
+        ['AB_12', []],
+      ];
+      for (const { validated, committed, written } of [forward, reversed]) {
+        expect(outcome(validated)).toEqual(expected);
+        expect(outcome(committed)).toEqual(expected);
+        expect(written).toEqual([
+          { source: 'import', code: 'R-2', categoryId: 'AB_12' },
+          { source: 'import', code: 'R-4', categoryId: 'AB_12' },
+        ]);
+      }
+    });
+
+    it('fails the whole group a row of which names it', async () => {
+      const groups: unknown[] = [];
+      const { definition } = memoryImport({
+        fields: [
+          { key: 'orderKey', type: 'text', required: true },
+          { key: 'vendorId', type: 'reference', reference: 'vendors' },
+          { key: 'item', type: 'text', required: true },
+        ],
+        match: undefined,
+        existing: undefined,
+        defaults: undefined,
+        group: { by: 'orderKey', lines: { item: 'name' } },
+        lookup: async () => [
+          { id: 'AB-12', names: ['Acme'] },
+          { id: 'AB_12', names: ['Beta'] },
+        ],
+        createGroup: async (header, lines) => {
+          groups.push({ header, lines });
+          return { id: 'order' };
+        },
+      });
+      const csv = 'order,vendor,item\nPO-1,,Pen\nPO-1,ab12,Ruler\n';
+      const mapping = { orderKey: 'order', vendorId: 'vendor', item: 'item' };
+      for (const step of [validateImport, commitImport]) {
+        const report = await step(definition, csv, mapping, access);
+        expect(report.rows.map((row) => row.problems[0]?.code)).toEqual([
+          'groupFailed',
+          'ambiguous',
+        ]);
+        expect(report).toMatchObject({ creates: 0, errors: 2 });
+      }
+      expect(groups).toEqual([]);
+    });
   });
 
   it('passes what authorize answered to every hook', async () => {

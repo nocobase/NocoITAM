@@ -21,7 +21,7 @@ const koKR: ImportExportResource = {
   mappingField: '필드',
   mappingColumn: '파일의 열',
   groupedRows:
-    '"{{field}}" 값이 같은 행은 하나의 레코드가 됩니다. 첫 행이 문서 본문이고, 각 행이 품목입니다. 이 열을 연결하지 않으면 각 행이 하나의 레코드가 됩니다.',
+    '"{{field}}" 값이 같은 행은 하나의 레코드가 되고, 각 행이 품목입니다. 문서 항목은 그룹에서 처음 입력된 값을 사용합니다. 이후 행은 비우거나 같은 값을 쓸 수 있지만 다른 값은 쓸 수 없습니다. 이 열을 연결하지 않으면 각 행이 하나의 레코드가 됩니다.',
   byName: '{{collection}} 이름으로 대조',
   notMapped: '매핑 안 됨',
   creates_one: '신규 {{count}}건',
@@ -46,6 +46,8 @@ const koKR: ImportExportResource = {
     notAnOption: '{{field}}: "{{value}}"은(는) 선택지({{options}})에 없습니다',
     unknownItems: '{{field}}: 알 수 없는 값 {{value}}',
     noMatch: '{{field}}: 이름이 "{{value}}"인 {{collection}}이(가) 없습니다',
+    ambiguous:
+      '{{field}}: 이름이 "{{value}}"인 {{collection}}이(가) 여러 개입니다. ID를 입력하세요',
     duplicate: '{{field}}: "{{value}}"이(가) {{line}}행과 중복됩니다',
     differs: '{{field}}이(가) "{{group}}"의 {{line}}행 값과 다릅니다',
     groupFailed:
