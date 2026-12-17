@@ -38,20 +38,23 @@ export async function purchaseHistory(
   if (lineAccess && outputFields(['unitPrice'], lineAccess).length) {
     query = query
       .leftJoin('purchaseOrderLines', (join) => {
-        const line = join.onRef(
-          'purchaseOrderLines.id',
-          '=',
-          'purchaseReceipts.lineId',
-        );
-        if (lineAccess.scope === true) return line;
-        // Keep receipts outside the line scope, but leave their prices out.
-        return line.on((eb) =>
+        if (lineAccess.scope === true) {
+          return join.onRef(
+            'purchaseOrderLines.id',
+            '=',
+            'purchaseReceipts.lineId',
+          );
+        }
+        // Resolve the unique line ID inside its scope. A missing match
+        // leaves the receipt visible without a price.
+        return join.on((eb) =>
           eb(
             'purchaseOrderLines.id',
-            'in',
+            '=',
             eb
               .selectFrom('purchaseOrderLines')
               .select('id')
+              .whereRef('id', '=', 'purchaseReceipts.lineId')
               .where((filter) => compileAuthzScope(filter, lineAccess.scope)),
           ),
         );

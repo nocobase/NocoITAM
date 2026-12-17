@@ -229,6 +229,11 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   edits the lines. Reading them is the same decision: `GET` and `PUT` on
   `/lines` both answer with each line narrowed to it (keeping `id`), so the
   pages treat a missing `unitPrice` as "no prices here", not as 0.
+- When only a price depends on a line's record scope, keep that scope in
+  the left join so the receipt stays visible (2026-12-17). In a join
+  condition the current query adapter rejects `IN` with a subquery and
+  emits `EXISTS ((SELECT …))`, which SQLite rejects. For a unique line ID,
+  use a scalar subquery as in `server/providers/itam/purchase-history.ts`.
 - One act writes one event. A status move that an operation already
   described — `approvals.request` / `withdraw` / `decide` write
   `approvalRequested`, `approvalWithdrawn`, `approvalApproved` with its
