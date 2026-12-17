@@ -1,0 +1,37 @@
+diff --git a/dist/lib/cli-pack.js b/dist/lib/cli-pack.js
+index dbe01deda4db5c9267ca277d7e8c48f2e7de9644..cf997b98d23ffbf938479e0ce42573653eb5ae94 100644
+--- a/dist/lib/cli-pack.js
++++ b/dist/lib/cli-pack.js
+@@ -550,7 +550,7 @@ export async function packCli(options) {
+             // macOS tar writes LIBARCHIVE.xattr headers that GNU tar warns about for every file. These packages need
+             // contents, executable modes and links, not the build machine's extended attributes or ownership.
+             const { create } = await import('tar');
+-            create({ cwd: tree, file, gzip: true, portable: true, sync: true }, [
++            await create({ cwd: tree, file, gzip: true, portable: true }, [
+                 bin,
+             ]);
+             targets[target] = {
+diff --git a/dist/tools/scripts/utils/pack-dist.mjs b/dist/tools/scripts/utils/pack-dist.mjs
+index 54ea81a5a98015da43d3a51095585b387eb77077..19b965e395a26d4f0f3c84ab842d697bed1ccb28 100644
+--- a/dist/tools/scripts/utils/pack-dist.mjs
++++ b/dist/tools/scripts/utils/pack-dist.mjs
+@@ -80,18 +80,13 @@ const temporaryDirectory = fs.mkdtempSync(
+ );
+ const temporaryArchive = path.join(temporaryDirectory, 'dist.tar.gz');
+ 
+-// `sync` rather than the promise this returns without it. On a tree this size that promise never settles: the
+-// archive is written, the event loop drains with it still pending, and Node exits on the unsettled await — leaving a
+-// plausible-looking file that `tar -tzf` cannot read to the end. A truncated archive that reports success is the
+-// worst outcome available here, and the synchronous path costs about eight seconds.
+ try {
+-  create(
++  await create(
+     {
+       cwd: rootDir,
+       file: temporaryArchive,
+       filter: includeEntry,
+       gzip: true,
+-      sync: true,
+       strict: true,
+     },
+     [

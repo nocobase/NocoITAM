@@ -80,5 +80,14 @@ overrides:
   source-map-js@1: 1.2.2
   systeminformation@5: 5.33.16
   ws@8: 8.23.0
+  # Keep the deployed CLI and backup readers on the same tar 8 patches as local
+  # installs. The next CLI distribution requires a different CLI client.
+  '@nocobase/app-cli-distribution': 0.1.0-beta.4
+  '@nocobase/app-cli-client': 0.1.0-beta.32
+  '@nocobase/backup': 0.1.0-beta.1
 packages:
   - packages/*
+patchedDependencies:
+  '@nocobase/app-cli-client@0.1.0-beta.32': patches/@nocobase__app-cli-client@0.1.0-beta.32.patch
+  '@nocobase/app-cli@1.0.0-beta.48': patches/@nocobase__app-cli@1.0.0-beta.48.patch
+  '@nocobase/backup@0.1.0-beta.1': patches/@nocobase__backup@0.1.0-beta.1.patch
