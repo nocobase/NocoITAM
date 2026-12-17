@@ -96,11 +96,14 @@ export function DatePicker({
       <PopoverContent className='w-auto gap-0 p-0' align='start'>
         <Calendar
           mode='single'
+          // Without a clear, the date is required: picking the chosen day
+          // again keeps it rather than emptying the field (ITAM).
+          required={!clearLabel}
           selected={day}
           defaultMonth={day}
           locale={locale}
           {...(earliest ? { disabled: { before: earliest } } : {})}
-          onSelect={(picked) => {
+          onSelect={(picked: Date | undefined) => {
             onChange(picked ? isoDay(picked) : null);
             close();
           }}

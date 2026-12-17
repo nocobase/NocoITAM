@@ -24,6 +24,11 @@ function: Inbox and notifications
     "key": "inbox.legacy",
     "title": "A recipient follows an existing notifications link",
     "expected": "The link opens the notifications view of Inbox."
+  },
+  {
+    "key": "inbox.suggestionBackOnPhone",
+    "title": "A phone user goes back from an AI suggestion to the list",
+    "expected": "Back to list on the open suggestion shows the AI suggestions list again."
   }
 ]
 ```

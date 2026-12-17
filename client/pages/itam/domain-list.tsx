@@ -255,7 +255,24 @@ function DomainList({
         ? domain.fields.find((field) => field.key === entry)!
         : entry,
   );
-  const [creating, setCreating] = useState(params.get('new') === '1');
+  // `?new=1` opens the create form whenever it appears, not only on the
+  // first render: the quick create in ⌘K lands on the list it is already
+  // on. Closing the form drops it again, so the next one is a change.
+  const [opened, setOpened] = useState(false);
+  const creating =
+    opened || (params.get('new') === '1' && Boolean(permissions.create));
+  const closeCreate = () => {
+    setOpened(false);
+    clearPrefill();
+  };
+  // A record just created opens from a list without `?new=1`: the entry it
+  // leaves is replaced first, so going back lands on the list (its filters
+  // kept) rather than on a create form opening again.
+  const leaveForCreated = (id: unknown) => {
+    setOpened(false);
+    clearPrefill();
+    return openCreated(id);
+  };
   const [deleting, setDeleting] = useState<ItamRecord>();
   const impact = useDeleteImpact(domain.path, deleting?.id);
   const objectLabel = t(`${domain.i18n}.object`);
@@ -451,7 +468,7 @@ function DomainList({
               />
             ) : null}
             {permissions.create ? (
-              <Button onClick={() => setCreating(true)}>
+              <Button onClick={() => setOpened(true)}>
                 <Plus data-icon='inline-start' />
                 {t(`${domain.i18n}.new`)}
               </Button>
@@ -519,7 +536,7 @@ function DomainList({
               title={t(`${domain.i18n}.empty`)}
               action={
                 permissions.create ? (
-                  <Button variant='outline' onClick={() => setCreating(true)}>
+                  <Button variant='outline' onClick={() => setOpened(true)}>
                     <Plus data-icon='inline-start' />
                     {t(`${domain.i18n}.new`)}
                   </Button>
@@ -541,23 +558,21 @@ function DomainList({
 
       {domain.Create ? (
         <domain.Create
+          // A fresh form each time it opens: what an earlier one typed or
+          // created stays with it.
+          key={creating ? 'create' : 'create-closed'}
           open={creating}
-          onOpenChange={setCreating}
-          onCreated={(created) => {
-            setCreating(false);
-            void openCreated(created.id);
-          }}
+          onOpenChange={(open) => (open ? setOpened(true) : closeCreate())}
+          onCreated={(created) => void leaveForCreated(created.id)}
         />
       ) : (
         <RecordFormDialog
           key={creating ? 'create' : 'create-closed'}
           open={creating}
           onOpenChange={(open) => {
-            setCreating(open);
-            if (!open) {
-              mutations.create.reset();
-              clearPrefill();
-            }
+            if (open) return setOpened(true);
+            mutations.create.reset();
+            closeCreate();
           }}
           title={t(`${domain.i18n}.new`)}
           fields={createFields}
@@ -583,8 +598,7 @@ function DomainList({
                 method: 'POST',
                 json: { fileIds: files.map((file) => file.id) },
               });
-            setCreating(false);
-            await openCreated(created.id);
+            await leaveForCreated(created.id);
           }}
         />
       )}

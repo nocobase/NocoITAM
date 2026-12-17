@@ -3169,6 +3169,8 @@ const messages = {
     devices: 'Devices to dispose of',
     newDescription:
       'Fill in the disposal and pick its devices; save a draft or submit for approval right away.',
+    createdAsDraft:
+      'Disposal {{no}} was saved as a draft; trying again carries on with it rather than creating another',
     addDevice: 'Add device',
     noAssets: 'No devices listed',
     noneForDevice: 'This device has never been on a disposal',

@@ -3166,6 +3166,8 @@ const ptBR: AppResource = {
     devices: 'Dispositivos a baixar',
     newDescription:
       'Preencha a baixa e escolha seus dispositivos; salve um rascunho ou envie para aprovação imediatamente.',
+    createdAsDraft:
+      'A baixa {{no}} foi salva como rascunho; tentar novamente continua nela em vez de criar outra',
     addDevice: 'Adicionar dispositivo',
     noAssets: 'Nenhum dispositivo listado',
     noneForDevice: 'Este dispositivo nunca esteve em uma baixa',

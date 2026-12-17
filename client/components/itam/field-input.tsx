@@ -521,6 +521,7 @@ function FieldControl({
             labelled={false}
             vendorId={pair.vendorId ? text(pair.vendorId) : null}
             name={text(pair.name)}
+            disabled={disabled}
             onChange={onChange}
           />
         );

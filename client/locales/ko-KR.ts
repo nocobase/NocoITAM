@@ -3097,6 +3097,8 @@ const koKR: AppResource = {
     devices: '폐기할 기기',
     newDescription:
       '폐기 정보를 입력하고 기기를 선택합니다. 초안으로 저장하거나 바로 승인을 요청할 수 있습니다.',
+    createdAsDraft:
+      '폐기 신청 {{no}}이(가) 임시 저장되었습니다. 다시 시도하면 새로 만들지 않고 이 신청을 이어서 처리합니다',
     addDevice: '기기 추가',
     noAssets: '추가된 기기가 없습니다',
     noneForDevice: '이 기기의 폐기 기록이 없습니다',

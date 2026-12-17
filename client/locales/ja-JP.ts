@@ -3125,6 +3125,8 @@ const jaJP: AppResource = {
     devices: '廃棄するデバイス',
     newDescription:
       '廃棄情報を入力してデバイスを選択します。下書きとして保存するか、すぐに承認を申請できます。',
+    createdAsDraft:
+      '廃棄申請 {{no}} は下書きとして保存されました。もう一度実行すると、新しく作成せずにこの申請の処理を続けます',
     addDevice: 'デバイスを追加',
     noAssets: 'デバイスはまだ追加されていません',
     noneForDevice: 'このデバイスの廃棄記録はありません',

@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 
 import {
   describeEvent,
+  describeEventParts,
   eventTargetLink,
 } from '../../client/lib/itam/history-event.js';
 import zhCN from '../../client/locales/zh-CN.js';
@@ -174,4 +175,38 @@ it('names the account on a reclaimed seat as on an assigned one', () => {
       label: '刘洋 (liu.yang@northbridge.example)',
       slot: 'target',
     });
+});
+
+// A stocktake on a device's history names the task, which the timeline
+// links: the audited summary took the linked slot, not the plain label.
+it('links the stocktake an audited event names', async () => {
+  const runtime = new I18nRuntime({ defaultLocale: 'en-US' });
+  runtime.registerApplicationNamespace('test', {
+    'en-US': async () => ({ default: enUS }),
+  });
+  await runtime.init('en-US');
+  const row = {
+    id: 'event',
+    actorId: 'user',
+    createdAt: '2026-12-17',
+    type: 'audited',
+    summary: 'Audited in AT-000003',
+    payload: { auditTaskId: 'a1', targetLabel: 'AT-000003', result: 'match' },
+  };
+  const link = eventTargetLink(row);
+  expect(link).toEqual({
+    to: '/audits/a1',
+    label: 'AT-000003',
+    slot: 'target',
+  });
+  const parts = describeEventParts(
+    row,
+    runtime.getFixedT('test'),
+    'deviceStatus',
+    link!.slot,
+  );
+  expect(parts.linked).toBe(true);
+  expect(`${parts.before}AT-000003${parts.after}`).toBe(
+    describeEvent(row, runtime.getFixedT('test'), 'deviceStatus'),
+  );
 });

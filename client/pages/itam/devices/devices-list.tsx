@@ -39,6 +39,7 @@ import { formatDate, text } from '@/lib/itam/format';
 import type { FieldDefinition } from '@/lib/itam/fields';
 import { useReferenceNames } from '@/lib/itam/references';
 import { isTreeReference } from '@/lib/itam/tree';
+import { useCollectionPermissions } from '@/lib/itam/permissions';
 import { FOUND_IDS, FOUND_TITLE, foundIds } from '@/lib/itam/search';
 
 /**
@@ -304,21 +305,24 @@ function DevicesList(): ReactElement {
     setParams(next, { replace: true });
   };
 
+  // What narrows the list, and so the export: never the page's own state
+  // (its layout, an open create form, a prefill).
+  const filter = {
+    view,
+    status,
+    modelId,
+    categoryId,
+    locationId,
+    departmentId,
+    syncState,
+  };
   const list = useItamList<ItamRecord>(DEVICES_PATH, {
     page,
     pageSize,
     q,
     sort: sortField,
     order: sortOrder,
-    filter: {
-      view,
-      status,
-      modelId,
-      categoryId,
-      locationId,
-      departmentId,
-      syncState,
-    },
+    filter,
     ids: found,
     // On the board each column reads its own; this only gives the total.
     ...(board ? { pageSize: 1 } : {}),
@@ -382,7 +386,11 @@ function DevicesList(): ReactElement {
   const prefill: Record<string, unknown> = {};
   for (const [key, value] of params.entries())
     if (key.startsWith('init.')) prefill[key.slice('init.'.length)] = value;
-  const [creating, setCreating] = useState(params.get('new') === '1');
+  // `?new=1` opens the form whenever it appears (⌘K's quick create on this
+  // very list too), and only for a reader who may create a device.
+  const mayCreate = useCollectionPermissions('devices', ['create']).create;
+  const [opened, setOpened] = useState(false);
+  const creating = opened || (params.get('new') === '1' && Boolean(mayCreate));
   const clearPrefill = () => {
     const next = new URLSearchParams(params);
     next.delete('new');
@@ -533,22 +541,13 @@ function DevicesList(): ReactElement {
                 q,
                 // Exporting the devices Asset Steward found exports those devices.
                 ids: found?.join(','),
+                sort: params.get('sort') ?? undefined,
+                order: params.get('order') ?? undefined,
                 ...Object.fromEntries(
-                  [...params.entries()]
-                    .filter(
-                      ([key]) =>
-                        ![
-                          'page',
-                          'pageSize',
-                          'q',
-                          FOUND_IDS,
-                          FOUND_TITLE,
-                        ].includes(key),
-                    )
-                    .map(([key, value]) => [
-                      ['sort', 'order'].includes(key) ? key : `filter[${key}]`,
-                      value,
-                    ]),
+                  Object.entries(filter).map(([key, value]) => [
+                    `filter[${key}]`,
+                    value,
+                  ]),
                 ),
               }}
               columns={columns.map((field) => field.key)}
@@ -556,10 +555,12 @@ function DevicesList(): ReactElement {
             {/* MDM 核对 has no menu entry (it is empty until a platform
                 is connected), so the device list leads to it while one is. */}
             {syncConnected ? <MdmReviewButton /> : null}
-            <Button onClick={() => setCreating(true)}>
-              <Plus data-icon='inline-start' />
-              {t('devices.new')}
-            </Button>
+            {mayCreate ? (
+              <Button onClick={() => setOpened(true)}>
+                <Plus data-icon='inline-start' />
+                {t('devices.new')}
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -647,11 +648,16 @@ function DevicesList(): ReactElement {
       <DeviceCreateDialog
         open={creating}
         onOpenChange={(open) => {
-          setCreating(open);
+          setOpened(open);
           if (!open) clearPrefill();
         }}
         initial={prefill}
-        onCreated={(created) => navigate(`/devices/${created.id}`)}
+        onCreated={(created) => {
+          // Back from the new device is the list, not its create form again.
+          setOpened(false);
+          clearPrefill();
+          void navigate(`/devices/${created.id}`);
+        }}
       />
     </Page>
   );

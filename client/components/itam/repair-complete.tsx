@@ -208,6 +208,8 @@ export function RepairCompleteDialog({
             key: 'result',
             label: 'fields.repairResult',
             type: 'select',
+            // Completing a repair always names how it ended: no clear.
+            required: true,
             options: REPAIR_RESULTS.filter((r) => r !== 'inProgress').map(
               (value) => ({ value, label: `enums.repairResult.${value}` }),
             ),

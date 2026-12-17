@@ -19,6 +19,7 @@ export function RecipientInput({
   vendorId,
   name,
   labelled = true,
+  disabled,
   onChange,
 }: {
   readonly id: string;
@@ -26,6 +27,7 @@ export function RecipientInput({
   readonly name: string;
   /** False where the row already carries the label (the record's own card). */
   readonly labelled?: boolean;
+  readonly disabled?: boolean;
   readonly onChange: (value: {
     readonly vendorId: string | null;
     readonly name: string;
@@ -52,6 +54,7 @@ export function RecipientInput({
             onChange({ vendorId: null, name: '' });
           }}
           className='flex w-auto shrink-0 gap-x-4'
+          disabled={disabled}
         >
           {(['vendor', 'other'] as const).map((value) => (
             <Label
@@ -70,6 +73,7 @@ export function RecipientInput({
               id={id}
               reference={{ collection: 'vendors' }}
               value={vendorId}
+              disabled={disabled}
               onChange={(value) =>
                 onChange({ vendorId: value ? String(value) : null, name: '' })
               }
@@ -78,6 +82,7 @@ export function RecipientInput({
             <Input
               id={id}
               value={name}
+              disabled={disabled}
               onChange={(event) =>
                 onChange({ vendorId: null, name: event.target.value })
               }

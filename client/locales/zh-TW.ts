@@ -2930,6 +2930,8 @@ const zhTW: AppResource = {
       '從設備頁建立，只報廢這台設備；要一起報廢多台，請在報廢清單中建立',
     devices: '報廢設備',
     newDescription: '填寫報廢資訊並選擇設備；可先儲存草稿，也可直接送出簽核',
+    createdAsDraft:
+      '報廢單 {{no}} 已儲存為草稿；再按一次會接續處理這張單，不會重複建立',
     addDevice: '新增設備',
     noAssets: '尚未新增設備',
     noneForDevice: '沒有報廢記錄',

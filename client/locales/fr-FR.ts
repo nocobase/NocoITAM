@@ -3179,6 +3179,8 @@ const frFR: AppResource = {
     devices: 'Appareils à mettre au rebut',
     newDescription:
       'Remplissez la mise au rebut et choisissez ses appareils ; enregistrez un brouillon ou soumettez tout de suite pour approbation.',
+    createdAsDraft:
+      'La mise au rebut {{no}} a été enregistrée comme brouillon ; réessayer la reprend au lieu d’en créer une autre',
     addDevice: 'Ajouter un appareil',
     noAssets: 'Aucun appareil listé',
     noneForDevice: 'Cet appareil n’a jamais figuré sur une mise au rebut',
