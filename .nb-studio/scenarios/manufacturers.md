@@ -24,6 +24,12 @@ function: Manufacturers
     "key": "manufacturers.related",
     "title": "An operator checks the manufacturer’s related records",
     "expected": "The record’s tabs show its models and software products without unrelated entries."
+  },
+  {
+    "key": "manufacturers.aiComplete",
+    "title": "An operator completes a manufacturer with AI",
+    "expected": "An operator who may create or may update manufacturers gets AI suggestions in the manufacturer form. A user with neither permission is refused.",
+    "permission": true
   }
 ]
 ```
