@@ -168,6 +168,9 @@ importers:
       mammoth:
         specifier: ^1.13.0
         version: 1.13.0
+      undici:
+        specifier: ^7.30.5
+        version: 7.30.5
       unpdf:
         specifier: ^1.9.1
         version: 1.9.1(@napi-rs/canvas@1.2.1)
@@ -7327,8 +7330,8 @@ packages:
   undici-types@8.12.3:
     resolution: {integrity: sha512-EXE4ydL3S76dFb27UFjNVZHTyv/TLdATj/KUe29ptdcg6qXL48J2tZ3126E5kICj5jn781OR+XlVH1N6Mz8jbA==}
 
-  undici@7.30.1:
-    resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==}
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
     engines: {node: '>=20.18.1'}
 
   undici@8.12.2:
@@ -7857,7 +7860,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       '@workflow/serde': 4.1.0
       eventsource-parser: 3.1.0
-      undici: 7.30.1
+      undici: 7.30.5
       zod: 4.6.7
 
   '@ai-sdk/provider@4.0.22':
@@ -8499,7 +8502,7 @@ snapshots:
       open: 8.4.2
       picomatch: 4.0.7
       systeminformation: 5.33.16
-      undici: 7.30.1
+      undici: 7.30.5
       which: 4.0.0
       yocto-spinner: 1.2.2
 
@@ -10329,7 +10332,7 @@ snapshots:
       stringify-object: 5.0.0
       tsconfig-paths: 4.2.0
       type-fest: 4.41.0
-      undici: 7.30.1
+      undici: 7.30.5
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
@@ -14348,7 +14351,7 @@ snapshots:
       stringify-object: 5.0.0
       ts-morph: 26.0.0
       tsconfig-paths: 4.2.0
-      undici: 7.30.1
+      undici: 7.30.5
       validate-npm-package-name: 7.0.2
       zod: 4.6.7
     transitivePeerDependencies:
@@ -14733,7 +14736,7 @@ snapshots:
 
   undici-types@8.12.3: {}
 
-  undici@7.30.1: {}
+  undici@7.30.5: {}
 
   undici@8.12.2: {}
 

@@ -46,7 +46,7 @@ import type { NumberingService } from './numbering.js';
 import type { SettingsService } from './settings.js';
 import type { ReceiptRunService } from './receipt-runs.js';
 import type { StockService } from './stock.js';
-import { addMonths, today } from './dates.js';
+import { addMonths, dbMonthStart, today } from './dates.js';
 import { OPEN_PURCHASE_ORDER_STATUSES } from './recovery.js';
 
 /** Rolls back a dry run's transaction once every check has passed. */
@@ -1068,7 +1068,7 @@ export function createProcurementService(deps: {
     async list(options, conditions) {
       const { view, ...rest } = options.filter ?? {};
       const filter: Record<string, string | readonly string[] | Date> = {
-        ...rest,
+        ...options.serverFilter,
       };
       if (view === 'pendingApproval') filter.status = 'pendingApproval';
       else if (view === 'awaitingReceipt')
@@ -1083,15 +1083,13 @@ export function createProcurementService(deps: {
           'partiallyReceived',
           'completed',
         ];
-        filter['updatedAt:gte'] = new Date(
-          `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`,
-        );
+        filter['updatedAt:gte'] = dbMonthStart();
       } else if (view !== undefined)
         throw new ValidationError(`Unknown view: ${String(view)}`, 'view');
       return listCollection(
         database,
         definition,
-        { ...options, filter },
+        { ...options, filter: rest, serverFilter: filter },
         conditions,
       );
     },
@@ -1563,9 +1561,7 @@ export function createProcurementService(deps: {
           { reason },
         );
         if (order.status === 'pendingApproval')
-          await approvals
-            .withdraw('purchaseOrder', id, context, connection)
-            .catch(() => undefined);
+          await approvals.cancelForPurchaseOrder(id, context, connection);
       }),
 
     async receipts(id) {

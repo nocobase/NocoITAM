@@ -2508,6 +2508,8 @@ const ruRU: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Здесь разрешены только публичные адреса Jamf Pro. Для подключения к внутреннему серверу попросите администратора настроить deviceSync.jamf в config.yml.',
       'Nothing to receive': 'Нечего принимать',
       'Some lines of this batch cannot be received':
         'Некоторые позиции этой партии нельзя принять',
@@ -2737,6 +2739,21 @@ const ruRU: AppResource = {
       'Unauthorized fields': 'Недоступные поля',
     },
     patterns: {
+      zodRequired: 'Заполните это поле',
+      zodInteger: 'Введите целое число',
+      zodInvalid: 'Недопустимое значение',
+      zodMinLength: 'Введите не менее {{count}} символов',
+      zodMaxLength: 'Введите не более {{count}} символов',
+      zodMin: 'Должно быть не меньше {{value}}',
+      zodAbove: 'Должно быть больше {{value}}',
+      zodMax: 'Должно быть не больше {{value}}',
+      zodBelow: 'Должно быть меньше {{value}}',
+      zodMinItems: 'Выберите не менее {{count}}',
+      zodMaxItems: 'Выберите не более {{count}}',
+      zodOption: 'Выберите один из вариантов',
+      zodEmail: 'Введите действительный адрес электронной почты',
+      zodUrl: 'Введите действительный URL',
+      zodDate: 'Введите действительную дату',
       onlyAvailable: 'Доступно только {{count}}',
       onlyLeftToReceive: 'По этой позиции осталось принять только {{count}}',
       onlySeatsFree: 'Свободных мест только {{count}}',

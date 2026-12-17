@@ -22,6 +22,7 @@ import {
   type Row,
 } from './collection-query.js';
 import { STOCK_ITEMS_COLLECTION } from './collections.js';
+import { dbMonthStart } from './dates.js';
 import {
   BusinessRuleError,
   DeleteBlockedError,
@@ -33,6 +34,7 @@ import {
 import type { HistoryService, DerivedEvents } from './history.js';
 import { countRows, reference, unrestrictedImpact } from './delete-parts.js';
 import type { OperationContext } from './devices.js';
+import { purchaseHistory } from './purchase-history.js';
 import type { SettingsService } from './settings.js';
 
 /**
@@ -205,7 +207,10 @@ export interface StockService {
    * order number, vendor, unit price and currency from the order and its
    * line. An item stocked by hand has none.
    */
-  purchases(id: string): Promise<readonly Row[]>;
+  purchases(
+    id: string,
+    lineAccess: DatabaseAuthorizationConditions | undefined,
+  ): Promise<readonly Row[]>;
   /**
    * The movement log, newest first. Every issue / install row carries
    * `remaining`: how much of it the holder still has after later returns
@@ -779,9 +784,7 @@ export function createStockService(
           conditions,
           extra,
         );
-      const monthStart = new Date(
-        `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`,
-      );
+      const monthStart = dbMonthStart();
       const [total, belowMinimum, outOfStock] = await Promise.all([
         count({}),
         count({}, (query) =>
@@ -1167,38 +1170,8 @@ export function createStockService(
       );
     },
 
-    async purchases(id) {
-      return database
-        .query()
-        .selectFrom('purchaseReceipts')
-        .innerJoin(
-          'purchaseOrders',
-          'purchaseOrders.id',
-          'purchaseReceipts.purchaseOrderId',
-        )
-        .innerJoin(
-          'purchaseOrderLines',
-          'purchaseOrderLines.id',
-          'purchaseReceipts.lineId',
-        )
-        .select([
-          'purchaseReceipts.id as id',
-          'purchaseReceipts.quantity as quantity',
-          'purchaseReceipts.createdAt as receivedAt',
-          'purchaseOrders.id as purchaseOrderId',
-          'purchaseOrders.orderNo as orderNo',
-          'purchaseOrders.reason as reason',
-          'purchaseOrders.status as status',
-          'purchaseOrders.vendorId as vendorId',
-          'purchaseOrders.orderedAt as orderedAt',
-          'purchaseOrders.currency as currency',
-          'purchaseOrderLines.unitPrice as unitPrice',
-        ])
-        .where('purchaseReceipts.generatedType', '=', 'stockItem')
-        .where('purchaseReceipts.generatedId', '=', id)
-        .orderBy('purchaseReceipts.createdAt', 'desc')
-        .execute<Row>()
-        .then((rows) => rows.map((row) => decodeRow(row)));
+    purchases(id, lineAccess) {
+      return purchaseHistory(database, 'stockItem', id, lineAccess);
     },
 
     async movements(id, options = {}) {

@@ -3,6 +3,7 @@ import type { DatabaseManager, SelectQuery } from '@nocobase/db';
 
 import { compileAuthzScope, outputFields, pickFields } from './authz-filter.js';
 import type { ItamCollectionDefinition } from './collections.js';
+import { dbDateTime } from './dates.js';
 
 /**
  * The list contract every ITAM collection shares: server paging, sorting,
@@ -30,10 +31,11 @@ export interface ListOptions {
   readonly q?: string;
   /**
    * field → value, or field → list of values (matched with IN). Datetime
-   * columns must be compared against a Date: SQLite stores them as epoch
-   * text, so an ISO string compares lexically and silently matches wrongly.
+   * ranges use local datetime text. Date bounds are converted with dbDateTime.
    */
   readonly filter?: Readonly<Record<string, string | readonly string[] | Date>>;
+  /** Fixed predicates from views and related lists. Never copy request fields here. */
+  readonly serverFilter?: ListOptions['filter'];
   readonly ids?: readonly string[];
 }
 
@@ -92,7 +94,7 @@ const CASELESS_LIMIT = 1000;
  * ILIKE nor lower(). The Repository's match can ignore case, so the ids it
  * finds stand in for each LIKE. Empty on every other database.
  */
-export async function caselessMatches(
+async function caselessMatches(
   database: DatabaseManager,
   definition: ItamCollectionDefinition,
   q: string | undefined,
@@ -149,7 +151,7 @@ export async function caselessMatches(
   return found;
 }
 
-export function applyListFilters(
+function applyListFilters(
   query: SelectQuery,
   definition: ItamCollectionDefinition,
   options: ListOptions,
@@ -170,7 +172,11 @@ export function applyListFilters(
     if (!field || !definition.fields.includes(field)) continue;
     if (operator && RANGE_OPERATORS[operator]) {
       if (typeof value === 'string' || value instanceof Date) {
-        next = next.where(col(field), RANGE_OPERATORS[operator], value);
+        next = next.where(
+          col(field),
+          RANGE_OPERATORS[operator],
+          value instanceof Date ? dbDateTime(value) : value,
+        );
       }
       continue;
     }
@@ -278,28 +284,51 @@ export async function listCollection(
   const fields = outputFields(definition.fields, conditions);
   const page = Math.max(1, options.page ?? 1);
   const pageSize = Math.min(200, Math.max(1, options.pageSize ?? 20));
-  // `a,b` sorts by a, then by b among equals (2026-10-21: a department's
-  // people by status, then by employee number); only registered fields.
-  const [requested, ...thenBy] = (options.sort ?? definition.defaultSort)
+  // A client can infer a hidden value from membership, counts or ordering.
+  // Narrow its predicates before adding the server's fixed constraints.
+  const queryable = fields.filter(
+    (field) => !definition.sensitiveFields?.includes(field),
+  );
+  const clientFilter = Object.entries(options.filter ?? {}).filter(([key]) =>
+    queryable.includes(key.split(':')[0]),
+  );
+  const effective = {
+    ...options,
+    filter: { ...Object.fromEntries(clientFilter), ...options.serverFilter },
+  };
+  // Search the same readable columns in LIKE and PostgreSQL's caseless pass.
+  const searchable = {
+    ...definition,
+    searchFields: definition.searchFields.filter((field) =>
+      queryable.includes(field),
+    ),
+    searchByReference: definition.searchByReference?.filter(({ field }) =>
+      queryable.includes(field),
+    ),
+  };
+  const canSort = (key: string) => {
+    const reference = definition.sortByReference?.[key];
+    return queryable.includes(reference ? reference.field : key);
+  };
+  // Ignore unavailable keys, including tie-breakers and implicit defaults.
+  const [sort, ...thenBy] = (options.sort ?? '')
     .split(',')
-    .map((key) => key.trim());
-  const byReference = definition.sortByReference?.[requested];
-  const sort =
-    !byReference && definition.fields.includes(requested)
-      ? requested
-      : byReference
-        ? undefined
-        : definition.defaultSort;
+    .map((key) => key.trim())
+    .filter(canSort);
+  // Portable pagination needs an order even if both default keys are hidden.
+  const primary =
+    sort ?? [definition.defaultSort, 'id'].find(canSort) ?? queryable[0];
+  const byReference = primary && definition.sortByReference?.[primary];
   const order = options.order === 'desc' ? 'desc' : 'asc';
-  const caseless = await caselessMatches(database, definition, options.q);
+  const caseless = await caselessMatches(database, searchable, options.q);
 
   const countRow = await applyListFilters(
     database
       .query()
       .selectFrom(definition.name)
       .select((eb) => [eb.fn.countAll().as('total')]),
-    definition,
-    options,
+    searchable,
+    effective,
     conditions,
     extra,
     caseless,
@@ -317,25 +346,28 @@ export async function listCollection(
           )
           .selectAll(definition.name)
       : base.selectAll(),
-    definition,
-    options,
+    searchable,
+    effective,
     conditions,
     extra,
     caseless,
   );
   if (byReference) {
-    listQuery = listQuery
-      .orderBy('sortRef.name', order)
-      .orderBy(`${definition.name}.name`, order);
-  } else if (sort) {
-    listQuery = listQuery.orderBy(sort, order);
+    listQuery = listQuery.orderBy('sortRef.name', order);
+    if (queryable.includes('name'))
+      listQuery = listQuery.orderBy(`${definition.name}.name`, order);
+  } else if (primary) {
+    listQuery = listQuery.orderBy(primary, order);
     for (const key of thenBy)
-      if (key !== sort && definition.fields.includes(key))
+      if (key !== primary && queryable.includes(key))
         listQuery = listQuery.orderBy(key, order);
     // Rows tied on the sort key (repairs sent the same day) keep a stable,
     // newest-first order instead of insertion order.
-    if (sort !== 'createdAt' && definition.fields.includes('createdAt'))
+    if (primary !== 'createdAt' && queryable.includes('createdAt'))
       listQuery = listQuery.orderBy(`${definition.name}.createdAt`, order);
+  } else {
+    // With no unmasked columns, keep a fixed page order independent of input.
+    listQuery = listQuery.orderBy('id', 'asc');
   }
   const rows = await listQuery
     .limit(pageSize)
@@ -350,7 +382,7 @@ export async function listCollection(
   };
 }
 
-/** Counts rows matching a filter under the same authorization conditions. */
+/** Stats predicates are server-defined and still run under the reader’s record scope. */
 export async function countCollection(
   database: DatabaseManager,
   definition: ItamCollectionDefinition,

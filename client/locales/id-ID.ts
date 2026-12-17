@@ -2364,6 +2364,8 @@ const idID: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Hanya alamat publik Jamf Pro yang diizinkan di sini. Untuk server privat, minta administrator mengatur deviceSync.jamf di config.yml.',
       'Nothing to receive': 'Tidak ada yang perlu diterima',
       'Some lines of this batch cannot be received':
         'Beberapa baris dalam batch ini tidak dapat diterima',
@@ -2596,6 +2598,21 @@ const idID: AppResource = {
       'Unauthorized fields': 'Kolom tidak diizinkan',
     },
     patterns: {
+      zodRequired: 'Kolom ini wajib diisi',
+      zodInteger: 'Masukkan bilangan bulat',
+      zodInvalid: 'Nilai ini tidak valid',
+      zodMinLength: 'Masukkan minimal {{count}} karakter',
+      zodMaxLength: 'Masukkan maksimal {{count}} karakter',
+      zodMin: 'Minimal {{value}}',
+      zodAbove: 'Harus lebih dari {{value}}',
+      zodMax: 'Maksimal {{value}}',
+      zodBelow: 'Harus kurang dari {{value}}',
+      zodMinItems: 'Pilih minimal {{count}}',
+      zodMaxItems: 'Pilih maksimal {{count}}',
+      zodOption: 'Pilih salah satu opsi',
+      zodEmail: 'Masukkan alamat email yang valid',
+      zodUrl: 'Masukkan URL yang valid',
+      zodDate: 'Masukkan tanggal yang valid',
       onlyAvailable: 'Hanya {{count}} yang tersedia',
       onlyLeftToReceive:
         'Hanya {{count}} yang tersisa untuk diterima pada baris ini',

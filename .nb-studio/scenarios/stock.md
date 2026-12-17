@@ -5,6 +5,11 @@ function: Stock and holdings
 ```json
 [
   {
+    "key": "stock.issuedThisMonth",
+    "title": "An operator checks how many accessories were issued this month",
+    "expected": "The total includes issues from local midnight on the first day of the month and excludes issues from the previous month."
+  },
+  {
     "key": "stock.issueByItRoles",
     "title": "IT staff issue accessories to employees",
     "expected": "The available balance falls by the issued quantity. A Member cannot issue stock or change the balance.",
@@ -12,8 +17,13 @@ function: Stock and holdings
   },
   {
     "key": "stock.create",
-    "title": "An operator registers accessory stock",
-    "expected": "The accessory appears with its opening quantity."
+    "title": "An operator registers accessory, consumable or component stock",
+    "expected": "After choosing a model and a location, the new item opens with the model's name, category and manufacturer."
+  },
+  {
+    "key": "stock.createRejected",
+    "title": "An operator corrects a stock item the server refuses",
+    "expected": "The reason shows in the interface language under the field it concerns, and everything entered stays in the dialog."
   },
   {
     "key": "stock.edit",
@@ -55,7 +65,8 @@ function: Stock and holdings
   {
     "key": "stock.purchase",
     "title": "An operator traces a stock receipt",
-    "expected": "Purchase history identifies the originating order."
+    "expected": "Purchase history identifies the originating order and includes the unit price only for readers allowed to see it on the order line.",
+    "permission": true
   },
   {
     "key": "stock.attachments",

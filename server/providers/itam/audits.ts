@@ -450,7 +450,11 @@ export function createAuditService(dependencies: {
       return listCollection(
         database,
         definition,
-        { ...options, filter: { ...rest, ...viewFilter(view) } },
+        {
+          ...options,
+          filter: rest,
+          serverFilter: { ...options.serverFilter, ...viewFilter(view) },
+        },
         conditions,
         { jsonFields: JSON_FIELDS },
       );

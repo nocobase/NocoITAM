@@ -17,6 +17,7 @@ const REPAIR_INPUT = [
   'method',
   'vendorId',
   'faultDescription',
+  'faultCategory',
   'sentAt',
   'expectedReturnAt',
   'cost',

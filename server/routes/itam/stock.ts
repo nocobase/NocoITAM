@@ -20,7 +20,13 @@ import {
 } from '../../providers/itam/stock.js';
 import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
 import { createCrudRoutes } from './crud-routes.js';
-import { OPT_OUT, errorResponse, itamAccess, itamApi } from './http.js';
+import {
+  OPT_OUT,
+  errorResponse,
+  itamAccess,
+  itamApi,
+  maybeDecide,
+} from './http.js';
 
 /** `/api/itam/stock`: accessories, consumables and components. */
 const id = z.string().min(1).max(64);
@@ -29,7 +35,9 @@ const optionalText = z.string().trim().max(512).nullable().optional();
 export const stockSchema = z.object({
   kind: z.enum(STOCK_KINDS),
   name: z.string().trim().min(1).max(255),
-  categoryId: id,
+  // Follows the model, as on devices: the service reads it from the model,
+  // so the create dialog, which no longer shows it, need not send it.
+  categoryId: id.optional(),
   modelId: id,
   manufacturerId: id.nullable().optional(),
   locationId: id,
@@ -241,7 +249,10 @@ export const stockRoutes: AppApiRouteContribution<Application> =
                 );
               }
               return context.json({
-                data: await stock.purchases(context.req.param('id')),
+                data: await stock.purchases(
+                  context.req.param('id'),
+                  await maybeDecide(context, 'purchaseOrderLines', 'read'),
+                ),
               });
             } catch (error) {
               return errorResponse(context, error);

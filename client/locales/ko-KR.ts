@@ -2326,6 +2326,8 @@ const koKR: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        '여기서는 Jamf Pro 공인 주소만 사용할 수 있습니다. 내부 서버를 사용하려면 관리자에게 config.yml의 deviceSync.jamf 설정을 요청하세요.',
       'Nothing to receive': '입고할 항목이 없습니다',
       'Some lines of this batch cannot be received':
         '이 배치에 입고할 수 없는 품목이 있습니다. 표시된 문제를 먼저 해결하십시오',
@@ -2550,6 +2552,21 @@ const koKR: AppResource = {
       'Unauthorized fields': '변경 권한이 없는 필드가 포함되어 있습니다',
     },
     patterns: {
+      zodRequired: '이 항목을 입력하세요',
+      zodInteger: '정수를 입력하세요',
+      zodInvalid: '올바르지 않은 값입니다',
+      zodMinLength: '{{count}}자 이상 입력하세요',
+      zodMaxLength: '{{count}}자 이하로 입력하세요',
+      zodMin: '{{value}} 이상이어야 합니다',
+      zodAbove: '{{value}}보다 커야 합니다',
+      zodMax: '{{value}} 이하여야 합니다',
+      zodBelow: '{{value}}보다 작아야 합니다',
+      zodMinItems: '{{count}}개 이상 선택하세요',
+      zodMaxItems: '{{count}}개까지 선택할 수 있습니다',
+      zodOption: '목록에서 선택하세요',
+      zodEmail: '올바른 이메일 주소를 입력하세요',
+      zodUrl: '올바른 URL을 입력하세요',
+      zodDate: '올바른 날짜를 입력하세요',
       onlyAvailable: '사용 가능한 수량은 {{count}}개뿐입니다',
       onlyLeftToReceive: '이 품목의 남은 입고 수량은 {{count}}개뿐입니다',
       onlySeatsFree: '남은 시트는 {{count}}개뿐입니다',

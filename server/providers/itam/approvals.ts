@@ -72,6 +72,12 @@ export interface ApprovalService {
     context: OperationContext,
     connection: DatabaseConnection,
   ): Promise<void>;
+  /** Only after the purchase order lifecycle has authorized cancellation. */
+  cancelForPurchaseOrder(
+    orderId: string,
+    context: OperationContext,
+    connection: DatabaseConnection,
+  ): Promise<void>;
   decide(
     id: string,
     decision: ApprovalDecision,
@@ -132,6 +138,44 @@ export function createApprovalService(
         // A listener's failure is its own.
       }
     });
+
+  const requirePending = async (
+    subjectType: ApprovalSubject,
+    subjectId: string,
+    connection: DatabaseConnection,
+  ): Promise<Row> => {
+    const open = await connection.query
+      .selectFrom('approvals')
+      .selectAll()
+      .where('subjectType', '=', subjectType)
+      .where('subjectId', '=', subjectId)
+      .where('status', '=', 'pending')
+      .executeTakeFirst<Row>();
+    if (!open)
+      throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
+    return open;
+  };
+
+  const markWithdrawn = async (
+    open: Row,
+    context: OperationContext,
+    connection: DatabaseConnection,
+  ): Promise<void> => {
+    const changes = {
+      status: 'withdrawn',
+      decidedById: context.actorId,
+      decidedAt: new Date(),
+    };
+    const result = await connection.query
+      .updateTable('approvals')
+      .set(changes)
+      .where('id', '=', String(open.id))
+      .where('status', '=', 'pending')
+      .execute();
+    if (!result.updatedCount)
+      throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
+    announce(connection, 'onSettled', { ...decode(open), ...changes });
+  };
 
   const service: ApprovalService = {
     list: (options, conditions) =>
@@ -234,30 +278,14 @@ export function createApprovalService(
     },
 
     async withdraw(subjectType, subjectId, context, connection) {
-      const open = await connection.query
-        .selectFrom('approvals')
-        .selectAll()
-        .where('subjectType', '=', subjectType)
-        .where('subjectId', '=', subjectId)
-        .where('status', '=', 'pending')
-        .executeTakeFirst<Row>();
-      if (!open)
-        throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
+      const open = await requirePending(subjectType, subjectId, connection);
       if (open.requestedById !== context.actorId) {
         throw new BusinessRuleError(
           'Only the requester can withdraw',
           'NOT_REQUESTER',
         );
       }
-      await connection.query
-        .updateTable('approvals')
-        .set({
-          status: 'withdrawn',
-          decidedById: context.actorId,
-          decidedAt: new Date(),
-        })
-        .where('id', '=', String(open.id))
-        .execute();
+      await markWithdrawn(open, context, connection);
       await history.record(
         {
           subjectType:
@@ -270,10 +298,13 @@ export function createApprovalService(
         },
         connection,
       );
-      announce(connection, 'onSettled', {
-        ...decode(open),
-        status: 'withdrawn',
-      });
+    },
+
+    async cancelForPurchaseOrder(orderId, context, connection) {
+      // The order already records the cancellation and its reason. A separate
+      // approvalWithdrawn event would say the order went back to draft.
+      const open = await requirePending('purchaseOrder', orderId, connection);
+      await markWithdrawn(open, context, connection);
     },
 
     async decide(id, decision, comment, context, connection) {

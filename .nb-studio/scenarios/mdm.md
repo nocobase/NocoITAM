@@ -17,6 +17,24 @@ function: Device synchronization
     "permission": true
   },
   {
+    "key": "mdm.changeJamfServer",
+    "title": "An administrator moves the Jamf Pro connection to a different server",
+    "expected": "The original connection stays in place until the administrator supplies a client secret for the new HTTPS address.",
+    "permission": true
+  },
+  {
+    "key": "mdm.rejectPrivateJamf",
+    "title": "An administrator checks whether a private Jamf Pro address is allowed",
+    "expected": "Settings rejects the private address and directs the administrator to configure deviceSync.jamf in config.yml.",
+    "permission": true
+  },
+  {
+    "key": "mdm.onPremJamf",
+    "title": "An operator syncs an on-premises Jamf Pro server configured in config.yml",
+    "expected": "The scheduled sync shows the enrolled devices from the private Jamf Pro server.",
+    "requires": ["device"]
+  },
+  {
     "key": "mdm.disconnect",
     "title": "An administrator disconnects a platform",
     "expected": "The connection is removed and previously synchronized records remain.",

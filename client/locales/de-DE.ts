@@ -2379,6 +2379,8 @@ const deDE: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Hier sind nur öffentliche Jamf Pro-Adressen zulässig. Bitten Sie bei einem privaten Server die Administration, deviceSync.jamf in config.yml zu konfigurieren.',
       'Nothing to receive': 'Nichts zu buchen',
       'Some lines of this batch cannot be received':
         'Einige Positionen dieses Vorgangs können nicht gebucht werden',
@@ -2618,6 +2620,21 @@ const deDE: AppResource = {
       'Unauthorized fields': 'Nicht berechtigte Felder',
     },
     patterns: {
+      zodRequired: 'Dieses Feld ist erforderlich',
+      zodInteger: 'Geben Sie eine ganze Zahl ein',
+      zodInvalid: 'Dieser Wert ist ungültig',
+      zodMinLength: 'Geben Sie mindestens {{count}} Zeichen ein',
+      zodMaxLength: 'Geben Sie höchstens {{count}} Zeichen ein',
+      zodMin: 'Muss mindestens {{value}} sein',
+      zodAbove: 'Muss größer als {{value}} sein',
+      zodMax: 'Darf höchstens {{value}} sein',
+      zodBelow: 'Muss kleiner als {{value}} sein',
+      zodMinItems: 'Wählen Sie mindestens {{count}}',
+      zodMaxItems: 'Wählen Sie höchstens {{count}}',
+      zodOption: 'Wählen Sie eine der Optionen',
+      zodEmail: 'Geben Sie eine gültige E-Mail-Adresse ein',
+      zodUrl: 'Geben Sie eine gültige URL ein',
+      zodDate: 'Geben Sie ein gültiges Datum ein',
       onlyAvailable: 'Nur {{count}} verfügbar',
       onlyLeftToReceive:
         'Auf dieser Position sind nur noch {{count}} zu buchen',

@@ -2261,6 +2261,8 @@ const zhCN: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        '这里只允许使用 Jamf Pro 公网地址。如需连接内网服务器，请联系运维人员在 config.yml 中配置 deviceSync.jamf。',
       'Nothing to receive': '没有要入库的内容',
       'Some lines of this batch cannot be received':
         '这一批有不能入库的行，请先处理标出的问题',
@@ -2449,6 +2451,21 @@ const zhCN: AppResource = {
       'Unauthorized fields': '包含无权修改的字段',
     },
     patterns: {
+      zodRequired: '请填写此项',
+      zodInteger: '请输入整数',
+      zodInvalid: '填写的值无效',
+      zodMinLength: '至少 {{count}} 个字符',
+      zodMaxLength: '最多 {{count}} 个字符',
+      zodMin: '不能小于 {{value}}',
+      zodAbove: '必须大于 {{value}}',
+      zodMax: '不能大于 {{value}}',
+      zodBelow: '必须小于 {{value}}',
+      zodMinItems: '至少选择 {{count}} 项',
+      zodMaxItems: '最多选择 {{count}} 项',
+      zodOption: '请从列表中选择',
+      zodEmail: '请输入有效的邮箱地址',
+      zodUrl: '请输入有效的网址',
+      zodDate: '请输入有效的日期',
       onlyAvailable: '只有 {{count}} 个可用',
       onlyLeftToReceive: '该明细只剩 {{count}} 个待到货',
       onlySeatsFree: '只剩 {{count}} 个空闲席位',

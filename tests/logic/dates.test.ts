@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   addMonths,
+  dbDateTime,
   isoDate,
+  parseDbDateTime,
   today,
 } from '../../server/providers/itam/dates.js';
 
@@ -13,6 +15,21 @@ import {
  * receipt signed at 00:30 in Shanghai was recorded on the previous day.
  */
 describe('calendar dates', () => {
+  it('reads the same audit instant from a driver Date, local text or legacy milliseconds', () => {
+    const audited = new Date(2027, 0, 1, 0, 30);
+    for (const raw of [
+      audited,
+      dbDateTime(audited),
+      audited.getTime(),
+      String(audited.getTime()),
+    ]) {
+      expect(parseDbDateTime(raw).getTime()).toBe(audited.getTime());
+    }
+    for (const raw of [null, undefined, 'invalid', new Date(NaN)]) {
+      expect(parseDbDateTime(raw).getTime()).toBeNaN();
+    }
+  });
+
   it('formats a date in the server time zone, not UTC', () => {
     const justAfterMidnight = new Date(2026, 8, 27, 0, 30);
     expect(isoDate(justAfterMidnight)).toBe('2026-09-27');

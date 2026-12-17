@@ -2341,6 +2341,8 @@ const jaJP: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'ここでは Jamf Pro の公開アドレスのみ使用できます。社内サーバーを使用する場合は、管理者に config.yml の deviceSync.jamf の設定を依頼してください。',
       'Nothing to receive': '入荷する内容がありません',
       'Some lines of this batch cannot be received':
         'このバッチには入荷できない行があります。表示された問題を先に解決してください',
@@ -2575,6 +2577,21 @@ const jaJP: AppResource = {
       'Unauthorized fields': '変更権限のないフィールドが含まれています',
     },
     patterns: {
+      zodRequired: '入力してください',
+      zodInteger: '整数を入力してください',
+      zodInvalid: '値が正しくありません',
+      zodMinLength: '{{count}} 文字以上で入力してください',
+      zodMaxLength: '{{count}} 文字以内で入力してください',
+      zodMin: '{{value}} 以上にしてください',
+      zodAbove: '{{value}} より大きくしてください',
+      zodMax: '{{value}} 以下にしてください',
+      zodBelow: '{{value}} 未満にしてください',
+      zodMinItems: '{{count}} 件以上選択してください',
+      zodMaxItems: '{{count}} 件まで選択できます',
+      zodOption: '一覧から選択してください',
+      zodEmail: '有効なメールアドレスを入力してください',
+      zodUrl: '有効な URL を入力してください',
+      zodDate: '有効な日付を入力してください',
       onlyAvailable: '利用可能なのは {{count}} 個のみです',
       onlyLeftToReceive: 'この明細の未入荷は {{count}} 個のみです',
       onlySeatsFree: '空きシートは {{count}} 個のみです',

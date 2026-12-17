@@ -209,7 +209,12 @@ export function RecordFormDialog({
       fieldErrors.set(issue.path, issue.message);
     else unattached.push(issue.message);
   }
-  if (body?.field && body.message) fieldErrors.set(body.field, body.message);
+  // The same for a single-field rejection: one about a field the form
+  // does not show (a category that follows the model) stays readable.
+  if (body?.field && body.message) {
+    if (shownFields.has(body.field)) fieldErrors.set(body.field, body.message);
+    else unattached.push(body.message);
+  }
   const generalError = !visibleError
     ? undefined
     : unattached.length > 0

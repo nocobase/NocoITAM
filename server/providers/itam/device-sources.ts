@@ -1,3 +1,6 @@
+import { fetch, type RequestInit, type Response } from 'undici';
+
+import { jamfAddresses, jamfAgent, type JamfOrigin } from './jamf-address.js';
 import type {
   IntuneSourceConfig,
   JamfSourceConfig,
@@ -119,29 +122,49 @@ const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
 /**
- * One request, retried on what is transient — a network failure, 429 and
- * 5xx — honouring `Retry-After` (capped at a minute). Anything else is the
- * caller's to judge.
+ * One JSON request, retried on network failure, timeout, 429 and 5xx,
+ * honouring `Retry-After` (capped at a minute). Never forward credentials
+ * to a redirect target.
  */
 export async function requestWithRetry(
   url: string,
   init: RequestInit,
   options: HttpOptions = {},
-): Promise<Response> {
-  const fetcher = options.fetch ?? ((input, request) => fetch(input, request));
+): Promise<{ response: Response; body: Record<string, unknown> }> {
+  const fetcher = options.fetch ?? fetch;
   const sleep = options.sleep ?? wait;
   const attempts = Math.max(1, options.attempts ?? 3);
   let last: unknown;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     let response: Response | undefined;
     try {
-      response = await fetcher(url, init);
+      response = await fetcher(url, {
+        ...init,
+        redirect: 'manual',
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (response.status >= 300 && response.status < 400) {
+        await response.body?.cancel();
+        throw new SourceError(
+          'INVALID_RESPONSE',
+          'Device management redirects are not allowed',
+        );
+      }
+      if (response.status !== 429 && response.status < 500) {
+        // Keep the timeout in force through the body. A stalled response
+        // is transient, while a non-JSON error can still identify a 401/403.
+        const body = await response.json().catch((error: unknown) => {
+          if (error instanceof SyntaxError) return {};
+          throw error;
+        });
+        return { response, body: (body ?? {}) as Record<string, unknown> };
+      }
+      await response.body?.cancel();
+      last = new Error(`HTTP ${response.status}`);
     } catch (error) {
+      if (error instanceof SourceError) throw error;
       last = error;
     }
-    if (response && response.status !== 429 && response.status < 500)
-      return response;
-    if (response) last = new Error(`HTTP ${response.status}`);
     if (attempt === attempts) break;
     const retryAfter = Number(response?.headers.get('retry-after'));
     await sleep(
@@ -159,7 +182,8 @@ export async function requestWithRetry(
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
 
-const GRAPH = 'https://graph.microsoft.com/v1.0';
+const GRAPH_ORIGIN = 'https://graph.microsoft.com';
+const GRAPH = `${GRAPH_ORIGIN}/v1.0`;
 
 /** What the list asks Graph for: only what ITAM shows or matches on. */
 const INTUNE_FIELDS = [
@@ -221,7 +245,7 @@ export function createIntuneSource(
   options: HttpOptions = {},
 ): DeviceSource {
   const token = async (): Promise<string> => {
-    const response = await requestWithRetry(
+    const { response, body } = await requestWithRetry(
       `https://login.microsoftonline.com/${encodeURIComponent(config.tenantId)}/oauth2/v2.0/token`,
       {
         method: 'POST',
@@ -235,10 +259,6 @@ export function createIntuneSource(
       },
       options,
     );
-    const body = (await response.json().catch(() => ({}))) as Record<
-      string,
-      unknown
-    >;
     if (!response.ok || typeof body.access_token !== 'string')
       // A wrong tenant, client or secret all answer 400 / 401 here.
       throw new SourceError(
@@ -253,16 +273,13 @@ export function createIntuneSource(
     key: 'intune',
     async *pages() {
       const bearer = await token();
-      let next: string | null =
-        `${GRAPH}/deviceManagement/managedDevices?$select=${INTUNE_FIELDS.join(',')}`;
-      while (next) {
-        const response = await requestWithRetry(
+      let next = `${GRAPH}/deviceManagement/managedDevices?$select=${INTUNE_FIELDS.join(',')}`;
+      for (;;) {
+        const { response, body } = await requestWithRetry(
           next,
           { headers: { authorization: `Bearer ${bearer}` } },
           options,
         );
-        const body = (await response.json().catch(() => undefined)) as
-          Record<string, unknown> | undefined;
         if (response.status === 401)
           throw new SourceError('AUTH_FAILED', graphError(body, 401));
         if (response.status === 403)
@@ -280,10 +297,21 @@ export function createIntuneSource(
         yield (body.value as Record<string, unknown>[])
           .filter((record) => typeof record.id === 'string')
           .map(intuneDevice);
-        next =
-          typeof body['@odata.nextLink'] === 'string'
-            ? body['@odata.nextLink']
-            : null;
+        const link = body['@odata.nextLink'];
+        if (link == null) return;
+        const page = typeof link === 'string' && URL.parse(link);
+        if (
+          !page ||
+          page.protocol !== 'https:' ||
+          page.origin !== GRAPH_ORIGIN ||
+          page.username ||
+          page.password
+        )
+          throw new SourceError(
+            'INVALID_RESPONSE',
+            'Graph returned an invalid next page address',
+          );
+        next = page.href;
       }
     },
   };
@@ -386,12 +414,37 @@ export function jamfMobile(record: Record<string, unknown>): ObservedDevice {
  */
 export function createJamfSource(
   config: Required<JamfSourceConfig>,
-  options: HttpOptions & { readonly pageSize?: number } = {},
+  options: HttpOptions & {
+    readonly pageSize?: number;
+    readonly origin?: JamfOrigin;
+  } = {},
 ): DeviceSource {
   const base = config.url.replace(/\/+$/, '');
-  const pageSize = options.pageSize ?? 200;
+  return {
+    key: 'jamf',
+    async *pages() {
+      const dispatcher = jamfAgent(await jamfAddresses(base, options.origin));
+      try {
+        const send = options.fetch ?? fetch;
+        yield* jamfPages(config, base, options.pageSize ?? 200, {
+          ...options,
+          fetch: (url, init) => send(url, { ...init, dispatcher }),
+        });
+      } finally {
+        await dispatcher.destroy();
+      }
+    },
+  };
+}
+
+async function* jamfPages(
+  config: Required<JamfSourceConfig>,
+  base: string,
+  pageSize: number,
+  options: HttpOptions,
+): AsyncGenerator<readonly ObservedDevice[]> {
   const token = async (): Promise<string> => {
-    const response = await requestWithRetry(
+    const { response, body } = await requestWithRetry(
       `${base}/api/oauth/token`,
       {
         method: 'POST',
@@ -404,10 +457,6 @@ export function createJamfSource(
       },
       options,
     );
-    const body = (await response.json().catch(() => ({}))) as Record<
-      string,
-      unknown
-    >;
     if (!response.ok || typeof body.access_token !== 'string')
       throw new SourceError(
         'AUTH_FAILED',
@@ -436,13 +485,11 @@ export function createJamfSource(
       query.set('page', String(page));
       query.set('page-size', String(pageSize));
       query.set('sort', sort);
-      const response = await requestWithRetry(
+      const { response, body } = await requestWithRetry(
         `${base}${paths[tried]}?${query.toString()}`,
         { headers: { authorization: `Bearer ${bearer}` } },
         options,
       );
-      const body = (await response.json().catch(() => undefined)) as
-        Record<string, unknown> | undefined;
       if (response.status === 404 && page === 0 && tried < paths.length - 1) {
         tried++;
         page--;
@@ -470,34 +517,29 @@ export function createJamfSource(
     }
   }
 
-  return {
-    key: 'jamf',
-    async *pages() {
-      const bearer = await token();
-      // Jamf deprecated v1 of the computer inventory on 2025-06-30 for v3,
-      // and v3 on 2026-07-14 for v4 (Jamf Pro 11.30); a Jamf Pro too old
-      // for a version answers it with 404, so the newest is tried first.
-      yield* list(
-        bearer,
-        [
-          '/api/v4/computers-inventory',
-          '/api/v3/computers-inventory',
-          '/api/v1/computers-inventory',
-        ],
-        ['GENERAL', 'HARDWARE', 'OPERATING_SYSTEM', 'USER_AND_LOCATION'],
-        'id:asc',
-        jamfComputer,
-      );
-      // The mobile inventory sorts by `mobileDeviceId`; it has no `id`.
-      yield* list(
-        bearer,
-        ['/api/v2/mobile-devices/detail'],
-        ['GENERAL', 'HARDWARE', 'USER_AND_LOCATION', 'SECURITY'],
-        'mobileDeviceId:asc',
-        jamfMobile,
-      );
-    },
-  };
+  const bearer = await token();
+  // Jamf deprecated v1 of the computer inventory on 2025-06-30 for v3,
+  // and v3 on 2026-07-14 for v4 (Jamf Pro 11.30); a Jamf Pro too old
+  // for a version answers it with 404, so the newest is tried first.
+  yield* list(
+    bearer,
+    [
+      '/api/v4/computers-inventory',
+      '/api/v3/computers-inventory',
+      '/api/v1/computers-inventory',
+    ],
+    ['GENERAL', 'HARDWARE', 'OPERATING_SYSTEM', 'USER_AND_LOCATION'],
+    'id:asc',
+    jamfComputer,
+  );
+  // The mobile inventory sorts by `mobileDeviceId`; it has no `id`.
+  yield* list(
+    bearer,
+    ['/api/v2/mobile-devices/detail'],
+    ['GENERAL', 'HARDWARE', 'USER_AND_LOCATION', 'SECURITY'],
+    'mobileDeviceId:asc',
+    jamfMobile,
+  );
 }
 
 function jamfError(
@@ -531,14 +573,14 @@ export function consoleUrl(
   return null;
 }
 
-/** The sources `config.yml` fully configures, ready to read. */
+/** Only the connection service knows which values came from the operator. */
+export interface EffectiveDeviceSyncConfig {
+  readonly intune?: IntuneSourceConfig;
+  readonly jamf?: JamfSourceConfig & { readonly origin?: JamfOrigin };
+}
+
 export function configuredSources(
-  config:
-    | {
-        readonly intune?: IntuneSourceConfig;
-        readonly jamf?: JamfSourceConfig;
-      }
-    | undefined,
+  config: EffectiveDeviceSyncConfig | undefined,
   options: HttpOptions = {},
 ): DeviceSource[] {
   const sources: DeviceSource[] = [];
@@ -567,7 +609,7 @@ export function configuredSources(
           clientId: jamf.clientId.trim(),
           clientSecret: jamf.clientSecret.trim(),
         },
-        options,
+        { ...options, origin: jamf.origin },
       ),
     );
   return sources;

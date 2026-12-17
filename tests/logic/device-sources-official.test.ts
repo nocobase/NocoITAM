@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { Response } from 'undici';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createIntuneSource,
@@ -23,6 +24,10 @@ import {
  * the API reference's `fullName` and `dataProtection` are sort and filter
  * names, not the record's.
  */
+
+vi.mock('node:dns/promises', () => ({
+  lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+}));
 
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {

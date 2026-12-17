@@ -1,7 +1,4 @@
-import {
-  authenticationToken,
-  type AuthEnv,
-} from '@nocobase/app-plugin-authentication';
+import type { AuthEnv } from '@nocobase/app-plugin-authentication';
 import {
   agentsToken,
   isReadingAction,
@@ -32,6 +29,7 @@ import {
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 
+import { hasScopedKey } from '../../providers/itam/ai-bridge.js';
 import {
   AvailabilityInput,
   DeviceSyncReviewInput,
@@ -68,7 +66,7 @@ import {
   planServiceToken,
   type PlanSource,
 } from '../../providers/itam/plans.js';
-import { ForbiddenError } from './http.js';
+import { ForbiddenError, itamAuthentication } from './http.js';
 
 /**
  * The commands ITAM's agents call (template 1.0.0-beta.64): the Agents
@@ -106,7 +104,7 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
   defineApiRoutes((app) => {
     const router = new Hono<Env>();
     const reader = (context: Context<Env>) =>
-      readerFor(app.container, principalId(context));
+      readerFor(app.container, context.get('authz'));
     const plans = () => app.container.resolve(planServiceToken);
 
     // A run acts as the person who woke it, kept to the actions its agent
@@ -144,7 +142,7 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
     // it declares through `docs.read` (see `itamAccess` in `http.ts`).
     router.use(
       '/assistant/*',
-      app.container.resolve(authenticationToken).required({ scopedKeys: true }),
+      itamAuthentication(app.container),
       app.container.resolve(authorizationToken).middleware(),
       run,
     );
@@ -165,6 +163,7 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
         ...command(VIEW_ACTION, { command: 'context' }),
         responses: { '200': dataResponse(anyData), ...apiErrorResponses },
       }),
+      unscopedKey,
       async (context) =>
         context.json({ data: await businessContext(reader(context)) }),
     );
@@ -231,10 +230,11 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
         responses: { '200': dataResponse(anyData), ...apiErrorResponses },
       }),
       apiValidator('json', StatsInput),
-      async (context) =>
-        context.json({
-          data: await stats(reader(context), context.req.valid('json')),
-        }),
+      async (context) => {
+        const input = context.req.valid('json');
+        if (!input.devicesBy) rejectScopedKey(context);
+        return context.json({ data: await stats(reader(context), input) });
+      },
     );
 
     router.post(
@@ -291,6 +291,7 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
           '404': apiErrorResponse(404),
         },
       }),
+      unscopedKey,
       apiValidator('param', z.object({ personId: z.string().min(1).max(64) })),
       async (context) =>
         context.json({
@@ -314,6 +315,7 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
         ...command(VIEW_ACTION, { command: 'device-sync review' }),
         responses: { '200': dataResponse(anyData), ...apiErrorResponses },
       }),
+      unscopedKey,
       apiValidator('query', DeviceSyncReviewInput),
       async (context) =>
         context.json({
@@ -351,11 +353,12 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
         ...command(PLAN_ACTION, { command: 'plan create', bodyFile: 'file' }),
         responses: { '201': dataResponse(anyData), ...apiErrorResponses },
       }),
+      unscopedKey,
       apiValidator('json', CreatePlanInput),
       async (context) => {
         const source = await planSource(app, context.get('auth'));
         const plan = await plans().create(
-          principalId(context),
+          context.get('authz'),
           context.req.valid('json'),
           source,
         );
@@ -386,10 +389,11 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
           ...apiErrorResponses,
         },
       }),
+      unscopedKey,
       apiValidator('query', PlansQuery),
       async (context) => {
         const query = context.req.valid('query');
-        const result = await plans().list(principalId(context), query);
+        const result = await plans().list(context.get('authz'), query);
         return context.json({
           data: result.data,
           meta: {
@@ -414,11 +418,12 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
           '404': apiErrorResponse(404),
         },
       }),
+      unscopedKey,
       apiValidator('param', PlanParams),
       async (context) =>
         context.json({
           data: await plans().get(
-            principalId(context),
+            context.get('authz'),
             context.req.valid('param').planId,
           ),
         }),
@@ -445,7 +450,7 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
       async (context) =>
         context.json({
           data: await plans().execute(
-            principalId(context),
+            context.get('authz'),
             context.req.valid('param').planId,
             context.req.valid('json'),
           ),
@@ -471,7 +476,7 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
       async (context) =>
         context.json({
           data: await plans().void(
-            principalId(context),
+            context.get('authz'),
             context.req.valid('param').planId,
             context.req.valid('json').revision,
           ),
@@ -483,9 +488,23 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
     return routes;
   });
 
-/** The person a request is made as: the run's, for a run. */
-const principalId = (context: Context<Env>): string =>
-  context.get('authz').identity.principal.id;
+// A plan stores its own copy of parameters, names and results. Like the
+// cross-collection summaries, it cannot be filtered by one collection grant.
+// Runs still follow the declared action gate above.
+function rejectScopedKey(context: Context<Env>) {
+  if (hasScopedKey(context.get('authz')))
+    throw new ApiError({
+      status: 'PERMISSION_DENIED',
+      reason: 'SCOPED_KEY_FORBIDDEN',
+      domain: DOMAIN,
+      message: 'This command does not accept scoped API keys.',
+    });
+}
+
+const unscopedKey: MiddlewareHandler<Env> = async (context, next) => {
+  rejectScopedKey(context);
+  return next();
+};
 
 const PlanParams = z.object({ planId: z.string().min(1).max(64) });
 

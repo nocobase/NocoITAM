@@ -6,6 +6,7 @@ import {
   maintenanceServiceToken,
   procurementServiceToken,
 } from '../../server/providers/index.js';
+import { purchaseHistory } from '../../server/providers/itam/purchase-history.js';
 import { approverDirectoryToken } from '../../server/providers/itam/approvers.js';
 import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { approvalRoutes } from '../../server/routes/itam/approvals.js';
@@ -532,7 +533,7 @@ describe('procurement', () => {
       (await (
         await app.request('/api/itam/stock?filter[kind]=accessory', manager)
       ).json()) as {
-        data: { totalQuantity: number; purchaseOrderId: string }[];
+        data: { id: string; totalQuantity: number }[];
       }
     ).data;
     expect(stock).toHaveLength(1);
@@ -591,16 +592,29 @@ describe('procurement', () => {
       }
     ).data;
     expect(licenses[0]!.seatCount).toBe(5);
-    // The receipt is the entitlement's purchase record.
-    const purchases = await data<{ quantity: number; unitPrice: unknown }[]>(
-      await app.request(
-        `/api/itam/entitlements/${licenses[0]!.id}/purchases`,
-        manager,
-      ),
-    );
-    expect(purchases).toHaveLength(1);
-    expect(purchases[0]).toMatchObject({ quantity: 5 });
-    expect(Number(purchases[0]!.unitPrice)).toBe(100);
+    for (const [path, quantity, price] of [
+      [`entitlements/${licenses[0]!.id}`, 5, 100],
+      [`stock/${stock[0]!.id}`, 3, 499],
+    ] as const) {
+      const url = `/api/itam/${path}/purchases`;
+      const purchases = await data<Record<string, unknown>[]>(
+        await app.request(url, manager),
+      );
+      expect(purchases).toHaveLength(1);
+      const { unitPrice, ...receipt } = purchases[0]!;
+      expect(receipt).toMatchObject({ quantity, purchaseOrderId: order.id });
+      expect(Number(unitPrice)).toBe(price);
+      const restricted = await app.request(url, {
+        user: 'nia',
+        role: 'noCost',
+      });
+      expect(restricted.status).toBe(200);
+      expect(await data(restricted)).toEqual([receipt]);
+      expect((await app.request(url)).status).toBe(401);
+      expect(
+        (await app.request(url, { user: 'eve', role: 'employee' })).status,
+      ).toBe(403);
+    }
 
     // A further order adds seats to the same entitlement instead of
     // creating another record.
@@ -669,6 +683,40 @@ describe('procurement', () => {
         ),
       ),
     ).toHaveLength(2);
+
+    // The original line is readable but the top-up is outside the line scope.
+    const scoped = await purchaseHistory(
+      app.db.database,
+      'entitlement',
+      licenses[0]!.id,
+      {
+        ...unrestricted('purchaseOrderLines', 'read'),
+        scope: {
+          kind: 'filter',
+          version: 1,
+          collection: 'main.purchaseOrderLines',
+          root: {
+            kind: 'group',
+            logic: 'and',
+            items: [
+              {
+                kind: 'condition',
+                path: ['id'],
+                operator: '$eq',
+                value: licenseLine.id,
+              },
+            ],
+          },
+        },
+      },
+    );
+    expect(scoped).toHaveLength(2);
+    expect(
+      Number(scoped.find((row) => row.purchaseOrderId === order.id)?.unitPrice),
+    ).toBe(100);
+    expect(
+      scoped.find((row) => row.purchaseOrderId === topUp.id),
+    ).not.toHaveProperty('unitPrice');
 
     const generated = await data<{
       generated: { type: string; kind?: string }[];
@@ -914,6 +962,14 @@ describe('procurement', () => {
     const handed = await patch({ ownerId: 'ann' });
     expect(handed.status).toBe(200);
     expect((await data<{ ownerId: string }>(handed)).ownerId).toBe('ann');
+    // The new owner passes the lifecycle guard but did not request approval.
+    const withdrawal = await post(
+      `purchase-orders/${order.id}/withdraw`,
+      {},
+      approver,
+    );
+    expect(withdrawal.status).toBe(422);
+    expect(await withdrawal.json()).toMatchObject({ rule: 'NOT_REQUESTER' });
     // …but a write that touches anything else is an edit, and an edit of a
     // request waiting for a decision is refused whoever makes it.
     expect((await patch({ ownerId: 'mia', description: 'x' })).status).toBe(

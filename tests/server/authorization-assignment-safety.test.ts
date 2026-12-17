@@ -127,6 +127,69 @@ test('uses explicit Member defaults without restoring removed roles or granting 
   expect((await person.fetch('/itam/devices')).status).toBe(403);
 });
 
+const post = (body: unknown) => ({
+  method: 'POST',
+  headers: {
+    'content-type': 'application/json',
+    origin: 'http://localhost',
+    'Idempotency-Key': `${Date.now()}.${crypto.randomUUID()}`,
+  },
+  body: JSON.stringify(body),
+});
+
+// The route test double checks actions but does not evaluate seeded field lists.
+test('lets IT support and asset managers file repairs with a fault category while denying members', async ({
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const asRole = async (role: string) => {
+    const email = `repair-${role}@example.test`;
+    const password = crypto.randomUUID();
+    const user = await admin.fetch(
+      '/users',
+      post({ name: role, email, password, roleScopes: { app: [role] } }),
+    );
+    expect(user.status).toBe(201);
+    return signIn(testApp, { email, password });
+  };
+
+  const member = await asRole('member');
+  for (const role of ['itam-it-support', 'itam-asset-manager']) {
+    const technician = await asRole(role);
+    const device = await admin.fetch(
+      '/itam/devices',
+      post({
+        modelId: 'model-macbook-pro-14-m3',
+        locationId: 'loc-hq',
+        serialNo: `repair-${role}`,
+      }),
+    );
+    expect(device.status).toBe(201);
+    const input = {
+      deviceId: (await device.json()).data.id,
+      method: 'internal',
+      faultDescription: 'Screen flickers',
+      expectedReturnAt: '2030-01-01',
+    };
+    const repair = { ...input, faultCategory: 'screen' };
+    const denied = await member.fetch('/itam/repairs', post(repair));
+    expect(denied.status).toBe(403);
+    const missingCategory = await technician.fetch(
+      '/itam/repairs',
+      post(input),
+    );
+    expect(missingCategory.status).toBe(400);
+    const created = await technician.fetch('/itam/repairs', post(repair));
+    expect(created.status).toBe(201);
+    expect((await created.json()).data).toMatchObject({
+      deviceId: input.deviceId,
+      faultCategory: 'screen',
+      result: 'inProgress',
+      ownerId: technician.user.id,
+    });
+  }
+});
+
 it('detects wildcard recipients regardless of the role name, while preserving explicit user assignments', () => {
   const global = {
     subjectType: 'authenticated',

@@ -44,3 +44,16 @@ export function dbDateTime(date: Date): string {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 23);
 }
+
+/** First local midnight of the month containing the given calendar day. */
+export function dbMonthStart(day = today()): string {
+  return dbDateTime(new Date(`${day.slice(0, 7)}-01T00:00:00`));
+}
+
+/** Read driver dates, local datetime text and legacy epoch milliseconds. */
+export function parseDbDateTime(raw: unknown): Date {
+  if (raw instanceof Date) return raw;
+  if (typeof raw === 'number') return new Date(raw);
+  if (typeof raw !== 'string') return new Date(NaN);
+  return new Date(/^\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw);
+}

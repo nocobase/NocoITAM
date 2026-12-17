@@ -53,20 +53,15 @@ export function stockDomain(kind: StockKind): DomainConfig {
     filterFields: ['modelId', 'categoryId', 'locationId'],
     createDefaults: { kind },
     // As on devices: the name defaults to the model name and follows the
-    // model until the user types one; category and manufacturer come
-    // from the model too.
+    // model until the user types one. Category and manufacturer are not in
+    // the dialog: the server takes them from the model.
     derive: (change, values) => {
       if (change.key !== 'modelId') return undefined;
       const model = change.record;
       const current = text(values.name);
-      const next: Record<string, unknown> = {};
-      if (!current || current === derivedName) {
-        derivedName = model ? text(model.name) : '';
-        next.name = derivedName || null;
-      }
-      next.categoryId = model?.categoryId ?? null;
-      next.manufacturerId = model?.manufacturerId ?? null;
-      return next;
+      if (current && current !== derivedName) return undefined;
+      derivedName = model ? text(model.name) : '';
+      return { name: derivedName || null };
     },
     listFilter: { kind },
     nameField: 'name',

@@ -2342,6 +2342,8 @@ const viVN: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Ở đây chỉ được dùng địa chỉ Jamf Pro công cộng. Với máy chủ nội bộ, hãy yêu cầu quản trị viên cấu hình deviceSync.jamf trong config.yml.',
       'Nothing to receive': 'Không có gì để nhận',
       'Some lines of this batch cannot be received':
         'Một số dòng của lô này không thể nhận',
@@ -2565,6 +2567,21 @@ const viVN: AppResource = {
       'Unauthorized fields': 'Trường không được phép',
     },
     patterns: {
+      zodRequired: 'Vui lòng nhập trường này',
+      zodInteger: 'Nhập một số nguyên',
+      zodInvalid: 'Giá trị không hợp lệ',
+      zodMinLength: 'Nhập ít nhất {{count}} ký tự',
+      zodMaxLength: 'Nhập tối đa {{count}} ký tự',
+      zodMin: 'Phải tối thiểu {{value}}',
+      zodAbove: 'Phải lớn hơn {{value}}',
+      zodMax: 'Phải tối đa {{value}}',
+      zodBelow: 'Phải nhỏ hơn {{value}}',
+      zodMinItems: 'Chọn ít nhất {{count}}',
+      zodMaxItems: 'Chọn tối đa {{count}}',
+      zodOption: 'Chọn một trong các tùy chọn',
+      zodEmail: 'Nhập địa chỉ email hợp lệ',
+      zodUrl: 'Nhập URL hợp lệ',
+      zodDate: 'Nhập ngày hợp lệ',
       onlyAvailable: 'Chỉ còn {{count}}',
       onlyLeftToReceive: 'Dòng này chỉ còn {{count}} chưa nhận',
       onlySeatsFree: 'Chỉ còn {{count}} suất trống',

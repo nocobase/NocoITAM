@@ -70,7 +70,11 @@ export function listWithMine(dependencies: {
               pageSize: options.pageSize ?? 20,
             }
           : await list(
-              { ...options, filter: { ...filter, id: [...ids] } },
+              {
+                ...options,
+                filter,
+                serverFilter: { ...options.serverFilter, id: [...ids] },
+              },
               conditions,
             );
     } else {

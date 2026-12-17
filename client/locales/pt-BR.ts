@@ -2367,6 +2367,8 @@ const ptBR: AppResource = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Aqui só são permitidos endereços públicos do Jamf Pro. Para usar um servidor privado, peça ao administrador que configure deviceSync.jamf em config.yml.',
       'Nothing to receive': 'Nada a receber',
       'Some lines of this batch cannot be received':
         'Algumas linhas deste lote não podem ser recebidas',
@@ -2605,6 +2607,21 @@ const ptBR: AppResource = {
       'Unauthorized fields': 'Campos não autorizados',
     },
     patterns: {
+      zodRequired: 'Este campo é obrigatório',
+      zodInteger: 'Digite um número inteiro',
+      zodInvalid: 'Este valor não é válido',
+      zodMinLength: 'Digite pelo menos {{count}} caracteres',
+      zodMaxLength: 'Digite no máximo {{count}} caracteres',
+      zodMin: 'Deve ser pelo menos {{value}}',
+      zodAbove: 'Deve ser maior que {{value}}',
+      zodMax: 'Deve ser no máximo {{value}}',
+      zodBelow: 'Deve ser menor que {{value}}',
+      zodMinItems: 'Escolha pelo menos {{count}}',
+      zodMaxItems: 'Escolha no máximo {{count}}',
+      zodOption: 'Escolha uma das opções',
+      zodEmail: 'Digite um e-mail válido',
+      zodUrl: 'Digite uma URL válida',
+      zodDate: 'Digite uma data válida',
       onlyAvailable: 'Apenas {{count}} disponíveis',
       onlyLeftToReceive: 'Restam apenas {{count}} a receber nesta linha',
       onlySeatsFree: 'Apenas {{count}} assentos livres',

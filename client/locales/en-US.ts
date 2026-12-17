@@ -2384,6 +2384,8 @@ const messages = {
   },
   serverErrors: {
     messages: {
+      'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
+        'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.',
       'Nothing to receive': 'Nothing to receive',
       'Some lines of this batch cannot be received':
         'Some lines of this batch cannot be received',
@@ -2614,6 +2616,21 @@ const messages = {
       'Unauthorized fields': 'Unauthorized fields',
     },
     patterns: {
+      zodRequired: 'This field is required',
+      zodInteger: 'Enter a whole number',
+      zodInvalid: 'This value is not valid',
+      zodMinLength: 'Enter at least {{count}} characters',
+      zodMaxLength: 'Enter at most {{count}} characters',
+      zodMin: 'Must be at least {{value}}',
+      zodAbove: 'Must be greater than {{value}}',
+      zodMax: 'Must be at most {{value}}',
+      zodBelow: 'Must be less than {{value}}',
+      zodMinItems: 'Choose at least {{count}}',
+      zodMaxItems: 'Choose at most {{count}}',
+      zodOption: 'Choose one of the options',
+      zodEmail: 'Enter a valid email address',
+      zodUrl: 'Enter a valid URL',
+      zodDate: 'Enter a valid date',
       onlyAvailable: 'Only {{count}} available',
       onlyLeftToReceive: 'Only {{count}} left to receive on this line',
       onlySeatsFree: 'Only {{count}} seats free',

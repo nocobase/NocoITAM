@@ -5,9 +5,26 @@ function: Software entitlements
 ```json
 [
   {
+    "key": "entitlements.spendThisYear",
+    "title": "A license manager checks spending on software received this year",
+    "expected": "The total includes the quantity times the unit price of entitlement receipts from January 1 at local midnight and excludes earlier receipts."
+  },
+  {
     "key": "entitlements.productKeyByGrant",
     "title": "Only a person holding View key reveals a product key",
     "expected": "IT support and the IT Asset Manager can reveal and copy an entitlement's product key. A person whose set reads entitlements without View key sees the entitlement with the key masked and no reveal control, and a direct key request is refused.",
+    "permission": true
+  },
+  {
+    "key": "entitlements.listByGrant",
+    "title": "A reader filters and sorts software entitlements",
+    "expected": "The list reflects filters and sorting on readable fields. Adding a masked product key or a cost field the reader cannot see leaves the same records, total, and order, even when used to break ties.",
+    "permission": true
+  },
+  {
+    "key": "entitlements.overAllocatedView",
+    "title": "A license manager checks over-allocated entitlements",
+    "expected": "The Over-allocated view and its count include only over-allocated entitlements the reader can access, even when the permission set hides compliance status.",
     "permission": true
   },
   {
@@ -76,7 +93,8 @@ function: Software entitlements
   {
     "key": "entitlements.purchase",
     "title": "A license manager traces a purchase",
-    "expected": "The purchase tab identifies the source order for received seats."
+    "expected": "The purchase history identifies the source order for received seats and includes the unit price only for readers allowed to see it on the order line.",
+    "permission": true
   },
   {
     "key": "entitlements.attachments",

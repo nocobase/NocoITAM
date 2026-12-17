@@ -1,4 +1,4 @@
-import { buildRepositoryPolicy } from '@nocobase/db';
+import { buildRepositoryPolicy, databaseManagerToken } from '@nocobase/db';
 import { authenticationToken } from '@nocobase/app-plugin-authentication';
 import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
 import {
@@ -11,7 +11,8 @@ import {
   defineRootRoutes,
   type AppRouteContribution,
 } from '@nocobase/app-server/router';
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 
 import {
@@ -20,10 +21,14 @@ import {
 } from '../../providers/index.js';
 import {
   ATTACHMENT_OWNER_TYPES,
+  isFileId,
   type AttachmentOwnerType,
 } from '../../providers/itam/attachments.js';
+import { compileAuthzScope } from '../../providers/itam/authz-filter.js';
 import {
+  decideFor,
   errorResponse,
+  ForbiddenError,
   itamAccess,
   itamApi,
   principalId,
@@ -33,8 +38,7 @@ import {
 
 /**
  * File upload / download for ITAM attachments, plus the links between files
- * and records. The file plugin's routes are public by design; every path
- * they expose is listed here and put behind authentication. Linking a file
+ * and records. The file plugin's routes are public by default. Linking a file
  * to a record, or detaching it, requires the record's `update` grant; reading
  * its attachments requires `read`.
  */
@@ -42,22 +46,106 @@ export const ATTACHMENT_RESOURCE = 'itamAttachments';
 const ACCESS_PATH = '/uploads/itam';
 
 /**
- * Since template beta.43 a file Repository is bound to a Policy. These routes
- * authorize every call themselves against the owner record's grants (an
- * upload needs the record's `update`, a read its `read`), so the Repository
- * Policy leaves the rows open and the route stays the gate — the same
- * arrangement as `unrestricted()` for the ITAM services.
+ * The file repository has no owner column. Access checks belong on the
+ * routes, before the plugin reads the request body or touches storage.
  */
 const FILE_POLICY = buildRepositoryPolicy((policy) =>
   policy.read(true).create(true).update(true).delete(true),
 );
-const FILE_ACTIONS = [
-  'findMany',
-  'findOne',
-  'deleteOne',
-  'uploadOne',
-  'uploadMany',
-] as const;
+const FILE_ACTIONS = {
+  findMany: 'read',
+  findOne: 'read',
+  uploadOne: 'create',
+  uploadMany: 'create',
+  deleteOne: 'delete',
+} as const;
+
+// The repository requests have no owner record. Check the attachment grant
+// itself, and never turn a scoped read into a repository-wide listing.
+function requireAttachmentAccess(
+  action: 'read' | 'create' | 'delete',
+): MiddlewareHandler<AuthorizationEnv> {
+  return async (context, next) => {
+    try {
+      const conditions = await decideFor(context, 'attachmentLinks', action, {
+        fields: action === 'create' ? { input: ['fileId'] } : {},
+      });
+      if (
+        conditions.scope !== true ||
+        (action === 'read' && !conditions.allFields)
+      ) {
+        throw new ForbiddenError('Not allowed');
+      }
+    } catch (error) {
+      return errorResponse(context, error);
+    }
+    await next();
+  };
+}
+
+const fileById = z.object({
+  filter: z.object({ id: z.string().refine(isFileId) }).strict(),
+});
+
+// A file can belong to several records. Without a fixed id in the filter,
+// require the action across all possible owners instead of trusting a
+// caller-supplied owner or authorizing a different file from the plugin.
+function requireOwnerAccess(
+  app: Application,
+  action: 'read' | 'update',
+): MiddlewareHandler<AuthorizationEnv> {
+  const database = app.container.resolve(databaseManagerToken);
+  return async (context, next) => {
+    try {
+      const input = await context.req.raw
+        .clone()
+        .json()
+        .catch(() => null);
+      const parsed = fileById.safeParse(input);
+      const fileId = parsed.success
+        ? parsed.data.filter.id.toLowerCase()
+        : undefined;
+      const types = fileId
+        ? (
+            await database
+              .query()
+              .selectFrom('attachmentLinks')
+              .select('ownerType')
+              .distinct()
+              .where('fileId', '=', fileId)
+              .execute<{ ownerType: string }>()
+          ).map((link) => link.ownerType)
+        : ATTACHMENT_OWNER_TYPES;
+      for (const type of types) {
+        if (!ownerType.safeParse(type).success)
+          throw new ForbiddenError('Not allowed');
+        const { scope } = await decideFor(context, type, action);
+        if (scope === true) continue;
+        if (!fileId) throw new ForbiddenError('Not allowed');
+        const outside = await database
+          .query()
+          .selectFrom('attachmentLinks')
+          .select('id')
+          .where('fileId', '=', fileId)
+          .where('ownerType', '=', type)
+          .where(
+            'ownerId',
+            'not in',
+            database
+              .query()
+              .selectFrom(type)
+              .select('id')
+              .where((eb) => compileAuthzScope(eb, scope)),
+          )
+          .executeTakeFirst();
+        if (outside) throw new ForbiddenError('Not allowed');
+      }
+    } catch (error) {
+      return errorResponse(context, error);
+    }
+    await next();
+  };
+}
 
 const fileContributions = defineFileRepositoryApiRoutes({
   repositories: [
@@ -79,16 +167,36 @@ const fileContributions = defineFileRepositoryApiRoutes({
   ],
 });
 
-/** The plugin's routers, each mounted behind `auth.required()` on its exact paths. */
+/** Mount access checks before the file plugin's routers. */
 export const attachmentFileRoutes: readonly AppRouteContribution<Application>[] =
   fileContributions.map((contribution) =>
     contribution.scope === 'api'
       ? defineApiRoutes<Application>(async (app) => {
-          const auth = app.container.resolve(authenticationToken);
           const router = new Hono();
-          for (const action of FILE_ACTIONS) {
-            router.use(`/${ATTACHMENT_RESOURCE}:${action}`, auth.required());
+          const access = itamAccess(app.container);
+          for (const [action, grant] of Object.entries(FILE_ACTIONS)) {
+            router.use(
+              `/${ATTACHMENT_RESOURCE}/${action}`,
+              ...access,
+              requireAttachmentAccess(grant),
+            );
           }
+          // Match the repository's JSON limit before inspecting the filter.
+          const limit = bodyLimit({ maxSize: 1024 * 1024 });
+          for (const action of ['findOne', 'findMany']) {
+            router.use(
+              `/${ATTACHMENT_RESOURCE}/${action}`,
+              limit,
+              requireOwnerAccess(app, 'read'),
+            );
+          }
+          // A delete can also return the selected file.
+          router.use(
+            `/${ATTACHMENT_RESOURCE}/deleteOne`,
+            requireAttachmentAccess('read'),
+            limit,
+            requireOwnerAccess(app, 'update'),
+          );
           router.route('/', await contribution.createRouter(app));
           return router;
         })
