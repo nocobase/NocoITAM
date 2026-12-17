@@ -80,6 +80,26 @@ export default defineConfig({
           ...timeouts,
         },
       }),
+      // Application change (ITAM, 2026-12-17): the local packages' own tests,
+      // so `pnpm test` and CI run them too. Split as each package's own
+      // vitest.config.ts splits them: tests/client/ in jsdom, the rest in Node.
+      // Referencing those configs here does not work: Vitest ignores a
+      // referenced config's own `projects`, so client tests would run in Node.
+      createNodeVitestConfig({
+        test: {
+          root,
+          name: 'packages',
+          include: ['packages/*/tests/**/*.test.{ts,tsx}'],
+          exclude: ['packages/*/tests/client/**'],
+        },
+      }),
+      createReactVitestConfig({
+        test: {
+          root,
+          name: 'packages-client',
+          include: ['packages/*/tests/client/**/*.test.{ts,tsx}'],
+        },
+      }),
     ],
     // Test files run in parallel: every test application gets its own temporary directory and database from @nocobase/app-testing, and each file runs in its own process.
     // Only the directories above contain Vitest suites. Playwright has its own runner.
