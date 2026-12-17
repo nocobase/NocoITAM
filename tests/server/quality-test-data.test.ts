@@ -142,6 +142,11 @@ test('builds the quality dataset at startup, matching what the API enforces', as
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+  /** An operation's path with its record and the bound values filled in. */
+  const fill = (template: string, id: string) =>
+    template.replace(/\{(\w+)\}/g, (_, name: string) =>
+      name === 'id' ? id : String(manifest.bindings.values[name]),
+    );
   const kindOf = (id: string) => {
     for (const rows of Object.values(manifest.entities)) {
       const row = rows.find((r) => r.id === id);
@@ -163,7 +168,12 @@ test('builds the quality dataset at startup, matching what the API enforces', as
       const write = await send(key, 'PATCH', entry.readBack!, {
         [ENTITY_ROUTES[kind].markerField]: entry.markers[0],
       });
-      if (write.ok !== entry.write.includes(key))
+      // An entry of its own for the edit narrows the base list.
+      const editors =
+        manifest.protected.find(
+          (p) => p.id === entry.id && p.on?.some((o) => o.startsWith('PATCH ')),
+        )?.write ?? entry.write;
+      if (write.ok !== editors.includes(key))
         mismatches.push(
           `${key} updating ${kind} ${entry.id}: ${write.status} ${write.ok ? '' : await write.text()}`,
         );
@@ -176,7 +186,7 @@ test('builds the quality dataset at startup, matching what the API enforces', as
     const kind = kindOf(entry.id);
     for (const operation of entry.on!) {
       const [method, template] = operation.split(' ');
-      const path = template.replace('{id}', entry.id);
+      const path = fill(template, entry.id);
       for (const { key } of manifest.identities.filter(
         (i) => !entry.write.includes(i.key),
       )) {
@@ -192,18 +202,23 @@ test('builds the quality dataset at startup, matching what the API enforces', as
     }
   }
   for (const entry of manifest.protected.filter(
-    (p) => p.on && !p.on.some((o) => o.startsWith('DELETE')),
+    (p) => p.on && p.write.length && !p.on.some((o) => o.startsWith('DELETE')),
   )) {
     const kind = kindOf(entry.id);
+    // The edit was carried out above; submitting and withdrawing would move
+    // the order on.
     const operation = entry.on!.find(
-      (o) => !o.endsWith('/submit') && !o.endsWith('/withdraw'),
+      (o) =>
+        !o.startsWith('PATCH ') &&
+        !o.endsWith('/submit') &&
+        !o.endsWith('/withdraw'),
     );
     if (!operation) continue;
     const [method, template] = operation.split(' ');
     const response = await send(
       entry.write.at(-1)!,
       method,
-      template.replace('{id}', entry.id),
+      fill(template, entry.id),
       bodyFor(operation, manifest),
     );
     if (!response.ok)
@@ -219,7 +234,7 @@ test('builds the quality dataset at startup, matching what the API enforces', as
     const response = await send(
       entry.write.at(-1)!,
       'DELETE',
-      entry.on![0].split(' ')[1].replace('{id}', entry.id),
+      fill(entry.on![0].split(' ')[1], entry.id),
     );
     if (!response.ok)
       mismatches.push(
@@ -228,30 +243,94 @@ test('builds the quality dataset at startup, matching what the API enforces', as
   }
   expect(mismatches).toEqual([]);
 
-  // Every declared write is in the API document, and every record write of
-  // the domains is declared, but the configuration and helper routes that
-  // check no one record action.
+  // The manifest as Studio's permission scan reads it
+  // (quality-dimension-permissions/scan/method.md in the quality Skills).
   const document = (await (
     await send('administrator', 'GET', '/api/swagger')
   ).json()) as {
-    paths: Record<string, Record<string, unknown>>;
+    paths: Record<string, Record<string, { 'x-cli'?: { action?: string } }>>;
   };
   const operations = Object.entries(document.paths).flatMap(([path, ops]) =>
-    Object.keys(ops).map(
-      (method) =>
-        `${method.toUpperCase()} ${path.replace(/\{[^}]+\}/g, (p) => (p === '{key}' ? p : '{id}'))}`,
-    ),
+    Object.entries(ops).map(([method, op]) => ({
+      key: `${method.toUpperCase()} ${path}`,
+      action: typeof op === 'object' ? op?.['x-cli']?.action : undefined,
+    })),
   );
+  const documents = (key: string) => {
+    const exact = /^[A-Z]+ /.test(key);
+    return operations.some((op) => {
+      const target = exact ? op.key : op.key.slice(op.key.indexOf(' ') + 1);
+      return key.endsWith('*')
+        ? target.startsWith(key.slice(0, -1))
+        : target === key;
+    });
+  };
+  // Every identity signs in with the fields the described sign-in names.
+  const fields = [
+    ...JSON.stringify(manifest.authentication.password.body).matchAll(
+      /\{(\w+)\}/g,
+    ),
+  ]
+    .map((m) => m[1])
+    .filter((field) => field !== 'password');
+  for (const person of [
+    ...manifest.identities,
+    ...manifest.disposableIdentities,
+  ])
+    for (const field of fields) expect(person.signIn).toHaveProperty(field);
+  // Each record's first entry is its base entry, with no `on`; an operation
+  // key appears once per record and is written as the document writes it.
+  for (const id of new Set(manifest.protected.map((p) => p.id))) {
+    const entries = manifest.protected.filter((p) => p.id === id);
+    expect(entries[0]!.on).toBeUndefined();
+    const keys = entries.flatMap((p) => p.on ?? []);
+    expect(new Set(keys).size).toBe(keys.length);
+  }
+  const named = [
+    ...manifest.protected.flatMap((p) => p.on ?? []),
+    ...manifest.declarations.flatMap((d) => d.on),
+    ...Object.keys(manifest.bindings.paths),
+  ];
+  expect(named.filter((key) => !documents(key))).toEqual([]);
+  // A grant is an exact action, `.related` where a record scope narrows it.
+  for (const { grants } of manifest.identities)
+    expect(
+      grants.filter((g) => !/^[\w:.-]+\/\w+(\.related)?$/.test(g)),
+    ).toEqual([]);
+  // The administrator holds every action the document declares, but the one
+  // only a run holds, so each has a positive control.
+  const documented = [
+    ...new Set(operations.map((op) => op.action).filter(Boolean)),
+  ] as string[];
+  expect(
+    documented.filter((a) => !identity('administrator').grants.includes(a)),
+  ).toEqual(['agents.runs/self']);
+  // The framework's actions the grants name are what the API does.
+  for (const [key, path, allowed] of [
+    ['administrator', '/api/config', true],
+    ['manager', '/api/config', false],
+    ['administrator', '/api/mail/settings/overview', true],
+    ['manager', '/api/mail/settings/overview', false],
+    ['member', '/api/agents/available', true],
+  ] as const)
+    expect({ key, path, ok: (await send(key, 'GET', path)).ok }).toEqual({
+      key,
+      path,
+      ok: allowed,
+    });
+  // Every record write of the domains is declared, but the configuration and
+  // helper routes that check no one record action.
   const declared = manifest.declarations.flatMap((d) => d.on);
-  expect(declared.filter((on) => !operations.includes(on))).toEqual([]);
   const domain =
     /^(POST|PATCH|PUT|DELETE) \/api\/itam\/(devices|stock|entitlements|purchase-orders|repairs|audits|disposals)(\/|$)/;
   const helper =
-    /\/(lifecycle\/approvers|capture\/[a-z-]+|preview-scope)$|\/receipt-runs\/\{id\}\/\{id\}$/;
+    /\/(lifecycle\/approvers|capture\/[a-z-]+|preview-scope)$|\/receipt-runs\/\{[^}]+\}\/\{[^}]+\}$/;
   expect(
-    operations.filter(
-      (o) => domain.test(o) && !helper.test(o) && !declared.includes(o),
-    ),
+    operations
+      .map((op) => op.key)
+      .filter(
+        (o) => domain.test(o) && !helper.test(o) && !declared.includes(o),
+      ),
   ).toEqual([]);
 
   // A second start on the same database writes nothing new.

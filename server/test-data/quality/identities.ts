@@ -199,8 +199,16 @@ export const QUALITY_AUTHENTICATION = {
   },
   session: { path: '/api/auth/get-session' },
   document: { path: '/api/swagger', identity: 'administrator' },
-  /** Held by every signed-in person (itam-agents/gate.ts): they say only that a route needs a sign-in. */
-  signedInActions: ['itam.records/view', 'itam.plans/create'],
+  /**
+   * Held by every signed-in person: ITAM's gate gives the first two
+   * (itam-agents/gate.ts) and the Agents plugin's gate the third, which ITAM
+   * narrows no further. They say only that a route needs a sign-in.
+   */
+  signedInActions: [
+    'agents.agents/view',
+    'itam.plans/create',
+    'itam.records/view',
+  ],
 };
 
 /**
