@@ -10,6 +10,11 @@ function: Stock and holdings
     "expected": "The total includes issues from local midnight on the first day of the month and excludes issues from the previous month."
   },
   {
+    "key": "stock.lowStockCount",
+    "title": "An operator checks how many stock items are below their minimum",
+    "expected": "The low-stock card counts the same items as the low-stock list and reminder: an item counts when its available quantity is below the minimum, and not when it equals the minimum."
+  },
+  {
     "key": "stock.issueByItRoles",
     "title": "IT staff issue accessories to employees",
     "expected": "The available balance falls by the issued quantity. A Member cannot issue stock or change the balance.",

@@ -17,6 +17,8 @@ const frFR: ImportExportResource = {
   chooseFile: 'Choisir un fichier CSV',
   dropHint: 'Cliquez pour choisir ou déposez un fichier ici',
   replaceFile: 'Cliquez pour choisir un autre fichier',
+  readFailed:
+    'Impossible de lire le fichier. Choisissez-le à nouveau ou un autre fichier.',
   mapping: 'Correspondance des colonnes',
   mappingField: 'Champ',
   mappingColumn: 'Colonne du fichier',

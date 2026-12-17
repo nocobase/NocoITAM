@@ -11,6 +11,12 @@ function: Asset Steward and AI reviews
     "permission": true
   },
   {
+    "key": "assistant.partialRead",
+    "title": "A user with partial read access asks Asset Steward about a person or a model",
+    "expected": "Asset Steward answers with the person record and the matched models the user can read. Devices, categories and software products the user cannot read are left out of the answer.",
+    "permission": true
+  },
+  {
     "key": "assistant.planAccess",
     "title": "A user reviews a proposed plan",
     "expected": "The proposer can see the plan and its steps. A scoped API key cannot retrieve them from the list or the detail view.",

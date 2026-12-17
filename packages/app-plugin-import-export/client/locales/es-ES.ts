@@ -17,6 +17,7 @@ const esES: ImportExportResource = {
   chooseFile: 'Elegir un archivo CSV',
   dropHint: 'Haz clic para elegir o suelta un archivo aquí',
   replaceFile: 'Haz clic para elegir otro archivo',
+  readFailed: 'No se pudo leer el archivo. Elígelo de nuevo o elige otro.',
   mapping: 'Asignación de columnas',
   mappingField: 'Campo',
   mappingColumn: 'Columna del archivo',

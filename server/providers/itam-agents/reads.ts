@@ -331,14 +331,15 @@ export async function getRecord(
       ['cost', 'currency'],
     );
   } else if (collection === 'people') {
-    related.devices = await withNames(
-      reader,
-      (
-        await reader.list('devices', {
-          serverFilter: { assigneeType: 'person', assigneeId: id },
-          pageSize: 50,
-        })
-      ).data.map(summarize),
+    related.devices = await readable(
+      'devices',
+      async () =>
+        (
+          await reader.list('devices', {
+            serverFilter: { assigneeType: 'person', assigneeId: id },
+            pageSize: 50,
+          })
+        ).data,
     );
     related.stock = await readable('stockItems', () =>
       stock.holdingsOf('person', id),
@@ -495,18 +496,25 @@ export async function availability(
   return content;
 }
 
-/** The registered models, categories and products a description names. */
+/**
+ * The registered models, categories and products a description names. A
+ * Collection the reader may not read is left out rather than refusing the
+ * whole match.
+ */
 export async function matchModel(reader: Reader, text: string): Promise<Row> {
-  const [models, categories, products] = await Promise.all([
-    reader.list('models', { q: text, pageSize: 5 }),
-    reader.list('categories', { q: text, pageSize: 5 }),
-    reader.list('softwareProducts', { q: text, pageSize: 5 }),
-  ]);
-  return {
-    models: await withNames(reader, models.data.map(summarize)),
-    categories: categories.data.map(summarize),
-    softwareProducts: await withNames(reader, products.data.map(summarize)),
+  const match = async (collection: string, named: boolean) => {
+    if (!(await reader.scope.may(collection, 'read'))) return undefined;
+    const rows = (
+      await reader.list(collection, { q: text, pageSize: 5 })
+    ).data.map(summarize);
+    return named ? withNames(reader, rows) : rows;
   };
+  const [models, categories, softwareProducts] = await Promise.all([
+    match('models', true),
+    match('categories', false),
+    match('softwareProducts', true),
+  ]);
+  return { models, categories, softwareProducts };
 }
 
 /**

@@ -17,6 +17,8 @@ const deDE: ImportExportResource = {
   chooseFile: 'CSV-Datei auswählen',
   dropHint: 'Klicken zum Auswählen oder Datei hierher ziehen',
   replaceFile: 'Klicken, um eine andere Datei zu wählen',
+  readFailed:
+    'Die Datei konnte nicht gelesen werden. Wählen Sie sie erneut oder eine andere Datei.',
   mapping: 'Spaltenzuordnung',
   mappingField: 'Feld',
   mappingColumn: 'Spalte in der Datei',

@@ -84,6 +84,23 @@ export const DISPOSAL_REASONS = [
 export const DATA_WIPE_OPTIONS = ['wiped', 'notWiped', 'notRequired'] as const;
 export const WIPE_METHODS = ['format', 'erase', 'physicalDestruction'] as const;
 
+/**
+ * The wipe answer is stored as its code, so a code outside the lists never
+ * reaches the table, whichever caller writes it.
+ */
+const assertWipeCodes = (input: Row) => {
+  if (
+    input.dataWipe != null &&
+    !(DATA_WIPE_OPTIONS as readonly unknown[]).includes(input.dataWipe)
+  )
+    throw new ValidationError('Invalid dataWipe', 'dataWipe');
+  if (
+    input.wipeMethod != null &&
+    !(WIPE_METHODS as readonly unknown[]).includes(input.wipeMethod)
+  )
+    throw new ValidationError('Invalid wipeMethod', 'wipeMethod');
+};
+
 export interface DisposalInput extends Row {
   readonly method: (typeof DISPOSAL_METHODS)[number];
   readonly reason: (typeof DISPOSAL_REASONS)[number];
@@ -447,6 +464,7 @@ export function createDisposalService(dependencies: {
       throw new ValidationError('Invalid method', 'method');
     if (!DISPOSAL_REASONS.includes(input.reason))
       throw new ValidationError('Invalid reason', 'reason');
+    assertWipeCodes(input);
     // Why the devices go, in words (2026-10-20).
     if (!input.description?.trim())
       throw new ValidationError('description is required', 'description');
@@ -641,6 +659,7 @@ export function createDisposalService(dependencies: {
           blocked[0],
         );
       assertInputFields(input, conditions.fieldAccess?.input ?? '*');
+      assertWipeCodes(input);
       return records.mutate(id, conditions, async (connection, disposal) => {
         if (onlyHandsOver(input)) {
           if (!OPEN_DISPOSAL_STATUSES.includes(String(disposal.status)))
@@ -904,6 +923,7 @@ export function createDisposalService(dependencies: {
           throw new ValidationError('dataWipe is required', 'dataWipe');
         if (input.dataWipe === 'wiped' && !input.wipeMethod)
           throw new ValidationError('wipeMethod is required', 'wipeMethod');
+        assertWipeCodes(input as unknown as Row);
         assertOneRecipient(input.recipientVendorId, input.recipientName);
         const statedRecipientName = input.recipientName?.trim()
           ? input.recipientName

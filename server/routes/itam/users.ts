@@ -63,6 +63,54 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
     type Holder = ApproverCandidate;
 
     /**
+     * Whom a name lookup asks for: `ids`, comma-separated or repeated, at
+     * most a hundred. Empty when the request is for candidates instead.
+     */
+    const requestedIds = (url: URL) =>
+      url.searchParams
+        .getAll('ids')
+        .flatMap((value) => value.split(','))
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .slice(0, 100);
+
+    /**
+     * The users these ids name, whoever they are: a record that already
+     * names somebody — a 负责人, an approver, a repair's owner — reads back
+     * whoever that is, even when they are no longer a candidate (they left
+     * an approver range, lost a set, or never held one, like `root`).
+     */
+    const usersByIds = async (
+      ids: readonly string[],
+      options: { q?: string; pageSize?: number } = {},
+    ) => {
+      const pageSize = options.pageSize ?? ids.length;
+      if (!app.container.has(userAdministrationServiceToken))
+        return { data: [], total: 0, page: 1, pageSize };
+      const [page, roles] = await Promise.all([
+        app.container.resolve(userAdministrationServiceToken).list({
+          userIds: ids,
+          ...(options.q ? { search: options.q } : {}),
+          pageSize,
+          page: 1,
+        }),
+        rolesOf(),
+      ]);
+      return {
+        data: page.items.map((user) => ({
+          id: user.id,
+          name: user.name,
+          username: user.username ?? null,
+          disabled: Boolean(user.disabledAt),
+          roles: roles.get(user.id) ?? [],
+        })),
+        total: page.total,
+        page: page.page,
+        pageSize: page.pageSize,
+      };
+    };
+
+    /**
      * Who a record may name, or the names of the ids a record already holds.
      *
      * Picking somebody — a 负责人, a purchase order's or a disposal's
@@ -97,29 +145,23 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
         optOut: PICKER_OPT_OUT,
       }),
       async (context) => {
-        if (!app.container.has(userAdministrationServiceToken))
-          return context.json({ data: [], total: 0, page: 1, pageSize: 0 });
-        const users = app.container.resolve(userAdministrationServiceToken);
         const url = new URL(context.req.url);
-        const ids = url.searchParams
-          .getAll('ids')
-          .flatMap((value) => value.split(','))
-          .map((value) => value.trim())
-          .filter(Boolean)
-          .slice(0, 100);
+        const ids = requestedIds(url);
         const q = url.searchParams.get('q') ?? undefined;
         const pageSize = Math.min(
           Number(url.searchParams.get('pageSize') ?? 20) || 20,
           100,
         );
+        if (ids.length > 0)
+          return context.json(await usersByIds(ids, { q, pageSize }));
+        if (!app.container.has(userAdministrationServiceToken))
+          return context.json({ data: [], total: 0, page: 1, pageSize: 0 });
+        const users = app.container.resolve(userAdministrationServiceToken);
         const empty = { data: [], total: 0, page: 1, pageSize };
         const roles = await rolesOf();
-        let candidates: string[] = ids;
-        if (ids.length === 0) {
-          const left = await leftUserIds([...roles.keys()]);
-          candidates = [...roles.keys()].filter((id) => !left.has(id));
-          if (candidates.length === 0) return context.json(empty);
-        }
+        const left = await leftUserIds([...roles.keys()]);
+        const candidates = [...roles.keys()].filter((id) => !left.has(id));
+        if (candidates.length === 0) return context.json(empty);
         const page = await users.list({
           userIds: candidates,
           ...(q ? { search: q } : {}),
@@ -127,12 +169,12 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
           page: 1,
         });
         const data = page.items
-          .filter((user) => ids.length > 0 || !user.disabledAt)
+          .filter((user) => !user.disabledAt)
           .map((user) => ({
             id: user.id,
             name: user.name,
             username: user.username ?? null,
-            disabled: Boolean(user.disabledAt),
+            disabled: false,
             roles: roles.get(user.id) ?? [],
           }));
         return context.json({
@@ -162,12 +204,13 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
         summary: 'List who may approve a request',
         operationId: 'listItamApprovers',
         description:
-          "Narrowed by the kind's approver range; the reader only when nobody else may approve.",
+          "Narrowed by the kind's approver range; the reader only when nobody else may approve. Asked for `ids`, the names of those users, whoever they are, without `filter[subject]`.",
         parameters: [
           {
             name: 'filter[subject]',
             in: 'query',
-            required: true,
+            description:
+              'The kind of request; required for the candidate list, not for an `ids` lookup.',
             schema: { type: 'string', enum: [...APPROVAL_SUBJECTS] },
           },
           {
@@ -184,14 +227,19 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
       }),
       async (context) => {
         const url = new URL(context.req.url);
+        // Asked for ids, this is a name lookup rather than a candidate list:
+        // the approver a request already names reads back, the reader
+        // included, whether or not they are still in the range, and with or
+        // without `filter[subject]` — the reference lookup sends ids alone.
+        const ids = requestedIds(url);
+        if (ids.length > 0) return context.json(await usersByIds(ids));
         const subject = url.searchParams.get('filter[subject]') ?? '';
         if (!APPROVAL_SUBJECTS.has(subject)) return context.json(listed([]));
         // Whoever holds the approval, narrowed by the kind's approver range
         // (设置 → 流程; disposals 2026-10-18, purchase orders 2026-10-19). The
         // reader is offered only when nobody else may approve (2026-10-30):
         // an Asset Manager who is the only one still asks themselves, as since
-        // 2026-09-27, but with a colleague to ask, asks them. Asked for ids,
-        // it reads names back, the reader's included.
+        // 2026-09-27, but with a colleague to ask, asks them.
         // For a request already created (`filter[recordId]`), the range
         // it was created under, which its submission is checked against
         // (2026-11-23); for a new one, the range as it stands.
@@ -205,9 +253,9 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
           range,
         );
         const reader = principalId(context as unknown as ItamContext);
-        const others = url.searchParams.has('ids')
-          ? candidates
-          : candidates.filter((candidate) => candidate.id !== reader);
+        const others = candidates.filter(
+          (candidate) => candidate.id !== reader,
+        );
         const anyOther = (
           await directory.approversFor(subject as ApprovalSubject, '', range)
         ).some((candidate) => candidate.id !== reader);
@@ -233,24 +281,8 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
         // list: the owner a repair already holds must read back even when
         // they are not a candidate now — `root` belongs to no permission set
         // of this application's, and a set may be changed after the fact.
-        const ids = url.searchParams
-          .getAll('ids')
-          .flatMap((value) => value.split(','))
-          .map((value) => value.trim())
-          .filter(Boolean)
-          .slice(0, 100);
-        if (ids.length > 0) {
-          if (!app.container.has(userAdministrationServiceToken))
-            return context.json(listed([]));
-          const page = await app.container
-            .resolve(userAdministrationServiceToken)
-            .list({ userIds: ids, pageSize: ids.length });
-          return context.json(
-            listed(
-              page.items.map((user) => ({ id: user.id, name: user.name })),
-            ),
-          );
-        }
+        const ids = requestedIds(url);
+        if (ids.length > 0) return context.json(await usersByIds(ids));
         return context.json(
           listed(
             await holdersOf(
