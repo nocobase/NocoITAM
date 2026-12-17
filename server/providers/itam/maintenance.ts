@@ -1,5 +1,5 @@
 import type { DatabaseManager } from '@nocobase/db';
-import { dbDateTime, isoDate } from './dates.js';
+import { dbDateTime, isoDate, parseDbDateTime } from './dates.js';
 import {
   createServiceToken,
   type ServiceToken,
@@ -417,13 +417,7 @@ export function createMaintenanceService(dependencies: {
         Number.isFinite(cycle) && cycle > 0 ? cycle : thresholds.auditDays;
       const raw = device.lastAuditedAt;
       if (raw === null || raw === undefined) return true;
-      // SQLite hands datetimes back as epoch milliseconds.
-      const last =
-        typeof raw === 'number'
-          ? new Date(raw)
-          : typeof raw === 'string' && /^\d+(\.\d+)?$/.test(raw)
-            ? new Date(Number(raw))
-            : new Date(typeof raw === 'string' ? raw : NaN);
+      const last = parseDbDateTime(raw);
       return Number.isNaN(last.getTime()) || last < addDays(now, -days);
     });
     for (const device of auditOverdue)

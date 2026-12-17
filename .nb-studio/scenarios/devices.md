@@ -5,6 +5,16 @@ function: Device register
 ```json
 [
   {
+    "key": "devices.idle",
+    "title": "A technician finds devices sitting idle in stock",
+    "expected": "The idle count matches the list of unreserved devices in stock whose last update is at least the configured number of days old."
+  },
+  {
+    "key": "devices.createdThisMonth",
+    "title": "A technician reviews devices registered this month",
+    "expected": "The count and filtered register include devices registered from local midnight on the first day of this month and exclude earlier registrations."
+  },
+  {
     "key": "devices.deleteAdminOnly",
     "title": "Only the administrator deletes a device",
     "expected": "The deleted device disappears from the list. Neither IT role alone can delete it.",

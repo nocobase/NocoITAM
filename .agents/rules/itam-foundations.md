@@ -111,12 +111,15 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   SQLite pool holds one connection, so a read through `database.query()` while
   a transaction is open waits forever. Services that may run inside a
   transaction accept an optional `connection`.
-- A datetime reads back as text: `YYYY-MM-DDTHH:mm:ss.SSS` local, or UTC with
-  `Z` for a `datetimeTz` field. Format it through `client/lib/itam/format.ts`
+- A datetime can read back as a driver `Date` or local text
+  (`YYYY-MM-DDTHH:mm:ss.SSS`). On the server use `parseDbDateTime()` for
+  either form and derive month and year boundaries from the local calendar
+  (2026-12-17). A `datetimeTz` string is UTC with `Z`.
+  Format dates through `client/lib/itam/format.ts`
   (which still accepts the epoch milliseconds beta.22 wrote), never
   `String(value)`. Compare one in a query through `dbDateTime()` in
-  `server/providers/itam/dates.ts`: a `Date` bound into a comparison matches
-  nothing, silently. Migration `202609230006_normalize_legacy_datetimes`
+  `server/providers/itam/dates.ts` so the bound value matches the local
+  text stored in SQLite. Migration `202609230006_normalize_legacy_datetimes`
   rewrote the epoch values an upgraded database still held, because SQLite
   compares the two forms as text and sorted every legacy value first.
 - A JSON field is encoded by the query layer itself since template beta.43, so

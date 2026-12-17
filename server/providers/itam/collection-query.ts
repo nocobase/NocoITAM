@@ -3,6 +3,7 @@ import type { DatabaseManager, SelectQuery } from '@nocobase/db';
 
 import { compileAuthzScope, outputFields, pickFields } from './authz-filter.js';
 import type { ItamCollectionDefinition } from './collections.js';
+import { dbDateTime } from './dates.js';
 
 /**
  * The list contract every ITAM collection shares: server paging, sorting,
@@ -30,8 +31,7 @@ export interface ListOptions {
   readonly q?: string;
   /**
    * field → value, or field → list of values (matched with IN). Datetime
-   * columns must be compared against a Date: SQLite stores them as epoch
-   * text, so an ISO string compares lexically and silently matches wrongly.
+   * ranges use local datetime text. Date bounds are converted with dbDateTime.
    */
   readonly filter?: Readonly<Record<string, string | readonly string[] | Date>>;
   readonly ids?: readonly string[];
@@ -170,7 +170,11 @@ export function applyListFilters(
     if (!field || !definition.fields.includes(field)) continue;
     if (operator && RANGE_OPERATORS[operator]) {
       if (typeof value === 'string' || value instanceof Date) {
-        next = next.where(col(field), RANGE_OPERATORS[operator], value);
+        next = next.where(
+          col(field),
+          RANGE_OPERATORS[operator],
+          value instanceof Date ? dbDateTime(value) : value,
+        );
       }
       continue;
     }

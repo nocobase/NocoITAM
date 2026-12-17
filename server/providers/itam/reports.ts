@@ -13,7 +13,7 @@ import { asText, decodeRow, type Row } from './collection-query.js';
 import { ValidationError } from './errors.js';
 import type { SettingsService } from './settings.js';
 import { subtreeIds } from './tree-scope.js';
-import { isoDate } from './dates.js';
+import { dbDateTime, isoDate } from './dates.js';
 
 /**
  * The preset reports and the workbench overview. Every report takes the same
@@ -1053,8 +1053,8 @@ export function createReportService(
     },
 
     async changes(scope, conditions) {
-      const fromDate = new Date(`${scope.from}T00:00:00.000Z`);
-      const toDate = new Date(`${scope.to}T23:59:59.999Z`);
+      const fromDate = dbDateTime(new Date(`${scope.from}T00:00:00`));
+      const toDate = dbDateTime(new Date(`${scope.to}T23:59:59.999`));
       const deviceIds = (
         await scopedDevices(scope, conditions, true)
           .select('id')

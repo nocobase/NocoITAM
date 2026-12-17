@@ -5,6 +5,11 @@ function: Purchase orders
 ```json
 [
   {
+    "key": "procurement.approvedThisMonth",
+    "title": "A buyer reviews approved purchase orders for this month",
+    "expected": "The list includes approved, ordered, partially received and completed orders updated since local midnight on the first of the month and excludes earlier updates."
+  },
+  {
     "key": "procurement.ownerOnlyEditSubmit",
     "title": "The owner submits a purchase order for approval",
     "expected": "The request waits for its designated approver. Even an administrator who does not own it cannot submit it on the owner’s behalf.",
