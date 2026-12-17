@@ -159,9 +159,9 @@ const ADDED_FIELDS: ReadonlyMap<string, readonly string[]> = new Map([
   // unwritable for every role an administrator already has.
   ['main.stockItems', ['attributes']],
   ['main.entitlements', ['attributes']],
-  // A repair names its 负责人 since 2026-09-28; before that it had only a
-  // creator, so a stored policy states a list without it.
-  ['main.repairs', ['ownerId']],
+  // Repairs gained an owner on 2026-09-28 and require a fault category
+  // since 2026-10-20. Older field lists reject the required input.
+  ['main.repairs', ['ownerId', 'faultCategory']],
   // And a stocktake since 2026-10-05 (`202610050002_audit_owner`).
   ['main.auditTasks', ['ownerId']],
   // And a joiner their 入职负责人 since 2026-10-06.
