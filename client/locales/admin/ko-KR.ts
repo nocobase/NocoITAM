@@ -65,7 +65,7 @@ const adminKoKR: AdminResource = {
       lastAdministrator: '마지막 관리자에게서 이 역할을 제거할 수 없습니다.',
       self: '자기 자신은 삭제할 수 없습니다.',
       holdsRecords:
-        '이 사용자는 아직 레코드의 담당자입니다. 삭제하지 말고 비활성화하십시오.',
+        '이 사용자는 아직 레코드를 맡고 있어(담당자, 대기 중인 승인, 입사 담당 또는 인원의 로그인 계정) 삭제할 수 없습니다. 먼저 다른 사람에게 인계하거나 계정을 비활성화하십시오.',
       emailsRequired: '주소를 하나 이상 입력하십시오',
       emailsInvalid: '다음 주소가 올바르지 않습니다: {{list}}',
       emailsTooMany: '한 번에 최대 {{max}}개 주소까지 초대할 수 있습니다',

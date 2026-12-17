@@ -66,7 +66,7 @@ const adminViVN: AdminResource = {
       lastAdministrator: 'Quản trị viên cuối cùng không thể mất vai trò này.',
       self: 'Bạn không thể xóa chính mình.',
       holdsRecords:
-        'Người dùng này vẫn đang phụ trách một số hồ sơ; hãy vô hiệu hóa thay vì xóa.',
+        'Người dùng này vẫn đang phụ trách hồ sơ (người phụ trách, phê duyệt đang chờ, tiếp nhận nhân viên hoặc tài khoản đăng nhập của một người), nên không thể xóa. Hãy bàn giao cho người khác trước, hoặc vô hiệu hóa tài khoản.',
       emailsRequired: 'Hãy nhập ít nhất một địa chỉ',
       emailsInvalid: 'Các địa chỉ này không hợp lệ: {{list}}',
       emailsTooMany: 'Mỗi lần chỉ mời tối đa {{max}} địa chỉ',

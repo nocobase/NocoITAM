@@ -93,8 +93,8 @@ export const adminWording = {
       ],
       self: ['You cannot delete yourself.', '不能删除自己。'],
       holdsRecords: [
-        'This user still answers for records; disable them instead.',
-        '这个用户仍是一些记录的负责人，请改为停用。',
+        'This user is still responsible for records (as an owner, a pending approval, a joiner to equip or a person’s sign-in), so the account can’t be deleted. Hand those over to someone else first, or disable the account instead.',
+        '该用户仍负责一些记录（记录负责人、待审批、入职负责人或人员的登录账号），不能删除。请先交接给其他人，或改为停用账号。',
       ],
       emailsRequired: ['Enter at least one address', '请至少输入一个地址'],
       emailsInvalid: [

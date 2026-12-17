@@ -67,7 +67,7 @@ const adminPtBR: AdminResource = {
       lastAdministrator: 'O último administrador não pode perder a função.',
       self: 'Você não pode excluir a si mesmo.',
       holdsRecords:
-        'Este usuário ainda responde por registros; desative-o em vez disso.',
+        'Este usuário ainda responde por registros (como responsável, aprovação pendente, integração ou acesso de uma pessoa), por isso não pode ser excluído. Transfira-os primeiro para outra pessoa ou desative a conta em vez disso.',
       emailsRequired: 'Informe pelo menos um endereço',
       emailsInvalid: 'Estes endereços são inválidos: {{list}}',
       emailsTooMany: 'Convide no máximo {{max}} endereços por vez',

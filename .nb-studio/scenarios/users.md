@@ -47,6 +47,12 @@ function: User administration
     "permission": true
   },
   {
+    "key": "users.deleteRefused",
+    "title": "An administrator tries to delete an account that is still responsible for records",
+    "expected": "The account stays in the user list, and the dialog says it is still responsible for records and to hand them over or disable it instead.",
+    "permission": true
+  },
+  {
     "key": "users.invite",
     "title": "A recipient accepts an emailed invitation",
     "expected": "The invitation opens registration for the invited address.",

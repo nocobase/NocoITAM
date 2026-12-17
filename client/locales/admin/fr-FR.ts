@@ -67,7 +67,7 @@ const adminFrFR: AdminResource = {
         'Le dernier administrateur ne peut pas perdre ce rôle.',
       self: 'Vous ne pouvez pas vous supprimer vous-même.',
       holdsRecords:
-        'Cet utilisateur est encore responsable de fiches ; désactivez-le plutôt.',
+        'Cet utilisateur est encore chargé de fiches (responsable, approbation en attente, intégration ou connexion d’une personne) et ne peut donc pas être supprimé. Transférez-les d’abord à quelqu’un d’autre, ou désactivez plutôt le compte.',
       emailsRequired: 'Saisissez au moins une adresse',
       emailsInvalid: 'Ces adresses ne sont pas valides : {{list}}',
       emailsTooMany: 'Invitez au plus {{max}} adresses à la fois',

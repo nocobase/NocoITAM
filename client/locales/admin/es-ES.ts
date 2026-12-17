@@ -67,7 +67,7 @@ const adminEsES: AdminResource = {
       lastAdministrator: 'El último administrador no puede perder el rol.',
       self: 'No puede eliminarse a sí mismo.',
       holdsRecords:
-        'Este usuario sigue siendo responsable de registros; desactívelo en su lugar.',
+        'Este usuario sigue a cargo de registros (como responsable, aprobación pendiente, incorporación o acceso de una persona), por lo que no se puede eliminar. Traspáselos primero a otra persona o desactive la cuenta en su lugar.',
       emailsRequired: 'Introduzca al menos una dirección',
       emailsInvalid: 'Estas direcciones no son válidas: {{list}}',
       emailsTooMany: 'Invite como máximo {{max}} direcciones a la vez',

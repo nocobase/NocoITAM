@@ -278,3 +278,17 @@ waive`, people `update`, `people.onboardingWaived`, migration
   membership from it, and none of those owns the others. Every record in it
   names its person through `ownerId`; handing a purchase order, a disposal
   or a stocktake over hands its card over with it.
+- An administrator may **delete** an account on the Users page once ITAM no
+  longer needs it (2026-12-17, `server/providers/itam/user-deletion.ts`).
+  The users plugin deletes only through a role scope's `assertCanDelete` and
+  `onDelete`, and refused every deletion with `USER_DELETION_NOT_CONFIGURED`
+  while none had them; the page read any 400 as "still answers for records".
+  ITAM adds both hooks to the plugin's own `app` scope at boot (a second
+  scope would be a second role picker on the user form). An account is
+  refused with `USER_HOLDS_RECORDS` while it is the 负责人 of anything in
+  `OWNED_BY_USER` that is still open — the same rule offboarding uses — an
+  approver a pending request names, or a person's linked sign-in; deleting
+  revokes its permission sets in the same transaction. The page maps each
+  refusal by its reason (`user-row-extras.tsx`) and anything else to the
+  plain failure. Closed documents, creators and history keep the id of a
+  deleted account, whose row the authentication plugin only soft-deletes.

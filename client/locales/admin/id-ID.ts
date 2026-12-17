@@ -68,7 +68,7 @@ const adminIdID: AdminResource = {
         'Administrator terakhir tidak dapat kehilangan peran ini.',
       self: 'Anda tidak dapat menghapus diri sendiri.',
       holdsRecords:
-        'Pengguna ini masih menjadi penanggung jawab sejumlah catatan; nonaktifkan saja.',
+        'Pengguna ini masih menangani catatan (sebagai penanggung jawab, persetujuan tertunda, orientasi, atau akun masuk seseorang), sehingga tidak dapat dihapus. Serahkan dulu kepada orang lain, atau nonaktifkan akunnya saja.',
       emailsRequired: 'Masukkan setidaknya satu alamat',
       emailsInvalid: 'Alamat berikut tidak valid: {{list}}',
       emailsTooMany: 'Undang paling banyak {{max}} alamat sekaligus',

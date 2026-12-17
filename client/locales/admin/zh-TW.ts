@@ -62,7 +62,8 @@ const adminZhTW: AdminResource = {
       usernameTaken: '這個使用者名稱已被使用',
       lastAdministrator: '最後一位管理員不能失去這個角色。',
       self: '不能刪除自己。',
-      holdsRecords: '這位使用者仍是一些記錄的負責人，請改為停用。',
+      holdsRecords:
+        '這位使用者仍負責一些記錄（記錄負責人、待審批、入職負責人或人員的登入帳號），不能刪除。請先交接給其他人，或改為停用帳號。',
       emailsRequired: '請至少輸入一個地址',
       emailsInvalid: '這些地址無效：{{list}}',
       emailsTooMany: '每次最多邀請 {{max}} 個地址',
