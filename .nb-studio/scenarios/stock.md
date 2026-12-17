@@ -5,6 +5,11 @@ function: Stock and holdings
 ```json
 [
   {
+    "key": "stock.issuedThisMonth",
+    "title": "An operator checks how many accessories were issued this month",
+    "expected": "The total includes issues from local midnight on the first day of the month and excludes issues from the previous month."
+  },
+  {
     "key": "stock.issueByItRoles",
     "title": "IT staff issue accessories to employees",
     "expected": "The available balance falls by the issued quantity. A Member cannot issue stock or change the balance.",

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { databaseManagerToken } from '@nocobase/db';
 
@@ -11,6 +11,7 @@ import { addDays, today } from '../../server/providers/itam/dates.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
+import { purchaseOrderRoutes } from '../../server/routes/itam/purchase-orders.js';
 import { repairRoutes } from '../../server/routes/itam/repairs.js';
 import { reportRoutes } from '../../server/routes/itam/reports.js';
 import { stockRoutes } from '../../server/routes/itam/stock.js';
@@ -63,6 +64,7 @@ describe('maintenance, reminders, workbench and reports', () => {
       stockRoutes,
       workbenchRoutes,
       reportRoutes,
+      purchaseOrderRoutes,
       repairRoutes,
       entitlementRoutes,
     ]) {
@@ -119,7 +121,184 @@ describe('maintenance, reminders, workbench and reports', () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
     await app.destroy();
+  });
+
+  it('limits device views and changes to local dates and flags only overdue audits', async () => {
+    vi.stubEnv('TZ', 'Asia/Shanghai');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2027, 2, 31) });
+    const recent = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'NEW',
+    });
+    const old = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'OLD',
+    });
+    const query = app.db.database.query();
+    const midnight = new Date(2027, 3, 1);
+    const now = new Date('2027-04-01T00:30:00+08:00');
+    const before = new Date(midnight.getTime() - 1);
+    await query
+      .updateTable('devices')
+      .set({
+        createdAt: midnight,
+        updatedAt: midnight,
+        lastAuditedAt: midnight,
+      })
+      .where('id', '=', recent.id)
+      .execute();
+    await query
+      .updateTable('devices')
+      .set({
+        createdAt: new Date(2025, 0, 1),
+        updatedAt: new Date(2026, 0, 1),
+        lastAuditedAt: new Date(2026, 0, 1),
+      })
+      .where('id', '=', old.id)
+      .execute();
+    const maintenance = app.container.resolve(maintenanceServiceToken);
+    expect(
+      (await maintenance.reminders('auditOverdue', now)).map(
+        (row) => row.subjectId,
+      ),
+    ).toEqual([old.id]);
+
+    const tomorrow = new Date(2027, 3, 2);
+    const times = [
+      before,
+      midnight,
+      new Date(tomorrow.getTime() - 1),
+      tomorrow,
+    ];
+    await query
+      .insertInto('historyEvents')
+      .values(
+        times.map((createdAt, index) => ({
+          id: 'event-' + index,
+          subjectType: 'devices',
+          subjectId: recent.id,
+          type: 'audit',
+          summary: 'Counted',
+          createdAt,
+        })),
+      )
+      .execute();
+
+    vi.setSystemTime(now);
+    const stats = await data(await get('devices/stats'));
+    expect(stats).toMatchObject({
+      availableIdle: 1,
+      auditOverdue: 1,
+      createdThisMonth: 1,
+    });
+    for (const [view, id] of [
+      ['idle', old.id],
+      ['auditOverdue', old.id],
+      ['createdThisMonth', recent.id],
+    ]) {
+      const rows = await data<{ id: string }[]>(
+        await get('devices?filter[view]=' + view),
+      );
+      expect(rows.map((row) => row.id)).toEqual([id]);
+    }
+    await query
+      .updateTable('devices')
+      .set({ status: 'disposed', updatedAt: midnight })
+      .where('id', '=', old.id)
+      .execute();
+    expect(await data(await get('devices/stats'))).toMatchObject({
+      disposedThisMonth: 1,
+      auditOverdue: 0,
+    });
+    expect(await maintenance.reminders('auditOverdue', now)).toEqual([]);
+    const report = await data<{
+      sections: { key: string; rows: { id: string }[] }[];
+    }>(await get('reports/changes?from=2027-04-01&to=2027-04-01'));
+    expect(
+      report.sections
+        .find((section) => section.key === 'events')
+        ?.rows.map((row) => row.id),
+    ).toEqual(['event-2', 'event-1']);
+  });
+
+  it('counts issues, approved orders and entitlement receipts from local New Year midnight', async () => {
+    vi.stubEnv('TZ', 'Asia/Shanghai');
+    const query = app.db.database.query();
+    const item = await query
+      .selectFrom('stockItems')
+      .select('id')
+      .executeTakeFirstOrThrow<{ id: string }>();
+    const midnight = new Date(2027, 0, 1);
+    for (const [id, createdAt, quantity] of [
+      ['previous', new Date(midnight.getTime() - 1), 3],
+      ['current', midnight, 2],
+    ] as const) {
+      await query
+        .insertInto('stockMovements')
+        .values({
+          id,
+          stockItemId: item.id,
+          type: 'issue',
+          quantity,
+          createdAt,
+        })
+        .execute();
+      await query
+        .insertInto('purchaseOrders')
+        .values({
+          id,
+          orderNo: id,
+          reason: 'newHire',
+          ownerId: manager.user,
+          status: 'approved',
+          createdAt,
+          updatedAt: createdAt,
+        })
+        .execute();
+      await query
+        .insertInto('purchaseOrderLines')
+        .values({
+          id,
+          purchaseOrderId: id,
+          itemType: 'perpetual',
+          quantity,
+          unitPrice: 15,
+          createdAt,
+          updatedAt: createdAt,
+        })
+        .execute();
+      await query
+        .insertInto('purchaseReceipts')
+        .values({
+          id,
+          purchaseOrderId: id,
+          lineId: id,
+          generatedType: 'entitlement',
+          quantity,
+          createdAt,
+        })
+        .execute();
+    }
+
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2027-01-01T00:30:00+08:00'),
+    });
+    expect(await data(await get('stock/stats?kind=accessory'))).toMatchObject({
+      issuedThisMonth: 2,
+    });
+    expect(await data(await get('entitlements/stats'))).toMatchObject({
+      spendThisYear: 30,
+    });
+    const orders = await data<{ id: string }[]>(
+      await get('purchase-orders?filter[view]=approvedThisMonth'),
+    );
+    expect(orders.map((order) => order.id)).toEqual(['current']);
   });
 
   it('computes reminders, marks due leavers and recomputes depreciation', async () => {

@@ -53,7 +53,7 @@ function: Reports
   {
     "key": "reports.changes",
     "title": "An analyst reviews changes to the register",
-    "expected": "The report shows changes within the reporting period."
+    "expected": "The report includes changes from local midnight on the start date through the last millisecond of the end date and excludes changes on adjacent days."
   }
 ]
 ```

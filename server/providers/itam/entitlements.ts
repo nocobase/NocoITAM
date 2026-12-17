@@ -35,7 +35,7 @@ import type { HistoryService } from './history.js';
 import { reference, unrestrictedImpact } from './delete-parts.js';
 import type { OperationContext } from './devices.js';
 import type { SettingsService } from './settings.js';
-import { addDays, isoDate, today } from './dates.js';
+import { addDays, dbDateTime, isoDate, today } from './dates.js';
 
 /**
  * Software entitlements (授权): what was bought for a software product. One
@@ -760,7 +760,6 @@ export function createEntitlementService(
         const named = await viewWhere(name, settings);
         return count(named.filter, named.extra);
       };
-      const year = new Date().getUTCFullYear();
       const day = today();
       const [total, perpetual, subscription, overAllocated, idle, expiring] =
         await Promise.all([
@@ -820,7 +819,10 @@ export function createEntitlementService(
         ),
         expiring,
         spendThisYear: canSee('unitPrice')
-          ? await receivedSpend(database, new Date(`${year}-01-01T00:00:00Z`))
+          ? await receivedSpend(
+              database,
+              new Date(`${day.slice(0, 4)}-01-01T00:00:00`),
+            )
           : null,
         annualSpend: canSee('annualCost')
           ? await sum('annualCost', (query) =>
@@ -1610,7 +1612,7 @@ async function receivedSpend(
       'purchaseOrderLines.unitPrice as unitPrice',
     ])
     .where('purchaseReceipts.generatedType', '=', 'entitlement')
-    .where('purchaseReceipts.createdAt', '>=', from)
+    .where('purchaseReceipts.createdAt', '>=', dbDateTime(from))
     .execute<{ quantity: unknown; unitPrice: unknown }>();
   return (
     Math.round(

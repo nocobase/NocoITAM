@@ -46,7 +46,7 @@ import type { NumberingService } from './numbering.js';
 import type { SettingsService } from './settings.js';
 import type { ReceiptRunService } from './receipt-runs.js';
 import type { StockService } from './stock.js';
-import { addMonths, today } from './dates.js';
+import { addMonths, dbMonthStart, today } from './dates.js';
 import { OPEN_PURCHASE_ORDER_STATUSES } from './recovery.js';
 
 /** Rolls back a dry run's transaction once every check has passed. */
@@ -1083,9 +1083,7 @@ export function createProcurementService(deps: {
           'partiallyReceived',
           'completed',
         ];
-        filter['updatedAt:gte'] = new Date(
-          `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`,
-        );
+        filter['updatedAt:gte'] = dbMonthStart();
       } else if (view !== undefined)
         throw new ValidationError(`Unknown view: ${String(view)}`, 'view');
       return listCollection(

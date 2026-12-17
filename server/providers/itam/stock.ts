@@ -22,6 +22,7 @@ import {
   type Row,
 } from './collection-query.js';
 import { STOCK_ITEMS_COLLECTION } from './collections.js';
+import { dbMonthStart } from './dates.js';
 import {
   BusinessRuleError,
   DeleteBlockedError,
@@ -779,9 +780,7 @@ export function createStockService(
           conditions,
           extra,
         );
-      const monthStart = new Date(
-        `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`,
-      );
+      const monthStart = dbMonthStart();
       const [total, belowMinimum, outOfStock] = await Promise.all([
         count({}),
         count({}, (query) =>

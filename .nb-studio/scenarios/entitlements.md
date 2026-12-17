@@ -5,6 +5,11 @@ function: Software entitlements
 ```json
 [
   {
+    "key": "entitlements.spendThisYear",
+    "title": "A license manager checks spending on software received this year",
+    "expected": "The total includes the quantity times the unit price of entitlement receipts from January 1 at local midnight and excludes earlier receipts."
+  },
+  {
     "key": "entitlements.productKeyByGrant",
     "title": "Only a person holding View key reveals a product key",
     "expected": "IT support and the IT Asset Manager can reveal and copy an entitlement's product key. A person whose set reads entitlements without View key sees the entitlement with the key masked and no reveal control, and a direct key request is refused.",

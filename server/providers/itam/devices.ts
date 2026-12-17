@@ -45,7 +45,13 @@ import {
   type DeleteImpact,
   type DeleteOptions,
 } from './errors.js';
-import { addMonths, isoDate, today } from './dates.js';
+import {
+  addMonths,
+  dbDateTime,
+  dbMonthStart,
+  isoDate,
+  today,
+} from './dates.js';
 import type { HistoryService, HistorySource } from './history.js';
 import { unrestrictedImpact } from './delete-parts.js';
 import type { NumberingService } from './numbering.js';
@@ -1093,7 +1099,7 @@ export function createDeviceService(
     const auditBefore = new Date(
       today.getTime() - thresholds.auditDays * 86_400_000,
     );
-    const monthStart = new Date(`${day.slice(0, 7)}-01T00:00:00.000Z`);
+    const monthStart = dbMonthStart(day);
     switch (view) {
       case 'available':
         return { filter: { status: 'inStock', 'reservedForId:null': 'true' } };
@@ -1102,7 +1108,7 @@ export function createDeviceService(
           filter: {
             status: 'inStock',
             'reservedForId:null': 'true',
-            'updatedAt:lte': idleBefore,
+            'updatedAt:lte': dbDateTime(idleBefore),
           },
         };
       case 'reserved':
@@ -1128,7 +1134,7 @@ export function createDeviceService(
               .where((eb) =>
                 eb.or([
                   eb('lastAuditedAt', 'is', null),
-                  eb('lastAuditedAt', '<', auditBefore),
+                  eb('lastAuditedAt', '<', dbDateTime(auditBefore)),
                 ]),
               ),
         };
