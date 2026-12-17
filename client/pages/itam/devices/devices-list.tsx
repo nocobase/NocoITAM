@@ -652,7 +652,12 @@ function DevicesList(): ReactElement {
           if (!open) clearPrefill();
         }}
         initial={prefill}
-        onCreated={(created) => navigate(`/devices/${created.id}`)}
+        onCreated={(created) => {
+          // Back from the new device is the list, not its create form again.
+          setOpened(false);
+          clearPrefill();
+          void navigate(`/devices/${created.id}`);
+        }}
       />
     </Page>
   );

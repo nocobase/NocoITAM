@@ -50,12 +50,15 @@ export function DisposalTriage({
   description,
   onReading,
   onDescription,
+  disabled = false,
 }: {
   readonly deviceIds: readonly string[];
   readonly description: string;
   readonly onReading: (reading: DisposalReading) => void;
   /** Puts the tidied description in, when the person chooses to. */
   readonly onDescription: (text: string) => void;
+  /** The request was sent: nothing it says goes into the form any more. */
+  readonly disabled?: boolean;
 }): ReactElement | null {
   const { t } = useTranslation();
   const ai = useFormAi('disposalTriage');
@@ -112,7 +115,10 @@ export function DisposalTriage({
   return (
     <div className='space-y-1.5 text-sm'>
       <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-        <AiShortcut disabled={!ready || busy} onClick={() => void ask()}>
+        <AiShortcut
+          disabled={!ready || busy || disabled}
+          onClick={() => void ask()}
+        >
           {t(diagnosis ? 'disposals.triage.again' : 'disposals.triage.ask')}
         </AiShortcut>
         {busy ? (
@@ -166,6 +172,7 @@ export function DisposalTriage({
               label={t('disposals.triage.tidied')}
               text={diagnosis.tidied}
               onApply={onDescription}
+              disabled={disabled}
             />
           ) : null}
         </div>

@@ -265,6 +265,14 @@ function DomainList({
     setOpened(false);
     clearPrefill();
   };
+  // A record just created opens from a list without `?new=1`: the entry it
+  // leaves is replaced first, so going back lands on the list (its filters
+  // kept) rather than on a create form opening again.
+  const leaveForCreated = (id: unknown) => {
+    setOpened(false);
+    clearPrefill();
+    return openCreated(id);
+  };
   const [deleting, setDeleting] = useState<ItamRecord>();
   const impact = useDeleteImpact(domain.path, deleting?.id);
   const objectLabel = t(`${domain.i18n}.object`);
@@ -555,10 +563,7 @@ function DomainList({
           key={creating ? 'create' : 'create-closed'}
           open={creating}
           onOpenChange={(open) => (open ? setOpened(true) : closeCreate())}
-          onCreated={(created) => {
-            setOpened(false);
-            void openCreated(created.id);
-          }}
+          onCreated={(created) => void leaveForCreated(created.id)}
         />
       ) : (
         <RecordFormDialog
@@ -593,8 +598,7 @@ function DomainList({
                 method: 'POST',
                 json: { fileIds: files.map((file) => file.id) },
               });
-            setOpened(false);
-            await openCreated(created.id);
+            await leaveForCreated(created.id);
           }}
         />
       )}

@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactElement } from 'react';
 import {
@@ -32,7 +38,13 @@ vi.mock('../../client/lib/itam/api.js', async (importOriginal) => ({
   useApi: () => ({ request: () => Promise.resolve({ data: [] }) }),
   useItamList: () => ({ data: { data: [], total: 0 }, isFetching: false }),
   useItamSettings: () => ({ data: undefined }),
-  useItamMutations: () => ({ create: {}, remove: {} }),
+  useItamMutations: () => ({
+    create: {
+      mutateAsync: () => Promise.resolve({ id: 'po7' }),
+      reset: () => undefined,
+    },
+    remove: {},
+  }),
   useDeleteImpact: () => ({}),
 }));
 vi.mock('../../client/lib/itam/permissions.js', () => ({
@@ -49,14 +61,33 @@ vi.mock('../../client/components/itam/data-table.js', () => ({
 vi.mock('../../client/components/itam/delete-dialog.js', () => ({
   DeleteDialog: () => null,
 }));
+// The shared form, reduced to its submit: the test is about where it lands.
+vi.mock('../../client/components/itam/record-form-dialog.js', () => ({
+  RecordFormDialog: ({
+    open,
+    onSubmit,
+  }: {
+    open: boolean;
+    onSubmit: (values: object, files: readonly unknown[]) => Promise<void>;
+  }) =>
+    open ? (
+      <div role='dialog'>
+        <button type='button' onClick={() => void onSubmit({}, [])}>
+          save
+        </button>
+      </div>
+    ) : null,
+}));
 
 /** A create form holding a draft of its own until it is closed. */
 function Create({
   open,
   onOpenChange,
+  onCreated,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  readonly onCreated: (record: { id: string }) => void;
 }): ReactElement | null {
   const [draft, setDraft] = useState('');
   if (!open) return null;
@@ -69,6 +100,9 @@ function Create({
       />
       <button type='button' onClick={() => onOpenChange(false)}>
         close
+      </button>
+      <button type='button' onClick={() => onCreated({ id: 'po7' })}>
+        save
       </button>
     </div>
   );
@@ -84,16 +118,22 @@ const DOMAIN: DomainConfig = {
   Create,
 };
 
-const router = { go: (_to: string): void => undefined };
+const router = {
+  go: (_to: string | number): void => undefined,
+};
 function Navigator(): ReactElement {
   const navigate = useNavigate();
   useEffect(() => {
-    router.go = (to) => void navigate(to);
+    router.go = (to) =>
+      void (typeof to === 'number' ? navigate(to) : navigate(to));
   }, [navigate]);
-  return <output aria-label='address'>{useLocation().search}</output>;
+  const location = useLocation();
+  return (
+    <output aria-label='address'>{location.pathname + location.search}</output>
+  );
 }
 
-function land(search = '') {
+function land(search = '', domain: DomainConfig = DOMAIN) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[`/purchases${search}`]}>
@@ -101,8 +141,9 @@ function land(search = '') {
         <Routes>
           <Route
             path='/purchases'
-            element={<DomainListPage domain={DOMAIN} />}
+            element={<DomainListPage domain={domain} />}
           />
+          <Route path='/purchases/:id' element={null} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -124,7 +165,7 @@ it('opens from ?new=1 on the same list, clears it on close and reopens empty', a
   });
   fireEvent.click(screen.getByRole('button', { name: 'close' }));
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(address()).toHaveTextContent(/^$/);
+  expect(address()).toHaveTextContent(/^\/purchases$/);
 
   act(() => router.go('/purchases?new=1'));
   expect(await screen.findByLabelText('draft')).toHaveValue('');
@@ -140,3 +181,22 @@ it('opens nothing from ?new=1 without the create grant', () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByRole('button', { name: 'procurement.new' })).toBeNull();
 });
+
+it.each([
+  ['its own create form', DOMAIN],
+  ['the shared create form', { ...DOMAIN, Create: undefined }],
+])(
+  'goes back from a record created in %s to the list, its filter kept, without the form',
+  async (_, domain) => {
+    land('', domain);
+    act(() => router.go('/purchases?status=draft&new=1&init.vendorId=v1'));
+    fireEvent.click(await screen.findByRole('button', { name: 'save' }));
+    await waitFor(() =>
+      expect(address()).toHaveTextContent(/^\/purchases\/po7$/),
+    );
+
+    act(() => router.go(-1));
+    expect(address()).toHaveTextContent(/^\/purchases\?status=draft$/);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  },
+);

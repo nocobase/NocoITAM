@@ -1,7 +1,7 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { TriangleAlert } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useState, type ReactElement } from 'react';
+import { Fragment, useRef, useState, type ReactElement } from 'react';
 
 import { ApproverHint } from '@/components/itam/approver-hint';
 import { ConfirmDialog } from '@/components/itam/confirm-dialog';
@@ -128,25 +128,37 @@ export function DisposalCreateDialog({
   // submits that draft instead of creating another, as a purchase order's
   // create dialog does.
   const [draft, setDraft] = useState<ItamRecord>();
+  // From the moment it is sent the request is what was sent: its devices
+  // and fields — and a diagnosis answering late — change nothing until
+  // creating it fails. A created draft keeps them; only its approver may
+  // still change before it is submitted again.
+  const sending = useRef(false);
   const create = useMutation({
     mutationFn: async (submit: boolean) => {
+      sending.current = true;
       const created =
         draft ??
         (
-          await api.request<{ data: ItamRecord }>({
-            path: DISPOSALS_PATH,
-            method: 'POST',
-            json: {
-              ...values,
-              // A lost device goes to nobody (2026-10-20): a recipient typed
-              // before the method changed is not sent.
-              ...(values.method === 'lossWriteOff'
-                ? { recipientVendorId: null, recipientName: null }
-                : {}),
-              ownerId: valueOf('ownerId'),
-              deviceIds,
-            },
-          })
+          await api
+            .request<{ data: ItamRecord }>({
+              path: DISPOSALS_PATH,
+              method: 'POST',
+              json: {
+                ...values,
+                // A lost device goes to nobody (2026-10-20): a recipient typed
+                // before the method changed is not sent.
+                ...(values.method === 'lossWriteOff'
+                  ? { recipientVendorId: null, recipientName: null }
+                  : {}),
+                ownerId: valueOf('ownerId'),
+                deviceIds,
+              },
+            })
+            .catch((caught: unknown) => {
+              // Nothing was created: the form is the person's again.
+              sending.current = false;
+              throw caught;
+            })
         ).data;
       setDraft(created);
       if (submit)
@@ -163,6 +175,7 @@ export function DisposalCreateDialog({
     },
     onSuccess: (created) => onCreated(created),
   });
+  const locked = create.isPending || Boolean(draft);
   // What the form asks for right now: the cascading rules decide what is
   // shown and what is required, and a resolved `required` also keeps an
   // empty choice out of a select (清除方式 once something was wiped).
@@ -229,7 +242,7 @@ export function DisposalCreateDialog({
       }
       busy={create.isPending}
       error={create.error}
-      disabled={!complete}
+      disabled={!draft && !complete}
       confirmDisabled={!approverId}
       confirmLabel={t('disposals.submit')}
       onConfirm={() => create.mutate(true)}
@@ -269,9 +282,9 @@ export function DisposalCreateDialog({
               reference={{ collection: 'devices' }}
               value={deviceIds}
               onChange={setDeviceIds}
-              // Once created, what it lists is the request's; a retry only
+              // Once sent, what it lists is the request's; a retry only
               // submits it.
-              disabled={Boolean(draft)}
+              disabled={locked}
             />
           )}
         </div>
@@ -294,7 +307,7 @@ export function DisposalCreateDialog({
                 id={`disposal-${field.key}`}
                 field={field}
                 value={pairValue(field)}
-                disabled={Boolean(draft)}
+                disabled={locked}
                 onChange={(value) => {
                   setValues((current) => {
                     const next = { ...current, ...splitPair(field, value) };
@@ -334,10 +347,13 @@ export function DisposalCreateDialog({
                 <DisposalTriage
                   deviceIds={deviceIds}
                   description={text(values.description)}
-                  onDescription={(next) =>
-                    setValues((current) => ({ ...current, description: next }))
-                  }
+                  disabled={locked}
+                  onDescription={(next) => {
+                    if (sending.current) return;
+                    setValues((current) => ({ ...current, description: next }));
+                  }}
                   onReading={(reading) => {
+                    if (sending.current) return;
                     // Only what is still empty: the person's choices stand.
                     const filled = (
                       ['reason', 'method', 'dataWipe'] as const
@@ -367,6 +383,7 @@ export function DisposalCreateDialog({
             }}
             value={approverId}
             onChange={setApproverId}
+            disabled={create.isPending}
           />
           <ApproverHint
             subject='disposal'

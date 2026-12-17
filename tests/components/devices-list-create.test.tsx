@@ -1,8 +1,14 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect } from 'react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
+import { useEffect, type ReactElement } from 'react';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import DevicesListPage from '../../client/pages/itam/devices/devices-list.js';
@@ -56,26 +62,35 @@ vi.mock('../../client/components/itam/device-create-dialog.js', () => ({
   DeviceCreateDialog: ({
     open,
     onOpenChange,
+    onCreated,
   }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onCreated: (record: { id: string }) => void;
   }) =>
     open ? (
       <div role='dialog'>
         <button type='button' onClick={() => onOpenChange(false)}>
           close
         </button>
+        <button type='button' onClick={() => onCreated({ id: 'dev7' })}>
+          save
+        </button>
       </div>
     ) : null,
 }));
 
-const router = { go: (_to: string): void => undefined };
-function Navigator(): null {
+const router = { go: (_to: string | number): void => undefined };
+function Navigator(): ReactElement {
   const navigate = useNavigate();
   useEffect(() => {
-    router.go = (to) => void navigate(to);
+    router.go = (to) =>
+      void (typeof to === 'number' ? navigate(to) : navigate(to));
   }, [navigate]);
-  return null;
+  const location = useLocation();
+  return (
+    <output aria-label='address'>{location.pathname + location.search}</output>
+  );
 }
 
 function land(search = '') {
@@ -85,6 +100,7 @@ function land(search = '') {
         <Navigator />
         <Routes>
           <Route path='/devices' element={<DevicesListPage />} />
+          <Route path='/devices/:id' element={null} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -129,4 +145,15 @@ it('exports the list filter, never the layout, the create form or a prefill', ()
     sort: 'name',
     'filter[status]': 'inStock',
   });
+});
+
+it('goes back from a device created by quick create to the list, its filter kept, without the form', async () => {
+  land();
+  act(() => router.go('/devices?status=inStock&new=1&init.serialNo=S1'));
+  await userEvent.click(await screen.findByRole('button', { name: 'save' }));
+  const address = () => screen.getByRole('status', { name: 'address' });
+  expect(address()).toHaveTextContent(/^\/devices\/dev7$/);
+  act(() => router.go(-1));
+  expect(address()).toHaveTextContent(/^\/devices\?status=inStock$/);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

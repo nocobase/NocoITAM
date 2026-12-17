@@ -14,11 +14,14 @@ export function TidiedDescription({
   label,
   text,
   onApply,
+  disabled = false,
 }: {
   /** What it is: 整理后的故障描述 / 整理后的说明. */
   readonly label: string;
   readonly text: string;
   readonly onApply: (text: string) => void;
+  /** The form it would go into no longer takes it. */
+  readonly disabled?: boolean;
 }): ReactElement {
   const { t } = useTranslation();
   const [applied, setApplied] = useState(false);
@@ -32,7 +35,7 @@ export function TidiedDescription({
           type='button'
           variant='outline'
           size='sm'
-          disabled={applied}
+          disabled={applied || disabled}
           onClick={() => {
             onApply(text);
             setApplied(true);
