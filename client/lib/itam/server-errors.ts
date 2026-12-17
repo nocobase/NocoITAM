@@ -21,7 +21,84 @@ interface Pattern {
   readonly params: readonly string[];
 }
 
+/**
+ * Zod's own messages, which a route's input schema sends as `issues`: the
+ * form shows each under its field, so they say what is wrong without naming
+ * it. Matched on zod 4's English wording.
+ */
+const ZOD_PATTERNS: readonly Pattern[] = [
+  {
+    test: /^Invalid input: expected \w+, received undefined$/,
+    key: 'zodRequired',
+    params: [],
+  },
+  {
+    test: /^Too small: expected string to have >=1 characters$/,
+    key: 'zodRequired',
+    params: [],
+  },
+  {
+    test: /^Invalid input: expected int, received \w+$/,
+    key: 'zodInteger',
+    params: [],
+  },
+  {
+    test: /^Invalid input: expected \w+, received \w+$/,
+    key: 'zodInvalid',
+    params: [],
+  },
+  {
+    test: /^Too small: expected string to have >=(\d+) characters$/,
+    key: 'zodMinLength',
+    params: ['count'],
+  },
+  {
+    test: /^Too big: expected string to have <=(\d+) characters$/,
+    key: 'zodMaxLength',
+    params: ['count'],
+  },
+  {
+    test: /^Too small: expected number to be >=(-?[\d.]+)$/,
+    key: 'zodMin',
+    params: ['value'],
+  },
+  {
+    test: /^Too small: expected number to be >(-?[\d.]+)$/,
+    key: 'zodAbove',
+    params: ['value'],
+  },
+  {
+    test: /^Too big: expected number to be <=(-?[\d.]+)$/,
+    key: 'zodMax',
+    params: ['value'],
+  },
+  {
+    test: /^Too big: expected number to be <(-?[\d.]+)$/,
+    key: 'zodBelow',
+    params: ['value'],
+  },
+  {
+    test: /^Too small: expected array to have >=(\d+) items$/,
+    key: 'zodMinItems',
+    params: ['count'],
+  },
+  {
+    test: /^Too big: expected array to have <=(\d+) items$/,
+    key: 'zodMaxItems',
+    params: ['count'],
+  },
+  { test: /^Invalid option: expected one of /, key: 'zodOption', params: [] },
+  { test: /^Invalid email address$/, key: 'zodEmail', params: [] },
+  { test: /^Invalid (?:URL|url)$/, key: 'zodUrl', params: [] },
+  {
+    test: /^Invalid (?:ISO )?(?:date|datetime)/,
+    key: 'zodDate',
+    params: [],
+  },
+];
+
 const PATTERNS: readonly Pattern[] = [
+  ...ZOD_PATTERNS,
   { test: /^Only (\d+) available$/, key: 'onlyAvailable', params: ['count'] },
   {
     test: /^Only (\d+) left to receive on this line$/,
