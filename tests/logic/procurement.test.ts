@@ -914,6 +914,14 @@ describe('procurement', () => {
     const handed = await patch({ ownerId: 'ann' });
     expect(handed.status).toBe(200);
     expect((await data<{ ownerId: string }>(handed)).ownerId).toBe('ann');
+    // The new owner passes the lifecycle guard but did not request approval.
+    const withdrawal = await post(
+      `purchase-orders/${order.id}/withdraw`,
+      {},
+      approver,
+    );
+    expect(withdrawal.status).toBe(422);
+    expect(await withdrawal.json()).toMatchObject({ rule: 'NOT_REQUESTER' });
     // …but a write that touches anything else is an edit, and an edit of a
     // request waiting for a decision is refused whoever makes it.
     expect((await patch({ ownerId: 'mia', description: 'x' })).status).toBe(

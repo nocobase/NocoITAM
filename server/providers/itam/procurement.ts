@@ -1561,9 +1561,7 @@ export function createProcurementService(deps: {
           { reason },
         );
         if (order.status === 'pendingApproval')
-          await approvals
-            .withdraw('purchaseOrder', id, context, connection)
-            .catch(() => undefined);
+          await approvals.cancelForPurchaseOrder(id, context, connection);
       }),
 
     async receipts(id) {
