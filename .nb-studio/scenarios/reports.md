@@ -38,7 +38,7 @@ function: Reports
   {
     "key": "reports.compliance",
     "title": "An analyst reviews software compliance",
-    "expected": "The report shows software allocation and compliance results."
+    "expected": "The report lists each entitlement with its seat count and assignments. Site, free and other unlimited-seat entitlements show no seat count and never appear under Over-allocated or Idle seats, however many assignments they have. An entitlement with 0 seats and an assignment appears under Over-allocated, and the Over-allocated entitlements total counts only entitlements with more assignments than seats."
   },
   {
     "key": "reports.repairs",

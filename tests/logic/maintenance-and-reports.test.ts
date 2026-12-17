@@ -563,6 +563,79 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect(listed.map((row) => row.id)).toEqual([subscription.id]);
   });
 
+  it('reports unlimited-seat licences as neither over-allocated nor idle', async () => {
+    const licence = (name: string, body: Record<string, unknown>) =>
+      create('entitlements', {
+        kind: 'perpetual',
+        softwareProductId: 'sp-microsoft-365',
+        name,
+        ...body,
+      });
+    const site = await licence('A site licence', { licensingModel: 'site' });
+    const free = await licence('B free licence', { licensingModel: 'free' });
+    const over = await licence('C over licence', {
+      licensingModel: 'perUser',
+      seatCount: 2,
+    });
+    const zero = await licence('D zero licence', {
+      licensingModel: 'perUser',
+      seatCount: 0,
+    });
+    const idle = await licence('E idle licence', {
+      licensingModel: 'perUser',
+      seatCount: 10,
+    });
+    const database = app.container.resolve(databaseManagerToken);
+    for (const [id, assignedCount] of [
+      [site.id, 40],
+      [free.id, 3],
+      [over.id, 5],
+      [zero.id, 1],
+      [idle.id, 4],
+    ] as const) {
+      await database
+        .query()
+        .updateTable('entitlements')
+        .set({ assignedCount })
+        .where('id', '=', id)
+        .execute();
+    }
+
+    const report = await data<{
+      totals: Record<string, number>;
+      sections: { key: string; rows: Record<string, unknown>[] }[];
+    }>(await get('reports/softwareCompliance'));
+    const section = (key: string) =>
+      report.sections.find((entry) => entry.key === key)?.rows ?? [];
+    const byName = Object.fromEntries(
+      section('entitlements').map((row) => [row.name, row]),
+    );
+    for (const name of ['A site licence', 'B free licence']) {
+      expect(byName[name]).toMatchObject({
+        seatCount: null,
+        overBy: 0,
+        idle: 0,
+      });
+    }
+    expect(byName['A site licence']?.assignedCount).toBe(40);
+    expect(byName['D zero licence']).toMatchObject({ seatCount: 0, overBy: 1 });
+    expect(
+      section('overAllocated').map((row) => [row.name, row.overBy]),
+    ).toEqual([
+      ['C over licence', 3],
+      ['D zero licence', 1],
+    ]);
+    expect(section('idle').map((row) => [row.name, row.idle])).toEqual([
+      ['E idle licence', 6],
+    ]);
+    expect(report.totals).toMatchObject({
+      entitlements: 5,
+      seats: 12,
+      assigned: 53,
+      overAllocated: 2,
+    });
+  });
+
   it('answers 需要关注 live, without waiting for the daily job', async () => {
     const lowStock = async () =>
       (
