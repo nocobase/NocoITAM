@@ -1,0 +1,29 @@
+---
+function: Inbox and notifications
+---
+
+```json
+[
+  {
+    "key": "inbox.ownMessagesOnly",
+    "title": "An approver receives a purchase request notification",
+    "expected": "The notification appears in the designated approver’s inbox and stays out of other users’ inboxes.",
+    "permission": true
+  },
+  {
+    "key": "inbox.read",
+    "title": "A recipient reads a new notification",
+    "expected": "The selected notification is marked read in the notification list."
+  },
+  {
+    "key": "inbox.all",
+    "title": "A recipient clears unread notifications",
+    "expected": "The reader has no remaining unread notifications after marking all as read."
+  },
+  {
+    "key": "inbox.legacy",
+    "title": "A recipient follows an existing notifications link",
+    "expected": "The link opens the notifications view of Inbox."
+  }
+]
+```

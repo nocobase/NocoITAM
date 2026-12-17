@@ -1,0 +1,87 @@
+---
+function: Software entitlements
+---
+
+```json
+[
+  {
+    "key": "entitlements.productKeyByGrant",
+    "title": "Only a person holding View key reveals a product key",
+    "expected": "IT support and the IT Asset Manager can reveal and copy an entitlement's product key. A person whose set reads entitlements without View key sees the entitlement with the key masked and no reveal control, and a direct key request is refused.",
+    "permission": true
+  },
+  {
+    "key": "entitlements.deleteNeedsDelete",
+    "title": "An IT Asset Manager deletes an unused entitlement",
+    "expected": "The IT Asset Manager sees Delete on an unused entitlement and it leaves the list after confirming. IT support sees no Delete action and a direct delete request is refused with the entitlement still listed.",
+    "permission": true
+  },
+  {
+    "key": "entitlements.create",
+    "title": "A license manager records a perpetual license",
+    "expected": "The license shows its maintenance date separately from license expiration."
+  },
+  {
+    "key": "entitlements.subscription",
+    "title": "A license manager records a subscription",
+    "expected": "The subscription shows the chosen billing terms and its seat limit."
+  },
+  {
+    "key": "entitlements.edit",
+    "title": "A license manager changes the subscription seat cap",
+    "expected": "The subscription shows the revised cap."
+  },
+  {
+    "key": "entitlements.assign",
+    "title": "A license manager assigns a seat to a person",
+    "expected": "The seat list names the holder once and duplicate allocation is refused."
+  },
+  {
+    "key": "entitlements.device",
+    "title": "A license manager allocates a per-device subscription",
+    "expected": "The chosen device holds the seat and a person cannot take it instead."
+  },
+  {
+    "key": "entitlements.key",
+    "title": "An operator retrieves a seat's own key",
+    "expected": "The key displayed for that seat matches the assigned key.",
+    "permission": true
+  },
+  {
+    "key": "entitlements.reclaim",
+    "title": "A license manager reclaims a seat",
+    "expected": "The former allocation is removed from the active seats."
+  },
+  {
+    "key": "entitlements.adjust",
+    "title": "A license manager corrects the seat count",
+    "expected": "The license shows the new total after a manual adjustment."
+  },
+  {
+    "key": "entitlements.renew",
+    "title": "A license manager checks an automatic renewal",
+    "expected": "The next renewal advances by whole billing cycles while stopped subscriptions expire."
+  },
+  {
+    "key": "entitlements.price",
+    "title": "An operator compares subscription costs",
+    "expected": "Annual cost reflects the billing cycle and applicable seat count."
+  },
+  {
+    "key": "entitlements.updateKey",
+    "title": "An operator updates an individual seat key",
+    "expected": "Revealing the selected seat shows the replacement key.",
+    "permission": true
+  },
+  {
+    "key": "entitlements.purchase",
+    "title": "A license manager traces a purchase",
+    "expected": "The purchase tab identifies the source order for received seats."
+  },
+  {
+    "key": "entitlements.attachments",
+    "title": "A license manager checks supporting files",
+    "expected": "The entitlement lists its linked license file."
+  }
+]
+```

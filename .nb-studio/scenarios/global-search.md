@@ -1,0 +1,24 @@
+---
+function: Global search
+---
+
+```json
+[
+  {
+    "key": "globalSearch.onlyReadableResults",
+    "title": "Global search shows only records the reader may read",
+    "expected": "Searching a seeded device serial number in the search box shows the device to IT support. A Member-only person searching the same text sees no result from any asset, order or person.",
+    "permission": true
+  },
+  {
+    "key": "globalSearch.page",
+    "title": "A user finds a page by name",
+    "expected": "Selecting a matching page opens its destination."
+  },
+  {
+    "key": "globalSearch.command",
+    "title": "A user starts a new record from search",
+    "expected": "The creation form opens for the selected record type."
+  }
+]
+```

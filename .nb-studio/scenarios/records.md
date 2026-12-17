@@ -1,0 +1,54 @@
+---
+function: Record history and files
+---
+
+```json
+[
+  {
+    "key": "records.comment",
+    "title": "A reader mentions a colleague in a comment",
+    "expected": "The comment appears in history and the mentioned colleague receives a notice.",
+    "permission": true
+  },
+  {
+    "key": "records.reply",
+    "title": "A reader replies to a comment",
+    "expected": "The reply appears under its parent and the thread participants are notified."
+  },
+  {
+    "key": "records.edit",
+    "title": "An author corrects a comment",
+    "expected": "The revised message appears on the same history entry.",
+    "permission": true
+  },
+  {
+    "key": "records.delete",
+    "title": "An author deletes a comment",
+    "expected": "The original message is removed while the history line remains.",
+    "permission": true
+  },
+  {
+    "key": "records.attach",
+    "title": "A reader attaches an uploaded file to a comment",
+    "expected": "The saved comment lists the selected file."
+  },
+  {
+    "key": "records.detach",
+    "title": "An author removes a file from a comment",
+    "expected": "The file is no longer listed with that comment.",
+    "permission": true
+  },
+  {
+    "key": "records.upload",
+    "title": "An operator adds supporting evidence to a record",
+    "expected": "The uploaded file appears in the record's attachments.",
+    "permission": true
+  },
+  {
+    "key": "records.unlink",
+    "title": "An operator detaches a record attachment",
+    "expected": "The selected file disappears from that record's attachments.",
+    "permission": true
+  }
+]
+```

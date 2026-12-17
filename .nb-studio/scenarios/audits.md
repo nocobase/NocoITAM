@@ -1,0 +1,61 @@
+---
+function: Stocktakes
+---
+
+```json
+[
+  {
+    "key": "audits.countByItRoles",
+    "title": "IT staff record a stocktake count",
+    "expected": "The item and counted total reflect the count. A Member cannot open the task or change the count.",
+    "permission": true
+  },
+  {
+    "key": "audits.create",
+    "title": "An operator plans a stocktake",
+    "expected": "The new stocktake names the responsible operator."
+  },
+  {
+    "key": "audits.edit",
+    "title": "An operator revises a planned stocktake",
+    "expected": "Reopening the task shows the revised details."
+  },
+  {
+    "key": "audits.start",
+    "title": "An operator starts counting the scoped devices",
+    "expected": "The previewed scope becomes a fixed list when counting starts.",
+    "permission": true
+  },
+  {
+    "key": "audits.extra",
+    "title": "A counter records an unregistered device",
+    "expected": "The stocktake includes the extra item as a difference."
+  },
+  {
+    "key": "audits.finish",
+    "title": "A counter finishes a clean stocktake",
+    "expected": "A count with no differences completes immediately."
+  },
+  {
+    "key": "audits.resolve",
+    "title": "An operator resolves the outstanding differences",
+    "expected": "The stocktake completes once the differences have been resolved."
+  },
+  {
+    "key": "audits.cancel",
+    "title": "An operator cancels a count in progress",
+    "expected": "The task closes as canceled with the supplied reason."
+  },
+  {
+    "key": "audits.delete",
+    "title": "A manager deletes an unstarted count",
+    "expected": "The planned task disappears from the list.",
+    "permission": true
+  },
+  {
+    "key": "audits.attachments",
+    "title": "A counter checks supporting evidence",
+    "expected": "The stocktake lists its attached evidence."
+  }
+]
+```

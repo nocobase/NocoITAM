@@ -1,0 +1,71 @@
+---
+function: Disposals
+---
+
+```json
+[
+  {
+    "key": "disposals.ownerSubmitsApproverDecides",
+    "title": "The named approver approves a disposal",
+    "expected": "The disposal shows Approved. Other managers and IT support cannot approve it.",
+    "permission": true
+  },
+  {
+    "key": "disposals.executeInvolvedOnly",
+    "title": "Only the people a disposal went through carry it out",
+    "expected": "The disposal's owner or its approver can execute an approved disposal and its devices show Disposed. An IT support person who neither raised nor decided it is refused and the devices keep their status.",
+    "permission": true
+  },
+  {
+    "key": "disposals.create",
+    "title": "An operator proposes a disposal",
+    "expected": "The draft identifies the devices and the reason for disposal."
+  },
+  {
+    "key": "disposals.items",
+    "title": "The owner revises the device list",
+    "expected": "The disposal retains the selected devices and cannot be left empty."
+  },
+  {
+    "key": "disposals.handover",
+    "title": "An operator hands over a pending disposal",
+    "expected": "The new owner appears while the request remains pending.",
+    "permission": true
+  },
+  {
+    "key": "disposals.withdraw",
+    "title": "The owner withdraws a disposal",
+    "expected": "The disposal returns to draft.",
+    "permission": true
+  },
+  {
+    "key": "disposals.reject",
+    "title": "The approver rejects a disposal",
+    "expected": "The disposal records the negative decision without disposing of the devices.",
+    "permission": true
+  },
+  {
+    "key": "disposals.delete",
+    "title": "An administrator removes an approved disposal",
+    "expected": "The listed devices return to stock after deletion.",
+    "permission": true
+  },
+  {
+    "key": "disposals.submit",
+    "title": "The owner submits a disposal",
+    "expected": "The request waits for its designated approver. An unrelated operator cannot submit it.",
+    "permission": true
+  },
+  {
+    "key": "disposals.resubmit",
+    "title": "The owner resubmits a rejected disposal",
+    "expected": "The revised disposal awaits approval again.",
+    "permission": true
+  },
+  {
+    "key": "disposals.attachments",
+    "title": "An operator checks disposal evidence",
+    "expected": "The disposal lists the attached certificate."
+  }
+]
+```
