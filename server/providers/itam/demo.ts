@@ -2712,7 +2712,7 @@ export function createDemoService(dependencies: {
                     subjectId: orderId,
                     type,
                     summary,
-                    payload: JSON.stringify(payload),
+                    payload,
                     sourceType: 'demo',
                     actorId: buyer,
                     createdAt: when,
@@ -5731,8 +5731,8 @@ export function createDemoService(dependencies: {
               description: texts.leaverDisposal,
               deviceIds: [String(swollenLaptop.id)],
               recipientVendorId: String(recycler.id),
-              dataWipe: 'done',
-              wipeMethod: 'software',
+              dataWipe: 'wiped',
+              wipeMethod: 'erase',
               // Raised by the leaver and never submitted: a request nobody
               // else may file or withdraw until it is handed over.
               ownerId: leaverUserId,
