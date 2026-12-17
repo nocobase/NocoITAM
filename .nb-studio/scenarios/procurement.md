@@ -19,7 +19,7 @@ function: Purchase orders
   {
     "key": "procurement.cancelInvolvedOnly",
     "title": "Only the owner or the approver cancels a submitted purchase order",
-    "expected": "The order's owner and its named approver can cancel it and it shows Canceled. Another IT support person is refused and the order keeps its status.",
+    "expected": "When the owner or named approver cancels a pending order, it shows Canceled and its history names the person who canceled it. The request leaves pending approvals and its AI recommendation leaves the approver’s inbox. An unrelated IT support person cannot cancel it. If closing the approval fails, the user sees an error and the order still awaits approval.",
     "permission": true
   },
   {
@@ -42,7 +42,7 @@ function: Purchase orders
   {
     "key": "procurement.withdraw",
     "title": "The owner withdraws a pending order",
-    "expected": "The order returns to draft and no longer waits for approval.",
+    "expected": "The requester's withdrawal returns the order to draft and removes it from pending approvals. A new owner who did not submit the request cannot withdraw it.",
     "permission": true
   },
   {

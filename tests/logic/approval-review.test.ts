@@ -8,6 +8,7 @@ import {
 } from '../../server/providers/itam/agent-runs.js';
 import { approvalReviewerToken } from '../../server/providers/itam/approval-review.js';
 import { approvalServiceToken } from '../../server/providers/itam/approvals.js';
+import { historyServiceToken } from '../../server/providers/itam/history.js';
 import { agentRoutes } from '../../server/routes/itam/agents.js';
 import { approvalRoutes } from '../../server/routes/itam/approvals.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
@@ -101,6 +102,13 @@ describe('approval review', () => {
       `purchase-orders/${orderId}/submit`,
       { approverId: 'ann' },
       requester,
+    );
+  const cancel = (who: Record<string, string> | null) =>
+    call(
+      'POST',
+      `purchase-orders/${orderId}/cancel`,
+      { reason: 'No longer needed' },
+      who,
     );
 
   beforeEach(async () => {
@@ -260,6 +268,82 @@ describe('approval review', () => {
     await settled();
     await call('POST', `purchase-orders/${orderId}/withdraw`, {}, requester);
     await settled('superseded');
+  });
+
+  it('retires the approval and review when the named approver cancels the order', async () => {
+    expect((await submit()).status).toBe(200);
+    const run = await settled();
+    const approvals = app.container.resolve(approvalServiceToken);
+    const onSettled = vi.spyOn(approvals, 'onSettled');
+    const pending = async () =>
+      data<{ subjectId: string }[]>(
+        await call('GET', 'approvals/pending', undefined, approver),
+      );
+    expect(await pending()).toMatchObject([{ subjectId: orderId }]);
+
+    expect((await cancel(null)).status).toBe(401);
+    expect((await cancel(employee)).status).toBe(403);
+    const unrelated = await cancel({ user: 'mo', role: 'manager' });
+    expect(unrelated.status).toBe(422);
+    expect(await unrelated.json()).toMatchObject({ rule: 'NOT_INVOLVED' });
+    expect(onSettled).not.toHaveBeenCalled();
+
+    expect((await cancel(approver)).status).toBe(200);
+    expect((await order()).status).toBe('cancelled');
+    const [approval] = await approvals.forSubject('purchaseOrder', orderId);
+    expect(approval).toMatchObject({
+      status: 'withdrawn',
+      requestedById: requester.user,
+      decidedById: approver.user,
+    });
+    const history = await app.container.resolve(historyServiceToken).events({
+      subjectType: 'purchaseOrders',
+      subjectId: orderId,
+    });
+    expect(history.data).toContainEqual(
+      expect.objectContaining({
+        type: 'statusChange',
+        actorId: approver.user,
+        payload: expect.objectContaining({ to: 'cancelled' }),
+      }),
+    );
+    expect(history.data.map((event) => event.type)).not.toContain(
+      'approvalWithdrawn',
+    );
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        id: approval!.id,
+        status: 'withdrawn',
+        decidedById: approver.user,
+      }),
+    );
+    expect(await pending()).toEqual([]);
+    expect((await settled('superseded')).id).toBe(run.id);
+    expect(
+      await data(await call('GET', 'inbox/count', undefined, approver)),
+    ).toEqual({ waiting: 0 });
+  });
+
+  it('rolls back cancellation when the pending approval is missing', async () => {
+    expect((await submit()).status).toBe(200);
+    await settled();
+    const onSettled = vi.spyOn(
+      app.container.resolve(approvalServiceToken),
+      'onSettled',
+    );
+    await app.db.database
+      .query()
+      .deleteFrom('approvals')
+      .where('subjectType', '=', 'purchaseOrder')
+      .where('subjectId', '=', orderId)
+      .execute();
+
+    const response = await cancel(requester);
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ rule: 'NOT_PENDING' });
+    expect((await order()).status).toBe('pendingApproval');
+    expect(onSettled).not.toHaveBeenCalled();
+    expect((await latest())?.status).toBe('pending');
   });
 
   it('is set aside, leaving the order waiting on its approver', async () => {
