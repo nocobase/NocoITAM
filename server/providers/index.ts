@@ -7,6 +7,7 @@ import ItamDemoModeProvider from './itam-demo-mode.js';
 import ItamSampleDataProvider from './itam-sample-data.js';
 import ItamSchedulesProvider from './itam-schedules.js';
 import ItamAgentsProvider from './itam-agents/index.js';
+import TestDataProvider from '../test-data/provider.js';
 
 export {
   approvalServiceToken,
@@ -45,6 +46,9 @@ const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   ItamSampleDataProvider,
   ItamSchedulesProvider,
   ItamAgentsProvider,
+  // Application change (ITAM, 2026-12-17): the quality test dataset, built
+  // only when an isolated test instance sets APP_TEST_DATA (server/test-data/).
+  TestDataProvider,
 ];
 
 export default serviceProviders;
