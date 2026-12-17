@@ -23,7 +23,7 @@ const idID: ImportExportResource = {
   mappingField: 'Field',
   mappingColumn: 'Kolom di file',
   groupedRows:
-    'Baris dengan "{{field}}" yang sama membentuk satu catatan: baris pertama menyatakan dokumennya, setiap baris adalah satu baris rincian. Tanpa kolom itu, setiap baris menjadi satu catatan tersendiri.',
+    'Baris dengan "{{field}}" yang sama membentuk satu catatan, dan setiap baris adalah satu baris rincian. Setiap kolom dokumen memakai nilai pertama yang diisi baris dalam grupnya; baris berikutnya boleh mengosongkan atau mengulanginya, tetapi tidak mengubahnya. Tanpa kolom itu, setiap baris menjadi satu catatan tersendiri.',
   byName: 'dicocokkan berdasarkan nama {{collection}}',
   notMapped: 'Tidak dipetakan',
   creates_one: '{{count}} akan dibuat',
@@ -48,9 +48,10 @@ const idID: ImportExportResource = {
     notAnOption: '{{field}}: "{{value}}" bukan salah satu dari {{options}}',
     unknownItems: '{{field}}: tidak dikenal: {{value}}',
     noMatch: '{{field}}: tidak ada {{collection}} bernama "{{value}}"',
+    ambiguous:
+      '{{field}}: ada lebih dari satu {{collection}} bernama "{{value}}"; gunakan ID-nya',
     duplicate: '{{field}}: "{{value}}" juga ada di baris {{line}}',
-    differs:
-      '{{field}} berbeda dari baris pertama "{{group}}" (baris {{line}})',
+    differs: '{{field}} berbeda dari baris {{line}} "{{group}}"',
     groupFailed: '"{{group}}" tidak diimpor: baris {{line}} bermasalah',
     exists: 'Data ini sudah ada',
     cannotCreate: 'Impor ini hanya memperbarui data yang sudah ada',

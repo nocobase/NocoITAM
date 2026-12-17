@@ -22,6 +22,21 @@ function: CSV import and export
     "expected": "The preview identifies invalid rows before any records are created."
   },
   {
+    "key": "importExport.reimportExport",
+    "title": "An operator re-imports an exported list whose references hold IDs",
+    "expected": "Every reference column matches its record, and no row reports that nothing was found for the ID."
+  },
+  {
+    "key": "importExport.groupedImport",
+    "title": "An operator imports purchase orders whose order details appear on a later row",
+    "expected": "Each order is created with the details stated on any of its rows; rows with conflicting details or without an order key are reported as errors and nothing is created for them."
+  },
+  {
+    "key": "importExport.ambiguousReference",
+    "title": "An operator imports purchase orders naming a vendor that two vendors' names resemble",
+    "expected": "The row says more than one vendor has that name and asks for its ID, and no part of that order is created."
+  },
+  {
     "key": "importExport.replaceFile",
     "title": "An operator replaces the chosen CSV file before importing",
     "expected": "The column mapping, validation and import all use the last file chosen."

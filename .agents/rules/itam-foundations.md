@@ -159,9 +159,10 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   A spec with `group` builds one record from several rows — purchase
   orders do, one row per line: `by` names the column the rows share (the
   file's own order number; the application still assigns its own), `lines`
-  maps row fields to the child input's keys, and every other field is read
-  from the group's first row, where a later row may repeat it but not
-  contradict it. A grouped import creates only — there is no key to match
+  maps row fields to the child input's keys, and every other field takes
+  the first value a row of the group states, where a later row may leave it
+  empty or repeat it but not contradict it (2026-12-17); the spec's
+  defaults fill only what no row states. A grouped import creates only — there is no key to match
   an existing document on — and a group whose row fails is not written at
   all, because an order missing one of its lines is wrong in a way nobody
   sees. Its `createGroup` is `procurement.createWithLines`: the order and

@@ -22,7 +22,7 @@ const enUS = {
   mappingField: 'Field',
   mappingColumn: 'Column in the file',
   groupedRows:
-    'Rows sharing a "{{field}}" make one record: the first row states the document, every row is a line. Without that column, each row is a record of its own.',
+    'Rows sharing a "{{field}}" make one record, and every row is a line. Each document field takes the first value a row of the group states; a later row may leave it empty or repeat it, but not change it. Without that column, each row is a record of its own.',
   byName: 'matched by {{collection}} name',
   notMapped: 'Not mapped',
   creates_one: '{{count}} to create',
@@ -47,9 +47,10 @@ const enUS = {
     notAnOption: '{{field}}: "{{value}}" is not one of {{options}}',
     unknownItems: '{{field}}: unknown {{value}}',
     noMatch: '{{field}}: no {{collection}} named "{{value}}"',
+    ambiguous:
+      '{{field}}: more than one {{collection}} is named "{{value}}"; use its ID',
     duplicate: '{{field}}: "{{value}}" also appears on line {{line}}',
-    differs:
-      '{{field}} differs from the first row of "{{group}}" (line {{line}})',
+    differs: '{{field}} differs from line {{line}} of "{{group}}"',
     groupFailed: '"{{group}}" not imported: line {{line}} has a problem',
     exists: 'This record already exists',
     cannotCreate: 'This import only updates existing records',

@@ -23,7 +23,7 @@ const frFR: ImportExportResource = {
   mappingField: 'Champ',
   mappingColumn: 'Colonne du fichier',
   groupedRows:
-    'Les lignes partageant une valeur « {{field}} » forment une seule fiche : la première ligne décrit le document, chaque ligne en est une ligne. Sans cette colonne, chaque ligne est une fiche à part.',
+    'Les lignes partageant une valeur « {{field}} » forment une seule fiche, chaque ligne en est une ligne. Chaque champ du document prend la première valeur qu’une ligne du groupe indique ; les lignes suivantes peuvent le laisser vide ou le répéter, mais pas le changer. Sans cette colonne, chaque ligne est une fiche à part.',
   byName: 'rapproché par nom de {{collection}}',
   notMapped: 'Non associé',
   creates_one: '{{count}} à créer',
@@ -48,9 +48,10 @@ const frFR: ImportExportResource = {
     notAnOption: '{{field}} : « {{value}} » ne fait pas partie de {{options}}',
     unknownItems: '{{field}} : inconnu : {{value}}',
     noMatch: '{{field}} : aucun élément de {{collection}} nommé « {{value}} »',
+    ambiguous:
+      '{{field}} : plusieurs éléments de {{collection}} s’appellent « {{value}} » ; indiquez son ID',
     duplicate: '{{field}} : « {{value}} » figure aussi à la ligne {{line}}',
-    differs:
-      '{{field}} diffère de la première ligne de « {{group}} » (ligne {{line}})',
+    differs: '{{field}} diffère de la ligne {{line}} de « {{group}} »',
     groupFailed: '« {{group}} » non importé : la ligne {{line}} est en erreur',
     exists: 'Cet enregistrement existe déjà',
     cannotCreate:

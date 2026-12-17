@@ -131,6 +131,7 @@ const ProblemSchema: z.ZodType<RecordImportProblem> = z
         'notAnOption',
         'unknownItems',
         'noMatch',
+        'ambiguous',
         'duplicate',
         'differs',
         'groupFailed',

@@ -21,7 +21,7 @@ const viVN: ImportExportResource = {
   mappingField: 'Trường',
   mappingColumn: 'Cột trong tệp',
   groupedRows:
-    'Các dòng có chung "{{field}}" tạo thành một hồ sơ: dòng đầu tiên ghi thông tin chứng từ, mỗi dòng là một dòng chi tiết. Không ghép cột đó thì mỗi dòng là một hồ sơ riêng.',
+    'Các dòng có chung "{{field}}" tạo thành một hồ sơ, mỗi dòng là một dòng chi tiết. Mỗi trường chứng từ lấy giá trị đầu tiên mà một dòng trong nhóm ghi; các dòng sau có thể để trống hoặc ghi lại, nhưng không được đổi. Không ghép cột đó thì mỗi dòng là một hồ sơ riêng.',
   byName: 'khớp theo tên {{collection}}',
   notMapped: 'Chưa ghép',
   creates_one: '{{count}} sẽ tạo',
@@ -46,8 +46,10 @@ const viVN: ImportExportResource = {
     notAnOption: '{{field}}: "{{value}}" không thuộc {{options}}',
     unknownItems: '{{field}}: không xác định: {{value}}',
     noMatch: '{{field}}: không có {{collection}} nào tên "{{value}}"',
+    ambiguous:
+      '{{field}}: có nhiều {{collection}} tên "{{value}}"; hãy dùng ID',
     duplicate: '{{field}}: "{{value}}" cũng có ở dòng {{line}}',
-    differs: '{{field}} khác với dòng đầu tiên của "{{group}}" (dòng {{line}})',
+    differs: '{{field}} khác với dòng {{line}} của "{{group}}"',
     groupFailed: '"{{group}}" không được nhập: dòng {{line}} có lỗi',
     exists: 'Bản ghi này đã tồn tại',
     cannotCreate: 'Lần nhập này chỉ cập nhật bản ghi đã có',

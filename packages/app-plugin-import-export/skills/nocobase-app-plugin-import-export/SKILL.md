@@ -34,7 +34,7 @@ Pass what the reader calls things, from the application's translations and field
 - `valueLabel(field, value)` writes an option's label, a date as the pages show it or `true`/`false` as the application words them in the export, and an import reads those labels back. Answer `undefined` to keep the value.
 - `problemLabel(problem)` words a `rejected` problem — a refusal of the application's, sent in English — the way its forms word that refusal; `errorMessage(error)` words a failed request.
 
-A row's problems are codes (`required`, `notANumber`, `notADate`, `notAnOption`, `unknownItems`, `noMatch`, `duplicate`, `differs`, `groupFailed`, `exists`, `cannotCreate`, `rejected`) with the field and the values the wording names; the plugin words all but `rejected` in the reader's language. Counts are records: a grouped import counts each document once, and the error count is the rows with a problem.
+A row's problems are codes (`required`, `notANumber`, `notADate`, `notAnOption`, `unknownItems`, `noMatch`, `ambiguous`, `duplicate`, `differs`, `groupFailed`, `exists`, `cannotCreate`, `rejected`) with the field and the values the wording names; the plugin words all but `rejected` in the reader's language. Counts are records: a grouped import counts each document once, and the error count is the rows with a problem.
 
 ## Routes
 
