@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import {
   MemoryRouter,
   Route,
@@ -84,10 +84,12 @@ const DOMAIN: DomainConfig = {
   Create,
 };
 
-let go: (to: string) => void = () => undefined;
+const router = { go: (_to: string): void => undefined };
 function Navigator(): ReactElement {
   const navigate = useNavigate();
-  go = (to) => void navigate(to);
+  useEffect(() => {
+    router.go = (to) => void navigate(to);
+  }, [navigate]);
   return <output aria-label='address'>{useLocation().search}</output>;
 }
 
@@ -116,7 +118,7 @@ beforeEach(() => {
 it('opens from ?new=1 on the same list, clears it on close and reopens empty', async () => {
   land();
   expect(screen.queryByRole('dialog')).toBeNull();
-  act(() => go('/purchases?new=1'));
+  act(() => router.go('/purchases?new=1'));
   fireEvent.change(await screen.findByLabelText('draft'), {
     target: { value: 'Laptops for sales' },
   });
@@ -124,7 +126,7 @@ it('opens from ?new=1 on the same list, clears it on close and reopens empty', a
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(address()).toHaveTextContent(/^$/);
 
-  act(() => go('/purchases?new=1'));
+  act(() => router.go('/purchases?new=1'));
   expect(await screen.findByLabelText('draft')).toHaveValue('');
   fireEvent.click(screen.getByRole('button', { name: 'close' }));
   // The header's button opens a fresh one too.

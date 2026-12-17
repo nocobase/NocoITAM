@@ -134,6 +134,17 @@ function: Device register
     "key": "devices.attachments",
     "title": "A technician reviews supporting files",
     "expected": "The device attachment list contains the linked file."
+  },
+  {
+    "key": "devices.createByGrant",
+    "title": "Only people who may register devices start a new device",
+    "expected": "IT staff see New device on the device list and a quick-create link opens its form. A person without the create grant sees no New device button and no form.",
+    "permission": true
+  },
+  {
+    "key": "devices.historyStocktakeLink",
+    "title": "A technician opens a stocktake from a device's history",
+    "expected": "The stocktake named in the device's history is a link that opens that stocktake."
   }
 ]
 ```

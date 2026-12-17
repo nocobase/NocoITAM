@@ -19,6 +19,11 @@ function: Global search
     "key": "globalSearch.command",
     "title": "A user starts a new record from search",
     "expected": "The creation form opens for the selected record type."
+  },
+  {
+    "key": "globalSearch.commandSameList",
+    "title": "A user starts a new record from search while already on that list",
+    "expected": "The creation form opens empty over the list, and opens empty again each time after it is closed."
   }
 ]
 ```

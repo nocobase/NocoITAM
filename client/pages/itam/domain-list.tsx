@@ -258,13 +258,11 @@ function DomainList({
   // `?new=1` opens the create form whenever it appears, not only on the
   // first render: the quick create in ⌘K lands on the list it is already
   // on. Closing the form drops it again, so the next one is a change.
-  const [creating, setCreating] = useState(false);
-  const createRequested = params.get('new') === '1';
-  useEffect(() => {
-    if (createRequested && permissions.create) setCreating(true);
-  }, [createRequested, permissions.create]);
+  const [opened, setOpened] = useState(false);
+  const creating =
+    opened || (params.get('new') === '1' && Boolean(permissions.create));
   const closeCreate = () => {
-    setCreating(false);
+    setOpened(false);
     clearPrefill();
   };
   const [deleting, setDeleting] = useState<ItamRecord>();
@@ -462,7 +460,7 @@ function DomainList({
               />
             ) : null}
             {permissions.create ? (
-              <Button onClick={() => setCreating(true)}>
+              <Button onClick={() => setOpened(true)}>
                 <Plus data-icon='inline-start' />
                 {t(`${domain.i18n}.new`)}
               </Button>
@@ -530,7 +528,7 @@ function DomainList({
               title={t(`${domain.i18n}.empty`)}
               action={
                 permissions.create ? (
-                  <Button variant='outline' onClick={() => setCreating(true)}>
+                  <Button variant='outline' onClick={() => setOpened(true)}>
                     <Plus data-icon='inline-start' />
                     {t(`${domain.i18n}.new`)}
                   </Button>
@@ -556,9 +554,9 @@ function DomainList({
           // created stays with it.
           key={creating ? 'create' : 'create-closed'}
           open={creating}
-          onOpenChange={(open) => (open ? setCreating(true) : closeCreate())}
+          onOpenChange={(open) => (open ? setOpened(true) : closeCreate())}
           onCreated={(created) => {
-            setCreating(false);
+            setOpened(false);
             void openCreated(created.id);
           }}
         />
@@ -567,7 +565,7 @@ function DomainList({
           key={creating ? 'create' : 'create-closed'}
           open={creating}
           onOpenChange={(open) => {
-            if (open) return setCreating(true);
+            if (open) return setOpened(true);
             mutations.create.reset();
             closeCreate();
           }}
@@ -595,7 +593,7 @@ function DomainList({
                 method: 'POST',
                 json: { fileIds: files.map((file) => file.id) },
               });
-            setCreating(false);
+            setOpened(false);
             await openCreated(created.id);
           }}
         />

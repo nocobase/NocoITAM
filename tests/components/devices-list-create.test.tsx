@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
+import { useEffect } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -69,10 +69,12 @@ vi.mock('../../client/components/itam/device-create-dialog.js', () => ({
     ) : null,
 }));
 
-let go: (to: string) => void = () => undefined;
+const router = { go: (_to: string): void => undefined };
 function Navigator(): null {
   const navigate = useNavigate();
-  go = (to) => void navigate(to);
+  useEffect(() => {
+    router.go = (to) => void navigate(to);
+  }, [navigate]);
   return null;
 }
 
@@ -106,11 +108,11 @@ it('opens the create form whenever ?new=1 arrives, again after closing', async (
   expect(screen.getByRole('button', { name: 'devices.new' })).toBeVisible();
   expect(screen.queryByRole('dialog')).toBeNull();
   // ⌘K's quick create, already on the device list.
-  act(() => go('/devices?new=1'));
+  act(() => router.go('/devices?new=1'));
   expect(await screen.findByRole('dialog')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'close' }));
   expect(screen.queryByRole('dialog')).toBeNull();
-  act(() => go('/devices?new=1'));
+  act(() => router.go('/devices?new=1'));
   expect(await screen.findByRole('dialog')).toBeVisible();
 });
 

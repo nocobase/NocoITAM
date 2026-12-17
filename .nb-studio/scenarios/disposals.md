@@ -66,6 +66,11 @@ function: Disposals
     "key": "disposals.attachments",
     "title": "An operator checks disposal evidence",
     "expected": "The disposal lists the attached certificate."
+  },
+  {
+    "key": "disposals.retrySubmit",
+    "title": "An operator retries a disposal whose submission failed",
+    "expected": "The dialog says the request was kept as a draft; trying again submits that request, and the disposals list holds one request, not two."
   }
 ]
 ```

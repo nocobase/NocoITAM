@@ -84,6 +84,15 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   lost its owner on 2026-09-25. The dialog shows a rejection it cannot pin to
   a field it renders as the general message, rather than attaching it to an
   unknown path where nobody sees it.
+- `?new=1` opens a list's create form **whenever it is in the address**
+  (2026-12-17), not only on the first render: ⌘K's quick create lands on
+  the list the reader is already on. `domain-list.tsx` and the device list
+  derive the open state from it (and the create grant), and closing any
+  create form, a domain's own `Create` included, drops `new` and the
+  `init.*` prefill. A domain's own `Create` is keyed on being open, so it
+  starts empty each time; a create dialog that makes several calls keeps
+  the record it already created for the next attempt, as the purchase
+  order's and the disposal's do.
 - A field that edits two halves at once — a money amount with its currency
   (`currencyField`), a reference that may be free text instead
   (`alternateField`), an answer with the choice it calls for (`dependent`) —

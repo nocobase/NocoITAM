@@ -396,7 +396,7 @@ function lineOf(run: AgentRun, t: Translate): string {
  * the list and the entry take turns, so the entry leads back to the list,
  * as the inbox's own items do.
  */
-function ReviewDetail({
+export function ReviewDetail({
   id,
   onBack,
 }: {

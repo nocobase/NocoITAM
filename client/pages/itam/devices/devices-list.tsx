@@ -9,13 +9,7 @@ import {
   Plus,
   User,
 } from 'lucide-react';
-import {
-  createElement,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactElement,
-} from 'react';
+import { createElement, useMemo, useState, type ReactElement } from 'react';
 import { useNavigate, useOutlet, useSearchParams } from 'react-router';
 
 import { FieldValue } from '@/components/itam/cells';
@@ -395,11 +389,8 @@ function DevicesList(): ReactElement {
   // `?new=1` opens the form whenever it appears (⌘K's quick create on this
   // very list too), and only for a reader who may create a device.
   const mayCreate = useCollectionPermissions('devices', ['create']).create;
-  const [creating, setCreating] = useState(false);
-  const createRequested = params.get('new') === '1';
-  useEffect(() => {
-    if (createRequested && mayCreate) setCreating(true);
-  }, [createRequested, mayCreate]);
+  const [opened, setOpened] = useState(false);
+  const creating = opened || (params.get('new') === '1' && Boolean(mayCreate));
   const clearPrefill = () => {
     const next = new URLSearchParams(params);
     next.delete('new');
@@ -565,7 +556,7 @@ function DevicesList(): ReactElement {
                 is connected), so the device list leads to it while one is. */}
             {syncConnected ? <MdmReviewButton /> : null}
             {mayCreate ? (
-              <Button onClick={() => setCreating(true)}>
+              <Button onClick={() => setOpened(true)}>
                 <Plus data-icon='inline-start' />
                 {t('devices.new')}
               </Button>
@@ -657,7 +648,7 @@ function DevicesList(): ReactElement {
       <DeviceCreateDialog
         open={creating}
         onOpenChange={(open) => {
-          setCreating(open);
+          setOpened(open);
           if (!open) clearPrefill();
         }}
         initial={prefill}
