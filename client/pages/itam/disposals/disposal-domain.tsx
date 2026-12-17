@@ -176,6 +176,20 @@ function DecidedDevices({
   );
 }
 
+/**
+ * The execution confirms what the request already says about where the
+ * devices go and what happens to the data on them, so the dialog opens on
+ * those answers rather than on an empty form that would overwrite them.
+ */
+function executionFrom(record: ItamRecord): Record<string, unknown> {
+  return {
+    recipientVendorId: record.recipientVendorId ?? null,
+    recipientName: record.recipientName ?? null,
+    dataWipe: record.dataWipe ?? 'notRequired',
+    wipeMethod: record.wipeMethod ?? null,
+  };
+}
+
 function DisposalActions({
   record,
 }: {
@@ -193,15 +207,9 @@ function DisposalActions({
   // Who is being asked: one person who may approve a disposal.
   const [approverId, setApproverId] = useState<string | null>(null);
   const [comment, setComment] = useState('');
-  // The execution confirms what the request already said about where the
-  // devices go and what happens to the data on them, so the dialog opens on
-  // those answers rather than on an empty form that would overwrite them.
-  const [execution, setExecution] = useState<Record<string, unknown>>(() => ({
-    recipientVendorId: record.recipientVendorId ?? null,
-    recipientName: record.recipientName ?? null,
-    dataWipe: record.dataWipe ?? 'notRequired',
-    wipeMethod: record.wipeMethod ?? null,
-  }));
+  const [execution, setExecution] = useState<Record<string, unknown>>(() =>
+    executionFrom(record),
+  );
   // What 读处置证明 filled without being sure of it, until it is changed.
   const [review, setReview] = useState<ReadonlySet<string>>(() => new Set());
   const checked = (key: string) =>
@@ -337,6 +345,10 @@ function DisposalActions({
         key='execute'
         onClick={() => {
           run.reset();
+          // From the request as it is now: its recipient or data wipe may
+          // have been changed in place since the page opened.
+          setExecution(executionFrom(record));
+          setReview(new Set());
           setDialog('execute');
         }}
       >

@@ -71,6 +71,11 @@ function: Disposals
     "key": "disposals.retrySubmit",
     "title": "An operator retries a disposal whose submission failed",
     "expected": "The dialog says the request was kept as a draft and its fields stay as they were sent; trying again submits that request, and the disposals list holds one request, not two."
+  },
+  {
+    "key": "disposals.executeAfterInlineEdit",
+    "title": "The owner executes a disposal after changing its recipient and data wipe in place",
+    "expected": "The execution dialog opens with the new recipient and data wipe, and the executed disposal keeps them."
   }
 ]
 ```

@@ -59,15 +59,43 @@ export function withAttributes(
   keys: readonly string[],
 ): Record<string, unknown> {
   const record: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values))
+    if (!key.startsWith('attributes.')) record[key] = value;
+  const attributes = attributesOf(values, keys);
+  if (Object.keys(attributes).length > 0) record.attributes = attributes;
+  return record;
+}
+
+/** The extended fields a form holds that have a value, by their own keys. */
+export function attributesOf(
+  values: Readonly<Record<string, unknown>>,
+  keys: readonly string[],
+): Record<string, unknown> {
   const attributes: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(values)) {
-    if (!key.startsWith('attributes.')) record[key] = value;
-    else {
-      const field = key.slice('attributes.'.length);
-      if (keys.includes(field) && value !== null && value !== '')
-        attributes[field] = value;
-    }
+    if (!key.startsWith('attributes.')) continue;
+    const field = key.slice('attributes.'.length);
+    if (keys.includes(field) && value !== null && value !== '')
+      attributes[field] = value;
   }
-  if (Object.keys(attributes).length > 0) record.attributes = attributes;
+  return attributes;
+}
+
+/**
+ * The changes an edit saves (2026-12-17). `changes` holds only what differs
+ * from the record; the extended fields are one stored object, so when any
+ * of them changed the whole of it is sent from `values` — `{}` once the
+ * last one is emptied — rather than only the parts that changed, which
+ * would drop the others or, with nothing left, keep the old ones.
+ */
+export function withEditedAttributes(
+  changes: Readonly<Record<string, unknown>>,
+  values: Readonly<Record<string, unknown>>,
+  keys: readonly string[],
+): Record<string, unknown> {
+  const record = withAttributes(changes, keys);
+  delete record.attributes;
+  if (Object.keys(changes).some((key) => key.startsWith('attributes.')))
+    record.attributes = attributesOf(values, keys);
   return record;
 }

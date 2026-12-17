@@ -4,7 +4,10 @@ import {
   deviceSyncFollowUpToken,
 } from './device-sync-followup.js';
 import { userAdministrationServiceToken } from '@nocobase/app-plugin-authentication';
-import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
+import {
+  userManagementServiceToken,
+  userRoleScopeRegistryToken,
+} from '@nocobase/app-plugin-users/server/tokens';
 
 import { reconcileGrants } from './reconcile-grants.js';
 import { restoreModelPictures } from './model-pictures.js';
@@ -88,6 +91,7 @@ import { registerItamImportExport } from './import-export.js';
 import { importExportToken } from '@nocobase/app-plugin-import-export/server/tokens';
 import { globalSearchToken } from '@nocobase/app-plugin-global-search/server/tokens';
 import { registerItamGlobalSearch } from './global-search.js';
+import { installUserDeletion } from './user-deletion.js';
 import {
   createProcurementService,
   procurementServiceToken,
@@ -385,6 +389,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
   /** Removes ITAM's collections from the import-export plugin. */
   private releaseImportExport: (() => void) | undefined;
   private releaseGlobalSearch: (() => void) | undefined;
+  private releaseUserDeletion: (() => void) | undefined;
 
   private effectJobs(): LifecycleJobs | undefined {
     const container = this.app.container;
@@ -968,6 +973,8 @@ export default class ItamProvider extends ServiceProvider<Application> {
     this.releaseImportExport = undefined;
     this.releaseGlobalSearch?.();
     this.releaseGlobalSearch = undefined;
+    this.releaseUserDeletion?.();
+    this.releaseUserDeletion = undefined;
     await this.lifecycleJobs?.shutdown();
   }
 
@@ -1031,6 +1038,17 @@ export default class ItamProvider extends ServiceProvider<Application> {
         });
     if (!this.app.container.has(authorizationToken)) return Promise.resolve();
     const authz = this.app.container.resolve(authorizationToken);
+    // Deleting an account on the Users page, through the users plugin's own
+    // role scope, which its boot registered before this one runs
+    // (user-deletion.ts says what may go).
+    if (
+      !this.releaseUserDeletion &&
+      this.app.container.has(userRoleScopeRegistryToken)
+    )
+      this.releaseUserDeletion = installUserDeletion(
+        this.app.container.resolve(userRoleScopeRegistryToken),
+        authz.permissionSets,
+      );
 
     // Registration is the opt-in for granting on a collection. Since beta.43
     // a Collection owns only read / create / update / delete; this
