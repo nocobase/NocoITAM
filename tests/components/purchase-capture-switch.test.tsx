@@ -124,6 +124,8 @@ it('drops a document that finishes uploading after the dialog closed', async () 
   expect(state.asked).toHaveLength(0);
   expect(onFill).not.toHaveBeenCalled();
   expect(hook.result.current.fileId).toBeUndefined();
+  // Opened again, it is ready for new material.
+  expect(hook.result.current.busy).toBe(false);
 });
 
 it('reads an uploaded document while the dialog is open', async () => {

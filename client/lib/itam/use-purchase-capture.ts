@@ -296,6 +296,13 @@ export function usePurchaseOrderCapture({
     adjust,
     release: () => {
       askedRef.current += 1;
+      // A reading still uploading or running is dropped with its answer, so
+      // the dialog opens again ready rather than busy with it.
+      setSession((current) =>
+        current?.phase === 'uploading' || current?.phase === 'reading'
+          ? undefined
+          : current,
+      );
     },
   };
 }
