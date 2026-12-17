@@ -259,12 +259,9 @@ function PurchaseOrderActions({
         json: input.body ?? {},
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ['itam', PURCHASE_ORDERS_PATH],
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ['itam', 'itam/approvals'],
-      });
+      // The whole of ITAM, as useItamMutations does: approvals, the
+      // workbench and the counts behind the page read the order too.
+      await queryClient.invalidateQueries({ queryKey: ['itam'] });
       setDialog(undefined);
       setComment('');
     },

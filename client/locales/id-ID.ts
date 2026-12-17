@@ -3152,6 +3152,8 @@ const idID: AppResource = {
     devices: 'Perangkat yang akan dihapus',
     newDescription:
       'Isi penghapusan dan pilih perangkatnya; simpan draf atau langsung ajukan persetujuan.',
+    createdAsDraft:
+      'Penghapusan {{no}} disimpan sebagai draf; mencoba lagi akan melanjutkannya, bukan membuat yang baru',
     addDevice: 'Tambah perangkat',
     noAssets: 'Tidak ada perangkat yang tercantum',
     noneForDevice: 'Perangkat ini belum pernah masuk dalam penghapusan',

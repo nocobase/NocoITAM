@@ -689,9 +689,7 @@ function DisposalDevicesCard({
       }),
     onSuccess: async () => {
       setAdding(null);
-      await queryClient.invalidateQueries({
-        queryKey: ['itam', DISPOSALS_PATH],
-      });
+      await queryClient.invalidateQueries({ queryKey: ['itam'] });
     },
   });
   const confirmRemove = useConfirm();

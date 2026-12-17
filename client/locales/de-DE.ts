@@ -3179,6 +3179,8 @@ const deDE: AppResource = {
     devices: 'Auszusondernde Geräte',
     newDescription:
       'Füllen Sie die Aussonderung aus und wählen Sie ihre Geräte; speichern Sie einen Entwurf oder reichen Sie sie gleich zur Freigabe ein.',
+    createdAsDraft:
+      'Aussonderung {{no}} wurde als Entwurf gespeichert; ein erneuter Versuch setzt diese fort, statt eine weitere anzulegen',
     addDevice: 'Gerät hinzufügen',
     noAssets: 'Keine Geräte aufgeführt',
     noneForDevice: 'Dieses Gerät war nie Teil einer Aussonderung',

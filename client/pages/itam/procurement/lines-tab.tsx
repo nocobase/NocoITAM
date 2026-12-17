@@ -283,9 +283,7 @@ export function PurchaseOrderLinesCard({
         },
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ['itam', PURCHASE_ORDERS_PATH],
-      });
+      await queryClient.invalidateQueries({ queryKey: ['itam'] });
       setDrafts(undefined);
       endCapture();
     },

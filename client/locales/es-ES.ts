@@ -3186,6 +3186,8 @@ const esES: AppResource = {
     devices: 'Dispositivos que se dan de baja',
     newDescription:
       'Rellene la baja y elija sus dispositivos; guarde un borrador o envíela para aprobación de inmediato.',
+    createdAsDraft:
+      'La baja {{no}} se ha guardado como borrador; al volver a intentarlo se continúa con ella en lugar de crear otra',
     addDevice: 'Añadir dispositivo',
     noAssets: 'No hay dispositivos incluidos',
     noneForDevice: 'Este dispositivo nunca ha estado en una baja',

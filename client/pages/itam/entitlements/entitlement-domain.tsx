@@ -177,7 +177,7 @@ function EntitlementActions({
   // A seat may carry its own key; empty means the shared one.
   const [seatKey, setSeatKey] = useState('');
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['itam', ENTITLEMENTS_PATH] });
+    queryClient.invalidateQueries({ queryKey: ['itam'] });
   const assign = useMutation({
     mutationFn: async () =>
       api.request({
@@ -433,9 +433,7 @@ export default function EntitlementSeatsTab(): ReactElement {
         json: input,
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ['itam', ENTITLEMENTS_PATH],
-      });
+      await queryClient.invalidateQueries({ queryKey: ['itam'] });
     },
   });
   const rows = seats.data?.seats ?? [];

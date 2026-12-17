@@ -3119,6 +3119,8 @@ const viVN: AppResource = {
     devices: 'Thiết bị cần thanh lý',
     newDescription:
       'Điền thông tin thanh lý và chọn thiết bị; lưu nháp hoặc gửi phê duyệt ngay.',
+    createdAsDraft:
+      'Phiếu thanh lý {{no}} đã được lưu nháp; thử lại sẽ tiếp tục với phiếu này thay vì tạo phiếu khác',
     addDevice: 'Thêm thiết bị',
     noAssets: 'Chưa có thiết bị nào',
     noneForDevice: 'Thiết bị này chưa từng có trong phiếu thanh lý nào',

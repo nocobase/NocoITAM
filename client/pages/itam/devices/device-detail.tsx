@@ -498,10 +498,32 @@ export default function DeviceDetailPage(): ReactElement {
     },
   ];
 
+  // The more menu shows when it holds anything (repair and disposal are
+  // other collections' grants), and only what it holds.
+  const mayCreateRepair =
+    repairPermissions.create &&
+    (OPERATION_FROM.createRepair as readonly string[]).includes(status) &&
+    openRepairCount === 0;
+  const mayRequestDisposal =
+    disposalPermissions.create && status !== 'pendingDisposal';
+  const mayMarkLost =
+    permissions.update &&
+    ['inUse', 'onLoan', 'inStock', 'retired'].includes(status);
+  const mayRetire = permissions.update && status === 'inStock';
+  const moreItems = [
+    mayCreateRepair,
+    mayRequestDisposal,
+    mayMarkLost,
+    mayRetire,
+    permissions.correctStatus,
+    permissions.delete,
+  ];
+
   return (
     <>
       <DetailPage
         layout='narrow'
+        backTo='/devices'
         breadcrumb={
           // Only the way back to the list; category, model and serial are
           // in the information column.
@@ -521,10 +543,7 @@ export default function DeviceDetailPage(): ReactElement {
         actions={
           <>
             {actionButtons}
-            {!disposed &&
-            (permissions.update ||
-              permissions.correctStatus ||
-              permissions.delete) ? (
+            {!disposed && moreItems.some(Boolean) ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -540,18 +559,13 @@ export default function DeviceDetailPage(): ReactElement {
                 <DropdownMenuContent align='end'>
                   {/* Repair / disposal open their forms with this device
                       filled in. */}
-                  {repairPermissions.create &&
-                  (OPERATION_FROM.createRepair as readonly string[]).includes(
-                    status,
-                  ) &&
-                  openRepairCount === 0 ? (
+                  {mayCreateRepair ? (
                     <DropdownMenuItem onClick={() => setDialog('createRepair')}>
                       <Hammer />
                       {t('repairs.new')}
                     </DropdownMenuItem>
                   ) : null}
-                  {disposalPermissions.create &&
-                  status !== 'pendingDisposal' ? (
+                  {mayRequestDisposal ? (
                     <DropdownMenuItem
                       onClick={() => setDialog('requestDisposal')}
                     >
@@ -559,14 +573,13 @@ export default function DeviceDetailPage(): ReactElement {
                       {t('deviceActions.requestDisposal')}
                     </DropdownMenuItem>
                   ) : null}
-                  {permissions.update &&
-                  ['inUse', 'onLoan', 'inStock', 'retired'].includes(status) ? (
+                  {mayMarkLost ? (
                     <DropdownMenuItem onClick={() => setDialog('markLost')}>
                       <SearchX />
                       {t('deviceActions.markLost.title')}
                     </DropdownMenuItem>
                   ) : null}
-                  {permissions.update && status === 'inStock' ? (
+                  {mayRetire ? (
                     <DropdownMenuItem onClick={() => setDialog('retire')}>
                       <PowerOff />
                       {t('deviceActions.retire.title')}
@@ -582,7 +595,9 @@ export default function DeviceDetailPage(): ReactElement {
                   ) : null}
                   {permissions.delete ? (
                     <>
-                      <DropdownMenuSeparator />
+                      {moreItems.slice(0, -1).some(Boolean) ? (
+                        <DropdownMenuSeparator />
+                      ) : null}
                       <DropdownMenuItem
                         variant='destructive'
                         onClick={() => setDialog('delete')}

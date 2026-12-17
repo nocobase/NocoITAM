@@ -255,7 +255,18 @@ function DomainList({
         ? domain.fields.find((field) => field.key === entry)!
         : entry,
   );
-  const [creating, setCreating] = useState(params.get('new') === '1');
+  // `?new=1` opens the create form whenever it appears, not only on the
+  // first render: the quick create in ⌘K lands on the list it is already
+  // on. Closing the form drops it again, so the next one is a change.
+  const [creating, setCreating] = useState(false);
+  const createRequested = params.get('new') === '1';
+  useEffect(() => {
+    if (createRequested && permissions.create) setCreating(true);
+  }, [createRequested, permissions.create]);
+  const closeCreate = () => {
+    setCreating(false);
+    clearPrefill();
+  };
   const [deleting, setDeleting] = useState<ItamRecord>();
   const impact = useDeleteImpact(domain.path, deleting?.id);
   const objectLabel = t(`${domain.i18n}.object`);
@@ -541,8 +552,11 @@ function DomainList({
 
       {domain.Create ? (
         <domain.Create
+          // A fresh form each time it opens: what an earlier one typed or
+          // created stays with it.
+          key={creating ? 'create' : 'create-closed'}
           open={creating}
-          onOpenChange={setCreating}
+          onOpenChange={(open) => (open ? setCreating(true) : closeCreate())}
           onCreated={(created) => {
             setCreating(false);
             void openCreated(created.id);
@@ -553,11 +567,9 @@ function DomainList({
           key={creating ? 'create' : 'create-closed'}
           open={creating}
           onOpenChange={(open) => {
-            setCreating(open);
-            if (!open) {
-              mutations.create.reset();
-              clearPrefill();
-            }
+            if (open) return setCreating(true);
+            mutations.create.reset();
+            closeCreate();
           }}
           title={t(`${domain.i18n}.new`)}
           fields={createFields}

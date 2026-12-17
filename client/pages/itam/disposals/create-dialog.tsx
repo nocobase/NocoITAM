@@ -124,24 +124,31 @@ export function DisposalCreateDialog({
   // empty — which the required check then refuses.
   const valueOf = (key: string): unknown =>
     key === 'ownerId' && !(key in values) ? currentUserId : values[key];
+  // Should submitting fail after the request was created, the next attempt
+  // submits that draft instead of creating another, as a purchase order's
+  // create dialog does.
+  const [draft, setDraft] = useState<ItamRecord>();
   const create = useMutation({
     mutationFn: async (submit: boolean) => {
-      const created = (
-        await api.request<{ data: ItamRecord }>({
-          path: DISPOSALS_PATH,
-          method: 'POST',
-          json: {
-            ...values,
-            // A lost device goes to nobody (2026-10-20): a recipient typed
-            // before the method changed is not sent.
-            ...(values.method === 'lossWriteOff'
-              ? { recipientVendorId: null, recipientName: null }
-              : {}),
-            ownerId: valueOf('ownerId'),
-            deviceIds,
-          },
-        })
-      ).data;
+      const created =
+        draft ??
+        (
+          await api.request<{ data: ItamRecord }>({
+            path: DISPOSALS_PATH,
+            method: 'POST',
+            json: {
+              ...values,
+              // A lost device goes to nobody (2026-10-20): a recipient typed
+              // before the method changed is not sent.
+              ...(values.method === 'lossWriteOff'
+                ? { recipientVendorId: null, recipientName: null }
+                : {}),
+              ownerId: valueOf('ownerId'),
+              deviceIds,
+            },
+          })
+        ).data;
+      setDraft(created);
       if (submit)
         await api.request({
           path: `${DISPOSALS_PATH}/${text(created.id)}/submit`,
@@ -150,10 +157,11 @@ export function DisposalCreateDialog({
         });
       return created;
     },
-    onSuccess: async (created) => {
+    // A draft created before a failed submission is a record too.
+    onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ['itam'] });
-      onCreated(created);
     },
+    onSuccess: (created) => onCreated(created),
   });
   // What the form asks for right now: the cascading rules decide what is
   // shown and what is required, and a resolved `required` also keeps an
@@ -214,7 +222,11 @@ export function DisposalCreateDialog({
         onOpenChange(next);
       }}
       title={t('disposals.new')}
-      description={t('disposals.newDescription')}
+      description={
+        draft
+          ? t('disposals.createdAsDraft', { no: text(draft.disposalNo) })
+          : t('disposals.newDescription')
+      }
       busy={create.isPending}
       error={create.error}
       disabled={!complete}
@@ -257,6 +269,9 @@ export function DisposalCreateDialog({
               reference={{ collection: 'devices' }}
               value={deviceIds}
               onChange={setDeviceIds}
+              // Once created, what it lists is the request's; a retry only
+              // submits it.
+              disabled={Boolean(draft)}
             />
           )}
         </div>
@@ -279,6 +294,7 @@ export function DisposalCreateDialog({
                 id={`disposal-${field.key}`}
                 field={field}
                 value={pairValue(field)}
+                disabled={Boolean(draft)}
                 onChange={(value) => {
                   setValues((current) => {
                     const next = { ...current, ...splitPair(field, value) };

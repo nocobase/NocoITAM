@@ -8,7 +8,13 @@ import {
   type InboxRegistry,
 } from '@nocobase/app-plugin-notification-in-app/client';
 import { useTranslation } from '@nocobase/i18n/client';
-import { MonitorCheck, Recycle, ShoppingCart, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  MonitorCheck,
+  Recycle,
+  ShoppingCart,
+  Sparkles,
+} from 'lucide-react';
 import { lazy, useEffect, useMemo, useRef, type ReactElement } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
@@ -26,6 +32,7 @@ import { ItamInboxTabs } from '@/components/itam/inbox-tabs';
 import { PagePane, RecordPane } from '@/components/itam/record-drawer';
 import { OpenFullPageContext } from '@/lib/itam/detail-chrome';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyDescription,
@@ -384,11 +391,36 @@ function lineOf(run: AgentRun, t: Translate): string {
     : '';
 }
 
+/**
+ * A suggestion beside the list, or on a narrow screen in its place: there
+ * the list and the entry take turns, so the entry leads back to the list,
+ * as the inbox's own items do.
+ */
 function ReviewDetail({
   id,
+  onBack,
 }: {
   readonly id: string | null;
   readonly onBack: () => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div className='min-w-0'>
+      <div className='px-4 pt-3 lg:hidden'>
+        <Button variant='ghost' size='sm' className='-ml-1.5' onClick={onBack}>
+          <ArrowLeft data-icon='inline-start' />
+          {t('common.backToList')}
+        </Button>
+      </div>
+      <ReviewDetailBody id={id} />
+    </div>
+  );
+}
+
+function ReviewDetailBody({
+  id,
+}: {
+  readonly id: string | null;
 }): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();

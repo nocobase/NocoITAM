@@ -154,7 +154,7 @@ function StockActions({
         json: input.body,
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['itam', STOCK_PATH] });
+      await queryClient.invalidateQueries({ queryKey: ['itam'] });
       setDialog(undefined);
       setHolderId(null);
       setQuantity(1);

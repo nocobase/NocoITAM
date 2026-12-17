@@ -259,9 +259,7 @@ export function PurchaseOrderCreateDialog({
       return order;
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ['itam', PURCHASE_ORDERS_PATH],
-      });
+      await queryClient.invalidateQueries({ queryKey: ['itam'] });
     },
     onSuccess: (order) => onCreated(order),
   });

@@ -2963,6 +2963,8 @@ const zhCN: AppResource = {
       '从设备页创建，只报废这台设备；要一起报废多台，请在报废列表中创建',
     devices: '报废设备',
     newDescription: '填写报废信息并选择设备；可先保存草稿，也可直接提交审批',
+    createdAsDraft:
+      '报废单 {{no}} 已保存为草稿；再点一次会接着处理这张单，不会重复创建',
     addDevice: '添加设备',
     noAssets: '尚未添加设备',
     noneForDevice: '没有报废记录',

@@ -12,6 +12,14 @@ export function describeEvent(
   const payload = row.payload ?? {};
   const label = (key: string) =>
     typeof payload[key] === 'string' ? payload[key] : '';
+  // The record the summary names, or the mark the timeline links in its
+  // place. A case of its own that names the linked record must use this,
+  // or the link falls back to plain text (a stocktake on a device's
+  // history did).
+  const target = () =>
+    targetOverride?.slot === 'target'
+      ? targetOverride.mark
+      : label('targetLabel');
   const status = (key: string) => {
     const value = payload[key];
     return typeof value === 'string'
@@ -216,7 +224,7 @@ export function describeEvent(
     case 'audited':
       return label('targetLabel')
         ? t('history.summaries.audited', {
-            target: label('targetLabel'),
+            target: target(),
             result: t(`enums.auditResult.${label('result')}`, {
               defaultValue: label('result'),
             }),
@@ -332,10 +340,7 @@ export function describeEvent(
     defaultValue: row.summary,
     count: Number(payload.count ?? 0),
     condition: label('condition'),
-    target:
-      targetOverride?.slot === 'target'
-        ? targetOverride.mark
-        : label('targetLabel'),
+    target: target(),
     from:
       targetOverride?.slot === 'from'
         ? targetOverride.mark
