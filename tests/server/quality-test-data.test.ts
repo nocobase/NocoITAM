@@ -6,6 +6,7 @@ import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
+import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { createStandaloneServer } from '../../server/standalone.js';
 import {
   ENTITY_ROUTES,
@@ -339,7 +340,7 @@ test('builds the quality dataset at startup, matching what the API enforces', as
   expect(again.manifest.entities).toEqual(manifest.entities);
 });
 
-test('checks attachment access before listing or storing files', async ({
+test('enforces attachment grants before every file repository action', async ({
   app,
   testApp,
   request,
@@ -354,37 +355,113 @@ test('checks attachment access before listing or storing files', async ({
     });
   const member = await login('member');
   const support = await login('support');
-  const filename = 'attachment-access.txt';
-  const list = (cookie = '') =>
-    request('/itamAttachments/findMany', {
+  const manager = await login('manager');
+  const post = (cookie: string, action: string, body: object) =>
+    request(`/itamAttachments/${action}`, {
       method: 'POST',
-      headers: { cookie, Origin: origin, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filter: { filename } }),
+      headers: {
+        cookie,
+        Origin: origin,
+        'Idempotency-Key': `${Date.now()}.${randomUUID()}`,
+        ...(body instanceof FormData
+          ? {}
+          : { 'Content-Type': 'application/json' }),
+      },
+      body: body instanceof FormData ? body : JSON.stringify(body),
     });
-  const upload = (cookie = '') => {
+  const files = (...names: string[]) => {
     const body = new FormData();
-    body.set('file', new File(['evidence'], filename, { type: 'text/plain' }));
-    return request('/itamAttachments/uploadOne', {
-      method: 'POST',
-      headers: { cookie, Origin: origin },
-      body,
-    });
+    for (const name of names)
+      body.append('file', new File(['evidence'], name, { type: 'text/plain' }));
+    return body;
   };
-
-  expect((await list()).status).toBe(401);
-  expect((await upload()).status).toBe(401);
-  expect((await list(member.cookie)).status).toBe(403);
-  expect((await upload(member.cookie)).status).toBe(403);
-  expect(await (await list(support.cookie)).json()).toMatchObject({ data: [] });
-
-  const created = await upload(support.cookie);
+  const filename = 'attachment-access.txt';
+  const created = await post(support.cookie, 'uploadOne', files(filename));
   expect(created.status).toBe(201);
-  const { data } = await created.json();
-  const listed = await list(support.cookie);
+  const {
+    data: {
+      record: { id },
+    },
+  } = await created.json();
+  const byId = { filter: { id } };
+  const list = () => post(support.cookie, 'findMany', { filter: { filename } });
+
+  for (const [cookie, status] of [
+    ['', 401],
+    [member.cookie, 403],
+  ] as const) {
+    for (const [action, body] of Object.entries({
+      findMany: {},
+      findOne: byId,
+      uploadOne: files(filename),
+      uploadMany: files(filename, filename),
+      deleteOne: byId,
+    })) {
+      const response = await post(cookie, action, body);
+      expect({ action, status: response.status }).toEqual({ action, status });
+      expect(await response.text()).not.toContain(filename);
+    }
+  }
+  // Support can read and upload, but only managers can delete.
+  expect((await post(support.cookie, 'deleteOne', byId)).status).toBe(403);
+  const listed = await list();
   expect(listed.status).toBe(200);
-  expect(await listed.json()).toMatchObject({
-    data: [{ id: data.record.id, filename }],
+  expect(await listed.json()).toMatchObject({ data: [{ id, filename }] });
+  const one = await post(support.cookie, 'findOne', byId);
+  expect(one.status).toBe(200);
+  expect(await one.json()).toMatchObject({ data: { id, filename } });
+  const batch = await post(
+    support.cookie,
+    'uploadMany',
+    files('a.txt', 'b.txt'),
+  );
+  expect(batch.status).toBe(201);
+  expect(await batch.json()).toMatchObject({ data: { createdCount: 2 } });
+
+  // File grants alone do not give access to an owner's attachments.
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  const key = 'attachment-maintainer';
+  await sets.create({
+    key,
+    grants: [
+      {
+        resource: { type: 'database.collection', id: 'main.attachmentLinks' },
+        actions: ['read', 'delete'].map((action) => ({
+          action,
+          policy: {
+            type: 'database',
+            fields: '*',
+            recordAccess: ['allRecords'],
+          },
+        })),
+      },
+    ],
   });
+  try {
+    await sets.assign({
+      subject: { type: 'user', id: member.user.id },
+      permissionSet: key,
+    });
+    expect((await post(member.cookie, 'findOne', byId)).status).toBe(200);
+    const linked = await manager.fetch(
+      `/itam/attachments/devices/${manifest.entities.devices[0].id}`,
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileIds: [id] }),
+      },
+    );
+    expect(linked.status).toBe(201);
+    expect((await post(member.cookie, 'findOne', byId)).status).toBe(403);
+    expect((await post(member.cookie, 'findMany', byId)).status).toBe(403);
+    expect((await post(member.cookie, 'findMany', {})).status).toBe(403);
+    expect((await post(support.cookie, 'findOne', byId)).status).toBe(200);
+    expect((await post(member.cookie, 'deleteOne', byId)).status).toBe(403);
+    expect((await post(manager.cookie, 'deleteOne', byId)).status).toBe(200);
+    expect(await (await list()).json()).toMatchObject({ data: [] });
+  } finally {
+    await sets.delete(key);
+  }
 });
 
 test('refuses a database holding business data it did not write', async ({
