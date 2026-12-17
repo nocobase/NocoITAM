@@ -293,6 +293,18 @@ function isZodError(error: unknown): error is ZodError {
 
 // --- Who may call a route, and how it is declared (2026-12-11) -------------
 
+export function itamAuthentication(
+  container: ServiceContainer,
+): MiddlewareHandler<AuthEnv> {
+  const auth = container.resolve(authenticationToken);
+  const scoped = auth.required({ scopedKeys: true });
+  const unscoped = auth.required();
+  return (context, next) =>
+    routeAcceptsScheme(context, 'runToken')
+      ? scoped(context, next)
+      : unscoped(context, next);
+}
+
 /**
  * The authentication and authorization every `/api/itam/*` route runs behind,
  * deciding per route from its own declaration (`describeRoute`):
@@ -308,13 +320,6 @@ function isZodError(error: unknown): error is ZodError {
  * grants (`decideFor`), so opening a read to a run never widens it.
  */
 export function itamAccess(container: ServiceContainer): MiddlewareHandler[] {
-  const auth = container.resolve(authenticationToken);
-  const scoped = auth.required({ scopedKeys: true });
-  const unscoped = auth.required();
-  const authenticate: MiddlewareHandler<AuthEnv> = (context, next) =>
-    routeAcceptsScheme(context, 'runToken')
-      ? scoped(context, next)
-      : unscoped(context, next);
   const run: MiddlewareHandler<AuthEnv> = async (context, next) => {
     const identity = runIdentityOf(context.get('auth'));
     if (!identity) return next();
@@ -336,7 +341,7 @@ export function itamAccess(container: ServiceContainer): MiddlewareHandler[] {
     );
   };
   return [
-    authenticate,
+    itamAuthentication(container),
     container.resolve(authorizationToken).middleware() as MiddlewareHandler,
     run,
   ];

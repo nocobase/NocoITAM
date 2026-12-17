@@ -5,9 +5,27 @@ function: Asset Steward and AI reviews
 ```json
 [
   {
+    "key": "assistant.scopedRead",
+    "title": "A team member looks up records through the assistant API",
+    "expected": "The member can read records granted to their team. A key limited to locations returns matching locations and denies access to devices even when the team can read them.",
+    "permission": true
+  },
+  {
+    "key": "assistant.planAccess",
+    "title": "A user reviews a proposed plan",
+    "expected": "The proposer can see the plan and its steps. A scoped API key cannot retrieve them from the list or the detail view.",
+    "permission": true
+  },
+  {
+    "key": "assistant.propose",
+    "title": "An agent proposes a change for a user to confirm",
+    "expected": "An authorized agent can leave a pending plan for the user. A scoped API key cannot add a plan.",
+    "permission": true
+  },
+  {
     "key": "assistant.planRunsAsConfirmer",
     "title": "A user confirms a proposed device assignment",
-    "expected": "The device shows the new holder when the confirmer can assign it. A refused step leaves that device unchanged.",
+    "expected": "The device shows the new holder when the confirmer can assign it. A refused step leaves that device unchanged. A scoped API key cannot execute the plan and the plan stays pending.",
     "permission": true
   },
   {
@@ -25,7 +43,8 @@ function: Asset Steward and AI reviews
   {
     "key": "assistant.decline",
     "title": "A user declines a proposed plan",
-    "expected": "The card shows the decision without executing the proposed actions."
+    "expected": "The card shows the decision without executing the proposed actions. A scoped API key cannot decline the plan and the plan stays pending.",
+    "permission": true
   },
   {
     "key": "assistant.review",
