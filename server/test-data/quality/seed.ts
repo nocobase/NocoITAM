@@ -13,6 +13,8 @@
  */
 import { createHash } from 'node:crypto';
 import type { Application } from '@nocobase/app-server/application';
+import { apiDocsToken } from '@nocobase/app-server/router';
+import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import { databaseManagerToken, type DatabaseManager } from '@nocobase/db';
@@ -508,12 +510,37 @@ async function generate(
 }
 
 /**
+ * The actions the API document declares (`x-cli.action`), by which Studio's
+ * permission scan judges the framework's and plugins' operations.
+ */
+async function documentedActions(app: Application): Promise<string[]> {
+  const document = await app.container.resolve(apiDocsToken).getDocument();
+  const actions = new Set<string>();
+  for (const item of Object.values(document.paths ?? {}))
+    for (const operation of Object.values(item ?? {})) {
+      const action = (operation as { 'x-cli'?: { action?: unknown } } | null)?.[
+        'x-cli'
+      ]?.action;
+      if (typeof action === 'string') actions.add(action);
+    }
+  return [...actions];
+}
+
+/**
  * The business actions a person holds, read from the running permission
  * sets: every `itam.<collection>/<action>` the register decides on, with
- * `.related` where a record scope narrows it; the ITAM settings item; and
- * the agent and command-line actions the gate gives them.
+ * `.related` where a record scope narrows it; the ITAM settings item; the
+ * agent and command-line actions the gate gives them; and every action the
+ * API document declares that they hold — `<type>:<id>/<action>` (pages,
+ * settings items) as the authorization decides it, any other as the Agents
+ * plugin's caller gate allows it (on the Agents routes that is all ITAM asks
+ * of a signed-in person) or, failing that, as the settings item of that id.
  */
-async function grantsOf(app: Application, userId: string): Promise<string[]> {
+async function grantsOf(
+  app: Application,
+  userId: string,
+  documented: readonly string[],
+): Promise<string[]> {
   const { container } = app;
   const authorization = container.resolve(authorizationToken);
   const principal = { type: 'user', id: userId };
@@ -541,8 +568,41 @@ async function grantsOf(app: Application, userId: string): Promise<string[]> {
     userId,
   } as never))
     grants.add(action);
+  const gate = await container
+    .resolve(agentsToken)
+    .gate.allowed({ kind: 'user', userId, displayName: userId } as never);
+  for (const action of documented) {
+    const typed = /^([^:/]+):(.+)\/([^/]+)$/.exec(action);
+    const bare = /^([^:/]+)\/([^/]+)$/.exec(action);
+    if (
+      typed
+        ? await access.can({
+            resource: { type: typed[1], id: typed[2] },
+            action: typed[3],
+          })
+        : gate.has(action) ||
+          // The Config plugin documents its settings item by its bare id
+          // (`config.application/read` for `settings:config.application`).
+          (!!bare &&
+            (await access.can({
+              resource: { type: 'settings', id: bare[1] },
+              action: bare[2],
+            })))
+    )
+      grants.add(action);
+  }
   return [...grants].sort();
 }
+
+const isPurchaseOrder = (entity: QualityEntity) =>
+  entity === 'purchaseOrders' || entity === 'submittedPurchaseOrders';
+
+/**
+ * A record path as the API document writes it: master data's shared routes
+ * take the collection as a parameter (`master/{collection}`).
+ */
+const templateOf = (path: string) =>
+  path.startsWith('master/') ? 'master/{collection}' : path;
 
 /** The extra lists a record's own operations carry, beyond update and delete. */
 function operationLists(
@@ -553,15 +613,24 @@ function operationLists(
   const at = (operation: string) => `POST /api/itam/${path}/{id}/${operation}`;
   switch (entity) {
     case 'purchaseOrders':
-      // Only the owner changes the lines or sends the request.
+      // Only the owner edits it, changes the lines or sends the request.
       return [
         {
-          write: [owner],
-          on: [`PUT /api/itam/${path}/{id}/lines`, at('submit')],
+          write: editorsOf(owner, entity),
+          on: [
+            `PATCH /api/itam/${path}/{id}`,
+            `PUT /api/itam/${path}/{id}/lines`,
+            at('submit'),
+          ],
         },
       ];
     case 'submittedPurchaseOrders':
       return [
+        // Nobody edits it while it waits for a decision.
+        {
+          write: editorsOf(owner, entity),
+          on: [`PATCH /api/itam/${path}/{id}`],
+        },
         // Only the approver it names decides it.
         { write: [QUALITY_APPROVER], on: [at('decide')] },
         // Only the owner takes it back.
@@ -584,6 +653,7 @@ async function manifestOf(
   app: Application,
   state: QualityState,
 ): Promise<QualityManifest> {
+  const documented = await documentedActions(app);
   const identities: ManifestIdentity[] = [];
   for (const spec of QUALITY_IDENTITIES) {
     const name = username(spec.key);
@@ -595,7 +665,7 @@ async function manifestOf(
       source: 'generated',
       purpose: spec.purpose,
       signIn: { email: emailOf(name) },
-      grants: await grantsOf(app, state.identities[spec.key]),
+      grants: await grantsOf(app, state.identities[spec.key], documented),
     });
   }
   const entities: QualityManifest['entities'] = {};
@@ -633,7 +703,11 @@ async function manifestOf(
           id,
           markers,
           read,
-          write: editorsOf(owner, entity),
+          // A purchase order's other operations go by their own grants;
+          // editing it is the owner's alone (an entry of its own below).
+          write: isPurchaseOrder(entity)
+            ? readersOf()
+            : editorsOf(owner, entity),
           readBack: `/api/itam/${path}/${id}`,
           boundary: 'record-action',
         },
@@ -644,7 +718,7 @@ async function manifestOf(
           read,
           write: deletersOf(entity),
           boundary: 'record-action',
-          on: [`DELETE /api/itam/${path}/{id}`],
+          on: [`DELETE /api/itam/${templateOf(path)}/{id}`],
         },
         ...operationLists(entity, owner, path).map(
           (lists): ProtectedRecord => ({
@@ -666,6 +740,10 @@ async function manifestOf(
     const prefix = `/api/itam/${ENTITY_ROUTES[entity].path}/*`;
     if (id && !paths[prefix]) paths[prefix] = { id };
   }
+  // Master data's shared routes take the collection as a parameter; the
+  // collection is bound to people, so `{id}` is the support person's employee.
+  if (support.people)
+    paths['/api/itam/master/{collection}/*'] = { id: support.people };
   return {
     seed: QUALITY_SEED,
     identities,
