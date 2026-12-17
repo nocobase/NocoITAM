@@ -44,6 +44,7 @@ function PluginDemoSettings(): ReactElement {
             itamPlans: 'navigation.agentWork',
             deviceSyncRuns: 'settings.deviceSync.title',
             managedDevices: 'settings.deviceSync.title',
+            agConversations: 'ai.conversations.list',
           };
           return t(keys[id] ?? `navigation.${id}`);
         }}
