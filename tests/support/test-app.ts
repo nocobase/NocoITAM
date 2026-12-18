@@ -16,6 +16,7 @@ import globalSearch from '@nocobase/app-plugin-global-search/server';
 import ItamProvider from '../../server/providers/itam/index.js';
 import { registerItamImportExport } from '../../server/providers/itam/import-export.js';
 import { registerItamGlobalSearch } from '../../server/providers/itam/global-search.js';
+import { requireTestUser } from './test-auth.js';
 import { createTestDatabase, type TestDatabase } from './test-database.js';
 
 /**
@@ -140,17 +141,8 @@ export async function createTestApp(
     },
   } as never);
 
-  const authRequired: MiddlewareHandler = async (context, next) => {
-    const user = context.req.header('x-test-user');
-    if (!user) {
-      return context.json({ code: 'UNAUTHENTICATED' }, 401);
-    }
-    // The session the real plugin sets, for routes that read the user from it.
-    context.set('auth', { user: { id: user }, session: {} } as never);
-    await next();
-  };
   container.instance(authenticationToken, {
-    required: () => authRequired,
+    required: () => requireTestUser,
     optional: () => (async (_context, next) => next()) as MiddlewareHandler,
   } as never);
 
