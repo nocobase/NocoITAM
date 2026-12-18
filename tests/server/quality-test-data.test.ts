@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
+import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
@@ -39,8 +39,18 @@ const test = createAppTest({
   },
 });
 
-const readManifest = async (file: string) =>
-  JSON.parse(await readFile(file, 'utf8')) as QualityManifest;
+async function qualityFixture(testApp: TestApp) {
+  const file = testApp.application.paths.storage('quality/manifest.json');
+  const manifest = JSON.parse(await readFile(file, 'utf8')) as QualityManifest;
+  const identity = (key: string) => {
+    const found = manifest.identities.find((i) => i.key === key);
+    if (!found) throw new Error(`No ${key} identity.`);
+    return found;
+  };
+  const login = (key: string) =>
+    signIn(testApp, { email: identity(key).signIn.email, password });
+  return { manifest, identity, login };
+}
 
 /** The body each guarded operation needs, so a refusal is the rule and not the input. */
 const bodyFor = (
@@ -123,18 +133,10 @@ async function expectRefusal(
   expect({ label, status: response.status }).toEqual({ label, status: 403 });
 }
 
-test('builds the quality dataset at startup, matching what the API enforces', async ({
-  app,
+test('builds the quality dataset and role grants at startup', async ({
   testApp,
 }) => {
-  const manifest = await readManifest(
-    app.paths.storage('quality/manifest.json'),
-  );
-  const identity = (key: string) => {
-    const found = manifest.identities.find((i) => i.key === key);
-    if (!found) throw new Error(`No ${key} identity.`);
-    return found;
-  };
+  const { manifest, identity } = await qualityFixture(testApp);
   expect(manifest.identities.map((i) => i.key)).toEqual([
     'administrator',
     'manager',
@@ -185,13 +187,16 @@ test('builds the quality dataset at startup, matching what the API enforces', as
     });
   expect(manifest.disposableIdentities).toHaveLength(8);
   expect(JSON.stringify(manifest)).not.toContain(password);
+});
 
+test('enforces the quality manifest for each identity and operation', async ({
+  app,
+  testApp,
+}) => {
+  const { manifest, identity, login } = await qualityFixture(testApp);
   const sessions = new Map<string, Awaited<ReturnType<typeof signIn>>>();
   for (const { key } of manifest.identities)
-    sessions.set(
-      key,
-      await signIn(testApp, { email: identity(key).signIn.email, password }),
-    );
+    sessions.set(key, await login(key));
   const send = (key: string, method: string, path: string, body?: unknown) =>
     sessions.get(key)!.fetch(path.replace(/^\/api/, ''), {
       method,
@@ -409,18 +414,10 @@ test('builds the quality dataset at startup, matching what the API enforces', as
 });
 
 test('settings are readable after sign-in but only IT can update them', async ({
-  app,
   testApp,
   request,
 }) => {
-  const manifest = await readManifest(
-    app.paths.storage('quality/manifest.json'),
-  );
-  const login = (key: string) =>
-    signIn(testApp, {
-      email: manifest.identities.find((user) => user.key === key)!.signIn.email,
-      password,
-    });
+  const { login } = await qualityFixture(testApp);
   const member = await login('member');
   const support = await login('support');
   const path = '/itam/settings';
@@ -478,14 +475,7 @@ test('enforces attachment grants before every file repository action', async ({
   testApp,
   request,
 }) => {
-  const manifest = await readManifest(
-    app.paths.storage('quality/manifest.json'),
-  );
-  const login = (key: string) =>
-    signIn(testApp, {
-      email: manifest.identities.find((user) => user.key === key)!.signIn.email,
-      password,
-    });
+  const { manifest, login } = await qualityFixture(testApp);
   const member = await login('member');
   const support = await login('support');
   const manager = await login('manager');
