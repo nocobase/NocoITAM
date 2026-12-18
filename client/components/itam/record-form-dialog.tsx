@@ -229,7 +229,12 @@ export function RecordFormDialog({
   // fields, and is brought into view in a form long enough to scroll.
   const generalErrorRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (generalError) generalErrorRef.current?.focus();
+    if (generalError) {
+      // Centred rather than scrolled just into view, so the title above it
+      // stays visible in a form that scrolls.
+      generalErrorRef.current?.focus({ preventScroll: true });
+      generalErrorRef.current?.scrollIntoView({ block: 'center' });
+    }
   }, [error, generalError]);
   const discard = useDiscardConfirm({
     open,

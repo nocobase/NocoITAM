@@ -84,7 +84,12 @@ export function ConfirmDialog({
   // Guideline T3.6: the failure stands above the inputs, in view.
   const messageRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (message) messageRef.current?.focus();
+    if (message) {
+      // Centred rather than scrolled just into view, so the title above it
+      // stays visible in a form that scrolls.
+      messageRef.current?.focus({ preventScroll: true });
+      messageRef.current?.scrollIntoView({ block: 'center' });
+    }
   }, [error, message]);
   // Guideline T3.9: input typed into the dialog is not lost unasked.
   const discard = useDiscardConfirm({
