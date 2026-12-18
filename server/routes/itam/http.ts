@@ -397,7 +397,7 @@ export const ItamRecord = z.record(z.string(), z.unknown()).meta({
 });
 
 /** What a list answers: one page of records and how many there are in all. */
-export const ItamPage = z
+const ItamPage = z
   .object({
     data: z.array(ItamRecord),
     total: z.number().int(),
@@ -407,7 +407,7 @@ export const ItamPage = z
   .meta({ ref: 'ItamPage' });
 
 /** A record's history, newest first: events and field changes. */
-export const ItamHistoryPage = z
+const ItamHistoryPage = z
   .object({
     data: z.array(ItamRecord),
     total: z.number().int(),
@@ -415,7 +415,7 @@ export const ItamHistoryPage = z
   .meta({ ref: 'ItamHistoryPage' });
 
 /** A JSON response whose whole body is `schema` (ITAM's lists are not `{ data, meta }`). */
-export const bodyResponse = (
+const bodyResponse = (
   schema: ZodType,
   description = 'OK',
 ): ApiResponseObject => ({
@@ -462,7 +462,7 @@ export const LIST_QUERY: readonly RouteParameter[] = [
  * The body of the errors ITAM's handlers answer themselves (`errorResponse`):
  * not the standard error body, which authentication and authorization answer.
  */
-export const ItamError = z
+const ItamError = z
   .object({
     code: z.enum([
       'VALIDATION',

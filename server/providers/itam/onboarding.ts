@@ -46,10 +46,10 @@ import { DEFAULT_ITAM_SETTINGS, type SettingsService } from './settings.js';
  * last day to order it (`purchaseLeadDays` before it must be made ready).
  */
 
-export type KitTargetType = 'model' | 'category' | 'softwareProduct';
-export type KitItemKind = 'device' | 'stock' | 'entitlement';
+type KitTargetType = 'model' | 'category' | 'softwareProduct';
+type KitItemKind = 'device' | 'stock' | 'entitlement';
 
-export interface OnboardingKit {
+interface OnboardingKit {
   readonly id: string;
   readonly name: string;
   readonly departmentId: string;
@@ -57,7 +57,7 @@ export interface OnboardingKit {
 }
 
 /** Something the person has towards an item, or that is proposed for it. */
-export interface PlanThing {
+interface PlanThing {
   readonly type: 'device' | 'stock' | 'seat';
   /** The device, the stock item or the entitlement. */
   readonly id: string;
@@ -113,7 +113,7 @@ export interface PlanThing {
  * Where a planned thing comes from, since it is not in stock now: an open
  * purchase order, or somebody leaving who hands it back.
  */
-export interface PlanSupply {
+interface PlanSupply {
   readonly kind: 'order' | 'return';
   /**
    * The first day it can be handed over: the order's expected arrival, or
@@ -134,14 +134,14 @@ export interface PlanSupply {
  * between them turns on: what Asset Steward is shown when it picks in the
  * background (`onboarding-advisor.ts`).
  */
-export interface PlanCandidate {
+interface PlanCandidate {
   readonly id: string;
   readonly label: string;
   readonly facts: Readonly<Record<string, string | number | boolean | null>>;
 }
 
 /** Asset Steward's latest background run for this joiner, as the card shows it. */
-export interface PlanAdvice {
+interface PlanAdvice {
   readonly runId: string;
   readonly status: 'running' | 'ready' | 'failed';
   readonly summary: string | null;
@@ -152,7 +152,7 @@ export interface PlanAdvice {
   readonly finishedAt: string | null;
 }
 
-export interface OnboardingPlanLine {
+interface OnboardingPlanLine {
   /** The item's identity across runs: `<target type>:<target id>`. */
   readonly key: string;
   readonly target: {
@@ -216,7 +216,7 @@ export interface OnboardingPlanLine {
 }
 
 /** An open order the plan counts on: one raised for them, or drawn on. */
-export interface PlanOrder {
+interface PlanOrder {
   readonly id: string;
   readonly orderNo: string;
   readonly status: string;
@@ -248,7 +248,7 @@ export interface OnboardingPlan {
  * A JSON list of strings — the items marked 不需要, a department's
  * positions — however the column came back.
  */
-export function stringList(value: unknown): string[] {
+function stringList(value: unknown): string[] {
   const list =
     typeof value === 'string'
       ? (() => {
@@ -263,7 +263,7 @@ export function stringList(value: unknown): string[] {
 }
 
 /** How long before somebody's first day they may be entered and be a joiner. */
-export const JOINER_ENTERED_WITHIN_DAYS = 30;
+const JOINER_ENTERED_WITHIN_DAYS = 30;
 
 /**
  * Whether somebody is a joiner rather than an employee entered after the
@@ -470,7 +470,7 @@ export interface OnboardingService {
   departmentKits(departmentId: string): Promise<DepartmentKits | null>;
 }
 
-export interface KitSummary {
+interface KitSummary {
   readonly id: string;
   readonly name: string;
   readonly departmentId: string;
@@ -478,7 +478,7 @@ export interface KitSummary {
   readonly items: unknown;
 }
 
-export interface DepartmentKits {
+interface DepartmentKits {
   readonly department: { readonly id: string; readonly name: string };
   readonly defaultKit: KitSummary | null;
   /** The kit a department with no default of its own takes, and whose. */

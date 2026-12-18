@@ -34,9 +34,9 @@ export const REPORT_NAMES = [
   'auditResults',
   'changes',
 ] as const;
-export type ReportName = (typeof REPORT_NAMES)[number];
+type ReportName = (typeof REPORT_NAMES)[number];
 
-export interface ReportFilters {
+interface ReportFilters {
   readonly from?: string;
   readonly to?: string;
   readonly locationId?: string;
@@ -44,7 +44,7 @@ export interface ReportFilters {
   readonly categoryId?: string;
 }
 
-export interface ReportSection {
+interface ReportSection {
   readonly key: string;
   readonly columns: readonly string[];
   readonly rows: readonly Row[];

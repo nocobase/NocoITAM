@@ -258,7 +258,7 @@ export const MASTER_DATA_COLLECTIONS: readonly ItamCollectionDefinition[] = [
   },
 ];
 
-export const DEVICE_COST_FIELDS: readonly string[] = [
+const DEVICE_COST_FIELDS: readonly string[] = [
   'purchasePrice',
   'bookValue',
   'depreciatedAmount',
@@ -329,7 +329,7 @@ export const DEVICES_COLLECTION: ItamCollectionDefinition = {
 };
 
 /** Prices live on the purchase receipts, gated with the order's cost fields. */
-export const STOCK_COST_FIELDS: readonly string[] = [];
+const STOCK_COST_FIELDS: readonly string[] = [];
 
 export const STOCK_ITEMS_COLLECTION: ItamCollectionDefinition = {
   name: 'stockItems',
@@ -361,11 +361,8 @@ export const STOCK_ITEMS_COLLECTION: ItamCollectionDefinition = {
   defaultSort: 'name',
 };
 
-export const ENTITLEMENT_COST_FIELDS: readonly string[] = [
-  'unitPrice',
-  'annualCost',
-];
-export const ENTITLEMENT_SENSITIVE_FIELDS: readonly string[] = ['productKey'];
+const ENTITLEMENT_COST_FIELDS: readonly string[] = ['unitPrice', 'annualCost'];
+const ENTITLEMENT_SENSITIVE_FIELDS: readonly string[] = ['productKey'];
 
 /**
  * Software entitlements of both kinds in one collection: the perpetual
@@ -427,7 +424,7 @@ export const ENTITLEMENTS_COLLECTION: ItamCollectionDefinition = {
   defaultSort: 'name',
 };
 
-export const PURCHASE_ORDER_COST_FIELDS: readonly string[] = ['estimatedTotal'];
+const PURCHASE_ORDER_COST_FIELDS: readonly string[] = ['estimatedTotal'];
 
 export const PURCHASE_ORDERS_COLLECTION: ItamCollectionDefinition = {
   name: 'purchaseOrders',
@@ -496,7 +493,7 @@ export const APPROVALS_COLLECTION: ItamCollectionDefinition = {
   defaultSort: 'requestedAt',
 };
 
-export const ATTACHMENTS_COLLECTION: ItamCollectionDefinition = {
+const ATTACHMENTS_COLLECTION: ItamCollectionDefinition = {
   name: 'attachmentLinks',
   title: 'Attachments',
   actions: ['read', 'create', 'delete'],
@@ -506,7 +503,7 @@ export const ATTACHMENTS_COLLECTION: ItamCollectionDefinition = {
   defaultSort: 'createdAt',
 };
 
-export const REPAIR_COST_FIELDS: readonly string[] = ['cost', 'quoteAmount'];
+const REPAIR_COST_FIELDS: readonly string[] = ['cost', 'quoteAmount'];
 
 export const REPAIRS_COLLECTION: ItamCollectionDefinition = {
   name: 'repairs',
@@ -586,7 +583,7 @@ export const AUDIT_TASKS_COLLECTION: ItamCollectionDefinition = {
   defaultSort: 'plannedStart',
 };
 
-export const DISPOSAL_COST_FIELDS: readonly string[] = [
+const DISPOSAL_COST_FIELDS: readonly string[] = [
   'bookValueTotal',
   'proceeds',
   'expenses',
@@ -638,7 +635,7 @@ export const DISPOSALS_COLLECTION: ItamCollectionDefinition = {
   defaultSort: 'createdAt',
 };
 
-export const SYSTEM_COLLECTIONS: readonly ItamCollectionDefinition[] = [
+const SYSTEM_COLLECTIONS: readonly ItamCollectionDefinition[] = [
   {
     name: 'purchaseOrderLines',
     title: 'Purchase order lines',

@@ -14,7 +14,7 @@ import { STOCK_I18N, STOCK_KINDS, STOCK_PATH, STOCK_ROUTES } from './stock.js';
  * registered here. Every collection with a detail page has an entry, keyed
  * by its route segment.
  */
-export interface RecordView {
+interface RecordView {
   readonly collection: string;
   /** API path under /api, e.g. `itam/devices`. */
   readonly path: string;

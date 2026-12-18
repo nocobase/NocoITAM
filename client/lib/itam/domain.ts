@@ -74,7 +74,7 @@ export interface DomainTreeProps {
 }
 
 /** One list a tab counts; a tab counting several sums them. */
-export interface RowCountRequest {
+interface RowCountRequest {
   readonly path: string;
   readonly queryKey: readonly unknown[];
   readonly distinct?: string;

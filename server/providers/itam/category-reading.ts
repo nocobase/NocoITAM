@@ -15,7 +15,7 @@ import { BusinessRuleError } from './errors.js';
  */
 
 /** The rules and defaults a category's new records start with. */
-export const CATEGORY_SETTING_KEYS = [
+const CATEGORY_SETTING_KEYS = [
   'requiresSerial',
   'assignableToPerson',
   'depreciationMethod',
@@ -170,7 +170,7 @@ const isKey = (key: unknown): key is string =>
 const TYPES = ['text', 'number', 'date', 'select', 'boolean'];
 
 /** Extended fields as a template takes them: valid, unique keys only. */
-export function templateFields(value: unknown): Row[] {
+function templateFields(value: unknown): Row[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
   return value.flatMap((entry: Row) => {

@@ -48,7 +48,7 @@ export const collectionTitleOf = (collection: string) =>
   authzTitle(`collections.${collection}`);
 
 /** What the permission workspace calls one operation, worded as its page words it. */
-export const operationTitleOf = (collection: string, action: string) =>
+const operationTitleOf = (collection: string, action: string) =>
   authzTitle(`operations.${collection}.${action}`);
 
 /** The settings item 设置 → 通用 is granted through, and its two actions. */
@@ -66,7 +66,7 @@ const CRUD = new Set(['read', 'create', 'update', 'delete']);
  */
 const READ_ONLY = new Set(['export', 'viewKey']);
 
-export const databaseActionOf = (action: string): 'read' | 'update' =>
+const databaseActionOf = (action: string): 'read' | 'update' =>
   READ_ONLY.has(action) ? 'read' : 'update';
 
 export const operationsOf = (

@@ -14,7 +14,7 @@ import { normalizeCode } from './receipt-plan.js';
  * never forced onto the nearest record. Nothing is saved: the dialog shows
  * the result for the requester to check, complete and save.
  */
-export interface CaptureLineInput {
+interface CaptureLineInput {
   readonly itemType?: string | null;
   readonly modelId?: string | null;
   readonly softwareProductId?: string | null;
@@ -27,7 +27,7 @@ export interface CaptureLineInput {
 }
 
 /** A form field as AI 整理 filled it (`client/lib/itam/capture-fields.ts`). */
-export interface CaptureFieldInput {
+interface CaptureFieldInput {
   readonly key: string;
   readonly type: string;
   /** The register a reference names: one of `REFERENCE_REGISTERS`. */
@@ -44,7 +44,7 @@ export interface CaptureInput {
   readonly uncertain?: readonly string[];
 }
 
-export interface CapturedLine {
+interface CapturedLine {
   readonly itemType: LineItemType;
   readonly modelId: string | null;
   readonly softwareProductId: string | null;
@@ -55,7 +55,7 @@ export interface CapturedLine {
   readonly description: string | null;
 }
 
-export interface UnmatchedLine {
+interface UnmatchedLine {
   readonly description: string;
   readonly partCode: string | null;
   readonly quantity: number;
@@ -127,7 +127,7 @@ export function byName<
  * begins with, when that code is long enough to mean something and leaves
  * at most three characters over. The line is then marked 请核对.
  */
-export function modelByCodePrefix<T extends { readonly code: string | null }>(
+function modelByCodePrefix<T extends { readonly code: string | null }>(
   models: readonly T[],
   code: string,
 ): T | undefined {
@@ -349,7 +349,7 @@ const REFERENCE_NAMES_LIMIT = 300;
  * a currency only a code, a reference the record it names. What a reference
  * names that the books do not hold comes back as unplaced, never forced.
  */
-export async function resolveFields(
+async function resolveFields(
   database: DatabaseManager,
   fields: readonly CaptureFieldInput[],
   read: Readonly<Record<string, string | null>>,
@@ -424,7 +424,7 @@ export async function resolveFields(
  * entitlements are those editions. Of the products a name starts with, the
  * longest counts, so "Adobe Acrobat Pro" is Adobe Acrobat, not Adobe.
  */
-export function productByName<
+function productByName<
   T extends { readonly id: string; readonly name: string },
 >(rows: readonly T[], name: string): T | undefined {
   const wanted = bareName(name);

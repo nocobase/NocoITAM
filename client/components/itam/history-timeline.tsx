@@ -92,7 +92,7 @@ function TargetName({
  * written before it was recorded, and `human` on a person's own edit —
  * neither is shown, because saying so on every line says nothing.
  */
-export type HistoryOrigin =
+type HistoryOrigin =
   'human' | 'agent' | 'ai' | 'import' | 'schedule' | 'sync' | 'install';
 
 export interface HistoryEvent {
@@ -105,7 +105,7 @@ export interface HistoryEvent {
   readonly createdAt: string;
 }
 
-export interface ChangeLogEntry {
+interface ChangeLogEntry {
   readonly origin?: HistoryOrigin | null;
   readonly id: string;
   readonly action: string;
@@ -124,7 +124,7 @@ const STATUS_ENUMS: Readonly<Record<string, string>> = {
 };
 
 /** One line of the merged timeline: an event, the fields it changed, or both. */
-export interface TimelineItem {
+interface TimelineItem {
   readonly origin?: HistoryOrigin | null;
   readonly id: string;
   readonly createdAt: string;

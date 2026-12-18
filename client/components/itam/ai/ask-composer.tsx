@@ -255,7 +255,7 @@ export function AskComposer({
 }
 
 /** A file the question carries, removable; faded while it uploads, red when refused. */
-export function FileChip({
+function FileChip({
   file,
   onRemove,
 }: {

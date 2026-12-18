@@ -21,8 +21,6 @@ export const SLUGS = {
   guidance: 'guidance',
 } as const;
 
-export type AgentSlug = (typeof SLUGS)[keyof typeof SLUGS];
-
 export const workOfSlug = (slug: string): WorkName | undefined =>
   (Object.entries(SLUGS) as [string, string][]).find(
     ([key, value]) =>

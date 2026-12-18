@@ -19,7 +19,7 @@ import { BackArrow } from './back-arrow.js';
 import { EditableTitle } from './editable-title.js';
 import { StatCards, type StatCard } from './stat-cards.js';
 
-export interface DetailTab {
+interface DetailTab {
   readonly key: string;
   readonly label: ReactNode;
   /** Relative path under the detail route. */
@@ -35,7 +35,7 @@ export interface SummaryItem {
   readonly value: ReactNode;
 }
 
-export interface TitleEdit {
+interface TitleEdit {
   /** The editable part of the title. */
   readonly value: string;
   /** Fixed text before it, e.g. the device number. */

@@ -56,7 +56,7 @@ export const AUDIT_RESULTS = [
   'notFound',
   'unregistered',
 ] as const;
-export type AuditResult = (typeof AUDIT_RESULTS)[number];
+type AuditResult = (typeof AUDIT_RESULTS)[number];
 export const AUDIT_RESOLUTIONS = [
   /** Writes every value the count recorded back onto the device. */
   'updateToActual',
@@ -65,21 +65,21 @@ export const AUDIT_RESOLUTIONS = [
   'markVerified',
   'unresolved',
 ] as const;
-export type AuditResolution = (typeof AUDIT_RESOLUTIONS)[number];
+type AuditResolution = (typeof AUDIT_RESOLUTIONS)[number];
 const DIFFERENCES: readonly AuditResult[] = [
   'mismatch',
   'notFound',
   'unregistered',
 ];
 
-export interface AuditScope {
+interface AuditScope {
   readonly locationIds?: readonly string[];
   readonly departmentIds?: readonly string[];
   readonly categoryIds?: readonly string[];
   readonly deviceIds?: readonly string[];
 }
 
-export interface AuditTaskInput extends Row {
+interface AuditTaskInput extends Row {
   readonly name: string;
   readonly scope: AuditScope;
   readonly plannedStart: string;
@@ -106,13 +106,13 @@ export interface CountInput {
   readonly notes?: string | null;
 }
 
-export interface UnregisteredInput {
+interface UnregisteredInput {
   readonly label: string;
   readonly actualLocationId?: string | null;
   readonly notes?: string | null;
 }
 
-export interface ResolveInput {
+interface ResolveInput {
   readonly itemId: string;
   readonly resolution: AuditResolution;
   /**

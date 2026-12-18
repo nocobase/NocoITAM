@@ -43,7 +43,7 @@ import {
  * its reads need on the command line. Its list, record and history are open
  * to Asset Steward; delete-impact and every write are not.
  */
-export interface CrudApi {
+interface CrudApi {
   readonly docs: ItamApi;
   /** In a summary: `device`, `purchase order`. */
   readonly noun: string;
@@ -62,7 +62,7 @@ export interface CrudApi {
  * delete-impact, create, update, delete. Domain-specific operations are
  * registered on the returned router by the caller.
  */
-export interface CrudService {
+interface CrudService {
   list(
     options: ListOptions,
     conditions: DatabaseAuthorizationConditions,
@@ -121,7 +121,7 @@ export interface CrudRoutesOptions {
   ) => void;
 }
 
-export interface CrudHelpers {
+interface CrudHelpers {
   readonly decide: (
     context: ItamContext,
     action: string,

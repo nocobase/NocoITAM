@@ -40,7 +40,7 @@ export interface ApproverRange {
   readonly approvers: readonly ApproverPerson[];
 }
 
-export interface ApproverPerson {
+interface ApproverPerson {
   readonly id: string;
   readonly name: string;
   readonly roles?: readonly { readonly key: string; readonly title: string }[];

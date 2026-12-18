@@ -445,7 +445,7 @@ function addWriteFields(grant: PermissionGrant): {
 }
 
 /** Rewrites a stored Collection grant whose policies use the old field shape. */
-export function normalizeGrantFields(grant: PermissionGrant): {
+function normalizeGrantFields(grant: PermissionGrant): {
   grant: PermissionGrant;
   changed: boolean;
 } {

@@ -27,7 +27,7 @@ import { LIFECYCLE_DEFINITION_FIELD } from './definition-field.js';
 
 export const REPAIR_LIFECYCLE = 'repairs';
 
-export type RepairState =
+type RepairState =
   | 'inProgress'
   | 'repaired'
   | 'unrepairable'
@@ -43,7 +43,7 @@ const FINISHED: readonly RepairState[] = [
   'scrapped',
 ];
 
-export interface RepairRecord extends LifecycleRecord {
+interface RepairRecord extends LifecycleRecord {
   readonly result: RepairState;
   readonly ownerId?: unknown;
 }

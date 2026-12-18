@@ -9,7 +9,7 @@ import type { Row } from './collection-query.js';
  * beside them (`TYPED_REFERENCES`). `user` is the authentication plugin's
  * account table (owners, executors).
  */
-export const REFERENCE_FIELDS: Readonly<Record<string, string>> = {
+const REFERENCE_FIELDS: Readonly<Record<string, string>> = {
   modelId: 'models',
   categoryId: 'categories',
   manufacturerId: 'manufacturers',
@@ -32,7 +32,7 @@ export const REFERENCE_FIELDS: Readonly<Record<string, string>> = {
 };
 
 /** A reference whose collection its type field names (person / location / device). */
-export const TYPED_REFERENCES: Readonly<Record<string, string>> = {
+const TYPED_REFERENCES: Readonly<Record<string, string>> = {
   assigneeId: 'assigneeType',
   holderId: 'holderType',
   reservedForId: 'reservedForType',

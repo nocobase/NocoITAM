@@ -34,18 +34,18 @@ import {
  * and ends `saved` (the receiver received the batch), `discarded` (closed
  * without saving) or `failed` (the assistant could not read it).
  */
-export const RECEIPT_RUN_STATUSES = [
+const RECEIPT_RUN_STATUSES = [
   'reading',
   'drafted',
   'saved',
   'discarded',
   'failed',
 ] as const;
-export type ReceiptRunStatus = (typeof RECEIPT_RUN_STATUSES)[number];
+type ReceiptRunStatus = (typeof RECEIPT_RUN_STATUSES)[number];
 
 const OPEN: ReadonlySet<string> = new Set(['reading', 'drafted']);
 
-export interface ReceiptRunSummary {
+interface ReceiptRunSummary {
   /** Runs by how they ended (or stand). */
   readonly runs: Readonly<Record<ReceiptRunStatus, number>>;
   /** What the receivers kept of the saved runs' plans, field by field. */

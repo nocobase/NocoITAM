@@ -66,16 +66,6 @@ export const PO_REASONS = [
   'faultReplacement',
   'other',
 ] as const;
-export const PO_STATUSES = [
-  'draft',
-  'pendingApproval',
-  'approved',
-  'rejected',
-  'ordered',
-  'partiallyReceived',
-  'completed',
-  'cancelled',
-] as const;
 export const LINE_ITEM_TYPES = [
   'device',
   'accessory',
@@ -95,7 +85,7 @@ export interface LineInput {
   readonly unitPrice?: number | null;
 }
 
-export interface ReceiveInput {
+interface ReceiveInput {
   readonly lineId: string;
   readonly quantity: number;
   readonly notes?: string | null;
@@ -108,7 +98,7 @@ export interface ReceiveInput {
   readonly extra?: Row;
 }
 
-export interface ReceiveBatchInput {
+interface ReceiveBatchInput {
   readonly runId?: string | null;
   readonly receipts: readonly ReceiveInput[];
 }

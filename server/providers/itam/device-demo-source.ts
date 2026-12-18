@@ -18,7 +18,7 @@ import type {
  */
 
 /** The platform ids the demo gives its records (`demo.ts`). */
-export const isDemoExternalId = (externalId: string): boolean =>
+const isDemoExternalId = (externalId: string): boolean =>
   externalId.startsWith('demo-') || externalId.includes(':demo-');
 
 /** The platforms whose records include the demo's. */

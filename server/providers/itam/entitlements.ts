@@ -48,7 +48,6 @@ import { addDays, dbDateTime, isoDate, today } from './dates.js';
  * annualised cost follows its billing cycle.
  */
 export const ENTITLEMENT_KINDS = ['perpetual', 'subscription'] as const;
-export type EntitlementKind = (typeof ENTITLEMENT_KINDS)[number];
 export const LICENSING_MODELS = [
   'perUser',
   'perDevice',
@@ -63,14 +62,14 @@ export const LICENSING_MODELS = [
 export const BILLING_MODELS = ['perSeat', 'flat'] as const;
 export const BILLING_CYCLES = ['month', 'quarter', 'year'] as const;
 export const SEAT_HOLDER_TYPES = ['person', 'device'] as const;
-export type SeatHolderType = (typeof SEAT_HOLDER_TYPES)[number];
+type SeatHolderType = (typeof SEAT_HOLDER_TYPES)[number];
 
 /**
  * One seat to assign. Perpetual entitlements need the holder (a person or
  * device, by the licensing model); subscriptions need the account and may
  * name the person behind it.
  */
-export interface SeatInput {
+interface SeatInput {
   readonly holderType?: SeatHolderType;
   readonly holderId?: string | null;
   readonly account?: string | null;
@@ -81,7 +80,7 @@ export interface SeatInput {
   readonly productKey?: string | null;
 }
 
-export interface EntitlementStats {
+interface EntitlementStats {
   readonly total: number;
   readonly perpetual: number;
   readonly subscription: number;
@@ -292,7 +291,7 @@ export function seatsRequired(record: Row): boolean {
  * Whether the entitlement counts no seats: site and free licences always, a
  * flat-priced subscription when it states no cap.
  */
-export function seatsUnlimited(record: Row): boolean {
+function seatsUnlimited(record: Row): boolean {
   if (countsNoSeats(record)) return true;
   return (
     !seatsRequired(record) &&
@@ -306,7 +305,7 @@ export function seatsUnlimited(record: Row): boolean {
  * The holder an entitlement's seats go to, by licensing model: devices for
  * a per-device licence of either kind (2026-10-28), people otherwise.
  */
-export function defaultHolderType(record: Row): SeatHolderType {
+function defaultHolderType(record: Row): SeatHolderType {
   return record.licensingModel === 'perDevice' ? 'device' : 'person';
 }
 
@@ -1496,7 +1495,7 @@ export function createEntitlementService(
  * place of the 授权续费 agent): the seats tab marks it, and 需要关注 counts
  * it on each entitlement coming up.
  */
-export async function leftAmong(
+async function leftAmong(
   database: DatabaseManager,
   personIds: readonly string[],
 ): Promise<ReadonlySet<string>> {

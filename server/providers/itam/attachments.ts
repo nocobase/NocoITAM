@@ -39,7 +39,7 @@ export const ATTACHMENT_OWNER_TYPES = [
 ] as const;
 export type AttachmentOwnerType = (typeof ATTACHMENT_OWNER_TYPES)[number];
 
-export interface AttachmentGroup {
+interface AttachmentGroup {
   readonly ownerType: string;
   readonly ownerId: string;
   /** Display label of the related record; empty for the record itself. */

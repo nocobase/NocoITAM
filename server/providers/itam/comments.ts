@@ -24,7 +24,7 @@ import { isFileId } from './attachments.js';
  * written: its author may edit it (`editedAt`) or delete it, which keeps the
  * line — a thread does not lose its start — and drops the text.
  */
-export interface CommentFile {
+interface CommentFile {
   readonly id: string;
   readonly filename: string;
   readonly ext: string;
@@ -32,7 +32,7 @@ export interface CommentFile {
   readonly size: number;
 }
 
-export interface CommentPayload {
+interface CommentPayload {
   readonly body: string;
   /** The accounts its "@Name"s point at, by id. */
   readonly mentions: readonly string[];

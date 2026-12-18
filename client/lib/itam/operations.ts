@@ -47,7 +47,7 @@ export const REPAIR_FAULT_CATEGORIES = [
 /** 修还是换 on a quote: repair it, replace it, or look first. */
 export const REPAIR_RECOMMENDATIONS = ['repair', 'replace', 'inspect'] as const;
 /** What was decided on a quote. */
-export const REPAIR_QUOTE_DECISIONS = ['repair', 'replace'] as const;
+const REPAIR_QUOTE_DECISIONS = ['repair', 'replace'] as const;
 
 const hasQuote = (values: Readonly<Record<string, unknown>>): boolean =>
   values.quoteAmount !== null && values.quoteAmount !== undefined;
@@ -264,7 +264,7 @@ export const REPAIR_CREATE_FIELDS: readonly string[] = [
   'ownerId',
 ];
 
-export const AUDIT_STATUSES = [
+const AUDIT_STATUSES = [
   'notStarted',
   'inProgress',
   'pendingDifferences',
@@ -273,25 +273,11 @@ export const AUDIT_STATUSES = [
 ] as const;
 // A device can be in the wrong place, with the wrong holder and in the
 // wrong status at once, so a count records one difference and says in what.
-export const AUDIT_RESULTS = [
-  'notCounted',
-  'matched',
-  'mismatch',
-  'notFound',
-  'unregistered',
-] as const;
 export const AUDIT_DIFFERENCES: readonly string[] = [
   'mismatch',
   'notFound',
   'unregistered',
 ];
-export const AUDIT_RESOLUTIONS = [
-  'updateToActual',
-  'markLost',
-  'register',
-  'markVerified',
-  'unresolved',
-] as const;
 
 export const AUDIT_TASK_FIELDS: readonly FieldDefinition[] = [
   {
@@ -434,7 +420,7 @@ export const DISPOSAL_METHODS = [
  * device goes to nobody, and 其他 may not either. The service's
  * `RECIPIENT_OPTIONAL` must agree.
  */
-export const RECIPIENT_OPTIONAL: readonly string[] = ['lossWriteOff', 'other'];
+const RECIPIENT_OPTIONAL: readonly string[] = ['lossWriteOff', 'other'];
 export const DISPOSAL_REASONS = [
   'endOfLife',
   'damaged',
@@ -448,7 +434,7 @@ export const DISPOSAL_REASONS = [
 const approvedDisposal = (values: Readonly<Record<string, unknown>>): boolean =>
   values.status === 'approved';
 
-export const DISPOSAL_STATUSES = [
+const DISPOSAL_STATUSES = [
   'draft',
   'pendingApproval',
   'approved',

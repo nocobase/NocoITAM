@@ -25,7 +25,7 @@ import { METHOD_SKILLS, READING_SKILLS, WORK_SKILLS } from './skill.js';
  * with the code does not replace the library's. The background work reads
  * the library's current version (`readSkill` in ai-model.ts).
  */
-export const SKILLS_MARKER = 'agents-skills-v1';
+const SKILLS_MARKER = 'agents-skills-v1';
 
 /**
  * ai/skills beside the server: the repository's in development, the copy
@@ -86,7 +86,7 @@ export async function provisionSkills(
   });
 }
 
-export function skillIdsOf(
+function skillIdsOf(
   marker: Record<string, unknown> | null,
 ): Record<string, string> {
   const ids = marker?.skillIds;
@@ -141,7 +141,7 @@ export async function refreshShippedSkills(
  * Skills ITAM once shipped and no longer uses (2026-10-29): the renewal
  * review agent's, replaced by renewal rules (627db8a).
  */
-export const RETIRED_SKILLS: readonly string[] = [
+const RETIRED_SKILLS: readonly string[] = [
   'renewal-review',
   // Renamed product-lookup (2026-10-30): the library takes it in under its
   // new name, and an unedited copy under the old one goes.

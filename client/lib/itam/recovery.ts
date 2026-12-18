@@ -7,7 +7,7 @@ import { masterDataPath, useApi } from './api.js';
  * it from the record (`recoveryPlan`), so the page never judges a status
  * itself — the two would drift, and the assistant reads the same plan.
  */
-export type RecoveryHandling =
+type RecoveryHandling =
   'return' | 'takeBack' | 'reclaim' | 'wait' | 'confirmConsumed';
 
 export interface RecoveryItem {

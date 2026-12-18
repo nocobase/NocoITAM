@@ -9,7 +9,7 @@ import { appRouteDefinitions } from '@/routes';
  * mount the same page the full view shows. Undefined when the segment has
  * no detail page.
  */
-export function recordPageRoute(
+function recordPageRoute(
   segment: string,
 ): AppClientRouteDefinition | undefined {
   const walk = (

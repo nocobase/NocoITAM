@@ -377,9 +377,7 @@ cells. Give a short column a smaller bound (`max-w-48` for a person,
 `max-w-56` for a model or a place) and leave dates, numbers, tags and
 buttons alone; a row's buttons sit on one line (`flex`, not `flex-wrap`).
 An import's error messages are the exception — they wrap, since they must
-be read whole. ITAM's own settings pages (the invitations) have their own
-`TruncatedText` with the bound on the cell; the Users list is the
-template's `DataTable`.
+be read whole. The Users list uses the template's `DataTable`.
 
 ## What a list is in
 

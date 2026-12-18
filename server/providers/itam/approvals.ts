@@ -33,7 +33,7 @@ import type { OperationContext } from './devices.js';
 export type ApprovalSubject = 'purchaseOrder' | 'disposal';
 export type ApprovalDecision = 'approved' | 'rejected';
 
-export interface ApprovalRequest {
+interface ApprovalRequest {
   readonly subjectType: ApprovalSubject;
   readonly subjectId: string;
   readonly title: string;

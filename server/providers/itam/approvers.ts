@@ -71,7 +71,7 @@ const SUBJECTS = {
 } as const satisfies Record<ApprovalSubject, unknown>;
 
 /** A permission set as a picker names it: its key and its title. */
-export interface ApproverRole {
+interface ApproverRole {
   readonly key: string;
   readonly title: string;
 }
@@ -148,7 +148,7 @@ export interface ApproverDirectory {
 }
 
 /** The range as the settings page edits it. */
-export interface ApproverRangeInput {
+interface ApproverRangeInput {
   /** Everyone who may approve, or only the sets and people chosen. */
   readonly anyone: boolean;
   readonly roles: readonly string[];
@@ -157,7 +157,7 @@ export interface ApproverRangeInput {
   readonly requestId: string;
 }
 
-export interface ApproverRangeView {
+interface ApproverRangeView {
   readonly anyone: boolean;
   readonly roles: readonly string[];
   readonly users: readonly string[];
@@ -517,7 +517,7 @@ export function createApproverDirectory(
 }
 
 /** The permission set a deployment's approvers start as. */
-export const DEFAULT_APPROVER_SET = 'itam-asset-manager';
+const DEFAULT_APPROVER_SET = 'itam-asset-manager';
 
 /**
  * A deployment's first approver ranges (2026-10-18 for disposals,

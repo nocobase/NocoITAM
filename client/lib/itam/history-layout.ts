@@ -48,14 +48,14 @@ export type TimelineEntry<T extends LayoutItem> =
     };
 
 /** Edits by one person this close together read as one sitting. */
-export const EDIT_WINDOW_MS = 10 * 60 * 1000;
+const EDIT_WINDOW_MS = 10 * 60 * 1000;
 /**
  * A run of changes longer than this between comments folds… (2026-10-16:
  * 10 and 5, from 6 and 3, which left a busy record showing three lines)
  */
-export const RUN_LIMIT = 10;
+const RUN_LIMIT = 10;
 /** …keeping this many in view. */
-export const RUN_KEEP = 5;
+const RUN_KEEP = 5;
 
 const isComment = (item: LayoutItem): boolean => item.event?.type === 'comment';
 

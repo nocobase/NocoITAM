@@ -31,9 +31,7 @@ export default class ItamSampleDataProvider extends ServiceProvider<Application>
 }
 
 /** The dataset's language: Chinese for a Chinese installation, English otherwise. */
-export function sampleDataLanguage(
-  defaultLocale: string | undefined,
-): DemoLanguage {
+function sampleDataLanguage(defaultLocale: string | undefined): DemoLanguage {
   return (defaultLocale ?? '').toLowerCase().startsWith('zh')
     ? 'zh-CN'
     : 'en-US';

@@ -20,7 +20,6 @@ export {
   commentServiceToken,
   disposalServiceToken,
   repairServiceToken,
-  demoServiceToken,
   historyServiceToken,
   maintenanceServiceToken,
   procurementServiceToken,

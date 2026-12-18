@@ -43,7 +43,7 @@ export interface DemoContent {
   readonly crew: readonly (readonly [string, string, string])[];
 }
 
-export interface DemoVendorText {
+interface DemoVendorText {
   readonly name: string;
   readonly contact: string;
   readonly address: string;

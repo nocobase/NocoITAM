@@ -3,7 +3,7 @@
  * `DocumentTypeBadge` draws. Here rather than beside the component because
  * a component module may export only components (fast refresh).
  */
-export const DOCUMENT_KINDS = [
+const DOCUMENT_KINDS = [
   'purchaseOrders',
   'repairs',
   'auditTasks',

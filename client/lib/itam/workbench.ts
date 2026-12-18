@@ -7,9 +7,9 @@ import { useWorkScope, type WorkScope } from './work-scope.js';
 
 /** Workbench, reminders, maintenance jobs and reports. */
 export const WORKBENCH_PATH = 'itam/workbench';
-export const REPORTS_PATH = 'itam/reports';
+const REPORTS_PATH = 'itam/reports';
 
-export const REMINDER_KINDS = [
+const REMINDER_KINDS = [
   'warrantyExpiring',
   'entitlementRenewing',
   'entitlementEnding',
@@ -101,7 +101,7 @@ export const REMINDER_ROUTES: Readonly<Record<ReminderKind, string>> = {
 };
 
 /** A record a 需要关注 rule found, as its card names it. */
-export interface ReminderPreview {
+interface ReminderPreview {
   readonly subjectType: string;
   readonly subjectId: string;
   readonly label: string;

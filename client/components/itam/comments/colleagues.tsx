@@ -42,7 +42,7 @@ export function mentionsIn(
 }
 
 /** How a mentioned colleague reads in a comment. */
-export const MENTION_CLASS = 'font-medium text-primary';
+const MENTION_CLASS = 'font-medium text-primary';
 
 /** A comment's text with the colleagues it mentions picked out. */
 export function withMentions(

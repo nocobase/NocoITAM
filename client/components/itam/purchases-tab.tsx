@@ -12,7 +12,7 @@ import { Paged } from './paged.js';
 import { PurchaseOrderCard } from './purchase-order-card.js';
 
 /** The orders as cards: date, quantity delivered, amount, then the vendor. */
-export function PurchaseOrderCards({
+function PurchaseOrderCards({
   orders,
 }: {
   readonly orders: readonly OrderRow[];

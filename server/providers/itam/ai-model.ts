@@ -28,7 +28,7 @@ import { BusinessRuleError } from './errors.js';
  * the pages keep their plain forms.
  */
 
-export const AI_SOURCE = 'NocoITAM';
+const AI_SOURCE = 'NocoITAM';
 
 type ModelRef = { modelService: string; model: string };
 
@@ -54,7 +54,7 @@ export async function itamModel(
  * chat model and the instructions ITAM writes for the work; null when there
  * is no model to ask. Its method is its skills (`readWorkSkills`).
  */
-export async function workRun(
+async function workRun(
   container: ServiceResolver,
   work: Work,
 ): Promise<{ model: ModelRef; instructions: string } | null> {

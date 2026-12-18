@@ -41,7 +41,7 @@ type Json =
   | readonly Json[]
   | { readonly [key: string]: Json };
 
-export type DemoConversationPart =
+type DemoConversationPart =
   | { readonly type: 'step-start' }
   | {
       readonly type: 'tool';
@@ -52,7 +52,7 @@ export type DemoConversationPart =
     }
   | { readonly type: 'text'; readonly text: string };
 
-export interface DemoConversationFixture {
+interface DemoConversationFixture {
   readonly key: string;
   readonly owners: readonly DemoConversationOwner[];
   readonly turns: readonly {

@@ -23,7 +23,7 @@ export interface AttachmentGroup {
  * refused in the page, before it is sent, with a message saying so.
  */
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-export const MAX_UPLOAD_LABEL = '20 MB';
+const MAX_UPLOAD_LABEL = '20 MB';
 
 /** Why a file could not be uploaded, in the reader's language. */
 export function uploadFailure(

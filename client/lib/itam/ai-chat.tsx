@@ -118,7 +118,7 @@ export function stewardModel(
  * its models, so the plugin does not apply the Chat Agent's setting itself:
  * the conversation is created with `webSearch` as its own panel does.
  */
-export function useWebSearchFor(
+function useWebSearchFor(
   enabled = true,
 ): (model: ModelRef | null | undefined) => boolean {
   const catalog = useChatModels(enabled, { chatAgents: true });

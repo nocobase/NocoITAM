@@ -23,7 +23,7 @@ export const MASTER_CAPTURE_COLLECTIONS: readonly MasterCaptureCollection[] = [
   'softwareProducts',
 ];
 
-export interface MasterCaptureSource {
+interface MasterCaptureSource {
   readonly title: string;
   readonly url: string;
 }

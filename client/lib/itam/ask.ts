@@ -35,7 +35,7 @@ import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
  * The source of a question asked from the global search (全局搜索,
  * `itam-agents/index.ts`), apart from those asked on a page (`ITAM_SOURCE`).
  */
-export const SEARCH_SOURCE = 'itam-search';
+const SEARCH_SOURCE = 'itam-search';
 
 /**
  * Asking the assistant from outside its panel (2026-10-16, after NocoCRM's
@@ -286,23 +286,6 @@ export function useAskAgent(): (question: {
       panel.openChat({ conversationId, view: 'chat' });
     },
     [start, panel],
-  );
-}
-
-/**
- * A new conversation about the given records, sending nothing: the earlier
- * pins are dropped first, so a second call replaces them.
- */
-export function useDiscuss(): (pins: readonly ChatContextItem[]) => void {
-  const panel = useChatPanel();
-  return useCallback(
-    (pins) => {
-      panel.clearPinned();
-      panel.openChat({ conversationId: null, view: 'chat' });
-      for (const pin of pins) panel.openChat({ pin });
-      panel.focusComposer();
-    },
-    [panel],
   );
 }
 

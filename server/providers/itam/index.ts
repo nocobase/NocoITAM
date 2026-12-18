@@ -170,7 +170,6 @@ export {
   attachmentServiceToken,
   demoServiceToken,
   historyServiceToken,
-  itamNotifierToken,
   maintenanceServiceToken,
   procurementServiceToken,
   documentReaderToken,

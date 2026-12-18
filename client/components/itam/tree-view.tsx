@@ -10,7 +10,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-export interface TreeNode {
+interface TreeNode {
   readonly id: string;
   readonly parentId?: string | null;
   readonly label: ReactNode;

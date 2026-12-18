@@ -36,13 +36,13 @@ export type AuditTaskState =
   | 'completed'
   | 'cancelled';
 
-export interface AuditTaskRecord extends LifecycleRecord {
+interface AuditTaskRecord extends LifecycleRecord {
   readonly status: AuditTaskState;
   readonly name?: unknown;
   readonly plannedEnd?: unknown;
 }
 
-export interface AuditTaskLifecycleServices {
+interface AuditTaskLifecycleServices {
   readonly notifier: ItamNotifier;
 }
 
