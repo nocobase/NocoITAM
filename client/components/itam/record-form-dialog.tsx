@@ -112,6 +112,11 @@ export interface RecordFormDialogProps {
   readonly fieldFooters?: Readonly<Record<string, ReactNode>>;
   /** The field the cursor starts in, where the form begins with it. */
   readonly autoFocusField?: string;
+  /**
+   * What the reader entered outside the fields — AI 整理's material, a
+   * category's field template — so closing without saving asks for it too.
+   */
+  readonly otherInput?: unknown;
 }
 
 /** A form's starting values: what it was given, else each field's default. */
@@ -162,6 +167,7 @@ export function RecordFormDialog({
   columns: columnsOption,
   prelude,
   postlude,
+  otherInput,
 }: RecordFormDialogProps): ReactElement {
   const columns = columnsOption ?? (fields.length > 4 ? 2 : 1);
   const [files, setFiles] = useState<readonly FileRecord[]>([]);
@@ -239,6 +245,7 @@ export function RecordFormDialog({
   const discard = useDiscardConfirm({
     open,
     onClose: () => onOpenChange(false),
+    values: { values, otherInput },
     dirty: files.length > 0,
   });
 

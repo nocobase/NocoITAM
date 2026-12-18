@@ -19,12 +19,11 @@ import {
 } from '@/components/ui/alert-dialog';
 
 /**
- * What a reader can change in a dialog: its fields and the widgets that keep
- * their value outside one — a select's or a picker's trigger text, a
- * checkbox's or switch's checked state, a pressed toggle.
+ * Where a dialog gives no `values`: its native fields, whose value is what
+ * is saved. A picker's or a select's trigger text is a label that may still
+ * be loading, not a value, so it never counts here.
  */
-const CONTROLS =
-  'input, textarea, select, [role="combobox"], [role="checkbox"], [role="switch"], [role="radio"], [aria-pressed], [aria-haspopup]';
+const CONTROLS = 'input, textarea, select';
 
 function controlValue(control: Element): string {
   if (control instanceof HTMLInputElement) {
@@ -36,12 +35,25 @@ function controlValue(control: Element): string {
         .join('|');
     return control.value;
   }
-  if (
-    control instanceof HTMLTextAreaElement ||
-    control instanceof HTMLSelectElement
-  )
-    return control.value;
-  return `${control.getAttribute('aria-checked') ?? control.getAttribute('aria-pressed') ?? ''}:${control.textContent ?? ''}`;
+  return (control as HTMLTextAreaElement | HTMLSelectElement).value;
+}
+
+/**
+ * A stable reading of what a dialog would save, for comparing two of them.
+ * An emptied field reads as one never filled: '' and null are no value.
+ */
+function snapshot(values: unknown): string {
+  return JSON.stringify(values, (_key, value: unknown) =>
+    value === '' || value === null
+      ? undefined
+      : value instanceof File
+        ? `file:${value.name}:${value.size}:${value.lastModified}`
+        : value instanceof Set
+          ? [...(value as Set<unknown>)]
+          : value instanceof Map
+            ? [...(value as Map<unknown, unknown>)]
+            : value,
+  );
 }
 
 export interface DiscardConfirm {
@@ -52,6 +64,7 @@ export interface DiscardConfirm {
     readonly onPointerDownCapture: (event: SyntheticEvent) => void;
     readonly onInputCapture: (event: SyntheticEvent) => void;
     readonly onChangeCapture: (event: SyntheticEvent) => void;
+    readonly onDragEnterCapture: (event: SyntheticEvent) => void;
   };
   /** Every way out but a save: 取消, ×, Esc and a click outside. */
   readonly requestClose: () => void;
@@ -67,26 +80,36 @@ export interface DiscardConfirm {
  * once the reader has changed something in it, closing it without saving asks
  * "Discard changes?" first, and 继续编辑 keeps the dialog and its input.
  *
- * Each control counts with the value it had just before the reader first
- * touched the dialog after it appeared — a key or a pointer, not focus, so a
- * picker still loading its label or a value the dialog fills in itself is not
- * the reader's input — and a value changed back again is not a change. A
- * control that appears later (a tab, a line added) is taken when the reader
- * next touches the dialog. `dirty` adds what no control shows (uploaded
- * files). A save closes the dialog through its caller, never through here.
+ * A dialog that holds its input in state passes it as `values` — ids for a
+ * reference, the chosen ids for a multiple choice, a dropped file — and is
+ * changed when they differ from what they were just before the reader first
+ * touched the dialog after it appeared (a key, a pointer or a drag, not
+ * focus): a value the dialog fills in itself before then is not the reader's
+ * input, and a value changed back again is not a change.
+ *
+ * Without `values` the dialog's native fields stand in, each taken with its
+ * value when the reader touches the dialog; a field that appears later (a
+ * tab, a line added) is taken at the next touch. `dirty` adds what neither
+ * shows (uploaded files). A save closes the dialog through its caller, never
+ * through here.
  */
 export function useDiscardConfirm({
   open,
   onClose,
+  values,
   dirty,
 }: {
   readonly open: boolean;
   readonly onClose: () => void;
+  /** What the dialog would save; compared, not read, so any shape will do. */
+  readonly values?: unknown;
   readonly dirty?: boolean;
 }): DiscardConfirm {
   const { t } = useTranslation();
   const contentRef = useRef<HTMLElement | null>(null);
   const baselineRef = useRef(new Map<Element, string>());
+  const valuesBaselineRef = useRef<string | undefined>(undefined);
+  const byValues = values !== undefined;
   const editedRef = useRef(false);
   const [asking, setAsking] = useState(false);
   // A dialog its caller closed or opened meanwhile asks nothing.
@@ -98,6 +121,7 @@ export function useDiscardConfirm({
   useEffect(() => {
     // A new session starts clean.
     baselineRef.current = new Map();
+    valuesBaselineRef.current = undefined;
     editedRef.current = false;
   }, [open]);
 
@@ -107,6 +131,10 @@ export function useDiscardConfirm({
   const touch = (event: SyntheticEvent): void => {
     const content = contentRef.current;
     if (!content || !inside(event)) return;
+    if (byValues) {
+      valuesBaselineRef.current ??= snapshot(values);
+      return;
+    }
     for (const control of content.querySelectorAll(CONTROLS))
       if (!baselineRef.current.has(control))
         baselineRef.current.set(control, controlValue(control));
@@ -114,6 +142,7 @@ export function useDiscardConfirm({
   const edit = (event: SyntheticEvent): void => {
     // A change with no touch before it (the browser's autofill).
     if (
+      !byValues &&
       inside(event) &&
       event.target instanceof Element &&
       !baselineRef.current.has(event.target)
@@ -122,12 +151,15 @@ export function useDiscardConfirm({
   };
   const isDirty = (): boolean =>
     Boolean(dirty) ||
-    editedRef.current ||
-    // A control gone since (a tab switched away) still counts with what the
-    // reader left in it.
-    [...baselineRef.current].some(
-      ([control, before]) => controlValue(control) !== before,
-    );
+    (byValues
+      ? valuesBaselineRef.current !== undefined &&
+        snapshot(values) !== valuesBaselineRef.current
+      : editedRef.current ||
+        // A control gone since (a tab switched away) still counts with what the
+        // reader left in it.
+        [...baselineRef.current].some(
+          ([control, before]) => controlValue(control) !== before,
+        ));
 
   const confirmation = (
     <AlertDialog open={asking} onOpenChange={setAsking}>
@@ -172,6 +204,7 @@ export function useDiscardConfirm({
       onPointerDownCapture: touch,
       onInputCapture: edit,
       onChangeCapture: edit,
+      onDragEnterCapture: touch,
     },
     requestClose: () => {
       if (open && isDirty()) setAsking(true);

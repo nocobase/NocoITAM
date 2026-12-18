@@ -266,6 +266,12 @@ function PurchaseOrderActions({
       setComment('');
     },
   });
+  // A comment closed without deciding was discarded: it must not come back
+  // with the next decision. 继续编辑 and a failed decision keep it.
+  const closeWithComment = () => {
+    setDialog(undefined);
+    setComment('');
+  };
   const confirm = useConfirm();
   const status = text(record.status);
   const currentUserId = useCurrentUserId();
@@ -461,7 +467,7 @@ function PurchaseOrderActions({
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === 'decide'}
-        onOpenChange={(open) => !open && setDialog(undefined)}
+        onOpenChange={(open) => !open && closeWithComment()}
         title={t('procurement.decide')}
         description={t('procurement.decideDescription')}
         busy={run.isPending}
@@ -529,7 +535,7 @@ function PurchaseOrderActions({
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === 'cancel'}
-        onOpenChange={(open) => !open && setDialog(undefined)}
+        onOpenChange={(open) => !open && closeWithComment()}
         title={t('procurement.cancel')}
         busy={run.isPending}
         error={run.error}

@@ -299,6 +299,9 @@ export function PurchaseOrderCreateDialog({
   return (
     <ConfirmDialog
       open={open}
+      // A quote dropped on AI 整理 and the lines count as much as the
+      // fields (guideline T3.9).
+      values={{ values, lines, pasted, file, approverId }}
       onOpenChange={(next) => {
         if (!next) {
           save.reset();

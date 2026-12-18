@@ -53,6 +53,13 @@ export interface ConfirmDialogProps {
    * `wider` for that form with a column beside it (AI 整理's result).
    */
   readonly size?: 'default' | 'form' | 'wide' | 'wider';
+  /**
+   * Everything the dialog's inputs hold — ids for references, the chosen ids
+   * of a multiple choice, a dropped file. Closing without saving asks first
+   * once they differ from what they were when the reader started; without
+   * them only the dialog's native fields count (see `useDiscardConfirm`).
+   */
+  readonly values?: unknown;
 }
 
 /** A small dialog with optional inputs and one confirming action. */
@@ -75,6 +82,7 @@ export function ConfirmDialog({
   secondaryDestructive,
   actions = true,
   size = 'default',
+  values,
 }: ConfirmDialogProps): ReactElement {
   const { t } = useTranslation();
   const message =
@@ -95,6 +103,7 @@ export function ConfirmDialog({
   const discard = useDiscardConfirm({
     open,
     onClose: () => onOpenChange(false),
+    values,
   });
   return (
     <Dialog

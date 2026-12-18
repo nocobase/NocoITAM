@@ -141,3 +141,91 @@ it('guards a custom create dialog and shows its failure above the inputs', async
   expect(await screen.findByRole('alertdialog')).toBeVisible();
   expect(onOpenChange).not.toHaveBeenCalled();
 });
+
+/** A dialog whose input is a multiple choice kept in state, as a disposal's devices are. */
+function ChoiceHarness({
+  onClose,
+}: {
+  readonly onClose: () => void;
+}): ReactElement {
+  const [open, setOpen] = useState(true);
+  const [ids, setIds] = useState<readonly string[]>([]);
+  const [file, setFile] = useState<File>();
+  // A reference's label that is still loading when the reader first touches
+  // the dialog; its id never changes.
+  const [label, setLabel] = useState('…');
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+        setOpen(next);
+      }}
+      title='New disposal'
+      values={{ ids, file, ownerId: 'user-1' }}
+      onConfirm={() => undefined}
+    >
+      <button type='button' role='combobox' aria-expanded={false}>
+        {label}
+      </button>
+      <button type='button' onClick={() => setLabel('Ada Lovelace')}>
+        Load owner
+      </button>
+      <button type='button' onClick={() => setIds(['device-1'])}>
+        Pick device
+      </button>
+      <button type='button' onClick={() => setIds([])}>
+        Remove device
+      </button>
+      <div
+        data-testid='drop'
+        onDrop={(event) => setFile(event.dataTransfer.files[0])}
+      />
+    </ConfirmDialog>
+  );
+}
+
+const cancel = () =>
+  fireEvent.click(screen.getByRole('button', { name: enUS.actions.cancel }));
+
+it('asks when only a multiple choice was made, not once it is undone', async () => {
+  const onClose = vi.fn();
+  await render(<ChoiceHarness onClose={onClose} />);
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Pick device' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Pick device' }));
+  cancel();
+  const question = await screen.findByRole('alertdialog');
+  fireEvent.click(
+    within(question).getByRole('button', { name: 'Keep editing' }),
+  );
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Remove device' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove device' }));
+  cancel();
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('asks when only a file was dropped', async () => {
+  const onClose = vi.fn();
+  await render(<ChoiceHarness onClose={onClose} />);
+  const drop = screen.getByTestId('drop');
+  const quote = new File(['quote'], 'quote.pdf', { type: 'application/pdf' });
+  fireEvent.dragEnter(drop, { dataTransfer: { files: [quote] } });
+  fireEvent.drop(drop, { dataTransfer: { files: [quote] } });
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(await screen.findByRole('alertdialog')).toBeVisible();
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it('does not ask when only a loading label changed', async () => {
+  const onClose = vi.fn();
+  await render(<ChoiceHarness onClose={onClose} />);
+  // Touched while the owner's name is still loading, then it arrives.
+  fireEvent.pointerDown(screen.getByRole('combobox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Load owner' }));
+  expect(screen.getByRole('combobox')).toHaveTextContent('Ada Lovelace');
+  cancel();
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
