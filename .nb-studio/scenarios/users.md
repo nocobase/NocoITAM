@@ -68,6 +68,7 @@ function: User administration
     "key": "users.invite",
     "title": "A recipient accepts an emailed invitation",
     "expected": "The invitation opens registration for the invited address.",
+    "permission": true,
     "requires": ["mail"]
   },
   {

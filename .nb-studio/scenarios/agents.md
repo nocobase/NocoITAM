@@ -7,7 +7,8 @@ function: Agent configuration
   {
     "key": "agents.overview",
     "title": "An IT operator reviews agent availability",
-    "expected": "The agent list identifies work that needs a model service."
+    "expected": "The agent list identifies work that needs a model service. A user without access to Agents cannot open the list.",
+    "permission": true
   },
   {
     "key": "agents.steward",

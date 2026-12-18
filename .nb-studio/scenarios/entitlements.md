@@ -82,7 +82,8 @@ function: Software entitlements
   {
     "key": "entitlements.price",
     "title": "An operator compares subscription costs",
-    "expected": "Annual cost reflects the billing cycle and applicable seat count."
+    "expected": "Annual cost reflects the billing cycle and applicable seat count. Readers without access to annual cost cannot see the amount.",
+    "permission": true
   },
   {
     "key": "entitlements.updateKey",
@@ -104,7 +105,8 @@ function: Software entitlements
   {
     "key": "entitlements.inlinePrice",
     "title": "An asset manager changes a subscription's unit price and currency in place",
-    "expected": "After Save, the unit price shows the new amount in the new currency."
+    "expected": "After Save, the unit price shows the new amount in the new currency. A user without write access to the unit price cannot change it.",
+    "permission": true
   }
 ]
 ```

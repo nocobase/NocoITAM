@@ -133,7 +133,8 @@ function: Device register
   {
     "key": "devices.value",
     "title": "An accountant checks a device's book value",
-    "expected": "The book value reflects straight-line depreciation over the selected service life."
+    "expected": "The book value reflects straight-line depreciation over the selected service life. Readers without access to cost fields cannot see the book value.",
+    "permission": true
   },
   {
     "key": "devices.history",

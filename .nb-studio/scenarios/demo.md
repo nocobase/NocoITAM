@@ -18,7 +18,8 @@ function: Demo mode
   {
     "key": "demo.preferences",
     "title": "A visitor keeps personal display preferences",
-    "expected": "Presentation choices persist across demo account switches."
+    "expected": "Presentation choices persist across demo account switches.",
+    "permission": true
   },
   {
     "key": "demo.write",

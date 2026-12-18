@@ -80,7 +80,8 @@ function: Disposals
   {
     "key": "disposals.executeAfterInlineEdit",
     "title": "The owner executes a disposal after changing its recipient and data wipe in place",
-    "expected": "The execution dialog opens with the new recipient and data wipe, and the executed disposal keeps them."
+    "expected": "The execution dialog opens with the new recipient and data wipe, and the executed disposal keeps them. An unrelated operator cannot execute the disposal.",
+    "permission": true
   }
 ]
 ```

@@ -24,7 +24,8 @@ function: Repairs
   {
     "key": "repairs.cancel",
     "title": "An operator closes a repair that was never performed",
-    "expected": "The repair shows Canceled."
+    "expected": "The repair shows Canceled. An unrelated technician without supervisory rights cannot cancel the repair.",
+    "permission": true
   },
   {
     "key": "repairs.correct",

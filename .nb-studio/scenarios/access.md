@@ -19,7 +19,8 @@ function: Sign-in and page access
   {
     "key": "access.embedding",
     "title": "A visitor opens the application inside another website",
-    "expected": "The application loads in a cross-origin frame by default. When embedding is restricted to specific sites, only those sites can display it."
+    "expected": "The application loads in a cross-origin frame by default. When embedding is restricted to specific sites, only those sites can display it.",
+    "permission": true
   },
   {
     "key": "access.login",
@@ -43,12 +44,14 @@ function: Sign-in and page access
     "key": "access.reset",
     "title": "A user recovers a forgotten password",
     "expected": "The emailed reset link lets its recipient replace the password and sign in with the new one.",
+    "permission": true,
     "requires": ["mail"]
   },
   {
     "key": "access.device",
     "title": "A user authorizes a device sign-in",
     "expected": "The requesting client shows the approved account after the user confirms its code.",
+    "permission": true,
     "requires": ["device"]
   }
 ]

@@ -55,12 +55,14 @@ function: Asset Steward and AI reviews
   {
     "key": "assistant.review",
     "title": "An approver requests a fresh recommendation",
-    "expected": "The new review supersedes the previous recommendation."
+    "expected": "The new review supersedes the previous recommendation. Another manager cannot request a new review on the assigned approver’s behalf.",
+    "permission": true
   },
   {
     "key": "assistant.dismiss",
     "title": "An approver sets aside an AI review",
-    "expected": "The review closes and the order still awaits approval."
+    "expected": "The review closes and the order still awaits approval. Another user cannot dismiss the approver’s review.",
+    "permission": true
   },
   {
     "key": "assistant.ask",
@@ -82,7 +84,8 @@ function: Asset Steward and AI reviews
   {
     "key": "assistant.rename",
     "title": "A user renames a conversation",
-    "expected": "The new title appears in conversation history."
+    "expected": "The new title appears in conversation history. An unrelated user cannot rename the private conversation.",
+    "permission": true
   },
   {
     "key": "assistant.withdraw",
@@ -109,7 +112,8 @@ function: Asset Steward and AI reviews
   {
     "key": "assistant.read",
     "title": "A user marks a conversation as read",
-    "expected": "The unread indicator disappears for that user."
+    "expected": "The unread indicator disappears for that user. Another participant’s unread status stays unchanged.",
+    "permission": true
   },
   {
     "key": "assistant.settings",

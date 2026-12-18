@@ -23,7 +23,8 @@ function: To-dos
   {
     "key": "workbench.loans",
     "title": "An operator reviews overdue loans",
-    "expected": "The overdue list identifies the overdue devices and distinguishes the reader's own work."
+    "expected": "The overdue list identifies the overdue devices and distinguishes the reader's own work. A reader without permission to return devices sees no overdue loan tasks.",
+    "permission": true
   },
   {
     "key": "workbench.joiners",
@@ -33,7 +34,8 @@ function: To-dos
   {
     "key": "workbench.leavers",
     "title": "The team checks a departing employee's outstanding work",
-    "expected": "The leaver card includes unresolved responsibilities even when the person holds no equipment."
+    "expected": "The leaver card includes unresolved responsibilities even when the person holds no equipment. The card shows only work the reader has permission to handle.",
+    "permission": true
   },
   {
     "key": "workbench.renewals",
