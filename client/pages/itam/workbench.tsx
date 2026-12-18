@@ -126,7 +126,10 @@ export default function WorkbenchPage(): ReactElement {
   );
   return (
     <Page wide>
-      <PageHeader title={t('workbench.title')} />
+      <PageHeader
+        title={t('workbench.title')}
+        description={t('workbench.description')}
+      />
       {/* 需要关注 first (2026-10-17): risks, not work, read before the
           to-dos and scrolled away with the title. */}
       <AttentionBand />

@@ -473,6 +473,7 @@ function DevicesList(): ReactElement {
     <Page fill={board}>
       <PageHeader
         title={t('devices.title')}
+        description={t('devices.description')}
         total={list.data?.total}
         actions={
           <>

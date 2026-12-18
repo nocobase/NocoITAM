@@ -106,14 +106,14 @@ export default function InboxPage(): ReactElement {
     // footer sharing the filter's bar; recheck after a plugin update.
     <div className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-itam-inbox-tabs])>:not([data-itam-inbox-tabs])]:hidden [&_div:has(>[data-itam-inbox-tabs])]:border-b-0 [&_div:has(>[data-itam-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-itam-inbox-tabs]))]:hidden'>
       {/* The categories are fixed for a mounted inbox, whose collections are
-          hooks: a change remounts it. No line under the heading, as
-          NocoCRM's inbox has none. */}
+          hooks: a change remounts it. The line under the heading says
+          what the page is for, as every ITAM page's header does. */}
       <InboxBlock
         key={shown ? 'suggestions' : 'notifications'}
         registry={registry}
         source={itamInboxSource}
         title={t('navigation.inbox')}
-        description=''
+        description={t('inbox.description')}
         listFooter={
           shown ? (
             <ItamInboxTabs registry={registry} waiting={waiting} />
