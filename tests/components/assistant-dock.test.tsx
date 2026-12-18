@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { AssistantDock } from '../../client/components/itam/ai/assistant-dock.js';
+import AssistantDock from '../../client/components/itam/ai/assistant-dock.js';
+import { AssistantDock as AssistantDockSlot } from '../../client/components/itam/ai/assistant-dock-slot.js';
 
 const state = vi.hoisted(() => ({
   panelOpen: false,
@@ -14,6 +15,7 @@ const state = vi.hoisted(() => ({
   demo: false,
   mobile: false,
   openChat: vi.fn(),
+  statusReads: 0,
 }));
 vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
   useDemoMode: () => state.demo,
@@ -41,7 +43,10 @@ vi.mock('../../client/lib/itam/api.js', () => ({
 }));
 // Asset Steward switched on (the Agents page, 2026-12-11).
 vi.mock('../../client/lib/itam/ai.js', () => ({
-  useAiStatus: () => ({ data: { available: true, assistant: true } }),
+  useAiStatus: () => {
+    state.statusReads += 1;
+    return { data: { available: true, assistant: true } };
+  },
 }));
 vi.mock('../../client/lib/itam/ask.js', () => ({
   useAgentReadiness: () =>
@@ -82,6 +87,7 @@ beforeEach(() => {
   state.demo = false;
   state.mobile = false;
   state.openChat.mockClear();
+  state.statusReads = 0;
 });
 
 const at = (path: string) =>
@@ -92,6 +98,17 @@ const at = (path: string) =>
   );
 
 // The ask box at the bottom of pages, after NocoCRM's dock.
+it('loads on a page it is shown on', async () => {
+  render(
+    <MemoryRouter initialEntries={['/devices']}>
+      <AssistantDockSlot />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole('textbox', { name: 'ai.dock.placeholder' }),
+  ).toBeTruthy();
+});
+
 it('asks about the page, with the page suggesting questions', () => {
   at('/devices');
   const box = screen.getByRole('textbox', { name: 'ai.dock.placeholder' });
@@ -121,11 +138,18 @@ it('asks about the record the page offers', () => {
 });
 
 it('stays away where it would cover the page, and when switched off', () => {
+  // Decided before the dock mounts: those pages neither load it nor ask for
+  // the assistant's status (2026-12-18).
   for (const path of ['/', '/settings/itam', '/agent-chat/c1']) {
-    const { container, unmount } = at(path);
-    expect(container.querySelector('textarea')).toBeNull();
+    const { container, unmount } = render(
+      <MemoryRouter initialEntries={[path]}>
+        <AssistantDockSlot />
+      </MemoryRouter>,
+    );
+    expect(container).toBeEmptyDOMElement();
     unmount();
   }
+  expect(state.statusReads).toBe(0);
   state.dock = false;
   const { container } = at('/devices');
   expect(container.querySelector('textarea')).toBeNull();
@@ -135,8 +159,13 @@ it('stays away where it would cover the page, and when switched off', () => {
 // the dock was there sat over the page's corner (2026-11-03, as NocoCRM's).
 it('shows nothing on a phone', () => {
   state.mobile = true;
-  const { container } = at('/devices');
+  const { container } = render(
+    <MemoryRouter initialEntries={['/devices']}>
+      <AssistantDockSlot />
+    </MemoryRouter>,
+  );
   expect(container).toBeEmptyDOMElement();
+  expect(state.statusReads).toBe(0);
   expect(document.documentElement.dataset.askDock).toBeUndefined();
 });
 

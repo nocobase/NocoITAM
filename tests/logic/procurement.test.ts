@@ -1236,6 +1236,20 @@ describe('procurement', () => {
       )?.records[0] as { mine?: boolean } | undefined;
     expect((await teamRecord(approver))?.mine).toBe(true);
     expect((await teamRecord(manager))?.mine).toBe(false);
+
+    // The sidebar's number asks for the counts alone: the same counts, no rows.
+    const counts = data<{ key: string; count: number; records: unknown[] }[]>(
+      await app.request(
+        '/api/itam/workbench/my-work?scope=mine&records=false',
+        approver,
+      ),
+    );
+    expect((await counts).map(({ key, count }) => ({ key, count }))).toEqual(
+      forApprover.map(({ key, count }) => ({ key, count })),
+    );
+    expect((await counts).every((item) => item.records.length === 0)).toBe(
+      true,
+    );
   });
 
   it('lists an approved order as 待下单 until it is placed', async () => {

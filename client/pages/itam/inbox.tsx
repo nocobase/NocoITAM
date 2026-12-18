@@ -29,7 +29,7 @@ import {
   itamNoticeRenderer,
 } from '@/components/itam/inbox-notices';
 import { ItamInboxTabs } from '@/components/itam/inbox-tabs';
-import { PagePane, RecordPane } from '@/components/itam/record-drawer';
+import { PagePane, RecordPane } from '@/components/itam/record-drawer-body';
 import { OpenFullPageContext } from '@/lib/itam/detail-chrome';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

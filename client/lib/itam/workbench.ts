@@ -225,6 +225,7 @@ export interface ReportResult {
 
 export function useMyWork(
   fixed?: WorkScope,
+  { records = true }: { readonly records?: boolean } = {},
 ): UseQueryResult<readonly MyWorkItem[]> {
   const api = useApi();
   // The team's queue, or the reader's part of it (`work-scope.ts`), unless
@@ -232,12 +233,17 @@ export function useMyWork(
   const chosen = useWorkScope();
   const scope = fixed ?? chosen;
   return useQuery({
-    queryKey: ['itam', WORKBENCH_PATH, 'my-work', scope],
+    // Under the same key as the cards, so what refreshes them refreshes the
+    // counts alone too (`useLiveWork`).
+    queryKey: records
+      ? ['itam', WORKBENCH_PATH, 'my-work', scope]
+      : ['itam', WORKBENCH_PATH, 'my-work', scope, 'counts'],
     queryFn: async () =>
       (
         await api.request<{ data: MyWorkItem[] }>({
           path: `${WORKBENCH_PATH}/my-work`,
-          query: { scope },
+          // `records=false`: the counts alone, without each card's rows.
+          query: records ? { scope } : { scope, records: 'false' },
         })
       ).data,
   });

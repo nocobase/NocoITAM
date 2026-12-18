@@ -68,21 +68,56 @@ export function useReferenceNames(
   }[],
 ): Record<string, ReferenceNames> {
   const api = useApi();
-  const batches = useMemo(() => {
-    const result: { collection: string; ids: string[] }[] = [];
+  const wanted = useMemo(() => {
+    const result = new Map<string, string[]>();
     for (const request of requests) {
-      const ids = [
-        ...new Set(request.ids.filter((id): id is string => Boolean(id))),
-      ].sort();
-      for (let index = 0; index < ids.length; index += BATCH) {
-        result.push({
-          collection: request.collection,
-          ids: ids.slice(index, index + BATCH),
-        });
-      }
+      const ids = new Set(result.get(request.collection) ?? []);
+      for (const id of request.ids) if (id) ids.add(id);
+      result.set(request.collection, [...ids].sort());
     }
     return result;
   }, [requests]);
+
+  // Application change (ITAM, 2026-12-18): a tree's names (categories,
+  // departments, locations) come from the whole tree, the same query a
+  // node's path reads (`TreePath`), so a page showing both asks once rather
+  // than for the tree and then again for the ids on it.
+  const trees = [...wanted.keys()].filter(
+    (collection) =>
+      masterDataByName(collection)?.tree === true &&
+      (wanted.get(collection)?.length ?? 0) > 0,
+  );
+  const treeQueries = useQueries({
+    queries: trees.map((collection) => {
+      const path = masterDataPath(collection);
+      return {
+        queryKey: ['itam', path, 'list', TREE_QUERY],
+        queryFn: () =>
+          api.request<ListResponse<ItamRecord>>({
+            path,
+            query: listQueryParams(TREE_QUERY),
+          }),
+      };
+    }),
+  });
+  const treeRows = new Map<string, readonly ItamRecord[]>();
+  trees.forEach((collection, index) => {
+    const data = treeQueries[index]?.data?.data;
+    if (data) treeRows.set(collection, data);
+  });
+
+  const batches: { collection: string; ids: string[] }[] = [];
+  for (const [collection, all] of wanted) {
+    // A tree still loading names nothing yet; one larger than its first
+    // page leaves the ids it did not hold to be asked for.
+    if (trees.includes(collection) && !treeRows.has(collection)) continue;
+    const inTree = new Set(
+      (treeRows.get(collection) ?? []).map((row) => row.id),
+    );
+    const ids = all.filter((id) => !inTree.has(id));
+    for (let index = 0; index < ids.length; index += BATCH)
+      batches.push({ collection, ids: ids.slice(index, index + BATCH) });
+  }
 
   const queries = useQueries({
     queries: batches.map((batch) => ({
@@ -99,6 +134,12 @@ export function useReferenceNames(
   // A collection's map appears once its names have loaded, so a missing
   // key means the record is gone rather than still on its way.
   const result: Record<string, Map<string, string>> = {};
+  for (const [collection, rows] of treeRows) {
+    const ids = new Set(wanted.get(collection));
+    const map = (result[collection] ??= new Map());
+    for (const row of rows)
+      if (ids.has(row.id)) map.set(row.id, referenceLabel(collection, row));
+  }
   batches.forEach((batch, index) => {
     const data = queries[index]?.data?.data;
     if (!data) return;
@@ -109,3 +150,6 @@ export function useReferenceNames(
   });
   return result;
 }
+
+/** The query a whole tree is read with, here and by a node's path (`TreePath`). */
+export const TREE_QUERY = { pageSize: 500 } as const;

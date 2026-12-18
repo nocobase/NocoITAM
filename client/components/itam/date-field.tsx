@@ -1,7 +1,7 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import type { ReactElement } from 'react';
 
-import { dayPickerLocale } from '@/lib/itam/day-picker-locale';
+import { useDayPickerLocale } from '@/lib/itam/day-picker-locale';
 import { DatePicker } from '#components/date-picker';
 
 /**
@@ -28,6 +28,7 @@ export function DateField({
   readonly className?: string;
 }): ReactElement {
   const { t, i18n } = useTranslation();
+  const locale = useDayPickerLocale(i18n.language);
   return (
     <DatePicker
       id={id}
@@ -35,7 +36,7 @@ export function DateField({
       value={value ? value.slice(0, 10) : undefined}
       onChange={onChange}
       min={min}
-      locale={dayPickerLocale(i18n.language)}
+      locale={locale}
       placeholder={t('common.pickDate')}
       clearLabel={required ? undefined : t('common.clearDate')}
     />

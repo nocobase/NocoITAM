@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { useInboxCount } from './agents.js';
-import { useWorkCards } from './my-work.js';
+import { useWorkCount } from './my-work.js';
 
 /**
  * The numbers beside the sidebar's 待办 and 收件箱 (2026-10-17, asked for
@@ -30,7 +30,8 @@ export function useNavigationCounts(): {
   const api = useApiClient();
   const realtime = useService(realtimeClientToken);
   const queryClient = useQueryClient();
-  const cards = useWorkCards('mine');
+  // The counts alone, not the cards' rows the workbench lists (2026-12-18).
+  const workbench = useWorkCount('mine');
   const decisions = useInboxCount().data ?? 0;
   // The same query, and the same live refresh, as the header's bell.
   const unread = useQuery({
@@ -47,7 +48,7 @@ export function useNavigationCounts(): {
     [realtime, queryClient],
   );
   return {
-    workbench: cards.reduce((sum, card) => sum + card.count, 0),
+    workbench,
     inbox: decisions + (unread.data ?? 0),
   };
 }

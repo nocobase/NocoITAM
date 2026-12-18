@@ -58,7 +58,27 @@ export interface WorkCard {
 export function useWorkCards(scope?: WorkScope): readonly WorkCard[] {
   const { t } = useTranslation();
   const work = useMyWork(scope);
-  const items = work.data ?? [];
+  return workCards(work.data ?? [], t);
+}
+
+/**
+ * How many to-dos the cards of `scope` hold together — the number beside
+ * 待办 in the sidebar — from the counts alone, without each card's rows
+ * (2026-12-18): the same cards `useWorkCards` builds, so the two agree.
+ */
+export function useWorkCount(scope?: WorkScope): number {
+  const { t } = useTranslation();
+  const work = useMyWork(scope, { records: false });
+  return workCards(work.data ?? [], t).reduce(
+    (sum, card) => sum + card.count,
+    0,
+  );
+}
+
+function workCards(
+  items: readonly MyWorkItem[],
+  t: (key: string) => string,
+): readonly WorkCard[] {
   const find = (key: string) => items.find((item) => item.key === key);
   const cards: WorkCard[] = [];
 

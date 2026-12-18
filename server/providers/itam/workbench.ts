@@ -155,7 +155,15 @@ export interface WorkbenchService {
   myWork(
     userId: string,
     decide: Decider,
-    options?: { readonly scope?: 'all' | 'mine' },
+    options?: {
+      readonly scope?: 'all' | 'mine';
+      /**
+       * `false` answers the counts alone, every card's `records` empty: what
+       * the sidebar's number beside 待办 needs, without the reads that fetch
+       * each card's rows and their names (2026-12-18).
+       */
+      readonly records?: boolean;
+    },
   ): Promise<readonly MyWorkItem[]>;
 }
 
@@ -457,7 +465,7 @@ export function createWorkbenchService(dependencies: {
   };
 
   return {
-    async myWork(userId, decide, { scope = 'all' } = {}) {
+    async myWork(userId, decide, { scope = 'all', records = true } = {}) {
       const today = todayIso();
       const everyone = scope === 'all';
       // Whose records a card lists: everybody's, or the reader's own.
@@ -485,16 +493,19 @@ export function createWorkbenchService(dependencies: {
         refine: (
           query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
         ) => ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
-      ) =>
-        refine(
-          database
-            .query()
-            .selectFrom(table)
-            .where((eb) => compileAuthzScope(eb, conditions.scope)),
-        )
-          .select([...columns])
-          .limit(MY_WORK_PREVIEW)
-          .execute<Row>();
+      ): Promise<Row[]> =>
+        // Counts alone read no rows.
+        records
+          ? refine(
+              database
+                .query()
+                .selectFrom(table)
+                .where((eb) => compileAuthzScope(eb, conditions.scope)),
+            )
+              .select([...columns])
+              .limit(MY_WORK_PREVIEW)
+              .execute<Row>()
+          : Promise.resolve([]);
 
       // 待我审批 stays one item per kind of request, each with its own count
       // and its own list: one item counting both could only link to one of

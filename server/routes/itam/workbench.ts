@@ -54,30 +54,32 @@ export const workbenchRoutes: AppApiRouteContribution<Application> =
         summary: "Get the reader's work",
         operationId: 'getMyWork',
         description:
-          "The to-do cards of the workbench; `scope=mine` narrows the team queue to the reader's part.",
+          "The to-do cards of the workbench; `scope=mine` narrows the team queue to the reader's part, and `records=false` answers the counts alone, every card's `records` empty.",
         parameters: [
           {
             name: 'scope',
             in: 'query',
             schema: { type: 'string', enum: ['all', 'mine'] },
           },
+          {
+            name: 'records',
+            in: 'query',
+            schema: { type: 'string', enum: ['true', 'false'] },
+          },
         ],
         optOut: WORKBENCH_OPT_OUT,
       }),
       async (context) => {
         try {
-          // `?scope=mine` narrows the team's queue to the reader's part.
-          const scope =
-            new URL(context.req.url).searchParams.get('scope') === 'mine'
-              ? 'mine'
-              : 'all';
+          // `?scope=mine` narrows the team's queue to the reader's part;
+          // `?records=false` answers the counts alone (the sidebar's 待办).
+          const params = new URL(context.req.url).searchParams;
+          const scope = params.get('scope') === 'mine' ? 'mine' : 'all';
           return context.json({
             data: await workbench.myWork(
               principalId(context),
               decider(context),
-              {
-                scope,
-              },
+              { scope, records: params.get('records') !== 'false' },
             ),
           });
         } catch (error) {

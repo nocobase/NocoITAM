@@ -4,15 +4,17 @@ import { useEffect, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-  GlobalSearchDialog,
   GlobalSearchProvider,
   matchesSearch,
   useGlobalSearch,
   type GlobalSearchAnswerProps,
-  type GlobalSearchDialogProps,
   type GlobalSearchRecordGroup,
   type GlobalSearchSource,
 } from '../../client/components/global-search.js';
+import {
+  GlobalSearchDialog,
+  type GlobalSearchDialogProps,
+} from '../../client/components/global-search-dialog.js';
 import globalSearch from '../../client/plugin.js';
 
 // cmdk measures its list and scrolls the selection into view; jsdom has

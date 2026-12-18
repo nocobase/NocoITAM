@@ -36,7 +36,7 @@ import {
 } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 
-import { AssistantDock } from '@/components/itam/ai/assistant-dock';
+import { AssistantDock } from '@/components/itam/ai/assistant-dock-slot';
 import { AgentChatShell } from './agent-chat.js';
 import { LayoutHeader } from './components/layout-header.js';
 import {

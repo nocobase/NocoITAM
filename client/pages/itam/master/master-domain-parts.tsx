@@ -13,7 +13,7 @@ import { MasterCreateDialog } from '@/components/itam/master-create-dialog';
 import { FieldTemplateEditor } from '@/components/itam/field-template-editor';
 import { parseTemplate } from '@/lib/itam/field-template';
 import { MasterDataTree } from '@/components/itam/master-data-tree';
-import { RecordPane } from '@/components/itam/record-drawer';
+import { RecordPane } from '@/components/itam/record-drawer-body';
 import { RecordFormDialog } from '@/components/itam/record-form-dialog';
 import { Button } from '@/components/ui/button';
 import {

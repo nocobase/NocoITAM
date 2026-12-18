@@ -90,13 +90,56 @@ export function flowLabelLines(text: string): string[] {
 type ElkConstructor = new (args?: ELKConstructorArguments) => ELK;
 let elkPromise: Promise<ELK> | undefined;
 
+/** elkjs is CommonJS: NodeNext and Vite expose its constructor differently. */
+function elkConstructor(module: { default: unknown }): ElkConstructor {
+  const imported = module.default as
+    ElkConstructor | { default: ElkConstructor };
+  return typeof imported === 'function' ? imported : imported.default;
+}
+
+/**
+ * A worker running ELK's layout, from the script served with the client.
+ * The browser refuses a worker script from another origin, such as a CDN
+ * (`CDN_BASE_URL`), so there the worker is a same-origin stub that loads it.
+ */
+function elkWorker(url: string): Worker {
+  const resolved = new URL(url, document.baseURI);
+  if (resolved.origin === window.location.origin)
+    return new Worker(resolved.href);
+  const stub = URL.createObjectURL(
+    new Blob([`importScripts(${JSON.stringify(resolved.href)});`], {
+      type: 'text/javascript',
+    }),
+  );
+  return new Worker(stub);
+}
+
+/**
+ * ELK, laying graphs out in a Web Worker.
+ *
+ * Application change (ITAM, 2026-12-18): the bundled ELK (1.4 MB) ran on the
+ * main thread, and laying out the five lifecycles of 设置 → 流程 blocked the
+ * page for most of a second. Now the page loads only ELK's small API and the
+ * layout runs in the worker; where no worker can start, the bundled ELK runs
+ * as before.
+ */
 function getElk(): Promise<ELK> {
-  return (elkPromise ??= import('elkjs/lib/elk.bundled.js').then((module) => {
-    // elkjs is CommonJS: NodeNext and Vite expose its constructor differently.
-    const imported = module.default as
-      ElkConstructor | { default: ElkConstructor };
-    return new (typeof imported === 'function' ? imported : imported.default)();
-  }));
+  return (elkPromise ??= (async () => {
+    if (typeof Worker === 'function') {
+      try {
+        const [api, worker] = await Promise.all([
+          import('elkjs/lib/elk-api.js'),
+          import('elkjs/lib/elk-worker.min.js?url'),
+        ]);
+        const Elk = elkConstructor(api);
+        return new Elk({ workerFactory: () => elkWorker(worker.default) });
+      } catch {
+        // No worker here: lay out on the main thread.
+      }
+    }
+    const Elk = elkConstructor(await import('elkjs/lib/elk.bundled.js'));
+    return new Elk();
+  })());
 }
 
 /** Layout and route the same graph, including cycles, parallel edges and self-transitions. */
