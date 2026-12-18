@@ -7,19 +7,22 @@ import {
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { historyServiceToken } from '../../providers/itam/history.js';
 import {
-  historyServiceToken,
   stockServiceToken,
-} from '../../providers/index.js';
-import {
   HOLDER_TYPES,
-  STOCK_ADJUST_REASONS,
   STOCK_KINDS,
   type StockKind,
   STOCK_COUNT_FIELDS,
   type StockCountField,
 } from '../../providers/itam/stock.js';
 import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
+import {
+  stockSchema,
+  quantityInput,
+  stockInInput,
+  adjustInput,
+} from './stock-schemas.js';
 import { createCrudRoutes } from './crud-routes.js';
 import {
   OPT_OUT,
@@ -30,50 +33,6 @@ import {
   itamApi,
   maybeDecide,
 } from './http.js';
-
-/** `/api/itam/stock`: accessories, consumables and components. */
-const id = z.string().min(1).max(64);
-const optionalText = z.string().trim().max(512).nullable().optional();
-
-export const stockSchema = z.object({
-  kind: z.enum(STOCK_KINDS),
-  name: z.string().trim().min(1).max(255),
-  // Follows the model, as on devices: the service reads it from the model,
-  // so the create dialog, which no longer shows it, need not send it.
-  categoryId: id.optional(),
-  modelId: id,
-  manufacturerId: id.nullable().optional(),
-  locationId: id,
-  totalQuantity: z.number().int().min(0).optional(),
-  minimumQuantity: z.number().int().min(0).optional(),
-  notes: z.string().max(20000).nullable().optional(),
-  // The category's extended fields; their shape is the template's,
-  // which the record cannot validate against on its own.
-  attributes: z.record(z.string(), z.unknown()).nullable().optional(),
-  ownerId: id.optional(),
-});
-
-const quantityInput = z.object({
-  holderType: z.enum(HOLDER_TYPES),
-  holderId: id,
-  quantity: z.number().int().min(1),
-  notes: optionalText,
-});
-
-const stockInInput = z
-  .object({
-    quantity: z.number().int().min(1),
-    notes: optionalText,
-    purchaseOrderId: id.nullable().optional(),
-  })
-  .strict();
-const adjustInput = z
-  .object({
-    quantity: z.number().int(),
-    reason: z.enum(STOCK_ADJUST_REASONS),
-    notes: z.string().trim().max(2000).nullable().optional(),
-  })
-  .strict();
 
 const docs = itamApi('ITAM stock');
 const read = READ_ACTIONS.stockItems;

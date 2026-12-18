@@ -2,6 +2,15 @@ import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import { z } from 'zod';
 
+import { auditServiceToken } from '../itam/audits.js';
+import { entitlementServiceToken } from '../itam/entitlements.js';
+import { historyServiceToken } from '../itam/history.js';
+import { maintenanceServiceToken } from '../itam/maintenance.js';
+import { procurementServiceToken } from '../itam/procurement.js';
+import { repairServiceToken } from '../itam/repairs.js';
+import { settingsServiceToken } from '../itam/settings.js';
+import { stockServiceToken } from '../itam/stock.js';
+import { workbenchServiceToken } from '../itam/workbench.js';
 import {
   hasScopedKey,
   scopeFor,
@@ -10,28 +19,15 @@ import {
 } from '../itam/ai-bridge.js';
 import type { ListOptions, ListResult, Row } from '../itam/collection-query.js';
 import { today } from '../itam/dates.js';
-import { COUNT_FIELDS } from '../itam/devices.js';
+import { deviceServiceToken, COUNT_FIELDS } from '../itam/devices.js';
 import { createDomainAccess, LISTABLE_COLLECTIONS } from '../itam/domains.js';
-import {
-  auditServiceToken,
-  deviceServiceToken,
-  entitlementServiceToken,
-  historyServiceToken,
-  maintenanceServiceToken,
-  procurementServiceToken,
-  repairServiceToken,
-  reportServiceToken,
-  settingsServiceToken,
-  stockServiceToken,
-  workbenchServiceToken,
-} from '../itam/index.js';
 import { onboardingServiceToken } from '../itam/onboarding.js';
 import {
   nameOf,
   referenceNames,
   referenceOf,
 } from '../itam/reference-names.js';
-import { REPORT_NAMES } from '../itam/reports.js';
+import { reportServiceToken, REPORT_NAMES } from '../itam/reports.js';
 import { RecordNotFoundError } from '../itam/errors.js';
 import { compileAuthzScope } from '../itam/authz-filter.js';
 import { deviceReviewServiceToken } from '../itam/device-review.js';

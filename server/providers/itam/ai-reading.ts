@@ -28,6 +28,7 @@ import {
 import {
   REPAIR_FAULT_CATEGORIES,
   REPAIR_METHODS,
+  REPAIR_RECOMMENDATIONS,
   REPAIR_RESULTS,
 } from './repairs.js';
 import { settingsServiceToken } from './settings.js';
@@ -151,9 +152,6 @@ const PURCHASE_LINE = z.object({
   uncertain: z.boolean().optional(),
   source: text,
 });
-
-/** What 维修单整理 recommends: repair it, replace it, or look first. */
-export const REPAIR_RECOMMENDATIONS = ['repair', 'replace', 'inspect'] as const;
 
 const SHAPES: Readonly<Record<ReadingTask, z.ZodType>> = {
   // The form's fields by key (2026-10-29): which ones there are is the
