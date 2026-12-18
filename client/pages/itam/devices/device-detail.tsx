@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   Fragment,
+  Suspense,
   useEffect,
   useMemo,
   useState,
@@ -51,9 +52,10 @@ import { FieldLabel } from '@/components/itam/field-label';
 import { ExtendedFields } from '@/components/itam/extended-fields';
 import { InlineField } from '@/components/itam/inline-field';
 import { RepairCompleteButton } from '@/components/itam/repair-complete';
-import { RepairCreateDialog } from '@/components/itam/repair-create-dialog';
 import { ReferenceSelect } from '@/components/itam/reference-select';
 import { ReplacementDate, WarrantyDate } from '@/components/itam/warranty-date';
+import { ChunkBoundary } from '#components/chunk-boundary';
+import { lazyChunk } from '#lib/chunk-reload';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -113,9 +115,21 @@ import { useCollectionPermissions } from '@/lib/itam/permissions';
 import { useReferenceNames } from '@/lib/itam/references';
 import { ManagedPlatforms } from '@/components/itam/managed-platforms';
 
-import { DisposalCreateDialog } from '../disposals/create-dialog.js';
 import { RECORD_SUMMARIES } from '@/components/itam/record-summaries';
 import { useDeviceDisposals } from '@/lib/itam/device-disposals';
+
+// The repair and disposal dialogs, with the document reading they offer,
+// load when one is opened rather than with every device page (2026-12-18).
+const RepairCreateDialog = lazyChunk(() =>
+  import('@/components/itam/repair-create-dialog').then((module) => ({
+    default: module.RepairCreateDialog,
+  })),
+);
+const DisposalCreateDialog = lazyChunk(() =>
+  import('../disposals/create-dialog.js').then((module) => ({
+    default: module.DisposalCreateDialog,
+  })),
+);
 
 type DialogKind =
   | 'assign'
@@ -841,34 +855,45 @@ export default function DeviceDetailPage(): ReactElement {
         />
       ) : null}
       {dialog === 'createRepair' ? (
-        <RepairCreateDialog
-          deviceId={id}
-          open
-          onOpenChange={(open) => {
-            if (!open) setDialog(undefined);
-          }}
-          onReplace={({ description }) => {
-            setDisposalInitial({ reason: 'uneconomicalRepair', description });
-            setDialog('requestDisposal');
-          }}
-        />
+        <ChunkBoundary>
+          <Suspense fallback={null}>
+            <RepairCreateDialog
+              deviceId={id}
+              open
+              onOpenChange={(open) => {
+                if (!open) setDialog(undefined);
+              }}
+              onReplace={({ description }) => {
+                setDisposalInitial({
+                  reason: 'uneconomicalRepair',
+                  description,
+                });
+                setDialog('requestDisposal');
+              }}
+            />
+          </Suspense>
+        </ChunkBoundary>
       ) : null}
       {dialog === 'requestDisposal' ? (
-        <DisposalCreateDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) {
-              setDialog(undefined);
-              setDisposalInitial(undefined);
-            }
-          }}
-          deviceIds={[id]}
-          initial={disposalInitial}
-          onCreated={(created) => {
-            setDialog(undefined);
-            void navigate(`/disposals/${created.id}`);
-          }}
-        />
+        <ChunkBoundary>
+          <Suspense fallback={null}>
+            <DisposalCreateDialog
+              open
+              onOpenChange={(open) => {
+                if (!open) {
+                  setDialog(undefined);
+                  setDisposalInitial(undefined);
+                }
+              }}
+              deviceIds={[id]}
+              initial={disposalInitial}
+              onCreated={(created) => {
+                setDialog(undefined);
+                void navigate(`/disposals/${created.id}`);
+              }}
+            />
+          </Suspense>
+        </ChunkBoundary>
       ) : null}
       {dialog === 'markLost' ? (
         <NotesDialog

@@ -3,10 +3,12 @@ import {
   RequiredAuthentication,
 } from '@nocobase/app-plugin-authentication/client';
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
-import { useMemo, type ReactElement } from 'react';
+import { Suspense, useMemo, type ReactElement } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 
-import { AppLayout } from '../layouts/app-layout.js';
+import { ChunkBoundary } from '#components/chunk-boundary';
+import { Loading } from '#components/loading';
+import { lazyChunk } from '#lib/chunk-reload';
 import { RouteTreeProvider } from './route-context.js';
 import { withSettingsShell } from './settings-shell.js';
 import { filterRouteTree, matchRouteTree } from './route-navigation.js';
@@ -15,6 +17,30 @@ import { StandalonePageLayout } from './standalone-page-layout.js';
 import { SessionPreparation } from './session-preparation.js';
 import { SettingsRedirect } from './settings-redirect.js';
 import { SETTINGS_REDIRECTS } from '#lib/settings-redirects';
+
+// Application change (ITAM, 2026-12-18): the signed-in shell — sidebar,
+// header, search, the assistant's dock and chat extensions — is a chunk of its
+// own, so the sign-in, sign-up and password pages, and every first load before
+// the session is known, no longer download it with the main bundle.
+const AppLayout = lazyChunk(() =>
+  import('../layouts/app-layout.js').then((module) => ({
+    default: module.AppLayout,
+  })),
+);
+
+function LazyAppLayout({
+  routes,
+}: {
+  readonly routes: readonly AppClientRegisteredRoute[];
+}): ReactElement {
+  return (
+    <ChunkBoundary variant='fullscreen'>
+      <Suspense fallback={<Loading fullscreen />}>
+        <AppLayout routes={routes} />
+      </Suspense>
+    </ChunkBoundary>
+  );
+}
 
 export interface AppRouterProps {
   readonly clientRoutes: readonly AppClientRegisteredRoute[];
@@ -46,7 +72,7 @@ function RequiredPageLayout({
       <StandalonePageLayout />
     </RouteTreeProvider>
   ) : (
-    <AppLayout routes={routes} />
+    <LazyAppLayout routes={routes} />
   );
 }
 
@@ -82,7 +108,7 @@ export function AppRouter({ clientRoutes }: AppRouterProps): ReactElement {
             routeGroups.hasStandalone ? (
               <RequiredPageLayout routes={routeGroups.required} />
             ) : (
-              <AppLayout routes={routeGroups.required} />
+              <LazyAppLayout routes={routeGroups.required} />
             )
           }
         >

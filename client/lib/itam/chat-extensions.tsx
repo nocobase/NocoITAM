@@ -4,7 +4,7 @@ import type {
 } from '@nocobase/app-plugin-agents/client/chat';
 import { useQuery } from '@tanstack/react-query';
 
-import { PlanCard } from '@/components/itam/ai/plan-card';
+import { PlanCardSlot } from '@/components/itam/ai/plan-card-slot';
 
 import { useApi } from './api.js';
 import { PLANS_PATH, type Plan } from './plans.js';
@@ -44,7 +44,7 @@ function usePlanTimeline(
   return (plans.data ?? []).map((plan) => ({
     key: `itam-plan-${plan.id}`,
     at: plan.createdAt,
-    node: <PlanCard plan={plan} />,
+    node: <PlanCardSlot plan={plan} />,
   }));
 }
 

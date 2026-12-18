@@ -3,7 +3,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import type { ReactElement } from 'react';
 import { useNavigate } from 'react-router';
 
-import { RecordPane } from '@/components/itam/record-drawer';
+import { RecordPane } from '@/components/itam/record-drawer-body';
 import { OpenFullPageContext } from '@/lib/itam/detail-chrome';
 import { noticePath } from '@/lib/itam/inbox-notices';
 

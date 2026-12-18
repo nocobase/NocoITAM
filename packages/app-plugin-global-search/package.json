@@ -31,6 +31,14 @@
       "types": "./client/components/global-search.tsx",
       "import": "./client/components/global-search.tsx"
     },
+    "./client/components/global-search-provider": {
+      "types": "./client/components/global-search-provider.tsx",
+      "import": "./client/components/global-search-provider.tsx"
+    },
+    "./client/components/global-search-dialog": {
+      "types": "./client/components/global-search-dialog.tsx",
+      "import": "./client/components/global-search-dialog.tsx"
+    },
     "./package.json": "./package.json"
   },
   "imports": {
@@ -78,6 +86,14 @@
       "./client/components/global-search": {
         "types": "./dist/client/components/global-search.d.ts",
         "import": "./dist/client/components/global-search.js"
+      },
+      "./client/components/global-search-provider": {
+        "types": "./dist/client/components/global-search-provider.d.ts",
+        "import": "./dist/client/components/global-search-provider.js"
+      },
+      "./client/components/global-search-dialog": {
+        "types": "./dist/client/components/global-search-dialog.d.ts",
+        "import": "./dist/client/components/global-search-dialog.js"
       },
       "./package.json": "./package.json"
     },

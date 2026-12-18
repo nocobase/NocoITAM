@@ -841,6 +841,16 @@ describe('repairs, audits and disposals', () => {
       ).find((item) => item.key === 'activeAudits')?.records ?? [];
     expect((await active(manager)).map((row) => row.id)).toEqual([task.id]);
     expect(await active(approver)).toEqual([]);
+    // The sidebar's count: the same number, without the stocktake itself.
+    const counted = (
+      await data<{ key: string; count: number; records: unknown[] }[]>(
+        await app.request(
+          '/api/itam/workbench/my-work?scope=mine&countsOnly=true',
+          manager,
+        ),
+      )
+    ).find((item) => item.key === 'activeAudits');
+    expect(counted).toMatchObject({ count: 1, records: [] });
 
     // Handed over: it leaves the creator's list and joins the new owner's.
     await app.request(`/api/itam/audits/${task.id}`, {

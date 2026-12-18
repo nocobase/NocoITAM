@@ -1,4 +1,4 @@
-import { dayPickerLocale } from '@/lib/itam/day-picker-locale';
+import { useDayPickerLocale } from '@/lib/itam/day-picker-locale';
 import { isAssetTypeField } from '@/lib/itam/fields';
 import { AssetTypeBadge } from './asset-type-badge.js';
 import { useTranslation } from '@nocobase/i18n/client';
@@ -90,6 +90,7 @@ function FieldControl({
   createLabel,
 }: FieldInputProps): ReactElement {
   const { t, i18n } = useTranslation();
+  const dateLocale = useDayPickerLocale(i18n.language);
   const inputId = id ?? `field-${field.key}`;
   // A placeholder is a translation key, the way the label is; a caller that
   // passes text already translated gets it back unchanged.
@@ -255,7 +256,7 @@ function FieldControl({
           onChange={(next) => onChange(next)}
           disabled={disabled}
           defaultOpen={autoFocus}
-          locale={dayPickerLocale(i18n.language)}
+          locale={dateLocale}
           placeholder={placeholder ?? t('common.pickDate')}
           clearLabel={field.required ? undefined : t('common.clearDate')}
           onOpenChange={(open) => {

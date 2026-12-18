@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { expect, it, vi } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
 
 import { RecordDrawerProvider } from '../../client/components/itam/record-drawer.js';
 import { RecordLink } from '../../client/components/itam/record-link.js';
@@ -118,6 +118,16 @@ function show(withDrawer = true) {
   );
 }
 const pathname = () => screen.getByTestId('pathname').textContent;
+
+// The drawer's body loads the first time a record opens in it
+// (record-drawer.tsx); once loaded, it opens at once, as in the shell after
+// the first record. Open one here so every case starts from there.
+beforeAll(async () => {
+  const { unmount } = show();
+  fireEvent.click(screen.getByRole('button', { name: 'Vendor row' }));
+  await screen.findByText('Vendor page v1');
+  unmount();
+});
 
 it('resolves record links to their collection and rejects everything else', () => {
   expect(recordTarget('/disposals/c1')).toMatchObject({

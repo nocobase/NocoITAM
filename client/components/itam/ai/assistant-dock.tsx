@@ -38,22 +38,6 @@ import { useAskDraft, useFocusReturn } from './ask-draft.js';
  * (`Page`, `DetailPage`).
  */
 
-/**
- * Pages the dock is not shown on: the workbench, a board filling the window
- * whose columns end where it would sit; a conversation's own page, which has
- * a composer of its own; and 设置, whose tables and save buttons it would
- * cover.
- */
-function hiddenOn(pathname: string): boolean {
-  return (
-    pathname === '/' ||
-    pathname === '/agent-chat' ||
-    pathname.startsWith('/agent-chat/') ||
-    pathname === '/settings' ||
-    pathname.startsWith('/settings/')
-  );
-}
-
 /** The questions a page suggests, by the record it shows; keys under `ai.dock.q`. */
 const RECORD_QUESTIONS: Readonly<Record<string, readonly string[]>> = {
   devices: ['device.state', 'device.repairOrReplace', 'device.history'],
@@ -81,7 +65,11 @@ const PAGE_QUESTIONS: Readonly<Record<string, readonly string[]>> = {
   '/reports': ['reports.summary'],
 };
 
-export function AssistantDock(): ReactElement | null {
+/**
+ * The dock itself, loaded by `AssistantDock` (assistant-dock-slot.tsx) on
+ * the pages it is shown on.
+ */
+export default function AssistantDockBody(): ReactElement | null {
   const { t } = useTranslation();
   const readiness = useAgentReadiness();
   const panelOpen = useChatPanel().open;
@@ -134,7 +122,6 @@ export function AssistantDock(): ReactElement | null {
   const absent =
     isMobile ||
     readiness.state === 'loading' ||
-    hiddenOn(pathname) ||
     settings.data?.ai.assistantDock === false ||
     // Asset Steward switched off on the Agents page (2026-12-11).
     status.data?.assistant === false;

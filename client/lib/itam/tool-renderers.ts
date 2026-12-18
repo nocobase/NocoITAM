@@ -3,7 +3,7 @@ import type { AIToolRendererMap } from '@nocobase/app-plugin-agents/client/chat'
 import { useTranslation } from '@nocobase/i18n/client';
 import { useEffect } from 'react';
 
-import { ToolLine } from '@/components/itam/ai/tool-lines';
+import { ToolLineSlot } from '@/components/itam/ai/tool-line-slot';
 
 /**
  * Asset Steward's tools as they show in a conversation. The names are the
@@ -37,7 +37,9 @@ const STEP_TOOLS = [
  * The plugin's own web search (2026-12-10) stays a line with its queries:
  * the plugin keeps a web search out of the process groups whatever draws it.
  */
-export const ITAM_TOOL_RENDERERS: AIToolRendererMap = { webSearch: ToolLine };
+export const ITAM_TOOL_RENDERERS: AIToolRendererMap = {
+  webSearch: ToolLineSlot,
+};
 
 /** What a call looked for, where its input says it in words. */
 const DETAIL: Partial<Record<(typeof STEP_TOOLS)[number], string>> = {

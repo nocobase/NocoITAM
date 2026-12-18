@@ -3,13 +3,11 @@
 export { default } from './plugin.js';
 export {
   GLOBAL_SEARCH_SHORTCUT,
-  GlobalSearchDialog,
   GlobalSearchProvider,
   matchesSearch,
   useGlobalSearch,
   type GlobalSearchAnswerProps,
   type GlobalSearchAsk,
-  type GlobalSearchDialogProps,
   type GlobalSearchIcon,
   type GlobalSearchItem,
   type GlobalSearchProviderProps,
@@ -18,4 +16,11 @@ export {
   type GlobalSearchRow,
   type GlobalSearchSource,
   type GlobalSearchState,
-} from './components/global-search.js';
+} from './components/global-search-provider.js';
+// The provider and the dialog are modules of their own, so an application can
+// load the dialog when the box first opens; `./client/components/global-search`
+// still exports both.
+export {
+  GlobalSearchDialog,
+  type GlobalSearchDialogProps,
+} from './components/global-search-dialog.js';
