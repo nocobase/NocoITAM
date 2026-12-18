@@ -18,7 +18,7 @@ const departments = ['dept-rd', 'dept-product', 'dept-it', 'dept-sales'];
 const locationId = 'loc-hq-floor-3';
 const common = { ...timestamps, createdById: OPERATOR };
 const owned = { ...common, ownerId: OPERATOR };
-const lifecycle = { ...owned, statusChangedAt: stamp, lifecycleVersion: 1 };
+const lifeFields = { ...owned, statusChangedAt: stamp, lifecycleVersion: 1 };
 
 const stockModels = [
   ['accessory', 'model-mx-master-3s', 'cat-mouse', 'mfr-logitech', 'issue'],
@@ -57,7 +57,8 @@ export function baseline(admin: string) {
   const devices = rows(20000, (i) => {
     const holder = i < 14000 ? people[i % people.length] : undefined;
     return {
-      ...lifecycle,
+      ...lifeFields,
+      lifecycleDefinition: 'devices',
       id: device(i),
       deviceNo: 'PERF-DE-' + (i + 1),
       serialNo: 'PERF-SN-' + (i + 1),
@@ -152,6 +153,11 @@ export function baseline(admin: string) {
     id: id('entitlement', i),
     name: 'Figma ' + (i + 1),
     kind: i % 2 ? 'subscription' : 'perpetual',
+    billingModel: i % 2 ? 'perSeat' : null,
+    billingCycle: i % 2 ? 'year' : null,
+    unitPrice: i % 2 ? 120 : null,
+    annualCost: i % 2 ? 480 : null,
+    currency: 'USD',
     softwareProductId: 'sp-figma',
     categoryId: 'cat-sw-design',
     manufacturerId: 'mfr-figma',
@@ -171,7 +177,8 @@ export function baseline(admin: string) {
     actorId: OPERATOR,
   }));
   const purchaseOrders = rows(2000, (i) => ({
-    ...lifecycle,
+    ...lifeFields,
+    lifecycleDefinition: 'purchaseOrders',
     id: id('order', i),
     orderNo: 'PERF-PO-' + (i + 1),
     reason: 'stockReplenishment',
@@ -195,7 +202,8 @@ export function baseline(admin: string) {
     sort: 0,
   }));
   const repairs = rows(1500, (i) => ({
-    ...lifecycle,
+    ...lifeFields,
+    lifecycleDefinition: 'repairs',
     id: id('repair', i),
     repairNo: 'PERF-RP-' + (i + 1),
     deviceId: device(14000 + i),
@@ -208,7 +216,8 @@ export function baseline(admin: string) {
     currency: 'USD',
   }));
   const disposals = rows(1000, (i) => ({
-    ...lifecycle,
+    ...lifeFields,
+    lifecycleDefinition: 'disposals',
     id: id('disposal', i),
     disposalNo: 'PERF-DP-' + (i + 1),
     method: 'scrap',
@@ -244,7 +253,8 @@ export function baseline(admin: string) {
       };
     });
   const auditTasks = rows(750, (i) => ({
-    ...lifecycle,
+    ...lifeFields,
+    lifecycleDefinition: 'auditTasks',
     id: id('audit', i),
     name: 'Inventory ' + (i + 1),
     scope: { deviceIds: rows(10, (j) => device(i * 10 + j)) },

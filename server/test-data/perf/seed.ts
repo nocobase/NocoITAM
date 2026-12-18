@@ -22,7 +22,7 @@ type Row = Record<string, unknown>;
 // Use the native administrator for the personal key and approvals. Neither
 // additional identity has a login. Disabled keys have no usable secret or
 // grants. The default rule selects one synthetic record only.
-function accounts(admin: string) {
+function accounts(admin: string, deviceId: string) {
   const set = 'system-key-' + SERVICE;
   const user = [OPERATOR, SERVICE].map((id) => ({
     ...timestamps,
@@ -37,7 +37,7 @@ function accounts(admin: string) {
       ...timestamps,
       id: 'perf-set',
       key: set,
-      title: 'Performance service',
+      title: JSON.stringify('Performance service'),
       grants: '[]',
     },
   ];
@@ -85,7 +85,7 @@ function accounts(admin: string) {
       actions: JSON.stringify([
         {
           action: 'read',
-          selection: { type: 'records', ids: ['perf-device-000001'] },
+          selection: { type: 'records', ids: [deviceId] },
         },
       ]),
     },
@@ -131,7 +131,6 @@ const emptyTables = [
   'onboardingRuns',
   'managedDevices',
   'deviceSyncRuns',
-  'deviceSyncConnections',
   'deviceSyncDismissals',
   'deviceSyncExemptions',
   'itamAgentRuns',
@@ -140,8 +139,9 @@ const emptyTables = [
   'notificationDispatches',
   'notificationDeliveries',
   'notificationInAppItems',
-  'demoRecords',
   'apiKeyEvents',
+  'authorizationSharingRules',
+  'authorizationRestrictionRules',
   'agConversations',
   'agRuns',
 ];
@@ -180,8 +180,13 @@ async function install(
     .where('key', '=', MARKER)
     .executeTakeFirst();
   const existing = !!marker;
-  if (existing && (marker.value as Row)?.admin !== admin)
-    throw new Error('Performance baseline administrator changed.');
+  if (
+    existing &&
+    ((marker.value as Row)?.admin !== admin ||
+      (marker.value as Row)?.seed !== SEED)
+  )
+    throw new Error('Performance baseline seed or administrator changed.');
+  // Installation records have one fixed creation log each, including the starter employee.
   const logs = await db.query
     .selectFrom('changeLogs')
     .select(['id', 'subjectType', 'subjectId', 'origin', 'action'])
@@ -210,13 +215,10 @@ async function install(
     );
   await checkIds(db, 'onboardingKits', kits);
   await checkIds(db, 'itamFiles', Object.values(PICTURE_FILE_IDS));
-  for (const table of emptyTables)
-    if (
-      await db.query.selectFrom(table).selectAll().limit(1).executeTakeFirst()
-    )
-      throw new Error(
-        'Performance test data requires an empty ' + table + ' table.',
-      );
+  for (const table of emptyTables) await checkIds(db, table, []);
+  await checkIds(db, 'deviceSyncConnections', [], 'source');
+  await checkIds(db, 'demoRecords', [], 'recordId');
+  await checkIds(db, 'numberSequences', [], 'key');
   for (const [table, records] of Object.entries(tables)) {
     const column = table === 'apiKeySystemKeys' ? 'identityId' : 'id';
     const ids = existing ? records.map((row) => String(row[column])) : [];
@@ -298,14 +300,30 @@ export async function seedPerformanceData(app: Application) {
       'Performance test data requires the initial administrator and onboarding skill.',
     );
   const admin = String(user.id);
+  const assignment = await query
+    .selectFrom('authorizationPermissionSetAssignments')
+    .select(['id', 'subjectId', 'permissionSetKey'])
+    .where('subjectType', '=', 'user')
+    .where('subjectId', '=', admin)
+    .where('permissionSetKey', '=', RULE)
+    .executeTakeFirstOrThrow();
+  const schedule = await query
+    .selectFrom('scheduleDefinitions')
+    .select(['id', 'key'])
+    .where('key', '=', 'itam.daily-maintenance')
+    .executeTakeFirst();
   const business = baseline(admin);
-  const keys = accounts(admin);
+  const keys = accounts(admin, business.devices[0].id);
   const document = await app.container.resolve(apiDocsToken).getDocument();
   const params = parameters(
     business,
-    admin,
-    String(skill.id),
-    String(skill.currentVersion),
+    {
+      userId: admin,
+      assignmentId: String(assignment.id),
+      skillId: String(skill.id),
+      version: String(skill.currentVersion),
+      ...(schedule ? { scheduleId: String(schedule.id) } : {}),
+    },
     Object.keys(document.paths ?? {}),
   );
   await database.transaction(async (db) =>
@@ -314,17 +332,21 @@ export async function seedPerformanceData(app: Application) {
   const entities: Record<string, Row[]> = {};
   for (const [table, records] of Object.entries(business))
     entities[table] = relationships(records);
-  entities.people.push({
-    id: starter,
-    departmentId: 'dept-it',
-    locationId: 'loc-hq-floor-3',
-  });
+  entities.people.push(
+    await query
+      .selectFrom('people')
+      .select(['id', 'departmentId', 'locationId'])
+      .where('id', '=', starter)
+      .executeTakeFirstOrThrow(),
+  );
   for (const table of [...masters, 'onboardingKits'])
     entities[table] = await query
       .selectFrom(table)
       .select('id')
       .orderBy('id', 'asc')
       .execute();
+  entities.permissionSetAssignments = [assignment];
+  if (schedule) entities.schedules = [schedule];
   entities.skills = [
     { id: skill.id, slug: skill.slug, version: skill.currentVersion },
   ];

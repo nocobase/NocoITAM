@@ -22,11 +22,16 @@ export default class TestDataProvider extends ServiceProvider<Application> {
     const kind = config.get<'quality' | 'perf'>('app.testData');
     if (kind === undefined) return;
 
-    const origin = URL.parse(config.get<string>('app.publicOrigin') ?? '');
+    const configured = config.get<string>('app.publicOrigin') ?? '';
+    const origin = URL.parse(configured);
     if (
       origin?.protocol !== 'http:' ||
       origin.hostname !== '127.0.0.1' ||
       !origin.port ||
+      (kind === 'perf' &&
+        (origin.port === '0' ||
+          (configured !== origin.origin &&
+            configured !== origin.origin + '/'))) ||
       origin.username ||
       origin.password
     )

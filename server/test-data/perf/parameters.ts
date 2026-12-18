@@ -2,18 +2,20 @@ import { type baseline, RULE, SERVICE } from './baseline.js';
 
 export function parameters(
   data: ReturnType<typeof baseline>,
-  admin: string,
-  skillId: string,
-  version: string,
+  refs: {
+    userId: string;
+    assignmentId: string;
+    skillId: string;
+    version: string;
+    scheduleId?: string;
+  },
   paths: string[],
 ) {
   const id = data.devices[0].id;
   const personId = data.people[0].id;
   const params = {
     id,
-    userId: admin,
-    skillId,
-    version,
+    ...refs,
     identityId: SERVICE,
     keyId: 'perf-personal-key',
     key: RULE,
@@ -27,6 +29,8 @@ export function parameters(
     ownerId: id,
     collection: 'devices',
     name: 'overview',
+    kind: 'lowAccessories',
+    work: 'approvalReview',
     disk: 'local',
     connection: 'main',
     type: 'user',
@@ -35,12 +39,21 @@ export function parameters(
     source: 'intune',
   };
   const missing: Record<string, string> = {
+    entryId:
+      'The retired capability page redirects to Plugins and has no entries.',
     token: 'Invitation tokens are private and no invitation is sent.',
     conversationId: 'No model or runner is configured for a conversation.',
     agentId: 'No external agent is configured.',
     runnerId: 'No runner is connected.',
     runId: 'Fixtures do not start live runs.',
     username: 'Demo Mode is disabled.',
+    invitationId: 'No invitation is sent by the baseline.',
+    planId: 'A plan requires an agent conversation.',
+    deliveryId: 'The generator dispatches no notifications.',
+    logId: 'The generator dispatches no notifications.',
+    messageId: 'No inbox, mail or conversation messages are sent.',
+    accountId: 'No mailbox is connected to this installation.',
+    serviceName: 'No model service credentials are installed.',
   };
   for (const path of paths)
     for (const [, name] of path.matchAll(/\{(\w+)\}/g)) {
