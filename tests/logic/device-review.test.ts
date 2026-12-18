@@ -726,6 +726,12 @@ describe('device review', () => {
       scope: 'mine',
     });
     expect(mine.find((item) => item.key === 'deviceChecks')?.count).toBe(0);
+    // Counts alone: the same number and summary, no device listed.
+    const counted = await workbench.myWork('mia', decide, { records: false });
+    expect(counted.find((item) => item.key === 'deviceChecks')).toEqual({
+      ...items.find((item) => item.key === 'deviceChecks'),
+      records: [],
+    });
   });
 
   it('counts 只在 MDM and 只在台账 on the MDM 核对 column, not in 需要关注', async () => {

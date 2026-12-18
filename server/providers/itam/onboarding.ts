@@ -513,6 +513,30 @@ export const onboardingServiceToken: ServiceToken<OnboardingService> =
 
 const STOCK_KINDS = new Set(['accessory', 'consumable', 'component']);
 
+/** What one joiner's plan reads about them, read for every joiner at once. */
+interface JoinerFacts {
+  readonly advice: PlanAdvice | null;
+  readonly picks: Map<string, Map<string, string>>;
+  readonly kit: OnboardingKit | null;
+  readonly items: readonly Record<string, unknown>[];
+  /** The products every joiner's kit asks for, by id. */
+  readonly products: ReadonlyMap<string, Row>;
+  readonly devices: readonly {
+    readonly row: Row;
+    readonly state: 'assigned' | 'reserved';
+  }[];
+  readonly holdings: readonly Row[];
+  readonly seats: readonly Row[];
+}
+
+/** Ids in parts small enough for one `in` list on every dialect. */
+function chunks(ids: readonly string[], size = 500): string[][] {
+  const parts: string[][] = [];
+  for (let at = 0; at < ids.length; at += size)
+    parts.push(ids.slice(at, at + size));
+  return parts;
+}
+
 const same = (a: unknown, b: unknown): boolean =>
   (asText(a) ?? '').trim().toLowerCase() ===
   (asText(b) ?? '').trim().toLowerCase();
@@ -655,29 +679,12 @@ export function createOnboardingService(
   };
 
   /** Asset Steward's latest run for a person, and the picks of its latest ready one. */
-  const adviceFor = async (
-    personId: string,
-  ): Promise<{
+  const adviceOf = (
+    runs: readonly Row[],
+  ): {
     advice: PlanAdvice | null;
     picks: Map<string, Map<string, string>>;
-  }> => {
-    const runs = await q()
-      .selectFrom('onboardingRuns')
-      .select([
-        'id',
-        'status',
-        'summary',
-        'failure',
-        'sessionId',
-        'actorId',
-        'createdAt',
-        'finishedAt',
-        'suggestions',
-      ])
-      .where('personId', '=', personId)
-      .orderBy('createdAt', 'desc')
-      .limit(5)
-      .execute<Row>();
+  } => {
     const latest = runs[0];
     const ready = runs.find((run) => run.status === 'ready');
     const picks = new Map<string, Map<string, string>>();
@@ -707,6 +714,253 @@ export function createOnboardingService(
         : null,
       picks,
     };
+  };
+
+  /**
+   * What each joiner's plan reads about them — Asset Steward's runs, their
+   * kit and its items, the names of the products it asks for, and the
+   * devices, stock and seats they have — read together for all of them
+   * (2026-12-18). One plan used to read these one joiner at a time, about
+   * ten statements each, and the workbench's 入职准备 count works out every
+   * joiner on each refresh. The plans themselves are still worked out one
+   * by one, in the same order, from what is read here.
+   */
+  const joinerFacts = async (
+    joiners: readonly Row[],
+  ): Promise<Map<string, JoinerFacts>> => {
+    const ids = [...new Set(joiners.map((row) => String(row.id)))];
+    const facts = new Map<string, JoinerFacts>();
+    if (ids.length === 0) return facts;
+
+    const runs = new Map<string, Row[]>();
+    for (const part of chunks(ids))
+      for (const run of await q()
+        .selectFrom('onboardingRuns')
+        .select([
+          'id',
+          'personId',
+          'status',
+          'summary',
+          'failure',
+          'sessionId',
+          'actorId',
+          'createdAt',
+          'finishedAt',
+          'suggestions',
+        ])
+        .where('personId', 'in', part)
+        .orderBy('createdAt', 'desc')
+        .execute<Row>()) {
+        const own = runs.get(String(run.personId)) ?? [];
+        // The latest five, as a person's own reading took.
+        if (own.length < 5) own.push(run);
+        runs.set(String(run.personId), own);
+      }
+
+    // Every kit and the department tree it is looked up in: `kitFor`'s walk
+    // up the departments, without a statement per step.
+    const kits = await q()
+      .selectFrom('onboardingKits')
+      .select(['id', 'name', 'departmentId', 'position', 'items'])
+      .execute<Row>();
+    const kitsOf = new Map<string, Row[]>();
+    for (const kit of kits) {
+      const department = String(asText(kit.departmentId) ?? '');
+      kitsOf.set(department, [...(kitsOf.get(department) ?? []), kit]);
+    }
+    const parents = new Map(
+      (
+        await q()
+          .selectFrom('departments')
+          .select(['id', 'parentId'])
+          .execute<Row>()
+      ).map((row) => [String(row.id), asText(row.parentId) ?? null]),
+    );
+    const kitOf = (
+      departmentId: string | null,
+      position: string | null,
+    ): Row | null => {
+      let current = departmentId;
+      const seen = new Set<string>();
+      while (current && !seen.has(current)) {
+        seen.add(current);
+        const here = kitsOf.get(current) ?? [];
+        const match =
+          (position && here.find((kit) => same(kit.position, position))) ||
+          here.find((kit) => !asText(kit.position));
+        if (match) return match;
+        current = parents.get(current) ?? null;
+      }
+      return null;
+    };
+    const itemsOf = (kit: Row | null): Record<string, unknown>[] =>
+      (kit
+        ? ((decodeRow(kit).items as unknown[] | undefined) ?? [])
+        : []
+      ).filter(
+        (item): item is Record<string, unknown> =>
+          typeof item === 'object' && item !== null,
+      );
+    const kitByPerson = new Map(
+      joiners.map((person) => [
+        String(person.id),
+        kitOf(
+          asText(person.departmentId) ?? null,
+          asText(person.position) ?? null,
+        ),
+      ]),
+    );
+    const productIds = [
+      ...new Set(
+        [...kitByPerson.values()].flatMap((kit) =>
+          itemsOf(kit).flatMap((item) => {
+            const id = asText(item.softwareProductId);
+            return id ? [id] : [];
+          }),
+        ),
+      ),
+    ];
+    const products = new Map<string, Row>();
+    for (const part of chunks(productIds))
+      for (const row of await q()
+        .selectFrom('softwareProducts')
+        .select(['id', 'name'])
+        .where('id', 'in', part)
+        .execute<Row>())
+        products.set(String(row.id), row);
+
+    const devices = new Map<string, Row[]>();
+    const add = (map: Map<string, Row[]>, key: string, row: Row) =>
+      map.set(key, [...(map.get(key) ?? []), row]);
+    for (const part of chunks(ids))
+      for (const row of await q()
+        .selectFrom('devices')
+        .select([
+          'id',
+          'deviceNo',
+          'name',
+          'modelId',
+          'categoryId',
+          'assigneeType',
+          'assigneeId',
+          'reservedForType',
+          'reservedForId',
+        ])
+        .where((eb) =>
+          eb.or([
+            eb.and([
+              eb('assigneeType', '=', 'person'),
+              eb('assigneeId', 'in', part),
+            ]),
+            eb.and([
+              eb('reservedForType', '=', 'person'),
+              eb('reservedForId', 'in', part),
+            ]),
+          ]),
+        )
+        .execute<Row>()) {
+        // Assigned to one joiner and reserved for another is both of theirs.
+        const assignee =
+          asText(row.assigneeType) === 'person' ? asText(row.assigneeId) : null;
+        const reserved =
+          asText(row.reservedForType) === 'person'
+            ? asText(row.reservedForId)
+            : null;
+        if (assignee) add(devices, assignee, row);
+        if (reserved && reserved !== assignee) add(devices, reserved, row);
+      }
+
+    const holdings = new Map<string, Row[]>();
+    for (const part of chunks(ids))
+      for (const row of await q()
+        .selectFrom('stockHoldings')
+        .innerJoin('stockItems', 'stockItems.id', 'stockHoldings.stockItemId')
+        .select([
+          'stockItems.id as id',
+          'stockItems.name as name',
+          'stockItems.modelId as modelId',
+          'stockItems.categoryId as categoryId',
+          'stockHoldings.quantity as quantity',
+          'stockHoldings.holderId as holderId',
+        ])
+        .where('stockHoldings.holderType', '=', 'person')
+        .where('stockHoldings.holderId', 'in', part)
+        .where('stockHoldings.quantity', '>', 0)
+        .execute<Row>())
+        add(holdings, String(row.holderId), row);
+
+    // Seats held by a joiner, and by any of their devices: a per-device
+    // licence's seat is held by the computer, not the person (2026-10-28).
+    const deviceIds = [
+      ...new Set(
+        [...devices.values()].flatMap((rows) =>
+          rows.map((row) => String(row.id)),
+        ),
+      ),
+    ];
+    const seatsByHolder = new Map<string, Row[]>();
+    const readSeats = async (
+      holderType: 'person' | 'device',
+      holders: string[],
+    ) => {
+      for (const part of chunks(holders))
+        for (const row of await q()
+          .selectFrom('entitlementSeats')
+          .innerJoin(
+            'entitlements',
+            'entitlements.id',
+            'entitlementSeats.entitlementId',
+          )
+          .select([
+            'entitlements.id as id',
+            'entitlements.name as name',
+            'entitlements.softwareProductId as softwareProductId',
+            'entitlementSeats.holderType as holderType',
+            'entitlementSeats.holderId as holderId',
+          ])
+          .where('entitlementSeats.holderType', '=', holderType)
+          .where('entitlementSeats.holderId', 'in', part)
+          .where('entitlementSeats.releasedAt', 'is', null)
+          .execute<Row>())
+          add(seatsByHolder, `${holderType}:${String(row.holderId)}`, row);
+    };
+    await readSeats('person', ids);
+    await readSeats('device', deviceIds);
+
+    for (const person of joiners) {
+      const personId = String(person.id);
+      const own = (devices.get(personId) ?? []).map((row) => ({
+        row,
+        state:
+          asText(row.assigneeType) === 'person' &&
+          asText(row.assigneeId) === personId
+            ? ('assigned' as const)
+            : ('reserved' as const),
+      }));
+      const kit = kitByPerson.get(personId) ?? null;
+      facts.set(personId, {
+        ...adviceOf(runs.get(personId) ?? []),
+        kit: kit
+          ? {
+              id: String(kit.id),
+              name: String(kit.name),
+              departmentId: String(kit.departmentId),
+              position: asText(kit.position) ?? null,
+            }
+          : null,
+        items: itemsOf(kit),
+        products,
+        devices: own,
+        holdings: holdings.get(personId) ?? [],
+        seats: [
+          ...(seatsByHolder.get(`person:${personId}`) ?? []),
+          ...own.flatMap(
+            ({ row }) => seatsByHolder.get(`device:${String(row.id)}`) ?? [],
+          ),
+        ],
+      });
+    }
+    return facts;
   };
 
   /**
@@ -1036,12 +1290,15 @@ export function createOnboardingService(
         String(a.id).localeCompare(String(b.id)),
     );
     const pools = await supplyPools();
+    const facts = await joinerFacts(joiners);
     const plans = new Map<string, OnboardingPlan>();
     for (const person of joiners) {
       const id = String(person.id);
+      const own = facts.get(id);
+      if (!own) continue;
       plans.set(
         id,
-        await planFor(person, pools, withCandidates && id === focus),
+        await planFor(person, pools, own, withCandidates && id === focus),
       );
     }
     return plans;
@@ -1051,10 +1308,11 @@ export function createOnboardingService(
   const planFor = async (
     person: Row,
     pools: Pools,
+    facts: JoinerFacts,
     withCandidates: boolean,
   ): Promise<OnboardingPlan> => {
     const personId = String(person.id);
-    const { advice, picks: advisedPicks } = await adviceFor(personId);
+    const { advice, picks: advisedPicks, kit } = facts;
     // A key alone is the whole item 不需要; `key#n` is n of its quantity.
     const waivedKeys = new Set<string>();
     const waivedSome = new Map<string, number>();
@@ -1063,10 +1321,6 @@ export function createOnboardingService(
       if (some) waivedSome.set(some[1], Number(some[2]));
       else waivedKeys.add(entry);
     }
-    const kit = await kitFor(
-      asText(person.departmentId) ?? null,
-      asText(person.position) ?? null,
-    );
     const locationId = asText(person.locationId) ?? null;
     const hireDate = asText(person.hireDate)?.slice(0, 10) ?? null;
     const departmentId = asText(person.departmentId) ?? null;
@@ -1157,92 +1411,8 @@ export function createOnboardingService(
       addDays(hireDate ?? pools.today, -(offset + pools.leadDays));
 
     // What they have now: devices assigned or reserved to them, stock they
-    // hold, seats they hold.
-    const devices = (
-      await q()
-        .selectFrom('devices')
-        .select([
-          'id',
-          'deviceNo',
-          'name',
-          'modelId',
-          'categoryId',
-          'assigneeType',
-          'assigneeId',
-        ])
-        .where((eb) =>
-          eb.or([
-            eb.and([
-              eb('assigneeType', '=', 'person'),
-              eb('assigneeId', '=', personId),
-            ]),
-            eb.and([
-              eb('reservedForType', '=', 'person'),
-              eb('reservedForId', '=', personId),
-            ]),
-          ]),
-        )
-        .execute<Row>()
-    ).map((row) => ({
-      row,
-      state:
-        asText(row.assigneeType) === 'person' &&
-        asText(row.assigneeId) === personId
-          ? ('assigned' as const)
-          : ('reserved' as const),
-    }));
-    const holdings = await q()
-      .selectFrom('stockHoldings')
-      .innerJoin('stockItems', 'stockItems.id', 'stockHoldings.stockItemId')
-      .select([
-        'stockItems.id as id',
-        'stockItems.name as name',
-        'stockItems.modelId as modelId',
-        'stockItems.categoryId as categoryId',
-        'stockHoldings.quantity as quantity',
-      ])
-      .where('stockHoldings.holderType', '=', 'person')
-      .where('stockHoldings.holderId', '=', personId)
-      .where('stockHoldings.quantity', '>', 0)
-      .execute<Row>();
-    const seats = await q()
-      .selectFrom('entitlementSeats')
-      .innerJoin(
-        'entitlements',
-        'entitlements.id',
-        'entitlementSeats.entitlementId',
-      )
-      .select([
-        'entitlements.id as id',
-        'entitlements.name as name',
-        'entitlements.softwareProductId as softwareProductId',
-        'entitlementSeats.holderType as holderType',
-        'entitlementSeats.holderId as holderId',
-      ])
-      // Theirs, and those on their devices: a per-device licence's seat is
-      // held by the computer, not the person (2026-10-28).
-      .where((eb) =>
-        eb.or([
-          eb.and([
-            eb('entitlementSeats.holderType', '=', 'person'),
-            eb('entitlementSeats.holderId', '=', personId),
-          ]),
-          ...(devices.length > 0
-            ? [
-                eb.and([
-                  eb('entitlementSeats.holderType', '=', 'device'),
-                  eb(
-                    'entitlementSeats.holderId',
-                    'in',
-                    devices.map(({ row }) => String(row.id)),
-                  ),
-                ]),
-              ]
-            : []),
-        ]),
-      )
-      .where('entitlementSeats.releasedAt', 'is', null)
-      .execute<Row>();
+    // hold, seats they hold — theirs, and those on their devices.
+    const { devices, holdings, seats } = facts;
 
     const usedDevices = new Set<string>();
     const usedSeats = new Set<number>();
@@ -1253,20 +1423,7 @@ export function createOnboardingService(
       left: Number(row.quantity) || 0,
     }));
 
-    const items = (
-      kit
-        ? ((decodeRow(
-            (await q()
-              .selectFrom('onboardingKits')
-              .select(['items'])
-              .where('id', '=', kit.id)
-              .executeTakeFirst<Row>()) ?? {},
-          ).items as unknown[] | undefined) ?? [])
-        : []
-    ).filter(
-      (item): item is Record<string, unknown> =>
-        typeof item === 'object' && item !== null,
-    );
+    const { items } = facts;
 
     /**
      * Where a per-device licence's seats go (2026-10-28). By default, to
@@ -1318,11 +1475,7 @@ export function createOnboardingService(
       const required = asks - fewer;
 
       if (productId) {
-        const product = await q()
-          .selectFrom('softwareProducts')
-          .select(['id', 'name'])
-          .where('id', '=', productId)
-          .executeTakeFirst<Row>();
+        const product = facts.products.get(productId);
         // A product since deleted leaves nothing to plan.
         if (!product) continue;
         const prepared: PlanThing[] = [];

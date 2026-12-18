@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addDays, today } from '../../server/providers/itam/dates.js';
 import { onboardingServiceToken } from '../../server/providers/itam/onboarding.js';
@@ -625,6 +625,50 @@ describe('onboarding', () => {
     expect((await card('mine'))?.records.map((record) => record.id)).toEqual([
       later.id,
     ]);
+  });
+
+  /**
+   * The workbench's 入职准备 count works out every joiner on each refresh,
+   * so a plan reads what it needs for all of them together (2026-12-18):
+   * more joiners, the same reads. The sidebar asks for the count alone.
+   */
+  it('works every joiner out in the same reads, and counts them without listing them', async () => {
+    const { databaseManagerToken } = await import('@nocobase/db');
+    const database = app.container.resolve(databaseManagerToken);
+    const service = app.container.resolve(onboardingServiceToken);
+    const reads = async () => {
+      const spy = vi.spyOn(database, 'query');
+      try {
+        await service.plans();
+        return spy.mock.calls.length;
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    await person('First Joiner', 'dept-product', 'Designer');
+    const one = await reads();
+    expect(one).toBeGreaterThan(0);
+    for (const index of [1, 2, 3, 4, 5])
+      await person(
+        `Joiner ${index}`,
+        index % 2 ? 'dept-rd' : 'dept-product',
+        index % 2 ? 'Frontend Engineer' : 'Designer',
+      );
+    expect(await reads()).toBe(one);
+
+    const card = async (query: string) =>
+      (
+        await data<{ key: string; count: number; records: unknown[] }[]>(
+          await app.request(`/api/itam/workbench/my-work?${query}`, manager),
+        )
+      ).find((item) => item.key === 'pendingOnboarding');
+    const listed = await card('scope=mine');
+    expect(listed?.count).toBe(6);
+    expect(listed?.records).toHaveLength(6);
+    expect(await card('scope=mine&records=false')).toEqual({
+      ...listed,
+      records: [],
+    });
   });
 
   it('makes a joiner 待入职 until their first day, and 在职 on it', async () => {

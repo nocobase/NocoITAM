@@ -1,10 +1,13 @@
 import { useTranslation } from '@nocobase/i18n/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useSyncExternalStore } from 'react';
 
 import type { DocumentKind } from './document-kinds.js';
 import { todayIso } from './format.js';
-import type { WorkScope } from './work-scope.js';
+import { useWorkScope, type WorkScope } from './work-scope.js';
 import {
   MY_WORK_PREVIEW,
+  myWorkKey,
   useMyWork,
   type MyWorkItem,
   type MyWorkRecord,
@@ -68,11 +71,41 @@ export function useWorkCards(scope?: WorkScope): readonly WorkCard[] {
  */
 export function useWorkCount(scope?: WorkScope): number {
   const { t } = useTranslation();
-  const work = useMyWork(scope, { records: false });
-  return workCards(work.data ?? [], t).reduce(
-    (sum, card) => sum + card.count,
-    0,
+  const chosen = useWorkScope();
+  const own = scope ?? chosen;
+  // While a board shows the same scope's cards, their count is this one:
+  // asking for the counts as well would make every refresh two requests,
+  // each working the to-dos out again. The counts are asked for only when
+  // nothing on screen holds the cards.
+  const shown = useShownQuery<readonly MyWorkItem[]>(myWorkKey(own));
+  const counts = useMyWork(own, { records: false, enabled: !shown.watched });
+  const items = (shown.watched ? shown.data : undefined) ?? counts.data ?? [];
+  return workCards(items, t).reduce((sum, card) => sum + card.count, 0);
+}
+
+/**
+ * A query some component on screen observes, and what it holds — read from
+ * the cache without observing it, so reading does not make it fetch.
+ */
+function useShownQuery<T>(queryKey: readonly unknown[]): {
+  readonly watched: boolean;
+  readonly data: T | undefined;
+} {
+  const cache = useQueryClient().getQueryCache();
+  const subscribe = useCallback(
+    (changed: () => void) => cache.subscribe(changed),
+    [cache],
   );
+  const find = () => cache.find({ queryKey, exact: true });
+  const watched = useSyncExternalStore(
+    subscribe,
+    () => (find()?.getObserversCount() ?? 0) > 0,
+  );
+  const data = useSyncExternalStore(
+    subscribe,
+    () => find()?.state.data as T | undefined,
+  );
+  return { watched, data };
 }
 
 function workCards(

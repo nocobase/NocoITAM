@@ -735,12 +735,14 @@ export function createWorkbenchService(dependencies: {
           key: 'activeAudits',
           count: mine.length,
           url: '/audits?view=inProgress',
-          records: mine.slice(0, MY_WORK_PREVIEW).map((row) => ({
-            id: String(row.id),
-            title: String(row.name),
-            date: asText(row.plannedEnd) ?? null,
-            url: `/audits/${String(row.id)}`,
-          })),
+          records: (records ? mine.slice(0, MY_WORK_PREVIEW) : []).map(
+            (row) => ({
+              id: String(row.id),
+              title: String(row.name),
+              date: asText(row.plannedEnd) ?? null,
+              url: `/audits/${String(row.id)}`,
+            }),
+          ),
         });
       }
 
@@ -892,7 +894,7 @@ export function createWorkbenchService(dependencies: {
             continue;
           }
           open += 1;
-          if (waiting.length >= MY_WORK_PREVIEW) continue;
+          if (!records || waiting.length >= MY_WORK_PREVIEW) continue;
           waiting.push({
             id: String(row.id),
             title: String(row.name),
@@ -1066,22 +1068,24 @@ export function createWorkbenchService(dependencies: {
             ).length,
           },
           url: '/device-sync?view=checks',
-          records: checks.slice(0, MY_WORK_PREVIEW).map((check) => ({
-            id: check.deviceId,
-            title: [check.deviceNo, check.deviceName]
-              .filter(Boolean)
-              .join(' / '),
-            date: check.lastSyncAt,
-            url: `/devices/${check.deviceId}`,
-            mine: check.ownerId === userId,
-            check: {
-              kind: check.kind,
-              critical: check.critical,
-              ...(check.kind === 'userMismatch'
-                ? { userName: check.userName }
-                : {}),
-            },
-          })),
+          records: (records ? checks.slice(0, MY_WORK_PREVIEW) : []).map(
+            (check) => ({
+              id: check.deviceId,
+              title: [check.deviceNo, check.deviceName]
+                .filter(Boolean)
+                .join(' / '),
+              date: check.lastSyncAt,
+              url: `/devices/${check.deviceId}`,
+              mine: check.ownerId === userId,
+              check: {
+                kind: check.kind,
+                critical: check.critical,
+                ...(check.kind === 'userMismatch'
+                  ? { userName: check.userName }
+                  : {}),
+              },
+            }),
+          ),
         });
       }
       return items;
