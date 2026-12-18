@@ -6,6 +6,8 @@ import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
+import { databaseManagerToken } from '@nocobase/db';
+import type { Knex } from 'knex';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { createStandaloneServer } from '../../server/standalone.js';
 import {
@@ -187,6 +189,71 @@ test('builds the quality dataset and role grants at startup', async ({
     });
   expect(manifest.disposableIdentities).toHaveLength(8);
   expect(JSON.stringify(manifest)).not.toContain(password);
+});
+
+// Reuse the seeded app so the regression check adds no database setup.
+// Count business queries only. The scheduler also uses this connection.
+test('bounds dashboard queries and only expires agent runs once', async ({
+  app,
+  testApp,
+}) => {
+  const db = app.container.resolve(databaseManagerToken);
+  const client = await db.connection().client<Knex>();
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const measure = async (path: string) => {
+    const queries: string[] = [];
+    const record = ({ sql }: { sql: string }) => {
+      queries.push(sql.replace(/[`"]/gu, '').toLowerCase());
+    };
+    client.on('query', record);
+    try {
+      const response = await admin.fetch('/itam/' + path);
+      expect({ path, status: response.status }).toEqual({ path, status: 200 });
+      await response.json();
+    } finally {
+      client.off('query', record);
+    }
+    return queries;
+  };
+  for (const path of ['agents', 'ai/status']) {
+    const sql = await measure(path);
+    for (const table of ['ag_model_services', 'ag_settings'])
+      expect(sql.filter((q) => q.includes(table))).toHaveLength(1);
+    expect(sql.filter((q) => q.includes('itam_settings'))).toHaveLength(2);
+    expect(
+      sql.filter(
+        (q) => q.startsWith('update') && q.includes('itam_agent_runs'),
+      ),
+    ).toHaveLength(path === 'agents' ? 1 : 0);
+  }
+  const approvers = await measure('purchase-orders/lifecycle/approvers');
+  expect(approvers.filter((q) => q.includes('from people'))).toHaveLength(1);
+  const dashboard = await measure(
+    'workbench/my-work?scope=mine&countsOnly=true',
+  );
+  expect(
+    dashboard.filter(
+      (q) => q.includes('from stock_items') || q.includes('from entitlements'),
+    ),
+  ).toHaveLength(0);
+  expect(
+    dashboard.some((q) => q.includes('from repairs') && q.includes('count(')),
+  ).toBe(true);
+  const reminders = await measure('workbench/reminders');
+  expect(
+    reminders.filter((q) => q.includes('from devices')).length,
+  ).toBeLessThanOrEqual(2);
+  expect(
+    reminders.filter((q) => q.includes('from entitlements')).length,
+  ).toBeLessThanOrEqual(3);
+  const overview = await measure('reports/overview');
+  expect(overview.filter((q) => q.includes('from entitlements'))).toHaveLength(
+    1,
+  );
+  const devices = overview.filter((q) => q.includes('from devices'));
+  expect(devices.length).toBeGreaterThan(0);
+  expect(devices.length).toBeLessThanOrEqual(7);
+  expect(devices.every((q) => q.includes('count('))).toBe(true);
 });
 
 test('enforces the quality manifest for each identity and operation', async ({

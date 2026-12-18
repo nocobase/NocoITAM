@@ -5,7 +5,7 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 
-import { departmentMismatches, type DeviceService } from './devices.js';
+import { departmentMismatch, type DeviceService } from './devices.js';
 import { asText, type Row } from './collection-query.js';
 import { recoveryPlan } from './recovery.js';
 import type { SettingsService } from './settings.js';
@@ -275,17 +275,34 @@ export function createMaintenanceService(dependencies: {
     const query = database.query();
     const rows: ReminderRow[] = [];
 
-    const warranty = await query
+    // These rules have disjoint statuses. Keep date comparisons in SQL.
+    const dated = await query
       .selectFrom('devices')
-      .select(['id', 'deviceNo', 'name', 'warrantyEndDate'])
-      .where('status', 'in', ['inUse', 'onLoan'])
-      .where('warrantyEndDate', '>=', today)
-      .where(
-        'warrantyEndDate',
-        '<=',
-        isoDate(addDays(now, thresholds.warrantyDays)),
+      .select(['id', 'deviceNo', 'name', 'status', 'warrantyEndDate'])
+      .where((eb) =>
+        eb.or([
+          eb.and([
+            eb('status', 'in', ['inUse', 'onLoan']),
+            eb('warrantyEndDate', '>=', today),
+            eb(
+              'warrantyEndDate',
+              '<=',
+              isoDate(addDays(now, thresholds.warrantyDays)),
+            ),
+          ]),
+          eb.and([
+            eb('status', '=', 'inStock'),
+            eb('reservedForId', 'is', null),
+            eb(
+              'updatedAt',
+              '<=',
+              dbDateTime(addDays(now, -thresholds.idleDays)),
+            ),
+          ]),
+        ]),
       )
       .execute<Row>();
+    const warranty = dated.filter((device) => device.status !== 'inStock');
     for (const device of warranty)
       rows.push({
         kind: 'warrantyExpiring',
@@ -302,65 +319,51 @@ export function createMaintenanceService(dependencies: {
     // Three dates, three different acts: a subscription about to charge, a
     // subscription about to stop, and a perpetual licence whose support
     // ends. One line saying "renewing or ending" could not say which.
-    const EXPIRY_HORIZONS = [
-      {
-        horizon: 'renewing' as const,
-        kind: 'entitlementRenewing' as const,
-        days: thresholds.subscriptionExpiryDays,
-        dateField: 'expiryDate',
-      },
-      {
-        horizon: 'ending' as const,
-        kind: 'entitlementEnding' as const,
-        days: thresholds.subscriptionExpiryDays,
-        dateField: 'expiryDate',
-      },
-      {
-        horizon: 'maintenance' as const,
-        kind: 'entitlementMaintenance' as const,
-        days: thresholds.maintenanceExpiryDays,
-        dateField: 'maintenanceExpiryDate',
-      },
-    ];
-    for (const entry of EXPIRY_HORIZONS) {
-      const found = await expiringWhere(
-        entry.horizon,
-        today,
-        isoDate(addDays(now, entry.days)),
-      )(
-        query
-          .selectFrom('entitlements')
-          .select([
-            'id',
-            'kind',
-            'name',
-            'expiryDate',
-            'maintenanceExpiryDate',
-            'seatCount',
-            'assignedCount',
-          ]),
-      ).execute<Row>();
-      // The seats in use and those leavers still hold: what deciding the
-      // renewal turns on, now that there is no usage data (2026-10-17).
-      const leavers = await leaverSeatCounts(
-        database,
-        found.map((entitlement) => String(entitlement.id)),
-      );
-      for (const entitlement of found)
-        rows.push({
-          kind: entry.kind,
-          subjectType: 'entitlements',
-          subjectId: String(entitlement.id),
-          severity: 'warning',
-          data: {
-            name: entitlement.name,
-            kind: entitlement.kind,
-            date: entitlement[entry.dateField],
-            seatCount: entitlement.seatCount,
-            assignedCount: entitlement.assignedCount,
-            leaverSeats: leavers.get(String(entitlement.id)) ?? 0,
-          },
-        });
+    const found = await expiringWhere(
+      'any',
+      today,
+      isoDate(addDays(now, thresholds.subscriptionExpiryDays)),
+      isoDate(addDays(now, thresholds.maintenanceExpiryDays)),
+    )(
+      query
+        .selectFrom('entitlements')
+        .select([
+          'id',
+          'kind',
+          'name',
+          'autoRenew',
+          'expiryDate',
+          'maintenanceExpiryDate',
+          'seatCount',
+          'assignedCount',
+        ]),
+    ).execute<Row>();
+    const leavers = await leaverSeatCounts(
+      database,
+      found.map((row) => String(row.id)),
+    );
+    for (const entitlement of found) {
+      const maintenance = entitlement.kind === 'perpetual';
+      rows.push({
+        kind: maintenance
+          ? 'entitlementMaintenance'
+          : entitlement.autoRenew
+            ? 'entitlementRenewing'
+            : 'entitlementEnding',
+        subjectType: 'entitlements',
+        subjectId: String(entitlement.id),
+        severity: 'warning',
+        data: {
+          name: entitlement.name,
+          kind: entitlement.kind,
+          date: maintenance
+            ? entitlement.maintenanceExpiryDate
+            : entitlement.expiryDate,
+          seatCount: entitlement.seatCount,
+          assignedCount: entitlement.assignedCount,
+          leaverSeats: leavers.get(String(entitlement.id)) ?? 0,
+        },
+      });
     }
 
     // Ended without being renewed, and still holding seats to take back.
@@ -382,14 +385,7 @@ export function createMaintenanceService(dependencies: {
         },
       });
 
-    const idle = await query
-      .selectFrom('devices')
-      .select(['id', 'deviceNo', 'name', 'updatedAt'])
-      .where('status', '=', 'inStock')
-      .where('reservedForId', 'is', null)
-      .where('updatedAt', '<=', dbDateTime(addDays(now, -thresholds.idleDays)))
-      .execute<Row>();
-    for (const device of idle)
+    for (const device of dated.filter((device) => device.status === 'inStock'))
       rows.push({
         kind: 'idleDevice',
         subjectType: 'devices',
@@ -402,11 +398,15 @@ export function createMaintenanceService(dependencies: {
     const auditCandidates = await query
       .selectFrom('devices')
       .leftJoin('categories', 'categories.id', 'devices.categoryId')
+      .leftJoin('people', 'people.id', 'devices.assigneeId')
       .select([
         'devices.id as id',
         'devices.deviceNo as deviceNo',
         'devices.name as name',
         'devices.lastAuditedAt as lastAuditedAt',
+        'devices.assigneeType as assigneeType',
+        'devices.departmentId as departmentId',
+        'people.departmentId as holderDepartmentId',
         'categories.auditCycleDays as auditCycleDays',
       ])
       .where('devices.status', '!=', 'disposed')
@@ -429,7 +429,9 @@ export function createMaintenanceService(dependencies: {
         data: { deviceNo: device.deviceNo, name: device.name },
       });
 
-    for (const device of await departmentMismatches(database))
+    for (const device of auditCandidates.filter(
+      (row) => row.assigneeType === 'person' && departmentMismatch(row),
+    ))
       rows.push({
         kind: 'departmentMismatch',
         subjectType: 'devices',
@@ -438,17 +440,33 @@ export function createMaintenanceService(dependencies: {
         data: { deviceNo: device.deviceNo, name: device.name },
       });
 
-    const over = await query
+    const exceptions = await query
       .selectFrom('entitlements')
-      .select(['id', 'kind', 'name', 'seatCount', 'assignedCount'])
-      .where('complianceStatus', '=', 'overAllocated')
+      .select([
+        'id',
+        'kind',
+        'name',
+        'seatCount',
+        'assignedCount',
+        'complianceStatus',
+      ])
+      .where((eb) =>
+        eb.or([
+          eb('complianceStatus', '=', 'overAllocated'),
+          eb.and([
+            eb('kind', '=', 'subscription'),
+            eb('complianceStatus', '=', 'idle'),
+          ]),
+        ]),
+      )
       .execute<Row>();
-    for (const entitlement of over)
+    for (const entitlement of exceptions) {
+      const over = entitlement.complianceStatus === 'overAllocated';
       rows.push({
-        kind: 'entitlementOverAllocated',
+        kind: over ? 'entitlementOverAllocated' : 'entitlementIdle',
         subjectType: 'entitlements',
         subjectId: String(entitlement.id),
-        severity: 'critical',
+        severity: over ? 'critical' : 'info',
         data: {
           name: entitlement.name,
           kind: entitlement.kind,
@@ -456,26 +474,7 @@ export function createMaintenanceService(dependencies: {
           assignedCount: entitlement.assignedCount,
         },
       });
-
-    const idleSubscriptions = await query
-      .selectFrom('entitlements')
-      .select(['id', 'kind', 'name', 'seatCount', 'assignedCount'])
-      .where('kind', '=', 'subscription')
-      .where('complianceStatus', '=', 'idle')
-      .execute<Row>();
-    for (const entitlement of idleSubscriptions)
-      rows.push({
-        kind: 'entitlementIdle',
-        subjectType: 'entitlements',
-        subjectId: String(entitlement.id),
-        severity: 'info',
-        data: {
-          name: entitlement.name,
-          kind: entitlement.kind,
-          seatCount: entitlement.seatCount,
-          assignedCount: entitlement.assignedCount,
-        },
-      });
+    }
 
     const stock = await query
       .selectFrom('stockItems')
@@ -487,6 +486,7 @@ export function createMaintenanceService(dependencies: {
         'usedQuantity',
         'minimumQuantity',
       ])
+      .where('minimumQuantity', '>', 0)
       // Every kind that is kept as a quantity, components included: a spare
       // SSD running out is what a water level is for, and their page has
       // always offered the field — leaving them out of the check meant a

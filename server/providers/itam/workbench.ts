@@ -6,7 +6,11 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 
-import type { ApprovalService, ApprovalSubject } from './approvals.js';
+import {
+  awaitsApproval,
+  type ApprovalService,
+  type ApprovalSubject,
+} from './approvals.js';
 import type { CheckKind, DeviceReviewService } from './device-review.js';
 import { compileAuthzScope } from './authz-filter.js';
 import { asText, decodeRow, type Row } from './collection-query.js';
@@ -155,7 +159,10 @@ export interface WorkbenchService {
   myWork(
     userId: string,
     decide: Decider,
-    options?: { readonly scope?: 'all' | 'mine' },
+    options?: {
+      readonly scope?: 'all' | 'mine';
+      readonly countsOnly?: boolean;
+    },
   ): Promise<readonly MyWorkItem[]>;
 }
 
@@ -223,6 +230,7 @@ export function createWorkbenchService(dependencies: {
     userId: string,
     decide: Decider,
     peopleConditions: DatabaseAuthorizationConditions,
+    mineOnly: boolean,
   ): Promise<{
     readonly open: Map<string, number>;
     readonly mine: Map<string, number>;
@@ -254,14 +262,18 @@ export function createWorkbenchService(dependencies: {
       rows: readonly Row[],
       column: string,
       kind: 'device' | 'stock' | 'seat',
-      owner = 'ownerId',
     ): void => {
       checked.add(kind);
       for (const row of rows) {
         const holder = asText(row[column]);
         if (!holder) continue;
+        if (mineOnly) {
+          open.set(holder, 1);
+          mine.set(holder, 1);
+          continue;
+        }
         note(holder, `${kind}:${String(row.id)}`);
-        if (asText(row[owner]) === userId)
+        if (asText(row.ownerId) === userId)
           mine.set(holder, (mine.get(holder) ?? 0) + 1);
       }
     };
@@ -271,105 +283,103 @@ export function createWorkbenchService(dependencies: {
         .selectFrom(table)
         .where((eb) => compileAuthzScope(eb, scope.scope));
 
+    // Only holdings of visible leavers can contribute. Narrow before
+    // reading any inventory, and skip it entirely for an empty queue.
+    const left = await readable('people', peopleConditions)
+      .where('employmentStatus', '=', 'left')
+      .select(['id', 'userId'])
+      .execute<Row>();
+    if (!left.length) return { open, mine, keys, checked };
+    const ids = left.map((row) => String(row.id));
     // Each half counts only when the reader may carry out its own act,
     // not merely read it: a to-do nobody can act on is not a to-do, and
     // reading is the weaker test — a permission set with people and
     // devices but no 归还 would see a card of buttons that refuse.
     const deviceConditions =
       (await decide('devices', 'return')) && (await decide('devices', 'read'));
-    if (deviceConditions)
+    if (deviceConditions) {
+      const devices = readable('devices', deviceConditions)
+        .where('assigneeId', 'in', ids)
+        .where('assigneeType', '=', 'person')
+        // Only the statuses offboarding has anything to say about, so
+        // the count agrees with the page it opens.
+        .where('status', 'in', [...RECOVERABLE_DEVICE_STATUSES]);
       add(
-        await readable('devices', deviceConditions)
-          .where('assigneeType', '=', 'person')
-          // Only the statuses offboarding has anything to say about, so
-          // the count agrees with the page it opens.
-          .where('status', 'in', [...RECOVERABLE_DEVICE_STATUSES])
-          .select(['id', 'assigneeId', 'ownerId'])
-          .execute<Row>(),
+        await (
+          mineOnly
+            ? devices
+                .where('ownerId', '=', userId)
+                .select(['assigneeId', 'ownerId'])
+                .distinct()
+            : devices.select(['id', 'assigneeId', 'ownerId'])
+        ).execute<Row>(),
         'assigneeId',
         'device',
       );
-
-    // Stock and seats are held through the item and the entitlement,
-    // which is where the owner is, so the holding rows are joined back
-    // to the parent the reader may already read.
-    // Taking stock back is authorized as `issue`, the grant that moves a
-    // quantity between stock and a holder either way.
-    const stockConditions =
-      (await decide('stockItems', 'issue')) &&
-      (await decide('stockItems', 'read'));
-    if (stockConditions) {
-      const owners = new Map(
-        (
-          await readable('stockItems', stockConditions)
-            .select(['id', 'ownerId'])
-            .execute<Row>()
-        ).map((row) => [String(row.id), asText(row.ownerId)]),
-      );
-      if (owners.size > 0)
-        add(
-          (
-            await database
-              .query()
-              .selectFrom('stockHoldings')
-              .where('stockItemId', 'in', [...owners.keys()])
-              .where('holderType', '=', 'person')
-              .where('quantity', '>', 0)
-              .select(['id', 'holderId', 'stockItemId'])
-              .execute<Row>()
-          ).map((row) => ({
-            ...row,
-            ownerId: owners.get(String(row.stockItemId)) ?? null,
-          })),
-          'holderId',
-          'stock',
-        );
     }
-
-    const entitlementConditions =
-      (await decide('entitlements', 'assignSeat')) &&
-      (await decide('entitlements', 'read'));
-    if (entitlementConditions) {
-      const owners = new Map(
-        (
-          await readable('entitlements', entitlementConditions)
-            .select(['id', 'ownerId'])
-            .execute<Row>()
-        ).map((row) => [String(row.id), asText(row.ownerId)]),
-      );
-      if (owners.size > 0)
-        add(
-          (
-            await database
-              .query()
-              .selectFrom('entitlementSeats')
-              .where('entitlementId', 'in', [...owners.keys()])
-              .where('holderType', '=', 'person')
-              .where('releasedAt', 'is', null)
-              .select(['id', 'holderId', 'entitlementId'])
-              .execute<Row>()
-          ).map((row) => ({
-            ...row,
-            ownerId: owners.get(String(row.entitlementId)) ?? null,
-          })),
-          'holderId',
-          'seat',
+    // Keep the parent scope in its own subquery. A grant can refer to
+    // unqualified fields (including id) also present on the holding.
+    for (const [parent, table, foreignKey, action, kind] of [
+      ['stockItems', 'stockHoldings', 'stockItemId', 'issue', 'stock'],
+      [
+        'entitlements',
+        'entitlementSeats',
+        'entitlementId',
+        'assignSeat',
+        'seat',
+      ],
+    ] as const) {
+      const conditions =
+        (await decide(parent, action)) && (await decide(parent, 'read'));
+      if (!conditions) continue;
+      let holdings = database
+        .query()
+        .selectFrom(table)
+        .innerJoin(parent, parent + '.id', table + '.' + foreignKey)
+        .where(table + '.holderType', '=', 'person')
+        .where(table + '.holderId', 'in', ids)
+        .select([
+          table + '.holderId as holderId',
+          parent + '.ownerId as ownerId',
+        ]);
+      if (conditions.scope !== true)
+        holdings = holdings.where((eb) =>
+          eb(
+            table + '.' + foreignKey,
+            'in',
+            eb
+              .selectFrom(parent)
+              .select('id')
+              .where((inner) => compileAuthzScope(inner, conditions.scope)),
+          ),
         );
+      holdings =
+        kind === 'stock'
+          ? holdings.where('quantity', '>', 0)
+          : holdings.where('releasedAt', 'is', null);
+      const rows = await (
+        mineOnly
+          ? holdings.where(parent + '.ownerId', '=', userId).distinct()
+          : holdings.select(table + '.id as id')
+      ).execute<Row>();
+      // Only a visible parent makes this kind count towards snapshot progress.
+      if (
+        rows.length ||
+        (!mineOnly &&
+          (await readable(parent, conditions).select('id').exists()))
+      )
+        add(rows, 'holderId', kind);
     }
-
+    if (mineOnly) return { open, mine, keys, checked };
     // The other half: records that still name them. They are keyed by
     // sign-in, so a leaver with no linked account answers for none —
     // and they count towards the person being unsettled without
     // counting towards anybody's share, because handing one over is a
     // decision rather than a thing in somebody's name.
     const accounts = new Map(
-      (
-        await readable('people', peopleConditions)
-          .where('employmentStatus', '=', 'left')
-          .where('userId', 'is not', null)
-          .select(['id', 'userId'])
-          .execute<Row>()
-      ).map((row) => [String(row.userId), String(row.id)]),
+      left
+        .filter((row) => row.userId != null)
+        .map((row) => [String(row.userId), String(row.id)]),
     );
     if (accounts.size > 0) {
       for (const entry of OWNED_BY_USER) {
@@ -457,7 +467,7 @@ export function createWorkbenchService(dependencies: {
   };
 
   return {
-    async myWork(userId, decide, { scope = 'all' } = {}) {
+    async myWork(userId, decide, { scope = 'all', countsOnly = false } = {}) {
       const today = todayIso();
       const everyone = scope === 'all';
       // Whose records a card lists: everybody's, or the reader's own.
@@ -486,15 +496,27 @@ export function createWorkbenchService(dependencies: {
           query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
         ) => ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
       ) =>
-        refine(
-          database
-            .query()
-            .selectFrom(table)
-            .where((eb) => compileAuthzScope(eb, conditions.scope)),
-        )
-          .select([...columns])
-          .limit(MY_WORK_PREVIEW)
-          .execute<Row>();
+        countsOnly
+          ? []
+          : refine(
+              database
+                .query()
+                .selectFrom(table)
+                .where((eb) => compileAuthzScope(eb, conditions.scope)),
+            )
+              .select([...columns])
+              .limit(MY_WORK_PREVIEW)
+              .execute<Row>();
+
+      // A short preview already gives the exact count. Only a full page
+      // (or the sidebar, which requests no previews) needs COUNT.
+      const totalFor = (
+        rows: readonly Row[],
+        ...args: Parameters<typeof count>
+      ) =>
+        !countsOnly && rows.length < MY_WORK_PREVIEW
+          ? rows.length
+          : count(...args);
 
       // 待我审批 stays one item per kind of request, each with its own count
       // and its own list: one item counting both could only link to one of
@@ -502,17 +524,20 @@ export function createWorkbenchService(dependencies: {
       // with the kind it is.
       const approvalConditions = await decide('approvals', 'read');
       if (approvalConditions) {
-        const pending = await approvals.pendingFor(reader, approvalConditions);
+        const pending = await approvals.pendingFor(
+          reader,
+          approvalConditions,
+          'workbench',
+        );
         // Which of them wait on this reader: in the team's view each card
         // says so (待你审批), since only the named approver can decide.
         const awaitingReader = new Set(
-          (reader === null
-            ? await approvals.pendingFor(userId, approvalConditions)
-            : pending
-          ).map((row) => `${String(row.subjectType)}:${String(row.subjectId)}`),
+          pending
+            .filter((row) => awaitsApproval(row, userId))
+            .map(
+              (row) => `${String(row.subjectType)}:${String(row.subjectId)}`,
+            ),
         );
-        // An approval names its subject in the singular (`ApprovalSubject`),
-        // which is not the collection the grant is asked for.
         const waiting: readonly {
           readonly key: MyWorkItem['key'];
           readonly subjectType: ApprovalSubject;
@@ -602,7 +627,7 @@ export function createWorkbenchService(dependencies: {
         );
         items.push({
           key: 'pendingOrders',
-          count: await count('purchaseOrders', orders, toPlace),
+          count: await totalFor(rows, 'purchaseOrders', orders, toPlace),
           url: '/purchases?status=approved',
           records: rows.map((row) => ({
             id: String(row.id),
@@ -631,7 +656,7 @@ export function createWorkbenchService(dependencies: {
         );
         items.push({
           key: 'awaitingReceipt',
-          count: await count('purchaseOrders', orders, awaiting),
+          count: await totalFor(rows, 'purchaseOrders', orders, awaiting),
           url: '/purchases?view=awaitingReceipt',
           records: rows.map((row) => ({
             id: String(row.id),
@@ -660,7 +685,7 @@ export function createWorkbenchService(dependencies: {
         );
         items.push({
           key: 'pendingDisposalExecution',
-          count: await count('disposals', disposals, toExecute),
+          count: await totalFor(rows, 'disposals', disposals, toExecute),
           url: '/disposals?status=approved',
           records: rows.map((row) => ({
             id: String(row.id),
@@ -693,7 +718,7 @@ export function createWorkbenchService(dependencies: {
         );
         items.push({
           key: 'activeRepairs',
-          count: await count('repairs', repairs, open),
+          count: await totalFor(rows, 'repairs', repairs, open),
           url: '/repairs?result=inProgress',
           records: rows.map((row) => ({
             id: String(row.id),
@@ -712,7 +737,11 @@ export function createWorkbenchService(dependencies: {
         const rows = await database
           .query()
           .selectFrom('auditTasks')
-          .select(['id', 'name', 'plannedEnd', 'executorIds', 'ownerId'])
+          .select(
+            countsOnly
+              ? ['executorIds', 'ownerId']
+              : ['id', 'name', 'plannedEnd', 'executorIds', 'ownerId'],
+          )
           .where((eb) => compileAuthzScope(eb, audits.scope))
           .where('status', 'in', ['inProgress', 'pendingDifferences'])
           .orderBy('plannedEnd', 'asc')
@@ -724,12 +753,14 @@ export function createWorkbenchService(dependencies: {
           key: 'activeAudits',
           count: mine.length,
           url: '/audits?view=inProgress',
-          records: mine.slice(0, MY_WORK_PREVIEW).map((row) => ({
-            id: String(row.id),
-            title: String(row.name),
-            date: asText(row.plannedEnd) ?? null,
-            url: `/audits/${String(row.id)}`,
-          })),
+          records: countsOnly
+            ? []
+            : mine.slice(0, MY_WORK_PREVIEW).map((row) => ({
+                id: String(row.id),
+                title: String(row.name),
+                date: asText(row.plannedEnd) ?? null,
+                url: `/audits/${String(row.id)}`,
+              })),
         });
       }
 
@@ -756,6 +787,7 @@ export function createWorkbenchService(dependencies: {
           userId,
           decide,
           peopleConditions,
+          countsOnly && !everyone,
         );
 
         // Narrowed to the reader: only a leaver holding something they own.
@@ -771,8 +803,8 @@ export function createWorkbenchService(dependencies: {
           query
             .where('employmentStatus', '=', 'left')
             .where('id', 'in', [...open.keys()]);
-        const total =
-          open.size > 0 ? await count('people', peopleConditions, leavers) : 0;
+        // unsettled already restricted its keys to readable leavers.
+        const total = open.size;
         const rows =
           total > 0
             ? await take(
@@ -789,14 +821,15 @@ export function createWorkbenchService(dependencies: {
         );
         // Device sync: a leaver whose devices are still online after they
         // left — the card says how many.
-        const online = review
-          ? await review.onlineAfterLeaving(
-              rows.flatMap((row) => {
-                const leaveDate = asText(row.leaveDate);
-                return leaveDate ? [{ id: String(row.id), leaveDate }] : [];
-              }),
-            )
-          : new Map<string, number>();
+        const online =
+          review && rows.length
+            ? await review.onlineAfterLeaving(
+                rows.flatMap((row) => {
+                  const leaveDate = asText(row.leaveDate);
+                  return leaveDate ? [{ id: String(row.id), leaveDate }] : [];
+                }),
+              )
+            : new Map<string, number>();
         items.push({
           key: 'leaverRecovery',
           count: total,
@@ -871,7 +904,7 @@ export function createWorkbenchService(dependencies: {
           const plan = plans.get(String(row.id));
           if (!plan) continue;
           if (isPrepared(plan)) {
-            if (!dependencies.readOnly?.())
+            if (!countsOnly && !dependencies.readOnly?.())
               await database
                 .query()
                 .updateTable('people')
@@ -881,7 +914,7 @@ export function createWorkbenchService(dependencies: {
             continue;
           }
           open += 1;
-          if (waiting.length >= MY_WORK_PREVIEW) continue;
+          if (countsOnly || waiting.length >= MY_WORK_PREVIEW) continue;
           waiting.push({
             id: String(row.id),
             title: String(row.name),
@@ -942,9 +975,12 @@ export function createWorkbenchService(dependencies: {
         const soonest = (
           query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
         ) => dueBack(query).orderBy('expectedReturnDate', 'asc');
-        const ours = await take('devices', devices, columns, (query) =>
-          soonest(query).where('ownerId', '=', userId),
-        );
+        const ours =
+          reader !== null
+            ? []
+            : await take('devices', devices, columns, (query) =>
+                soonest(query).where('ownerId', '=', userId),
+              );
         const seen = new Set(ours.map((row) => String(row.id)));
         const rows = [
           ...ours,
@@ -964,7 +1000,7 @@ export function createWorkbenchService(dependencies: {
         );
         items.push({
           key: 'loansDueToday',
-          count: await count('devices', devices, dueBack),
+          count: await totalFor(rows, 'devices', devices, dueBack),
           url: '/devices?status=onLoan',
           records: rows.map((row) => ({
             id: String(row.id),
@@ -1055,22 +1091,24 @@ export function createWorkbenchService(dependencies: {
             ).length,
           },
           url: '/device-sync?view=checks',
-          records: checks.slice(0, MY_WORK_PREVIEW).map((check) => ({
-            id: check.deviceId,
-            title: [check.deviceNo, check.deviceName]
-              .filter(Boolean)
-              .join(' / '),
-            date: check.lastSyncAt,
-            url: `/devices/${check.deviceId}`,
-            mine: check.ownerId === userId,
-            check: {
-              kind: check.kind,
-              critical: check.critical,
-              ...(check.kind === 'userMismatch'
-                ? { userName: check.userName }
-                : {}),
-            },
-          })),
+          records: countsOnly
+            ? []
+            : checks.slice(0, MY_WORK_PREVIEW).map((check) => ({
+                id: check.deviceId,
+                title: [check.deviceNo, check.deviceName]
+                  .filter(Boolean)
+                  .join(' / '),
+                date: check.lastSyncAt,
+                url: `/devices/${check.deviceId}`,
+                mine: check.ownerId === userId,
+                check: {
+                  kind: check.kind,
+                  critical: check.critical,
+                  ...(check.kind === 'userMismatch'
+                    ? { userName: check.userName }
+                    : {}),
+                },
+              })),
         });
       }
       return items;

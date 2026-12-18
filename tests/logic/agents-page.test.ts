@@ -3,6 +3,8 @@ import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { agentRunServiceToken } from '../../server/providers/itam/agent-runs.js';
+import { aiRoutes } from '../../server/routes/itam/ai.js';
 import { agentOn } from '../../server/providers/itam/agent-switches.js';
 import {
   assistantSetting,
@@ -67,12 +69,18 @@ function fakeAgents() {
     models: {
       gateway: {
         catalog: async () => ({
+          defaultModel: { modelService: 'cloud', model: 'small' },
           services: [
             {
               name: 'cloud',
               title: 'Cloud',
               models: [
-                { kind: 'chat', value: 'small', label: 'Small' },
+                {
+                  kind: 'chat',
+                  value: 'small',
+                  label: 'Small',
+                  capabilities: { webSearch: true },
+                },
                 { kind: 'chat', value: 'large', label: 'Large' },
               ],
             },
@@ -315,6 +323,33 @@ describe('the Agents page routes', () => {
   });
 
   it('switches 表单整理 by form, and lists it with the works', async () => {
+    await app.mount(aiRoutes);
+    expect(
+      await data(await app.request('/api/itam/ai/status', admin)),
+    ).toMatchObject({
+      available: true,
+      webSearch: true,
+      model: { modelService: 'cloud', model: 'small' },
+      models: ['cloud/small', 'cloud/large'],
+    });
+    const runs = app.container.resolve(agentRunServiceToken);
+    const start = (subjectId: string) =>
+      runs.start({
+        agent: 'deviceSync',
+        trigger: 'synced',
+        subjectType: 'devices',
+        subjectId,
+        startedById: null,
+        deciderId: null,
+      });
+    const stale = await start('stale');
+    await database()
+      .query()
+      .updateTable('itamAgentRuns')
+      .set({ createdAt: new Date(Date.now() - 10 * 86400000) })
+      .where('id', '=', stale.id)
+      .execute();
+    const active = await start('active');
     const overview = await data<{ agent: string; last30: unknown }[]>(
       await call('GET', '', undefined, admin),
     );
@@ -324,6 +359,21 @@ describe('the Agents page routes', () => {
       'formCapture',
     ]);
     expect(overview.at(-1)?.last30).toBeNull();
+    expect(overview[0]).toMatchObject({
+      working: 0,
+      last7: { runs: 0 },
+      last30: { runs: 0 },
+    });
+    expect(overview[1]).toMatchObject({
+      working: 1,
+      last7: { runs: 1, waiting: 1, failed: 0 },
+      last30: { runs: 2, waiting: 1, failed: 1 },
+      lastRunAt: active.createdAt,
+    });
+    expect(await runs.get(stale.id)).toMatchObject({
+      status: 'failed',
+      failure: 'timedOut',
+    });
     expect(await agentOn(database(), 'formCapture', 'repairs')).toBe(true);
     expect(
       (

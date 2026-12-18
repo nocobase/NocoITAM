@@ -6,6 +6,8 @@ import {
   entitlementServiceToken,
   nextRenewalDate,
 } from '../../server/providers/itam/entitlements.js';
+import { workbenchServiceToken } from '../../server/providers/itam/workbench.js';
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
@@ -486,6 +488,7 @@ describe('stock and software entitlements', () => {
     const item = await data<{ id: string }>(
       await post('stock', {
         kind: 'accessory',
+        ownerId: manager.user,
         name: 'MX Keys',
         categoryId: fixture.accessoryCategoryId,
         modelId: fixture.accessoryModelId,
@@ -497,6 +500,7 @@ describe('stock and software entitlements', () => {
       await post('entitlements', {
         kind: 'perpetual',
         softwareProductId: fixture.productId,
+        ownerId: manager.user,
         name: 'Figma Pro',
         licensingModel: 'perUser',
         seatCount: 2,
@@ -524,6 +528,52 @@ describe('stock and software entitlements', () => {
       ...json({ leaveDate: '2020-01-01' }),
       method: 'PATCH',
       ...manager,
+    });
+
+    // Two holdings, one person. A scoped parent grant must still apply
+    // when the workbench joins the holdings and their owners.
+    const recovery = async (stockId: string, countsOnly = false) =>
+      (
+        await app.container.resolve(workbenchServiceToken).myWork(
+          manager.user,
+          async (collection, action) => {
+            const grant = unrestricted(collection, action);
+            if (collection !== 'stockItems') return grant;
+            return {
+              ...grant,
+              scope: {
+                kind: 'filter',
+                version: 1,
+                collection: grant.collection,
+                root: {
+                  kind: 'group',
+                  logic: 'and',
+                  items: [
+                    {
+                      kind: 'condition',
+                      path: ['id'],
+                      operator: '$eq',
+                      value: stockId,
+                    },
+                  ],
+                },
+              },
+            };
+          },
+          { scope: 'mine', countsOnly },
+        )
+      ).find((item) => item.key === 'leaverRecovery');
+    expect(await recovery(item.id)).toMatchObject({
+      count: 1,
+      records: [{ id: fixture.personId, count: 2 }],
+    });
+    expect(await recovery('hidden')).toMatchObject({
+      count: 1,
+      records: [{ id: fixture.personId, count: 1 }],
+    });
+    expect(await recovery(item.id, true)).toMatchObject({
+      count: 1,
+      records: [],
     });
 
     // Nothing new goes to them.

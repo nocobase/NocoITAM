@@ -9,6 +9,8 @@ import {
 } from '@nocobase/app-plugin-notification-in-app/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { useMatch } from 'react-router';
+import { useWorkScope } from './work-scope.js';
 
 import { useInboxCount } from './agents.js';
 import { useWorkCards } from './my-work.js';
@@ -30,7 +32,12 @@ export function useNavigationCounts(): {
   const api = useApiClient();
   const realtime = useService(realtimeClientToken);
   const queryClient = useQueryClient();
-  const cards = useWorkCards('mine');
+  // On the personal board, share its full query instead of asking twice.
+  const onBoard = useMatch('/');
+  const scope = useWorkScope();
+  const cards = useWorkCards('mine', {
+    countsOnly: !onBoard || scope !== 'mine',
+  });
   const decisions = useInboxCount().data ?? 0;
   // The same query, and the same live refresh, as the header's bell.
   const unread = useQuery({

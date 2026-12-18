@@ -55,9 +55,12 @@ export interface WorkCard {
  * being worked on. Which records are waiting, and the merging of the two
  * kinds of approval into one card, is decided once.
  */
-export function useWorkCards(scope?: WorkScope): readonly WorkCard[] {
+export function useWorkCards(
+  scope?: WorkScope,
+  options?: { countsOnly?: boolean },
+): readonly WorkCard[] {
   const { t } = useTranslation();
-  const work = useMyWork(scope);
+  const work = useMyWork(scope, options);
   const items = work.data ?? [];
   const find = (key: string) => items.find((item) => item.key === key);
   const cards: WorkCard[] = [];
