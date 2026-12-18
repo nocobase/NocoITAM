@@ -12,6 +12,7 @@ import {
   type RowSelectionState,
   type SortingState,
   type Table as TableInstance,
+  type TableOptions,
   type VisibilityState,
   flexRender,
   getCoreRowModel,
@@ -447,11 +448,7 @@ export function DataTable<TData, TValue = unknown>({
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
-  // TanStack Table hands back one mutable instance that the React Compiler
-  // cannot memoize, so it skips compiling this component; the table is still
-  // correct without it.
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const tableOptions = (): TableOptions<TData> => ({
     data: tableData,
     columns: tableColumns,
     manualPagination,
@@ -490,6 +487,11 @@ export function DataTable<TData, TValue = unknown>({
       ? { getPaginationRowModel: getPaginationRowModel() }
       : {}),
   });
+  // TanStack Table hands back one mutable instance that the React Compiler
+  // cannot memoize, so it skips compiling this component; the table is still
+  // correct without it.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable(tableOptions());
 
   const rows = table.getRowModel().rows;
   const columnLabel =
@@ -603,48 +605,75 @@ export function DataTable<TData, TValue = unknown>({
             header.column.getIsVisible(),
         )
     : undefined;
-  const requestedState =
-    (listState === 'ready' && rows.length === 0
-      ? columnFilters.length > 0
-        ? 'no-results'
-        : 'empty'
-      : listState) ??
-    (loading && data.length === 0
-      ? 'loading'
-      : rows.length
-        ? 'ready'
-        : columnFilters.length
+  const resolveListState = () => {
+    const requestedState =
+      (listState === 'ready' && rows.length === 0
+        ? columnFilters.length > 0
           ? 'no-results'
-          : 'empty');
-  const state =
-    (requestedState === 'empty' || requestedState === 'no-results') &&
-    ((manualPagination && columnFilters.length === 0 && (rowCount ?? 0) > 0) ||
-      (!manualPagination && table.getPrePaginationRowModel().rows.length > 0))
-      ? 'loading'
-      : requestedState;
+          : 'empty'
+        : listState) ??
+      (loading && data.length === 0
+        ? 'loading'
+        : rows.length
+          ? 'ready'
+          : columnFilters.length
+            ? 'no-results'
+            : 'empty');
+    const state =
+      (requestedState === 'empty' || requestedState === 'no-results') &&
+      ((manualPagination &&
+        columnFilters.length === 0 &&
+        (rowCount ?? 0) > 0) ||
+        (!manualPagination && table.getPrePaginationRowModel().rows.length > 0))
+        ? 'loading'
+        : requestedState;
+    return state;
+  };
+  const state = resolveListState();
   const clearFilters = () => {
     table.resetColumnFilters();
     table.setPageIndex(0);
     onClearFilters?.();
   };
-  // The host's applied search or filters keep "Clear filters" beside its controls while rows show.
-  const clearsWithResults = filtered && onClearFilters !== undefined;
-  const hasStateActions =
-    (state === 'no-results' &&
-      (columnFilters.length > 0 || onClearFilters !== undefined)) ||
-    (clearsWithResults &&
-      state !== 'forbidden' &&
-      state !== 'unauthenticated') ||
-    ((state === 'failed' || state === 'refresh-failed') &&
-      onRetry !== undefined) ||
-    state === 'unauthenticated';
-  const showRows =
-    rows.length > 0 && (state === 'ready' || state === 'refresh-failed');
-  const showFeedback = !showRows || state === 'refresh-failed';
-  const feedbackColumnCount = Math.max(1, table.getVisibleLeafColumns().length);
-  const showPagination =
-    pagination &&
-    (state === 'ready' || (state === 'refresh-failed' && rows.length > 0));
+  const feedbackState = () => {
+    // The host's applied search or filters keep "Clear filters" beside its controls while rows show.
+    const clearsWithResults = filtered && onClearFilters !== undefined;
+    const hasStateActions =
+      (state === 'no-results' &&
+        (columnFilters.length > 0 || onClearFilters !== undefined)) ||
+      (clearsWithResults &&
+        state !== 'forbidden' &&
+        state !== 'unauthenticated') ||
+      ((state === 'failed' || state === 'refresh-failed') &&
+        onRetry !== undefined) ||
+      state === 'unauthenticated';
+    const showRows =
+      rows.length > 0 && (state === 'ready' || state === 'refresh-failed');
+    const showFeedback = !showRows || state === 'refresh-failed';
+    const feedbackColumnCount = Math.max(
+      1,
+      table.getVisibleLeafColumns().length,
+    );
+    const showPagination =
+      pagination &&
+      (state === 'ready' || (state === 'refresh-failed' && rows.length > 0));
+    return {
+      clearsWithResults,
+      hasStateActions,
+      showRows,
+      showFeedback,
+      feedbackColumnCount,
+      showPagination,
+    };
+  };
+  const {
+    clearsWithResults,
+    hasStateActions,
+    showRows,
+    showFeedback,
+    feedbackColumnCount,
+    showPagination,
+  } = feedbackState();
   // A new query hides the previous rows at once; keep their body and footer
   // geometry while it loads so the page below does not jump.
   const bodyRef = useRef<HTMLTableSectionElement>(null);
@@ -678,140 +707,280 @@ export function DataTable<TData, TValue = unknown>({
   const searchNode =
     search ?? (searchBox ? <DataTableSearch {...searchBox} /> : undefined);
 
-  return (
-    <div className={cn('flex flex-col gap-4', className)}>
-      {toolbar ||
-      hasStateActions ||
-      searchNode !== undefined ||
-      filters !== undefined ||
-      conditions !== undefined ||
-      extension?.start != null ||
-      extension?.end != null ||
-      summary != null ||
-      phoneSort ? (
-        // One row on every width (mobile.md M4.1): the search box takes the remaining width, then the filters (or the
-        // phone's Filters button) and the phone's Sort button. Only transient actions such as Clear wrap below.
+  const renderFilters = () =>
+    filters === undefined ? null : phone ? (
+      <DataTableFilterSheet count={filterCount}>{filters}</DataTableFilterSheet>
+    ) : (
+      <DataTableInlineFilters>{filters}</DataTableInlineFilters>
+    );
+  const renderExtensionActions = () =>
+    extension?.end != null ? (
+      <div
+        data-slot='data-table-extension-actions'
+        className={cn(
+          'flex shrink-0 items-center gap-2',
+          summary == null || phone ? 'ml-auto' : undefined,
+        )}
+      >
+        {extension.end}
+      </div>
+    ) : null;
+  const renderToolbar = () =>
+    toolbar ||
+    hasStateActions ||
+    searchNode !== undefined ||
+    filters !== undefined ||
+    conditions !== undefined ||
+    extension?.start != null ||
+    extension?.end != null ||
+    summary != null ||
+    phoneSort ? (
+      // One row on every width (mobile.md M4.1): the search box takes the remaining width, then the filters (or the
+      // phone's Filters button) and the phone's Sort button. Only transient actions such as Clear wrap below.
+      <div
+        data-slot='data-table-toolbar'
+        className='flex flex-wrap items-center gap-2'
+      >
+        {searchNode !== undefined ? (
+          <div className='flex min-w-0 flex-1 basis-40 md:max-w-sm'>
+            {searchNode}
+          </div>
+        ) : null}
+        {conditions ? (
+          <DataTableConditionFilter conditions={conditions} compact={phone} />
+        ) : null}
+        {extension?.start}
+        {renderFilters()}
+        {phoneSort ? (
+          <DataTableSortMenu table={table} compact getColumnLabel={phoneSort} />
+        ) : null}
+        {toolbar?.(table)}
+        {summary != null ? (
+          <span
+            data-slot='data-table-summary'
+            className='ml-auto hidden text-sm text-muted-foreground md:inline'
+          >
+            {summary}
+          </span>
+        ) : null}
+        {renderExtensionActions()}
+        <ListFeedbackActions
+          state={state}
+          onClear={
+            columnFilters.length > 0 || onClearFilters
+              ? clearFilters
+              : undefined
+          }
+          filtered={clearsWithResults}
+          onRetry={onRetry}
+          busy={loading}
+        />
+      </div>
+    ) : null;
+
+  const renderCards = (render: Exclude<typeof cards, false | undefined>) => (
+    <div className='relative'>
+      <RefreshIndicator
+        pending={Boolean(loading && showRows && state !== 'refresh-failed')}
+        identity={loadingIdentity}
+      />
+      {showFeedback ? (
         <div
-          data-slot='data-table-toolbar'
-          className='flex flex-wrap items-center gap-2'
+          className='rounded-lg border'
+          style={
+            reserving && reserved.body > 0
+              ? { height: reserved.body }
+              : undefined
+          }
         >
-          {searchNode !== undefined ? (
-            <div className='flex min-w-0 flex-1 basis-40 md:max-w-sm'>
-              {searchNode}
-            </div>
-          ) : null}
-          {conditions ? (
-            <DataTableConditionFilter conditions={conditions} compact={phone} />
-          ) : null}
-          {extension?.start}
-          {filters === undefined ? null : phone ? (
-            <DataTableFilterSheet count={filterCount}>
-              {filters}
-            </DataTableFilterSheet>
-          ) : (
-            <DataTableInlineFilters>{filters}</DataTableInlineFilters>
-          )}
-          {phoneSort ? (
-            <DataTableSortMenu
-              table={table}
-              compact
-              getColumnLabel={phoneSort}
+          {state !== 'loading' || loading !== false ? (
+            <ListFeedback
+              state={state}
+              identity={loadingIdentity}
+              empty={emptyMessage}
+              emptyAction={emptyAction}
             />
           ) : null}
-          {toolbar?.(table)}
-          {summary != null ? (
-            <span
-              data-slot='data-table-summary'
-              className='ml-auto hidden text-sm text-muted-foreground md:inline'
-            >
-              {summary}
-            </span>
-          ) : null}
-          {extension?.end != null ? (
-            <div
-              data-slot='data-table-extension-actions'
-              className={cn(
-                'flex shrink-0 items-center gap-2',
-                summary == null || phone ? 'ml-auto' : undefined,
-              )}
-            >
-              {extension.end}
-            </div>
-          ) : null}
-          <ListFeedbackActions
-            state={state}
-            onClear={
-              columnFilters.length > 0 || onClearFilters
-                ? clearFilters
-                : undefined
-            }
-            filtered={clearsWithResults}
-            onRetry={onRetry}
-            busy={loading}
-          />
         </div>
       ) : null}
-      {cards ? (
-        <div className='relative'>
-          <RefreshIndicator
-            pending={Boolean(loading && showRows && state !== 'refresh-failed')}
-            identity={loadingIdentity}
-          />
-          {showFeedback ? (
-            <div
-              className='rounded-lg border'
-              style={
-                reserving && reserved.body > 0
-                  ? { height: reserved.body }
+      {showRows && selectionHeader ? (
+        // Select all on this page stays available without the table header (mobile.md M3.2).
+        <label
+          data-slot='data-table-card-select-all'
+          className='mb-2 flex items-center gap-3 rounded-lg border px-4 py-2 text-sm'
+        >
+          {flexRender(
+            selectionHeader.column.columnDef.header,
+            selectionHeader.getContext(),
+          )}
+          {/* Visible and clickable, but not read out: the header checkbox carries its own name, and a label's text
+                  would be added to it (Base UI names a checkbox by its enclosing label), reading it twice. */}
+          <span aria-hidden='true'>
+            {t('dataTable.selectPage', {
+              defaultValue: 'Select all on this page',
+            })}
+          </span>
+        </label>
+      ) : null}
+      {showRows ? (
+        <ul
+          ref={cardListRef}
+          aria-busy={loading}
+          className={cn('flex flex-col gap-2', showFeedback && 'mt-2')}
+        >
+          {rows.map((row) => (
+            <DataTableCard
+              key={row.id}
+              row={row}
+              render={render}
+              actionsColumnId={actionsColumnId}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+
+  const renderHeader = () => (
+    <TableHeader>
+      {table.getHeaderGroups().map((headerGroup) => (
+        <TableRow key={headerGroup.id} ref={headerRowRef}>
+          {headerGroup.headers.map((header) => (
+            <TableHead
+              key={header.id}
+              colSpan={header.colSpan}
+              // Without views the header cell renders exactly as it did before the extension point.
+              {...(views
+                ? {
+                    'data-column': header.column.id,
+                    style: {
+                      ...sizeStyle(header.column.id),
+                      ...frozenStyle(header.column.id),
+                    },
+                    className: cn(
+                      views.setColumnWidth && 'relative',
+                      frozenColumns.includes(header.column.id) && frozen,
+                      header.column.id === lastFrozen && 'border-r',
+                    ),
+                  }
+                : {})}
+              aria-sort={
+                header.column.getCanSort()
+                  ? header.column.getIsSorted() === 'asc'
+                    ? 'ascending'
+                    : header.column.getIsSorted() === 'desc'
+                      ? 'descending'
+                      : 'none'
                   : undefined
               }
             >
-              {state !== 'loading' || loading !== false ? (
-                <ListFeedback
-                  state={state}
-                  identity={loadingIdentity}
-                  empty={emptyMessage}
-                  emptyAction={emptyAction}
+              {header.isPlaceholder
+                ? null
+                : flexRender(
+                    header.column.columnDef.header,
+                    header.getContext(),
+                  )}
+              {views?.setColumnWidth && !header.isPlaceholder ? (
+                <div
+                  role='separator'
+                  aria-orientation='vertical'
+                  aria-label={t('dataTable.resizeColumn', {
+                    defaultValue:
+                      'Drag to resize; double-click to fit the content',
+                  })}
+                  data-slot='data-table-resize-handle'
+                  className={cn(
+                    'absolute top-0 right-0 z-20 h-full w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-2 after:right-0 after:w-px after:bg-border hover:after:w-0.5 hover:after:bg-primary',
+                    dragging?.id === header.column.id &&
+                      'after:w-0.5 after:bg-primary',
+                  )}
+                  onPointerDown={(event) =>
+                    startResize(header.column.id, event)
+                  }
+                  onClick={(event) => event.stopPropagation()}
+                  onDoubleClick={(event) => {
+                    event.stopPropagation();
+                    views.setColumnWidth?.(header.column.id, undefined);
+                  }}
                 />
               ) : null}
-            </div>
-          ) : null}
-          {showRows && selectionHeader ? (
-            // Select all on this page stays available without the table header (mobile.md M3.2).
-            <label
-              data-slot='data-table-card-select-all'
-              className='mb-2 flex items-center gap-3 rounded-lg border px-4 py-2 text-sm'
+            </TableHead>
+          ))}
+        </TableRow>
+      ))}
+    </TableHeader>
+  );
+
+  const renderBody = () => (
+    <TableBody ref={bodyRef}>
+      {showFeedback ? (
+        <TableRow>
+          <TableCell
+            colSpan={feedbackColumnCount}
+            className='p-0'
+            style={
+              reserving && reserved.body > 0
+                ? { height: reserved.body }
+                : undefined
+            }
+          >
+            {/* Readiness may stay unresolved while the parent query is paused. */}
+            {state !== 'loading' || loading !== false ? (
+              <ListFeedback
+                state={state}
+                identity={loadingIdentity}
+                empty={emptyMessage}
+                emptyAction={emptyAction}
+              />
+            ) : null}
+          </TableCell>
+        </TableRow>
+      ) : null}
+      {showRows
+        ? rows.map((row) => (
+            <TableRow
+              key={row.id}
+              data-state={row.getIsSelected() ? 'selected' : undefined}
+              className={onRowClick ? 'cursor-pointer' : undefined}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
             >
-              {flexRender(
-                selectionHeader.column.columnDef.header,
-                selectionHeader.getContext(),
-              )}
-              {/* Visible and clickable, but not read out: the header checkbox carries its own name, and a label's text
-                  would be added to it (Base UI names a checkbox by its enclosing label), reading it twice. */}
-              <span aria-hidden='true'>
-                {t('dataTable.selectPage', {
-                  defaultValue: 'Select all on this page',
-                })}
-              </span>
-            </label>
-          ) : null}
-          {showRows ? (
-            <ul
-              ref={cardListRef}
-              aria-busy={loading}
-              className={cn('flex flex-col gap-2', showFeedback && 'mt-2')}
-            >
-              {rows.map((row) => (
-                <DataTableCard
-                  key={row.id}
-                  row={row}
-                  render={cards}
-                  actionsColumnId={actionsColumnId}
-                />
+              {row.getVisibleCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  style={
+                    views
+                      ? {
+                          ...sizeStyle(cell.column.id),
+                          ...frozenStyle(cell.column.id),
+                        }
+                      : undefined
+                  }
+                  className={
+                    views
+                      ? cn(
+                          densityCell,
+                          widthOf(cell.column.id) !== undefined &&
+                            'overflow-hidden text-ellipsis',
+                          frozenColumns.includes(cell.column.id) && frozen,
+                          cell.column.id === lastFrozen && 'border-r',
+                        )
+                      : undefined
+                  }
+                >
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </TableCell>
               ))}
-            </ul>
-          ) : null}
-        </div>
+            </TableRow>
+          ))
+        : null}
+    </TableBody>
+  );
+
+  return (
+    <div className={cn('flex flex-col gap-4', className)}>
+      {renderToolbar()}
+      {cards ? (
+        renderCards(cards)
       ) : (
         <div className='relative overflow-hidden rounded-lg border'>
           {/* A retry after a refresh failure is announced by its own toolbar button. */}
@@ -821,140 +990,8 @@ export function DataTable<TData, TValue = unknown>({
           />
           {/* Only retained rows are busy; a loading body owns its own busy region and status. */}
           <Table aria-busy={loading && showRows}>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} ref={headerRowRef}>
-                  {headerGroup.headers.map((header) => (
-                    <TableHead
-                      key={header.id}
-                      colSpan={header.colSpan}
-                      // Without views the header cell renders exactly as it did before the extension point.
-                      {...(views
-                        ? {
-                            'data-column': header.column.id,
-                            style: {
-                              ...sizeStyle(header.column.id),
-                              ...frozenStyle(header.column.id),
-                            },
-                            className: cn(
-                              views.setColumnWidth && 'relative',
-                              frozenColumns.includes(header.column.id) &&
-                                frozen,
-                              header.column.id === lastFrozen && 'border-r',
-                            ),
-                          }
-                        : {})}
-                      aria-sort={
-                        header.column.getCanSort()
-                          ? header.column.getIsSorted() === 'asc'
-                            ? 'ascending'
-                            : header.column.getIsSorted() === 'desc'
-                              ? 'descending'
-                              : 'none'
-                          : undefined
-                      }
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                      {views?.setColumnWidth && !header.isPlaceholder ? (
-                        <div
-                          role='separator'
-                          aria-orientation='vertical'
-                          aria-label={t('dataTable.resizeColumn', {
-                            defaultValue:
-                              'Drag to resize; double-click to fit the content',
-                          })}
-                          data-slot='data-table-resize-handle'
-                          className={cn(
-                            'absolute top-0 right-0 z-20 h-full w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-2 after:right-0 after:w-px after:bg-border hover:after:w-0.5 hover:after:bg-primary',
-                            dragging?.id === header.column.id &&
-                              'after:w-0.5 after:bg-primary',
-                          )}
-                          onPointerDown={(event) =>
-                            startResize(header.column.id, event)
-                          }
-                          onClick={(event) => event.stopPropagation()}
-                          onDoubleClick={(event) => {
-                            event.stopPropagation();
-                            views.setColumnWidth?.(header.column.id, undefined);
-                          }}
-                        />
-                      ) : null}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody ref={bodyRef}>
-              {showFeedback ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={feedbackColumnCount}
-                    className='p-0'
-                    style={
-                      reserving && reserved.body > 0
-                        ? { height: reserved.body }
-                        : undefined
-                    }
-                  >
-                    {/* Readiness may stay unresolved while the parent query is paused. */}
-                    {state !== 'loading' || loading !== false ? (
-                      <ListFeedback
-                        state={state}
-                        identity={loadingIdentity}
-                        empty={emptyMessage}
-                        emptyAction={emptyAction}
-                      />
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ) : null}
-              {showRows
-                ? rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() ? 'selected' : undefined}
-                      className={onRowClick ? 'cursor-pointer' : undefined}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell
-                          key={cell.id}
-                          style={
-                            views
-                              ? {
-                                  ...sizeStyle(cell.column.id),
-                                  ...frozenStyle(cell.column.id),
-                                }
-                              : undefined
-                          }
-                          className={
-                            views
-                              ? cn(
-                                  densityCell,
-                                  widthOf(cell.column.id) !== undefined &&
-                                    'overflow-hidden text-ellipsis',
-                                  frozenColumns.includes(cell.column.id) &&
-                                    frozen,
-                                  cell.column.id === lastFrozen && 'border-r',
-                                )
-                              : undefined
-                          }
-                        >
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                : null}
-            </TableBody>
+            {renderHeader()}
+            {renderBody()}
           </Table>
         </div>
       )}

@@ -812,77 +812,74 @@ export function createWorkbenchService(dependencies: {
       await collectDeviceChecks();
 
       async function collectLeavers() {
-        if (peopleConditions) {
-          const { open, mine, keys, checked } = await unsettled(
-            userId,
-            decide,
-            peopleConditions,
-            countsOnly && !everyone,
-          );
+        if (!peopleConditions) return;
+        const { open, mine, keys, checked } = await unsettled(
+          userId,
+          decide,
+          peopleConditions,
+          countsOnly && !everyone,
+        );
 
-          // Narrowed to the reader: only a leaver holding something they own.
-          if (reader !== null)
-            for (const person of [...open.keys()])
-              if (!mine.has(person)) open.delete(person);
-          // Always a card, even when nobody is leaving: the board keeps an
-          // empty column in its place (2026-10-05), and a card that vanished at
-          // zero could not be told from one this reader does not have.
-          const leavers = (
-            query: ReturnType<
-              ReturnType<DatabaseManager['query']>['selectFrom']
-            >,
-          ) =>
-            query
-              .where('employmentStatus', '=', 'left')
-              .where('id', 'in', [...open.keys()]);
-          // unsettled already restricted its keys to readable leavers.
-          const total = open.size;
-          const rows =
-            total > 0
-              ? await take(
-                  'people',
-                  peopleConditions,
-                  ['id', 'name', 'leaveDate', 'position'],
-                  leavers,
-                )
-              : [];
-          const progress = await handoverProgress(
-            rows.map((row) => String(row.id)),
-            keys,
-            checked,
-          );
-          // Device sync: a leaver whose devices are still online after they
-          // left — the card says how many.
-          const online =
-            review && rows.length
-              ? await review.onlineAfterLeaving(
-                  rows.flatMap((row) => {
-                    const leaveDate = asText(row.leaveDate);
-                    return leaveDate ? [{ id: String(row.id), leaveDate }] : [];
-                  }),
-                )
-              : new Map<string, number>();
-          items.push({
-            key: 'leaverRecovery',
-            count: total,
-            url: '/people?employmentStatus=left',
-            records: rows.map((row) => ({
-              id: String(row.id),
-              title: String(row.name),
-              // A name alone says who, not what they did here; the job is
-              // what tells the reader whose work is coming their way.
-              subtitle: asText(row.position) ?? null,
-              date: asText(row.leaveDate) ?? null,
-              url: `/people/${String(row.id)}`,
-              // Nothing of theirs is this reader's: say nothing rather than
-              // 其中你负责 0 项, which is a line about the reader on a row
-              // that is not about them.
-              count: mine.get(String(row.id)) || undefined,
-              progress: progress.get(String(row.id)),
-              onlineAfterLeaving: online.get(String(row.id)) || undefined,
-            })),
-          });
-        }
+        // Narrowed to the reader: only a leaver holding something they own.
+        if (reader !== null)
+          for (const person of [...open.keys()])
+            if (!mine.has(person)) open.delete(person);
+        // Always a card, even when nobody is leaving: the board keeps an
+        // empty column in its place (2026-10-05), and a card that vanished at
+        // zero could not be told from one this reader does not have.
+        const leavers = (
+          query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
+        ) =>
+          query
+            .where('employmentStatus', '=', 'left')
+            .where('id', 'in', [...open.keys()]);
+        // unsettled already restricted its keys to readable leavers.
+        const total = open.size;
+        const rows =
+          total > 0
+            ? await take(
+                'people',
+                peopleConditions,
+                ['id', 'name', 'leaveDate', 'position'],
+                leavers,
+              )
+            : [];
+        const progress = await handoverProgress(
+          rows.map((row) => String(row.id)),
+          keys,
+          checked,
+        );
+        // Device sync: a leaver whose devices are still online after they
+        // left — the card says how many.
+        const online =
+          review && rows.length
+            ? await review.onlineAfterLeaving(
+                rows.flatMap((row) => {
+                  const leaveDate = asText(row.leaveDate);
+                  return leaveDate ? [{ id: String(row.id), leaveDate }] : [];
+                }),
+              )
+            : new Map<string, number>();
+        items.push({
+          key: 'leaverRecovery',
+          count: total,
+          url: '/people?employmentStatus=left',
+          records: rows.map((row) => ({
+            id: String(row.id),
+            title: String(row.name),
+            // A name alone says who, not what they did here; the job is
+            // what tells the reader whose work is coming their way.
+            subtitle: asText(row.position) ?? null,
+            date: asText(row.leaveDate) ?? null,
+            url: `/people/${String(row.id)}`,
+            // Nothing of theirs is this reader's: say nothing rather than
+            // 其中你负责 0 项, which is a line about the reader on a row
+            // that is not about them.
+            count: mine.get(String(row.id)) || undefined,
+            progress: progress.get(String(row.id)),
+            onlineAfterLeaving: online.get(String(row.id)) || undefined,
+          })),
+        });
       }
 
       async function collectJoiners() {
@@ -902,72 +899,75 @@ export function createWorkbenchService(dependencies: {
         // reading. Granted by `reserve`; under 我负责的 it is the joiners whose
         // 入职负责人 the reader is.
         if (
-          onboarding &&
-          peopleConditions &&
-          (await decide('devices', 'reserve'))
-        ) {
-          let candidates = database
+          !onboarding ||
+          !peopleConditions ||
+          !(await decide('devices', 'reserve'))
+        )
+          return;
+        let candidates = database
+          .query()
+          .selectFrom('people')
+          .where((eb) => compileAuthzScope(eb, peopleConditions.scope))
+          .where((eb) =>
+            eb.or([
+              eb('employmentStatus', 'is', null),
+              eb('employmentStatus', '!=', 'left'),
+            ]),
+          )
+          .where('hireDate', 'is not', null)
+          .where('onboardingCompletedAt', 'is', null);
+        // Under 我负责的, the joiners whose 入职负责人 is the reader.
+        if (reader !== null)
+          candidates = candidates.where('onboardingOwnerId', '=', reader);
+        const joiners = (
+          await candidates
+            .select(['id', 'name', 'position', 'hireDate', 'createdAt'])
+            .orderBy('hireDate', 'asc')
+            .execute<Row>()
+        ).filter((row) => isJoiner(row.hireDate, row.createdAt));
+        const waiting: MyWorkRecord[] = [];
+        let open = 0;
+        // Every joiner is worked out together, so one pass answers for all.
+        const plans =
+          joiners.length > 0
+            ? await onboarding.plans()
+            : new Map<string, OnboardingPlan>();
+        async function markPrepared(id: string) {
+          if (countsOnly || dependencies.readOnly?.()) return;
+          await database
             .query()
-            .selectFrom('people')
-            .where((eb) => compileAuthzScope(eb, peopleConditions.scope))
-            .where((eb) =>
-              eb.or([
-                eb('employmentStatus', 'is', null),
-                eb('employmentStatus', '!=', 'left'),
-              ]),
-            )
-            .where('hireDate', 'is not', null)
-            .where('onboardingCompletedAt', 'is', null);
-          // Under 我负责的, the joiners whose 入职负责人 is the reader.
-          if (reader !== null)
-            candidates = candidates.where('onboardingOwnerId', '=', reader);
-          const joiners = (
-            await candidates
-              .select(['id', 'name', 'position', 'hireDate', 'createdAt'])
-              .orderBy('hireDate', 'asc')
-              .execute<Row>()
-          ).filter((row) => isJoiner(row.hireDate, row.createdAt));
-          const waiting: MyWorkRecord[] = [];
-          let open = 0;
-          // Every joiner is worked out together, so one pass answers for all.
-          const plans =
-            joiners.length > 0
-              ? await onboarding.plans()
-              : new Map<string, OnboardingPlan>();
-          for (const row of joiners) {
-            const plan = plans.get(String(row.id));
-            if (!plan) continue;
-            if (isPrepared(plan)) {
-              if (!countsOnly && !dependencies.readOnly?.())
-                await database
-                  .query()
-                  .updateTable('people')
-                  .set({ onboardingCompletedAt: new Date() })
-                  .where('id', '=', String(row.id))
-                  .execute();
-              continue;
-            }
-            open += 1;
-            if (countsOnly || waiting.length >= MY_WORK_PREVIEW) continue;
-            waiting.push({
-              id: String(row.id),
-              title: String(row.name),
-              subtitle: asText(row.position) ?? null,
-              date: asText(row.hireDate) ?? null,
-              url: `/people/${String(row.id)}`,
-              ...(plan.required > 0
-                ? { progress: { done: plan.prepared, total: plan.required } }
-                : {}),
-              ...shortOf(plan, today),
-            });
+            .updateTable('people')
+            .set({ onboardingCompletedAt: new Date() })
+            .where('id', '=', id)
+            .execute();
+        }
+        for (const row of joiners) {
+          const plan = plans.get(String(row.id));
+          if (!plan) continue;
+          if (isPrepared(plan)) {
+            await markPrepared(String(row.id));
+            continue;
           }
-          items.push({
-            key: 'pendingOnboarding',
-            count: open,
-            url: '/people',
-            records: waiting,
+          open += 1;
+          if (countsOnly || waiting.length >= MY_WORK_PREVIEW) continue;
+          waiting.push({
+            id: String(row.id),
+            title: String(row.name),
+            subtitle: asText(row.position) ?? null,
+            date: asText(row.hireDate) ?? null,
+            url: `/people/${String(row.id)}`,
+            ...(plan.required > 0
+              ? { progress: { done: plan.prepared, total: plan.required } }
+              : {}),
+            ...shortOf(plan, today),
           });
         }
+        items.push({
+          key: 'pendingOnboarding',
+          count: open,
+          url: '/people',
+          records: waiting,
+        });
       }
 
       async function collectOverdueLoans() {

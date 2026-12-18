@@ -720,6 +720,116 @@ export function FlowDiagram({
   const height = layout
     ? Math.max(compact ? 240 : 320, layout.height * zoom + (compact ? 48 : 144))
     : 320;
+  const renderLegend = () =>
+    !compact && (
+      <Panel position='top-left' className='pointer-events-none!'>
+        <div className='inline-flex items-center gap-3 rounded-lg border bg-card/95 px-3 py-2 text-xs text-muted-foreground shadow-xs'>
+          <span className='inline-flex items-center gap-1.5'>
+            <GitBranchIcon className='size-3.5' aria-hidden />
+            {t('flowDiagram.states', { defaultValue: 'States' })}
+            <span className='font-semibold text-foreground tabular-nums'>
+              {nodes.filter((node) => !node.decorative).length}
+            </span>
+          </span>
+          <span className='h-3 w-px bg-border' aria-hidden />
+          <span>
+            {t('flowDiagram.transitions', {
+              defaultValue: 'Transitions',
+            })}{' '}
+            <span className='font-semibold text-foreground tabular-nums'>
+              {edges.filter((edge) => !edge.decorative).length}
+            </span>
+          </span>
+        </div>
+      </Panel>
+    );
+
+  const renderControls = () =>
+    controls && (
+      <>
+        <Controls
+          fitViewOptions={{
+            padding: 0.08,
+            minZoom: initialMinZoom,
+            maxZoom: initialZoomLimit,
+          }}
+          showInteractive={false}
+          aria-label={t('flowDiagram.controls', {
+            defaultValue: 'Diagram controls',
+          })}
+        >
+          <ControlButton
+            type='button'
+            onClick={() => setExpanded((value) => !value)}
+            aria-label={t(
+              expanded
+                ? 'flowDiagram.exitFullscreen'
+                : 'flowDiagram.fullscreen',
+              {
+                defaultValue: expanded ? 'Exit fullscreen' : 'Fullscreen',
+              },
+            )}
+            title={t(
+              expanded
+                ? 'flowDiagram.exitFullscreen'
+                : 'flowDiagram.fullscreen',
+              {
+                defaultValue: expanded ? 'Exit fullscreen' : 'Fullscreen',
+              },
+            )}
+          >
+            {expanded ? <Shrink /> : <Expand />}
+          </ControlButton>
+        </Controls>
+        {expanded && (
+          <Panel position='top-right'>
+            <div className='flex items-center gap-3 rounded-lg border bg-card p-2 text-card-foreground shadow-sm'>
+              <span className='text-xs text-muted-foreground'>
+                {t('flowDiagram.escapeHint', {
+                  defaultValue: 'Press Escape to exit',
+                })}
+              </span>
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={() => setExpanded(false)}
+              >
+                <X />
+                {t('flowDiagram.exitFullscreen', {
+                  defaultValue: 'Exit fullscreen',
+                })}
+              </Button>
+            </div>
+          </Panel>
+        )}
+      </>
+    );
+
+  const renderMiniMap = () =>
+    (expanded || showMiniMap) && (
+      <MiniMap<DiagramNode>
+        pannable
+        zoomable
+        ariaLabel={t('flowDiagram.minimap', {
+          defaultValue: 'Diagram overview',
+        })}
+        style={{ background: 'var(--card)' }}
+        nodeComponent={DiagramMiniMapNode}
+        nodeClassName={(node) =>
+          node.data.item.minimapShape === 'pill' ? 'minimap-pill' : ''
+        }
+        nodeColor={(node) =>
+          `color-mix(in srgb, ${node.data.item.minimapColor ?? 'var(--muted-foreground)'} 18%, var(--card))`
+        }
+        nodeStrokeColor={(node) =>
+          `color-mix(in srgb, ${node.data.item.minimapColor ?? 'var(--muted-foreground)'} 35%, var(--card))`
+        }
+        nodeStrokeWidth={2}
+        maskColor='color-mix(in srgb, var(--muted) 70%, transparent)'
+        className='max-w-[35%]'
+      />
+    );
+
   const canvas = (
     <div
       ref={containerRef}
@@ -839,111 +949,10 @@ export function FlowDiagram({
           }}
         >
           {!compact && <Background color='var(--border)' gap={24} size={1.5} />}
-          {!compact && (
-            <Panel position='top-left' className='pointer-events-none!'>
-              <div className='inline-flex items-center gap-3 rounded-lg border bg-card/95 px-3 py-2 text-xs text-muted-foreground shadow-xs'>
-                <span className='inline-flex items-center gap-1.5'>
-                  <GitBranchIcon className='size-3.5' aria-hidden />
-                  {t('flowDiagram.states', { defaultValue: 'States' })}
-                  <span className='font-semibold text-foreground tabular-nums'>
-                    {nodes.filter((node) => !node.decorative).length}
-                  </span>
-                </span>
-                <span className='h-3 w-px bg-border' aria-hidden />
-                <span>
-                  {t('flowDiagram.transitions', {
-                    defaultValue: 'Transitions',
-                  })}{' '}
-                  <span className='font-semibold text-foreground tabular-nums'>
-                    {edges.filter((edge) => !edge.decorative).length}
-                  </span>
-                </span>
-              </div>
-            </Panel>
-          )}
+          {renderLegend()}
           {!controls && <DiagramToolbar top={autoHeight} />}
-          {controls && (
-            <>
-              <Controls
-                fitViewOptions={{
-                  padding: 0.08,
-                  minZoom: initialMinZoom,
-                  maxZoom: initialZoomLimit,
-                }}
-                showInteractive={false}
-                aria-label={t('flowDiagram.controls', {
-                  defaultValue: 'Diagram controls',
-                })}
-              >
-                <ControlButton
-                  type='button'
-                  onClick={() => setExpanded((value) => !value)}
-                  aria-label={t(
-                    expanded
-                      ? 'flowDiagram.exitFullscreen'
-                      : 'flowDiagram.fullscreen',
-                    {
-                      defaultValue: expanded ? 'Exit fullscreen' : 'Fullscreen',
-                    },
-                  )}
-                  title={t(
-                    expanded
-                      ? 'flowDiagram.exitFullscreen'
-                      : 'flowDiagram.fullscreen',
-                    {
-                      defaultValue: expanded ? 'Exit fullscreen' : 'Fullscreen',
-                    },
-                  )}
-                >
-                  {expanded ? <Shrink /> : <Expand />}
-                </ControlButton>
-              </Controls>
-              {expanded && (
-                <Panel position='top-right'>
-                  <div className='flex items-center gap-3 rounded-lg border bg-card p-2 text-card-foreground shadow-sm'>
-                    <span className='text-xs text-muted-foreground'>
-                      {t('flowDiagram.escapeHint', {
-                        defaultValue: 'Press Escape to exit',
-                      })}
-                    </span>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => setExpanded(false)}
-                    >
-                      <X />
-                      {t('flowDiagram.exitFullscreen', {
-                        defaultValue: 'Exit fullscreen',
-                      })}
-                    </Button>
-                  </div>
-                </Panel>
-              )}
-            </>
-          )}
-          {(expanded || showMiniMap) && (
-            <MiniMap<DiagramNode>
-              pannable
-              zoomable
-              ariaLabel={t('flowDiagram.minimap', {
-                defaultValue: 'Diagram overview',
-              })}
-              style={{ background: 'var(--card)' }}
-              nodeComponent={DiagramMiniMapNode}
-              nodeClassName={(node) =>
-                node.data.item.minimapShape === 'pill' ? 'minimap-pill' : ''
-              }
-              nodeColor={(node) =>
-                `color-mix(in srgb, ${node.data.item.minimapColor ?? 'var(--muted-foreground)'} 18%, var(--card))`
-              }
-              nodeStrokeColor={(node) =>
-                `color-mix(in srgb, ${node.data.item.minimapColor ?? 'var(--muted-foreground)'} 35%, var(--card))`
-              }
-              nodeStrokeWidth={2}
-              maskColor='color-mix(in srgb, var(--muted) 70%, transparent)'
-              className='max-w-[35%]'
-            />
-          )}
+          {renderControls()}
+          {renderMiniMap()}
         </ReactFlow>
       )}
     </div>

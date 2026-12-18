@@ -795,131 +795,134 @@ async function manifestOf(
   const protectedRecords: ProtectedRecord[] = [];
   const { deviceNo, categoryId, orderNumbers, receiptId, lineId, deliveries } =
     state.supplement!;
-  for (const [owner, records] of Object.entries(state.records))
-    for (const entity of QUALITY_ENTITIES) {
-      const id = records[entity];
-      if (!id) continue;
-      const { table, path } = ENTITY_ROUTES[entity];
-      const ownerId = state.identities[owner];
-      const read = readersOf(table);
-      (entities[table] ??= []).push({
+  function addRecord(
+    owner: string,
+    records: (typeof state.records)[string],
+    entity: (typeof QUALITY_ENTITIES)[number],
+  ) {
+    const id = records[entity];
+    if (!id) return;
+    const { table, path } = ENTITY_ROUTES[entity];
+    const ownerId = state.identities[owner];
+    const read = readersOf(table);
+    (entities[table] ??= []).push({
+      id,
+      kind: entity,
+      ownerKey: owner,
+      ownerId,
+      createdById:
+        entity === 'handedOverOrder' ? state.identities.leaver : ownerId,
+      ...(entity === 'availableDevice'
+        ? {
+            deviceNo,
+            categoryId,
+            modelId: AIR,
+            locationId: SEEDED.location,
+            status: 'inStock',
+          }
+        : {}),
+      ...(entity === 'subscription'
+        ? { softwareProductId: SEEDED.softwareProduct }
+        : {}),
+      ...(entity === 'joiner'
+        ? {
+            departmentId: PRODUCT,
+            locationId: SEEDED.location,
+            kitId: KIT,
+            employmentStatus: 'pending',
+            onboardingOwnerId: ownerId,
+          }
+        : {}),
+      ...(entity === 'leaver'
+        ? {
+            departmentId: PRODUCT,
+            userId: ownerId,
+            employmentStatus: 'active',
+            onboardingOwnerId: ownerId,
+            purchaseOrderId: records.purchaseOrders!,
+          }
+        : {}),
+      ...(entity === 'accessory' || entity === 'receivedAccessory'
+        ? {
+            modelId: KEYBOARD,
+            categoryId: 'cat-keyboard',
+            locationId: SEEDED.location,
+            totalQuantity: entity === 'accessory' ? 7 : 3,
+            purchaseOrderIds:
+              entity === 'accessory' ? [] : [records.completedOrder!],
+          }
+        : {}),
+      ...(orderNumbers[id]
+        ? { orderNo: orderNumbers[id], status: 'draft' }
+        : {}),
+      ...(entity === 'completedOrder'
+        ? {
+            lineId,
+            receiptId,
+            stockItemId: records.receivedAccessory!,
+            status: 'completed',
+          }
+        : {}),
+      ...(entity === 'repairs' || entity === 'auditTasks'
+        ? { deviceId: records.devices ?? null }
+        : {}),
+      ...(entity === 'disposals'
+        ? { deviceId: records.disposalDevices ?? null }
+        : {}),
+      ...(table === 'purchaseOrders'
+        ? {
+            vendorId: state.vendorId,
+            departmentId:
+              owner === 'leaver' ||
+              entity === 'handedOverOrder' ||
+              entity === 'completedOrder'
+                ? PRODUCT
+                : SEEDED.department,
+          }
+        : {}),
+      ...(entity === 'submittedPurchaseOrders' || entity === 'completedOrder'
+        ? { approverId: state.identities[QUALITY_APPROVER] }
+        : {}),
+    });
+    const markers = [qualityMarker(entity, owner)];
+    protectedRecords.push(
+      {
+        entity: table,
         id,
-        kind: entity,
-        ownerKey: owner,
-        ownerId,
-        createdById:
-          entity === 'handedOverOrder' ? state.identities.leaver : ownerId,
-        ...(entity === 'availableDevice'
-          ? {
-              deviceNo,
-              categoryId,
-              modelId: AIR,
-              locationId: SEEDED.location,
-              status: 'inStock',
-            }
-          : {}),
-        ...(entity === 'subscription'
-          ? { softwareProductId: SEEDED.softwareProduct }
-          : {}),
-        ...(entity === 'joiner'
-          ? {
-              departmentId: PRODUCT,
-              locationId: SEEDED.location,
-              kitId: KIT,
-              employmentStatus: 'pending',
-              onboardingOwnerId: ownerId,
-            }
-          : {}),
-        ...(entity === 'leaver'
-          ? {
-              departmentId: PRODUCT,
-              userId: ownerId,
-              employmentStatus: 'active',
-              onboardingOwnerId: ownerId,
-              purchaseOrderId: records.purchaseOrders!,
-            }
-          : {}),
-        ...(entity === 'accessory' || entity === 'receivedAccessory'
-          ? {
-              modelId: KEYBOARD,
-              categoryId: 'cat-keyboard',
-              locationId: SEEDED.location,
-              totalQuantity: entity === 'accessory' ? 7 : 3,
-              purchaseOrderIds:
-                entity === 'accessory' ? [] : [records.completedOrder!],
-            }
-          : {}),
-        ...(orderNumbers[id]
-          ? { orderNo: orderNumbers[id], status: 'draft' }
-          : {}),
-        ...(entity === 'completedOrder'
-          ? {
-              lineId,
-              receiptId,
-              stockItemId: records.receivedAccessory!,
-              status: 'completed',
-            }
-          : {}),
-        ...(entity === 'repairs' || entity === 'auditTasks'
-          ? { deviceId: records.devices ?? null }
-          : {}),
-        ...(entity === 'disposals'
-          ? { deviceId: records.disposalDevices ?? null }
-          : {}),
-        ...(table === 'purchaseOrders'
-          ? {
-              vendorId: state.vendorId,
-              departmentId:
-                owner === 'leaver' ||
-                entity === 'handedOverOrder' ||
-                entity === 'completedOrder'
-                  ? PRODUCT
-                  : SEEDED.department,
-            }
-          : {}),
-        ...(entity === 'submittedPurchaseOrders' || entity === 'completedOrder'
-          ? { approverId: state.identities[QUALITY_APPROVER] }
-          : {}),
-      });
-      const markers = [qualityMarker(entity, owner)];
-      protectedRecords.push(
-        {
-          entity: table,
-          id,
-          markers,
-          read,
-          // A purchase order's other operations go by their own grants;
-          // draft edits are limited to its owner and creator (below).
-          write:
-            entity === 'completedOrder'
-              ? []
-              : table === 'purchaseOrders'
-                ? readersOf()
-                : editorsOf(owner, entity),
-          readBack: `/api/itam/${path}/${id}`,
-          boundary: 'record-action',
-        },
-        {
-          entity: table,
-          id,
-          markers,
-          read,
-          write: deletersOf(entity),
-          boundary: 'record-action',
-          on: [`DELETE /api/itam/${templateOf(path)}/{id}`],
-        },
-        ...operationLists(entity, owner, path).map(
-          (lists): ProtectedRecord => ({
-            entity: table,
-            id,
-            markers,
-            read,
-            boundary: 'record-action',
-            ...lists,
-          }),
-        ),
-      );
-    }
+        markers,
+        read,
+        // A purchase order's other operations go by their own grants;
+        // draft edits are limited to its owner and creator (below).
+        write:
+          entity === 'completedOrder'
+            ? []
+            : table === 'purchaseOrders'
+              ? readersOf()
+              : editorsOf(owner, entity),
+        readBack: `/api/itam/${path}/${id}`,
+        boundary: 'record-action',
+      },
+      {
+        entity: table,
+        id,
+        markers,
+        read,
+        write: deletersOf(entity),
+        boundary: 'record-action',
+        on: [`DELETE /api/itam/${templateOf(path)}/{id}`],
+      },
+      ...operationLists(entity, owner, path).map((lists): ProtectedRecord => ({
+        entity: table,
+        id,
+        markers,
+        read,
+        boundary: 'record-action',
+        ...lists,
+      })),
+    );
+  }
+  for (const [owner, records] of Object.entries(state.records))
+    for (const entity of QUALITY_ENTITIES) addRecord(owner, records, entity);
   // The support person's records stand for every `{id}` a path takes.
   const support = state.records.support ?? {};
   const paths: Record<string, Record<string, string>> = {};

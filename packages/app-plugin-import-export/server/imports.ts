@@ -462,36 +462,49 @@ async function analyse<Access>(
   // (2026-12-10): the key is then not asked for.
   const rowPerRecord = Boolean(group && !mapping[group.by]);
   const table = parseCsv(csv);
-  const references = new Map<string, ReferenceIndex>();
-  // Fields naming the same collection share one lookup and one index.
-  const indexes = new Map<string, ReferenceIndex>();
-  for (const field of fields) {
-    if (field.type !== 'reference' || !field.reference || !mapping[field.key])
-      continue;
-    let index = indexes.get(field.reference);
-    if (!index) {
-      index = referenceIndex(await definition.lookup(field.reference, access));
-      indexes.set(field.reference, index);
-    }
-    references.set(field.key, index);
-  }
-  const existing = new Map<string, string>();
-  if (match && match.length > 0 && definition.existing) {
-    for (const row of await definition.existing(match, access))
-      for (const key of match) {
-        const value = asText(row[key]);
-        const id = asText(row.id);
-        if (value && id) existing.set(`${key}:${normalise(value)}`, id);
+  async function loadReferences() {
+    const references = new Map<string, ReferenceIndex>();
+    // Fields naming the same collection share one lookup and one index.
+    const indexes = new Map<string, ReferenceIndex>();
+    for (const field of fields) {
+      if (field.type !== 'reference' || !field.reference || !mapping[field.key])
+        continue;
+      let index = indexes.get(field.reference);
+      if (!index) {
+        index = referenceIndex(
+          await definition.lookup(field.reference, access),
+        );
+        indexes.set(field.reference, index);
       }
+      references.set(field.key, index);
+    }
+    return references;
   }
+  const references = await loadReferences();
+
+  async function loadExisting() {
+    const existing = new Map<string, string>();
+    if (match && match.length > 0 && definition.existing) {
+      for (const row of await definition.existing(match, access))
+        for (const key of match) {
+          const value = asText(row[key]);
+          const id = asText(row.id);
+          if (value && id) existing.set(`${key}:${normalise(value)}`, id);
+        }
+    }
+    return existing;
+  }
+  const existing = await loadExisting();
+
   const seen = new Map<string, number>();
   const rows: RecordImportRow[] = [];
   // What each row's cells state, apart from the defaults: a grouped import
   // reads its documents from these alone.
   const stated = new Map<number, Record<string, unknown>>();
-  table.rows.forEach((raw, index) => {
-    const line = index + 2;
-    const problems: RecordImportProblem[] = [];
+  function readValues(
+    raw: (typeof table.rows)[number],
+    problems: RecordImportProblem[],
+  ) {
     const explicit: Record<string, unknown> = {};
     for (const field of fields) {
       const column = mapping[field.key];
@@ -512,6 +525,12 @@ async function analyse<Access>(
       if ('problem' in read) problems.push(read.problem);
       else explicit[field.key] = read.value;
     }
+    return explicit;
+  }
+  table.rows.forEach((raw, index) => {
+    const line = index + 2;
+    const problems: RecordImportProblem[] = [];
+    const explicit = readValues(raw, problems);
     stated.set(line, explicit);
     const values: Record<string, unknown> = { ...defaults, ...explicit };
     let existingId: string | undefined;
@@ -562,7 +581,9 @@ async function analyse<Access>(
       rowPerRecord,
     );
     settleGroups(rows, groups);
-    if (options.check && definition.checkGroup)
+    await checkGroups();
+    async function checkGroups() {
+      if (!options.check || !definition.checkGroup) return;
       for (const entry of groups) {
         if (failedGroup(rows, entry)) continue;
         for (const issue of await definition.checkGroup(
@@ -577,6 +598,7 @@ async function analyse<Access>(
           if (line !== undefined) fail(rows, line, [rejected(issue)]);
         }
       }
+    }
     settleGroups(rows, groups);
     return { rows, groups };
   }

@@ -401,115 +401,274 @@ export function PurchaseOrderLinesCard({
     ) !==
       JSON.stringify(rows.map(draftOf).map(({ key: _key, ...line }) => line));
 
+  // Capture can start outside edit mode. It opens the editor with the extracted lines.
+  const renderCapture = () =>
+    capture.available ? (
+      <>
+        <input
+          ref={parseInputRef}
+          type='file'
+          accept={DOCUMENT_ACCEPT}
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) parse(file);
+          }}
+        />
+        {/* The picker opens from the click itself. */}
+        <AiShortcut
+          disabled={capture.busy}
+          title={parseFailure}
+          className={parseFailure ? 'text-destructive' : undefined}
+          onClick={() => parseInputRef.current?.click()}
+        >
+          {capture.busy && capture.mode === 'organise'
+            ? t('procurement.readingDocument', {
+                file: parsingFile,
+              })
+            : parseFailure
+              ? t('procurement.readDocumentFailed')
+              : t('ai.parseDocument')}
+        </AiShortcut>
+      </>
+    ) : null;
+  const renderToolbar = () => (
+    <div className='flex min-h-9 items-center justify-between gap-3 border-b border-border/60 pb-2'>
+      <h2 className='font-heading text-sm font-semibold'>{t('tabs.lines')}</h2>
+      {batchable && !drafts ? (
+        <div className='flex flex-wrap items-center justify-end gap-3'>
+          {aiAvailable ? (
+            <>
+              <input
+                ref={documentInputRef}
+                type='file'
+                accept={DOCUMENT_ACCEPT}
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) setBatch({ file });
+                }}
+              />
+              {/* The picker opens from the click itself; the form opens
+                      on the document already being read. */}
+              <AiShortcut onClick={() => documentInputRef.current?.click()}>
+                {t('receipt.fromDocument')}
+              </AiShortcut>
+            </>
+          ) : null}
+          <Button variant='outline' onClick={() => setBatch({})}>
+            <Truck data-icon='inline-start' />
+            {t('procurement.receive')}
+          </Button>
+        </div>
+      ) : null}
+      {canEdit ? (
+        <div className='flex flex-wrap items-center justify-end gap-2'>
+          {renderCapture()}
+          {drafts ? (
+            <>
+              <Button
+                variant='ghost'
+                disabled={save.isPending}
+                onClick={() => {
+                  setDrafts(undefined);
+                  endCapture();
+                  save.reset();
+                }}
+              >
+                <X data-icon='inline-start' />
+                {t('actions.cancel')}
+              </Button>
+              <Button
+                disabled={save.isPending || incomplete || !dirty}
+                onClick={() => commit(drafts)}
+              >
+                <Save data-icon='inline-start' />
+                {t('actions.save')}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant='outline'
+              onClick={() => {
+                save.reset();
+                setDrafts(rows.length > 0 ? rows.map(draftOf) : [blankLine()]);
+              }}
+            >
+              <Pencil data-icon='inline-start' />
+              {t('actions.edit')}
+            </Button>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+
+  const renderLines = () => (
+    <TableBody>
+      {drafts
+        ? drafts.map((line, index) => (
+            <LineEditor
+              key={line.key}
+              draft={line}
+              priced={priced}
+              review={line.uncertain}
+              busy={save.isPending}
+              dragging={dragKey === line.key}
+              dropBefore={dropAt === index}
+              dropAfter={dropAt === index + 1 && index === drafts.length - 1}
+              onChange={(next) => patchDraft(line.key, next)}
+              onAdd={() => insertAfter(line.key)}
+              onRemove={() =>
+                setDrafts(drafts.filter((row) => row.key !== line.key))
+              }
+              onDragStart={() => setDragKey(line.key)}
+              onDragEnd={() => {
+                setDragKey(undefined);
+                setDropAt(undefined);
+              }}
+              onDragOver={(event) => {
+                if (dragKey === undefined) return;
+                event.preventDefault();
+                const at = dropIndexFor(event, index);
+                if (at !== dropAt) setDropAt(at);
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                const from = drafts.findIndex((row) => row.key === dragKey);
+                if (from >= 0) reorder(from, dropIndexFor(event, index));
+                setDragKey(undefined);
+                setDropAt(undefined);
+              }}
+            />
+          ))
+        : rows.map((row) => (
+            <TableRow key={text(row.id)}>
+              <TableCell className='w-px whitespace-nowrap'>
+                <LineTypeBadge itemType={row.itemType} />
+              </TableCell>
+              <TableCell>
+                <LineItem row={row} names={names} />
+              </TableCell>
+              <TableCell className='text-right tabular-nums'>
+                {text(row.quantity)}
+              </TableCell>
+              {priced ? (
+                <>
+                  <TableCell className='text-right tabular-nums'>
+                    {row.unitPrice === undefined
+                      ? '—'
+                      : formatMoney(row.unitPrice)}
+                  </TableCell>
+                  <TableCell className='text-right tabular-nums'>
+                    {row.unitPrice === undefined
+                      ? '—'
+                      : formatMoney(
+                          Number(row.quantity) * Number(row.unitPrice ?? 0),
+                        )}
+                  </TableCell>
+                </>
+              ) : null}
+              <TableCell className='text-right tabular-nums'>
+                <ReceivedCell row={row} />
+              </TableCell>
+              <TableCell />
+            </TableRow>
+          ))}
+      {drafts?.length === 0 || (lines.data && rows.length === 0 && !drafts) ? (
+        <TableRow>
+          <TableCell
+            colSpan={columns}
+            className='py-8 text-center text-muted-foreground'
+          >
+            {drafts ? (
+              <Button variant='outline' onClick={() => insertAfter()}>
+                <Plus data-icon='inline-start' />
+                {t('procurement.addLine')}
+              </Button>
+            ) : (
+              t('procurement.noLines')
+            )}
+          </TableCell>
+        </TableRow>
+      ) : null}
+    </TableBody>
+  );
+
+  const renderTotals = () =>
+    shown.length > 0 ? (
+      <TableFooter>
+        <TableRow>
+          {drafts ? <TableCell /> : null}
+          <TableCell />
+          <TableCell />
+          <TableCell className='text-right font-medium tabular-nums'>
+            {quantities}
+          </TableCell>
+          {/* Editing drops the per-row subtotal column, so the total
+                    sits under the unit price there and under 小计 otherwise. */}
+          {priced ? (
+            drafts ? (
+              <TableCell className='text-right font-medium tabular-nums'>
+                {formatMoney(total, currency)}
+              </TableCell>
+            ) : (
+              <>
+                <TableCell />
+                <TableCell className='text-right font-medium tabular-nums'>
+                  {formatMoney(total, currency)}
+                </TableCell>
+              </>
+            )
+          ) : null}
+          <TableCell className='text-right font-medium tabular-nums'>
+            {received} / {quantities}
+          </TableCell>
+          <TableCell />
+        </TableRow>
+      </TableFooter>
+    ) : null;
+
+  const renderColumns = () => (
+    <TableHeader>
+      <TableRow>
+        {drafts ? <TableHead className='w-8' /> : null}
+        {/* What it is, then which one. The name takes the slack;
+                  the numbers keep the width they need, or the editor's
+                  selects squeeze them to nothing. */}
+        <TableHead className='w-px whitespace-nowrap'>
+          {t('fields.appliesTo')}
+        </TableHead>
+        <TableHead>{t('procurement.modelOrProduct')}</TableHead>
+        <TableHead className='w-px whitespace-nowrap text-right'>
+          {t('fields.quantity')}
+        </TableHead>
+        {priced ? (
+          <TableHead className='w-px whitespace-nowrap text-right'>
+            {withCurrency(t('fields.unitPrice'))}
+          </TableHead>
+        ) : null}
+        {/* While editing, the row's own subtotal is the multiplication
+                  the editor is about to do and the footer already totals: the
+                  column only costs the number inputs the width they need. */}
+        {priced && !drafts ? (
+          <TableHead className='w-px whitespace-nowrap text-right'>
+            {withCurrency(t('fields.subtotal'))}
+          </TableHead>
+        ) : null}
+        <TableHead className='w-px whitespace-nowrap text-right'>
+          {t('fields.received')}
+        </TableHead>
+        <TableHead className='w-px' />
+      </TableRow>
+    </TableHeader>
+  );
   return (
     <Card className='@container py-0'>
       <CardContent className='space-y-3 p-4'>
-        <div className='flex min-h-9 items-center justify-between gap-3 border-b border-border/60 pb-2'>
-          <h2 className='font-heading text-sm font-semibold'>
-            {t('tabs.lines')}
-          </h2>
-          {batchable && !drafts ? (
-            <div className='flex flex-wrap items-center justify-end gap-3'>
-              {aiAvailable ? (
-                <>
-                  <input
-                    ref={documentInputRef}
-                    type='file'
-                    accept={DOCUMENT_ACCEPT}
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = '';
-                      if (file) setBatch({ file });
-                    }}
-                  />
-                  {/* The picker opens from the click itself; the form opens
-                      on the document already being read. */}
-                  <AiShortcut onClick={() => documentInputRef.current?.click()}>
-                    {t('receipt.fromDocument')}
-                  </AiShortcut>
-                </>
-              ) : null}
-              <Button variant='outline' onClick={() => setBatch({})}>
-                <Truck data-icon='inline-start' />
-                {t('procurement.receive')}
-              </Button>
-            </div>
-          ) : null}
-          {canEdit ? (
-            <div className='flex flex-wrap items-center justify-end gap-2'>
-              {/* Offered whether or not the lines are being edited: it opens
-                  the editor itself, since the lines it reads are added there
-                  for the reader to save (2026-10-06). */}
-              {capture.available ? (
-                <>
-                  <input
-                    ref={parseInputRef}
-                    type='file'
-                    accept={DOCUMENT_ACCEPT}
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = '';
-                      if (file) parse(file);
-                    }}
-                  />
-                  {/* The picker opens from the click itself. */}
-                  <AiShortcut
-                    disabled={capture.busy}
-                    title={parseFailure}
-                    className={parseFailure ? 'text-destructive' : undefined}
-                    onClick={() => parseInputRef.current?.click()}
-                  >
-                    {capture.busy && capture.mode === 'organise'
-                      ? t('procurement.readingDocument', {
-                          file: parsingFile,
-                        })
-                      : parseFailure
-                        ? t('procurement.readDocumentFailed')
-                        : t('ai.parseDocument')}
-                  </AiShortcut>
-                </>
-              ) : null}
-              {drafts ? (
-                <>
-                  <Button
-                    variant='ghost'
-                    disabled={save.isPending}
-                    onClick={() => {
-                      setDrafts(undefined);
-                      endCapture();
-                      save.reset();
-                    }}
-                  >
-                    <X data-icon='inline-start' />
-                    {t('actions.cancel')}
-                  </Button>
-                  <Button
-                    disabled={save.isPending || incomplete || !dirty}
-                    onClick={() => commit(drafts)}
-                  >
-                    <Save data-icon='inline-start' />
-                    {t('actions.save')}
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant='outline'
-                  onClick={() => {
-                    save.reset();
-                    setDrafts(
-                      rows.length > 0 ? rows.map(draftOf) : [blankLine()],
-                    );
-                  }}
-                >
-                  <Pencil data-icon='inline-start' />
-                  {t('actions.edit')}
-                </Button>
-              )}
-            </div>
-          ) : null}
-        </div>
+        {renderToolbar()}
         {save.error ? (
           <p className='text-sm text-destructive'>{errorMessage(save.error)}</p>
         ) : null}
@@ -548,165 +707,9 @@ export function PurchaseOrderLinesCard({
         ) : null}
         <div className='overflow-x-auto rounded-lg border border-border bg-card'>
           <Table>
-            <TableHeader>
-              <TableRow>
-                {drafts ? <TableHead className='w-8' /> : null}
-                {/* What it is, then which one. The name takes the slack;
-                  the numbers keep the width they need, or the editor's
-                  selects squeeze them to nothing. */}
-                <TableHead className='w-px whitespace-nowrap'>
-                  {t('fields.appliesTo')}
-                </TableHead>
-                <TableHead>{t('procurement.modelOrProduct')}</TableHead>
-                <TableHead className='w-px whitespace-nowrap text-right'>
-                  {t('fields.quantity')}
-                </TableHead>
-                {priced ? (
-                  <TableHead className='w-px whitespace-nowrap text-right'>
-                    {withCurrency(t('fields.unitPrice'))}
-                  </TableHead>
-                ) : null}
-                {/* While editing, the row's own subtotal is the multiplication
-                  the editor is about to do and the footer already totals: the
-                  column only costs the number inputs the width they need. */}
-                {priced && !drafts ? (
-                  <TableHead className='w-px whitespace-nowrap text-right'>
-                    {withCurrency(t('fields.subtotal'))}
-                  </TableHead>
-                ) : null}
-                <TableHead className='w-px whitespace-nowrap text-right'>
-                  {t('fields.received')}
-                </TableHead>
-                <TableHead className='w-px' />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {drafts
-                ? drafts.map((line, index) => (
-                    <LineEditor
-                      key={line.key}
-                      draft={line}
-                      priced={priced}
-                      review={line.uncertain}
-                      busy={save.isPending}
-                      dragging={dragKey === line.key}
-                      dropBefore={dropAt === index}
-                      dropAfter={
-                        dropAt === index + 1 && index === drafts.length - 1
-                      }
-                      onChange={(next) => patchDraft(line.key, next)}
-                      onAdd={() => insertAfter(line.key)}
-                      onRemove={() =>
-                        setDrafts(drafts.filter((row) => row.key !== line.key))
-                      }
-                      onDragStart={() => setDragKey(line.key)}
-                      onDragEnd={() => {
-                        setDragKey(undefined);
-                        setDropAt(undefined);
-                      }}
-                      onDragOver={(event) => {
-                        if (dragKey === undefined) return;
-                        event.preventDefault();
-                        const at = dropIndexFor(event, index);
-                        if (at !== dropAt) setDropAt(at);
-                      }}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        const from = drafts.findIndex(
-                          (row) => row.key === dragKey,
-                        );
-                        if (from >= 0)
-                          reorder(from, dropIndexFor(event, index));
-                        setDragKey(undefined);
-                        setDropAt(undefined);
-                      }}
-                    />
-                  ))
-                : rows.map((row) => (
-                    <TableRow key={text(row.id)}>
-                      <TableCell className='w-px whitespace-nowrap'>
-                        <LineTypeBadge itemType={row.itemType} />
-                      </TableCell>
-                      <TableCell>
-                        <LineItem row={row} names={names} />
-                      </TableCell>
-                      <TableCell className='text-right tabular-nums'>
-                        {text(row.quantity)}
-                      </TableCell>
-                      {priced ? (
-                        <>
-                          <TableCell className='text-right tabular-nums'>
-                            {row.unitPrice === undefined
-                              ? '—'
-                              : formatMoney(row.unitPrice)}
-                          </TableCell>
-                          <TableCell className='text-right tabular-nums'>
-                            {row.unitPrice === undefined
-                              ? '—'
-                              : formatMoney(
-                                  Number(row.quantity) *
-                                    Number(row.unitPrice ?? 0),
-                                )}
-                          </TableCell>
-                        </>
-                      ) : null}
-                      <TableCell className='text-right tabular-nums'>
-                        <ReceivedCell row={row} />
-                      </TableCell>
-                      <TableCell />
-                    </TableRow>
-                  ))}
-              {drafts?.length === 0 ||
-              (lines.data && rows.length === 0 && !drafts) ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns}
-                    className='py-8 text-center text-muted-foreground'
-                  >
-                    {drafts ? (
-                      <Button variant='outline' onClick={() => insertAfter()}>
-                        <Plus data-icon='inline-start' />
-                        {t('procurement.addLine')}
-                      </Button>
-                    ) : (
-                      t('procurement.noLines')
-                    )}
-                  </TableCell>
-                </TableRow>
-              ) : null}
-            </TableBody>
-            {shown.length > 0 ? (
-              <TableFooter>
-                <TableRow>
-                  {drafts ? <TableCell /> : null}
-                  <TableCell />
-                  <TableCell />
-                  <TableCell className='text-right font-medium tabular-nums'>
-                    {quantities}
-                  </TableCell>
-                  {/* Editing drops the per-row subtotal column, so the total
-                    sits under the unit price there and under 小计 otherwise. */}
-                  {priced ? (
-                    drafts ? (
-                      <TableCell className='text-right font-medium tabular-nums'>
-                        {formatMoney(total, currency)}
-                      </TableCell>
-                    ) : (
-                      <>
-                        <TableCell />
-                        <TableCell className='text-right font-medium tabular-nums'>
-                          {formatMoney(total, currency)}
-                        </TableCell>
-                      </>
-                    )
-                  ) : null}
-                  <TableCell className='text-right font-medium tabular-nums'>
-                    {received} / {quantities}
-                  </TableCell>
-                  <TableCell />
-                </TableRow>
-              </TableFooter>
-            ) : null}
+            {renderColumns()}
+            {renderLines()}
+            {renderTotals()}
           </Table>
         </div>
         {/* Past the draft, a change to the lines states why: the approval was

@@ -551,35 +551,38 @@ export async function writeDemoSuggestions(input: {
             : `The register has ${String(same.deviceNo)} by that name, serial ${asText(same.serialNo) ?? '—'}; MDM reports ${serial}. Its board was likely replaced; link it to that device.`,
           { target: String(same.id) },
         );
-      if (modelId && asText(entry.personId))
-        return answer(
-          'register',
-          zh
-            ? `Intune 主用户是${user ?? ''}，型号 ${model} 台账里有，序列号 ${serial} 台账里没有。`
-            : `Intune's primary user is ${user ?? ''}; the ${model} is a model on the register, serial ${serial} is not.`,
-          { modelId },
-        );
-      // A model the register has, under someone who is no person on it.
-      if (modelId && user)
+      return registrationAdvice();
+      function registrationAdvice() {
+        if (modelId && asText(entry.personId))
+          return answer(
+            'register',
+            zh
+              ? `Intune 主用户是${user ?? ''}，型号 ${model} 台账里有，序列号 ${serial} 台账里没有。`
+              : `Intune's primary user is ${user ?? ''}; the ${model} is a model on the register, serial ${serial} is not.`,
+            { modelId },
+          );
+        // A model the register has, under someone who is no person on it.
+        if (modelId && user)
+          return answer(
+            'verify',
+            zh
+              ? `Intune 主用户${user}不在台账人员里，型号 ${model} 台账里有。先确认此人（可能刚入职还没录入），录入后再补登记并分配。`
+              : `Intune's primary user ${user} is no person on the register; the ${model} is a model on it. Find out who they are (perhaps a joiner not yet entered), then register it and assign it.`,
+          );
+        if (!modelId && user)
+          return answer(
+            'ignore',
+            zh
+              ? `${user}的电脑，型号 ${model} 不在台账上，不是公司资产。`
+              : `${user}'s computer; the ${model} is no model on the register, so not a company asset.`,
+          );
         return answer(
           'verify',
           zh
-            ? `Intune 主用户${user}不在台账人员里，型号 ${model} 台账里有。先确认此人（可能刚入职还没录入），录入后再补登记并分配。`
-            : `Intune's primary user ${user} is no person on the register; the ${model} is a model on it. Find out who they are (perhaps a joiner not yet entered), then register it and assign it.`,
+            ? '平台记录信息不够，先确认是谁的设备。'
+            : 'The platform record says too little; find out whose device it is.',
         );
-      if (!modelId && user)
-        return answer(
-          'ignore',
-          zh
-            ? `${user}的电脑，型号 ${model} 不在台账上，不是公司资产。`
-            : `${user}'s computer; the ${model} is no model on the register, so not a company asset.`,
-        );
-      return answer(
-        'verify',
-        zh
-          ? '平台记录信息不够，先确认是谁的设备。'
-          : 'The platform record says too little; find out whose device it is.',
-      );
+      }
     }
     if (kind === 'unmanaged')
       return answer(
@@ -599,53 +602,62 @@ export async function writeDemoSuggestions(input: {
           : `Intune's primary user is ${user ?? ''}, syncing on ${day(lang, synced)}; the register says ${nameOf(difference.assigneeId)}.`,
         { target: String(difference.personId) },
       );
-    if (kind === 'stale' && difference.value === 'gone')
-      return answer(
-        'escalate',
-        zh
-          ? `Intune 不再上报这台（${user ?? '使用人'}在用），请平台管理员确认它是不是被移出了管理。`
-          : `Intune no longer reports it (${user ?? 'its user'} has it); the platform's administrator should check whether it was removed.`,
-      );
-    if (kind === 'stale')
+    if (kind === 'stale') return staleDevice();
+    function staleDevice() {
+      if (difference.value === 'gone')
+        return answer(
+          'escalate',
+          zh
+            ? `Intune 不再上报这台（${user ?? '使用人'}在用），请平台管理员确认它是不是被移出了管理。`
+            : `Intune no longer reports it (${user ?? 'its user'} has it); the platform's administrator should check whether it was removed.`,
+        );
+
       return answer(
         'verify',
         zh
           ? `已 ${String(daysSince(synced))} 天没同步（最后 ${day(lang, synced)}），先问${user ?? '使用人'}设备还在不在用。`
           : `Not synced for ${String(daysSince(synced))} days (last ${day(lang, synced)}); ask ${user ?? 'its user'} whether it is still in use.`,
       );
-    // Lost, and online under a person (2026-10-22): found in their hands.
-    if (kind === 'statusMismatch' && difference.value === 'lost')
+    }
+    return statusAdvice();
+    function statusAdvice() {
+      function lostDevice() {
+        // Lost, and online under a person (2026-10-22): found in their hands.
+        return answer(
+          'verify',
+          zh
+            ? `台账上已丢失，但 ${day(lang, synced)}还在 Intune 同步${user ? `，主用户是${user}` : ''}；确认找回后恢复为库存中${user ? `，再分配给${user}` : ''}`
+            : `Lost on the register yet syncing with Intune on ${day(lang, synced)}${user ? ` under ${user}` : ''}; once found, restore it to stock${user ? ` and assign it to ${user}` : ''}.`,
+        );
+      }
+      if (kind === 'statusMismatch' && difference.value === 'lost')
+        return lostDevice();
+      // In stock, and online under a person: handed out by hand.
+      if (
+        kind === 'statusMismatch' &&
+        difference.value === 'inStock' &&
+        asText(difference.personId)
+      )
+        return answer(
+          'verify',
+          zh
+            ? `台账上在库，但 ${day(lang, synced)}还在 Intune 同步，主用户是${user ?? ''}；确认后分配给${user ?? '主用户'}`
+            : `In stock on the register yet syncing with Intune on ${day(lang, synced)} under ${user ?? 'a person'}; once confirmed, assign it to them.`,
+        );
+      if (kind === 'statusMismatch' && difference.critical)
+        return answer(
+          'escalate',
+          zh
+            ? `台账上已报废，但 ${day(lang, synced)}还在 Intune 同步，请平台管理员远程擦除并移出管理。`
+            : `Disposed on the register yet syncing with Intune on ${day(lang, synced)}; the platform's administrator should wipe and retire it.`,
+        );
       return answer(
         'verify',
         zh
-          ? `台账上已丢失，但 ${day(lang, synced)}还在 Intune 同步${user ? `，主用户是${user}` : ''}；确认找回后恢复为库存中${user ? `，再分配给${user}` : ''}`
-          : `Lost on the register yet syncing with Intune on ${day(lang, synced)}${user ? ` under ${user}` : ''}; once found, restore it to stock${user ? ` and assign it to ${user}` : ''}.`,
+          ? `台账上在库，但 ${day(lang, synced)}还在 Intune 同步，先到库房确认是不是被人领走了。`
+          : `In stock on the register yet syncing with Intune on ${day(lang, synced)}; check the store room for who took it.`,
       );
-    // In stock, and online under a person: handed out by hand.
-    if (
-      kind === 'statusMismatch' &&
-      difference.value === 'inStock' &&
-      asText(difference.personId)
-    )
-      return answer(
-        'verify',
-        zh
-          ? `台账上在库，但 ${day(lang, synced)}还在 Intune 同步，主用户是${user ?? ''}；确认后分配给${user ?? '主用户'}`
-          : `In stock on the register yet syncing with Intune on ${day(lang, synced)} under ${user ?? 'a person'}; once confirmed, assign it to them.`,
-      );
-    if (kind === 'statusMismatch' && difference.critical)
-      return answer(
-        'escalate',
-        zh
-          ? `台账上已报废，但 ${day(lang, synced)}还在 Intune 同步，请平台管理员远程擦除并移出管理。`
-          : `Disposed on the register yet syncing with Intune on ${day(lang, synced)}; the platform's administrator should wipe and retire it.`,
-      );
-    return answer(
-      'verify',
-      zh
-        ? `台账上在库，但 ${day(lang, synced)}还在 Intune 同步，先到库房确认是不是被人领走了。`
-        : `In stock on the register yet syncing with Intune on ${day(lang, synced)}; check the store room for who took it.`,
-    );
+    }
   };
   const answerer: FollowUpAnswerer = (material) => material.map(decide);
   const since = new Date(Date.now() - 1000);

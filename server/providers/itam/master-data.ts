@@ -1050,41 +1050,40 @@ export function createMasterDataService(
       // somebody still in the department holds it. A position's own kit goes
       // with it (below), since it describes a position that no longer exists.
       async function validatePositions() {
-        let removedPositions: string[] = [];
-        if (collection === 'departments' && 'positions' in input) {
-          const next: string[] = [];
-          for (const name of positionsOf(input.positions))
-            if (name.trim() && !next.some((known) => samePosition(known, name)))
-              next.push(name.trim());
-          input = { ...input, positions: next };
-          removedPositions = positionsOf(previous.positions).filter(
-            (name) => !next.some((known) => samePosition(known, name)),
-          );
-          if (removedPositions.length > 0) {
-            const holders = await database
-              .query()
-              .selectFrom('people')
-              .select(['position'])
-              .where('departmentId', '=', id)
-              .where((eb) =>
-                eb.or([
-                  eb('employmentStatus', 'is', null),
-                  eb('employmentStatus', '!=', 'left'),
-                ]),
-              )
-              .execute<Row>();
-            for (const name of removedPositions) {
-              const count = holders.filter((row) =>
-                samePosition(row.position, name),
-              ).length;
-              if (count > 0)
-                throw new BusinessRuleError(
-                  `${count} people in this department hold the position ${name}`,
-                  'POSITION_IN_USE',
-                );
-            }
+        if (collection !== 'departments' || !('positions' in input)) return [];
+        const next: string[] = [];
+        for (const name of positionsOf(input.positions))
+          if (name.trim() && !next.some((known) => samePosition(known, name)))
+            next.push(name.trim());
+        input = { ...input, positions: next };
+        const removedPositions = positionsOf(previous.positions).filter(
+          (name) => !next.some((known) => samePosition(known, name)),
+        );
+        if (removedPositions.length > 0) {
+          const holders = await database
+            .query()
+            .selectFrom('people')
+            .select(['position'])
+            .where('departmentId', '=', id)
+            .where((eb) =>
+              eb.or([
+                eb('employmentStatus', 'is', null),
+                eb('employmentStatus', '!=', 'left'),
+              ]),
+            )
+            .execute<Row>();
+          for (const name of removedPositions) {
+            const count = holders.filter((row) =>
+              samePosition(row.position, name),
+            ).length;
+            if (count > 0)
+              throw new BusinessRuleError(
+                `${count} people in this department hold the position ${name}`,
+                'POSITION_IN_USE',
+              );
           }
         }
+
         return removedPositions;
       }
       const removedPositions = await validatePositions();
