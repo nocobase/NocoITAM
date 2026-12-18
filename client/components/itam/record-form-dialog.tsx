@@ -1,6 +1,8 @@
 import type { FileRecord } from '@nocobase/app-plugin-file/client';
 import { useTranslation } from '@nocobase/i18n/client';
 import {
+  useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactElement,
@@ -30,6 +32,7 @@ import { errorMessage } from '@/lib/itam/format';
 import { cn } from '@/lib/utils';
 
 import { AttachmentsUpload } from './attachments-upload.js';
+import { useDiscardConfirm } from './discard-confirm.js';
 import { FieldInput } from './field-input.js';
 
 export interface RecordFormDialogProps {
@@ -222,6 +225,17 @@ export function RecordFormDialog({
       : fieldErrors.size === 0
         ? (body?.message ?? errorMessage(visibleError))
         : undefined;
+  // Guideline T3.6: a failure that belongs to no field stands above the
+  // fields, and is brought into view in a form long enough to scroll.
+  const generalErrorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (generalError) generalErrorRef.current?.focus();
+  }, [error, generalError]);
+  const discard = useDiscardConfirm({
+    open,
+    onClose: () => onOpenChange(false),
+    dirty: files.length > 0,
+  });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -403,9 +417,14 @@ export function RecordFormDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => (!submitting ? onOpenChange(next) : undefined)}
+      onOpenChange={(next) => {
+        if (submitting) return;
+        if (next) onOpenChange(true);
+        else discard.requestClose();
+      }}
     >
       <DialogContent
+        {...discard.contentProps}
         className={cn(
           'max-h-[90svh] overflow-y-auto',
           aside && !replacement
@@ -448,6 +467,16 @@ export function RecordFormDialog({
               <DialogDescription>{description}</DialogDescription>
             ) : null}
           </DialogHeader>
+          {generalError ? (
+            <p
+              ref={generalErrorRef}
+              role='alert'
+              tabIndex={-1}
+              className='text-sm whitespace-pre-line text-destructive outline-none'
+            >
+              {generalError}
+            </p>
+          ) : null}
           {replacement ?? (
             <div
               className={
@@ -476,9 +505,6 @@ export function RecordFormDialog({
               onBusy={setUploading}
             />
           ) : null}
-          {generalError ? (
-            <p className='text-sm text-destructive'>{generalError}</p>
-          ) : null}
           {/* The AI 整理 tab has nothing to save and no footer: the
               corner's close button closes the dialog. */}
           {replacement ? null : (
@@ -487,7 +513,7 @@ export function RecordFormDialog({
                 type='button'
                 variant='outline'
                 disabled={submitting}
-                onClick={() => onOpenChange(false)}
+                onClick={discard.requestClose}
               >
                 {t('actions.cancel')}
               </Button>
@@ -502,6 +528,7 @@ export function RecordFormDialog({
             </DialogFooter>
           )}
         </form>
+        {discard.confirmation}
       </DialogContent>
     </Dialog>
   );

@@ -1,5 +1,5 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import type { ReactElement, ReactNode } from 'react';
+import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +14,8 @@ import { apiErrorBody } from '@/lib/itam/api';
 import { isDemoReadOnlyError } from '@/lib/itam/demo-errors';
 import { errorMessage } from '@/lib/itam/format';
 import { cn } from '@/lib/utils';
+
+import { useDiscardConfirm } from './discard-confirm.js';
 
 export interface ConfirmDialogProps {
   readonly open: boolean;
@@ -79,15 +81,30 @@ export function ConfirmDialog({
     error && !isDemoReadOnlyError(error)
       ? (apiErrorBody(error)?.message ?? errorMessage(error))
       : undefined;
+  // Guideline T3.6: the failure stands above the inputs, in view.
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message) messageRef.current?.focus();
+  }, [error, message]);
+  // Guideline T3.9: input typed into the dialog is not lost unasked.
+  const discard = useDiscardConfirm({
+    open,
+    onClose: () => onOpenChange(false),
+  });
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => (!busy ? onOpenChange(next) : undefined)}
+      onOpenChange={(next) => {
+        if (busy) return;
+        if (next) onOpenChange(true);
+        else discard.requestClose();
+      }}
     >
       {/* A dialog that asks for more than a sentence can outgrow a short
           window — the disposal's create form does — so it scrolls at the
           same height the record form dialog uses. */}
       <DialogContent
+        {...discard.contentProps}
         className={cn(
           'max-h-[90svh] overflow-y-auto',
           size === 'wider'
@@ -115,14 +132,23 @@ export function ConfirmDialog({
             <DialogDescription>{description}</DialogDescription>
           ) : null}
         </DialogHeader>
+        {message ? (
+          <p
+            ref={messageRef}
+            role='alert'
+            tabIndex={-1}
+            className='text-sm text-destructive outline-none'
+          >
+            {message}
+          </p>
+        ) : null}
         {children ? <div className='grid gap-3'>{children}</div> : null}
-        {message ? <p className='text-sm text-destructive'>{message}</p> : null}
         {actions ? (
           <DialogFooter>
             <Button
               variant='outline'
               disabled={busy}
-              onClick={() => onOpenChange(false)}
+              onClick={discard.requestClose}
             >
               {t('actions.cancel')}
             </Button>
@@ -149,6 +175,7 @@ export function ConfirmDialog({
             </Button>
           </DialogFooter>
         ) : null}
+        {discard.confirmation}
       </DialogContent>
     </Dialog>
   );

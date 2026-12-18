@@ -38,6 +38,16 @@ function: Device register
     "expected": "The new device has a unique number and the category defaults. A duplicate serial cannot create a second device."
   },
   {
+    "key": "devices.createDiscard",
+    "title": "A technician closes a half-filled new device form",
+    "expected": "Cancel, the close button, Esc and a click outside each ask Discard changes? first. Keep editing leaves the form open with its input; Discard closes it without creating a device."
+  },
+  {
+    "key": "devices.createFailure",
+    "title": "A technician's new device fails to save",
+    "expected": "The failure message appears above the first field, the form stays open and every entered value is kept."
+  },
+  {
     "key": "devices.batch",
     "title": "A technician registers a shipment by serial number",
     "expected": "The devices have consecutive numbers and retain their individual serial numbers."

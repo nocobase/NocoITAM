@@ -129,6 +129,12 @@ it.each([true, false])(
     fireEvent.click(
       within(dialog).getByRole('button', { name: enUS.actions.cancel }),
     );
+    // The typed comment is unsaved: closing asks first.
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Discard',
+      }),
+    );
     if (demo) expect(screen.queryByText(refusal)).toBeNull();
     else expect(screen.getByText(failure)).toBeVisible();
     expect(
