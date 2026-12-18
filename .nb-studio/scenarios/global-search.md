@@ -11,10 +11,9 @@ function: Global search
     "permission": true
   },
   {
-    "key": "globalSearch.page",
-    "title": "A user finds a page by name",
-    "expected": "Selecting a matching page opens its destination. Pages the user cannot open are absent from the results.",
-    "permission": true
+    "key": "globalSearch.openRecord",
+    "title": "A user opens a record from the search results",
+    "expected": "Selecting a matching record in its group opens that record's detail page."
   },
   {
     "key": "globalSearch.command",

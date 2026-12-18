@@ -53,6 +53,12 @@ function: Sign-in and page access
     "expected": "The requesting client shows the approved account after the user confirms its code.",
     "permission": true,
     "requires": ["device"]
+  },
+  {
+    "key": "access.denyDevice",
+    "title": "A user refuses a device sign-in request",
+    "expected": "The page confirms the request was denied, and the requesting client gets no sign-in.",
+    "requires": ["device"]
   }
 ]
 ```

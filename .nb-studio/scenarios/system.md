@@ -35,6 +35,11 @@ function: System administration
     "permission": true
   },
   {
+    "key": "system.diskCheck",
+    "title": "An administrator checks a storage disk",
+    "expected": "The disk shows the result of the check and when it was checked."
+  },
+  {
     "key": "system.database",
     "title": "An administrator explores a table",
     "expected": "The database explorer shows the selected table's columns.",

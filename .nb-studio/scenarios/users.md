@@ -72,6 +72,13 @@ function: User administration
     "requires": ["mail"]
   },
   {
+    "key": "users.resend",
+    "title": "An administrator resends a pending invitation",
+    "expected": "The invitation stays pending with a new sending time, and the invited address receives the invitation again.",
+    "permission": true,
+    "requires": ["mail"]
+  },
+  {
     "key": "users.cancel",
     "title": "An administrator cancels a pending invitation",
     "expected": "The invitation is no longer usable.",

@@ -23,6 +23,16 @@ function: Inbox and notifications
     "permission": true
   },
   {
+    "key": "inbox.markUnread",
+    "title": "A recipient marks a read notification as unread again",
+    "expected": "The notification shows as unread again and the unread count goes up by one."
+  },
+  {
+    "key": "inbox.delete",
+    "title": "A recipient deletes a notification",
+    "expected": "The notification disappears from the inbox and stays gone after the page reloads."
+  },
+  {
     "key": "inbox.legacy",
     "title": "A recipient follows an existing notifications link",
     "expected": "The link opens the notifications view of Inbox."

@@ -47,6 +47,12 @@ function: Agent configuration
     "permission": true
   },
   {
+    "key": "agents.restoreSkill",
+    "title": "An administrator restores an earlier skill version",
+    "expected": "The skill becomes current again with the restored version's content, and its version list shows the change.",
+    "permission": true
+  },
+  {
     "key": "agents.delete",
     "title": "An administrator deletes a custom skill",
     "expected": "The deleted skill no longer appears in the library.",
@@ -62,6 +68,12 @@ function: Agent configuration
     "key": "agents.model",
     "title": "An administrator connects a model service",
     "expected": "The enabled service offers its configured model for use.",
+    "permission": true
+  },
+  {
+    "key": "agents.chatAgent",
+    "title": "An administrator adds a chat agent from a model service",
+    "expected": "The new chat agent appears under the model service and can be chosen as a user's default chat agent.",
     "permission": true
   },
   {
