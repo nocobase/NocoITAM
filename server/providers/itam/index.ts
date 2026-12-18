@@ -36,7 +36,7 @@ import { secretsServiceToken } from '@nocobase/app-server/secrets';
 import { databaseManagerToken } from '@nocobase/db';
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { idGeneratorToken } from '@nocobase/app-server/id-generator';
-import { assistantBinding } from '../itam-agents/assistant.js';
+import { assistantBinding } from '../itam-agents/assistant-binding.js';
 import {
   ServiceProvider,
   type ServiceContainer,

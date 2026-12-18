@@ -2,30 +2,31 @@ import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import { z } from 'zod';
 
-import {
-  auditServiceToken,
-  deviceServiceToken,
-  entitlementServiceToken,
-  masterDataServiceToken,
-  procurementServiceToken,
-  repairServiceToken,
-  stockServiceToken,
-} from '../../providers/index.js';
+import { auditServiceToken } from '../../providers/itam/audits.js';
+import { masterDataServiceToken } from '../../providers/itam/master-data.js';
+import { procurementServiceToken } from '../../providers/itam/procurement.js';
+import { repairServiceToken } from '../../providers/itam/repairs.js';
 import type { ActorScope } from '../../providers/itam/ai-bridge.js';
 import { refuse, type AiWriteFailure } from '../../providers/itam/ai-writes.js';
 import { itamChangesToken } from '../../providers/itam/changes.js';
 import { MASTER_DATA_COLLECTIONS } from '../../providers/itam/collections.js';
-import type { OperationContext } from '../../providers/itam/devices.js';
+import {
+  deviceServiceToken,
+  type OperationContext,
+} from '../../providers/itam/devices.js';
 import { deviceSyncServiceToken } from '../../providers/itam/device-sync.js';
-import { seatsRequired } from '../../providers/itam/entitlements.js';
+import {
+  entitlementServiceToken,
+  seatsRequired,
+} from '../../providers/itam/entitlements.js';
 import { ValidationError } from '../../providers/itam/errors.js';
-import { HOLDER_TYPES } from '../../providers/itam/stock.js';
-import { taskSchema } from './audits.js';
+import { stockServiceToken, HOLDER_TYPES } from '../../providers/itam/stock.js';
+import { taskSchema } from './audits-schemas.js';
 import { assignSchema, deviceSchema } from './device-schemas.js';
-import { entitlementSchema } from './entitlements.js';
+import { entitlementSchema } from './entitlements-schemas.js';
 import { CREATE_DEFAULTS, masterDataSchema } from './master-data-schemas.js';
-import { repairSchema } from './repairs.js';
-import { stockSchema } from './stock.js';
+import { repairSchema } from './repairs-schemas.js';
+import { stockSchema } from './stock-schemas.js';
 
 /**
  * The assistant's create and stock / receiving tools, beside the write tools

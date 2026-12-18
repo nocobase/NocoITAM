@@ -82,7 +82,7 @@ export interface DemoConversations {
   readonly plans: PlanService;
   /**
    * The OnlineAgent binding a new Asset Steward conversation is saved with
-   * (`assistantBinding` in `itam-agents/assistant.ts`): what the plugin
+   * (`assistantBinding` in `itam-agents/assistant-binding.ts`): what the plugin
    * restores when someone carries one of these conversations on. Null when
    * the Agents plugin is not there.
    */
