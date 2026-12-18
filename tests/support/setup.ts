@@ -8,3 +8,11 @@ import path from 'node:path';
 process.env.APP_STORAGE_DIR ??= mkdtempSync(
   path.join(tmpdir(), 'itam-test-storage-'),
 );
+
+// jsdom lays nothing out and has no scrollIntoView; a component that brings
+// a message into view (a form's save failure) calls it as a browser has it.
+if (
+  typeof Element !== 'undefined' &&
+  typeof Element.prototype.scrollIntoView !== 'function'
+)
+  Element.prototype.scrollIntoView = () => undefined;

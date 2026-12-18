@@ -22,6 +22,11 @@ function: Disposals
     "expected": "The draft identifies the devices and the reason for disposal."
   },
   {
+    "key": "disposals.createDiscard",
+    "title": "An operator closes a new disposal after only choosing devices",
+    "expected": "With only devices chosen, Cancel, the close button, Esc and a click outside each ask Discard changes? first. Keep editing keeps the devices; after Discard, reopening shows no devices chosen."
+  },
+  {
     "key": "disposals.items",
     "title": "The owner revises the device list",
     "expected": "The disposal retains the selected devices and cannot be left empty."

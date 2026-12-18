@@ -400,6 +400,7 @@ function CategoryCreateForm({
   return (
     <RecordFormDialog
       open={open}
+      otherInput={{ material, template, instruction }}
       onOpenChange={close}
       title={
         title ??

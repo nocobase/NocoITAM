@@ -196,6 +196,7 @@ function ManufacturerCaptureForm({
   return (
     <RecordFormDialog
       open={open}
+      otherInput={material}
       onOpenChange={(next) => {
         if (!next) {
           mutations.create.reset();

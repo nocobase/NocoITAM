@@ -16,6 +16,11 @@ function: Stocktakes
     "expected": "The new stocktake names the responsible operator."
   },
   {
+    "key": "audits.createDiscard",
+    "title": "An operator closes a new stocktake after only choosing its scope",
+    "expected": "With only locations, departments, categories, devices or executors chosen, Cancel, the close button, Esc and a click outside each ask Discard changes? first. Keep editing keeps the choices; after Discard, reopening shows an empty form."
+  },
+  {
     "key": "audits.edit",
     "title": "An operator revises a planned stocktake",
     "expected": "Reopening the task shows the revised details."
