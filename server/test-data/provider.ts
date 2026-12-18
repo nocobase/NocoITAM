@@ -6,13 +6,13 @@ import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
 import { ServiceProvider } from '@nocobase/service-provider';
 
 /**
- * The quality test dataset, built at startup when an isolated test instance
- * sets `APP_TEST_DATA=quality` (`app.testData`), as a NocoBase Studio quality
+ * The quality and performance datasets, built at startup when an isolated test instance
+ * sets `APP_TEST_DATA` (`app.testData`), as a NocoBase Studio quality
  * test does before testing permissions, performance and the interface. An
  * ordinary start leaves the setting unset and this does nothing. Before
  * writing anything it checks that the instance is isolated, failing startup
  * when it is not; the generator then refuses a database with business data
- * of its own (quality/seed.ts). ITAM has no performance dataset yet.
+ * of its own.
  */
 export default class TestDataProvider extends ServiceProvider<Application> {
   name = 'itam-test-data';
@@ -21,14 +21,17 @@ export default class TestDataProvider extends ServiceProvider<Application> {
     const { config } = this.app;
     const kind = config.get<'quality' | 'perf'>('app.testData');
     if (kind === undefined) return;
-    if (kind === 'perf')
-      throw new Error('This application has no performance test data yet.');
 
-    const origin = URL.parse(config.get<string>('app.publicOrigin') ?? '');
+    const configured = config.get<string>('app.publicOrigin') ?? '';
+    const origin = URL.parse(configured);
     if (
       origin?.protocol !== 'http:' ||
       origin.hostname !== '127.0.0.1' ||
       !origin.port ||
+      (kind === 'perf' &&
+        (origin.port === '0' ||
+          (configured !== origin.origin &&
+            configured !== origin.origin + '/'))) ||
       origin.username ||
       origin.password
     )
@@ -41,6 +44,34 @@ export default class TestDataProvider extends ServiceProvider<Application> {
       throw new Error('Test data requires Demo Mode to be off.');
     if (config.get<string>('drive.disks.local.driver') !== 'fs')
       throw new Error('Test data requires drive.disks.local.driver=fs.');
+    if (kind === 'perf') {
+      const start = performance.now();
+      const { seedPerformanceData } = await import('./perf/seed.js');
+      const { manifest, params } = await seedPerformanceData(this.app);
+      const directory = this.app.paths.storage('performance');
+      await mkdir(directory, { recursive: true });
+      const manifestFile = path.join(directory, 'manifest.json');
+      const paramsFile = path.join(directory, 'params.json');
+      await writeFile(manifestFile, JSON.stringify(manifest) + '\n', {
+        mode: 0o600,
+      });
+      await writeFile(paramsFile, JSON.stringify(params, null, 2) + '\n', {
+        mode: 0o600,
+      });
+      this.app.container
+        .resolve(loggingToken)
+        .getLogger('app')
+        .info(
+          {
+            durationMs: Math.round(performance.now() - start),
+            counts: manifest.counts,
+            manifestFile,
+            paramsFile,
+          },
+          'Loaded performance test data',
+        );
+      return;
+    }
     const password = config.get<string>('app.testDataPassword');
     if (!password || password.length < 12 || password.length > 128)
       throw new Error(

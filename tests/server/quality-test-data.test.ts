@@ -1103,7 +1103,4 @@ it('refuses to start the dataset outside an isolated instance', async () => {
     await expect(
       start({ 'notification.channels.in-app': channel }),
     ).rejects.toThrow(/in-app notification channel/);
-  await expect(start({ 'app.testData': 'perf' })).rejects.toThrow(
-    /no performance test data/,
-  );
 });

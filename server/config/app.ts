@@ -31,7 +31,7 @@ const app: AppConfigFactory<ItamAppConfig> = defineAppConfig({
     }),
     APP_TEST_DATA: envString('testData', {
       description:
-        'Build the quality test dataset at startup in an isolated test instance.',
+        'Build the quality or performance test dataset at startup in an isolated test instance.',
       required: false,
     }),
     QUALITY_SEED_PASSWORD: envString('testDataPassword', {
