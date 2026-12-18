@@ -1,7 +1,12 @@
-import { Activity, lazy, Suspense, useState, type ReactElement } from 'react';
+import {
+  Activity,
+  lazy,
+  Suspense,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+} from 'react';
 import { useLocation } from 'react-router';
-
-import { useIsMobile } from '#hooks/use-mobile';
 
 const AssistantDockBody = lazy(() => import('./assistant-dock.js'));
 
@@ -21,6 +26,32 @@ function hiddenOn(pathname: string): boolean {
   );
 }
 
+/** The width below which `useIsMobile` calls the screen a phone's. */
+const PHONE = '(max-width: 767px)';
+
+/**
+ * Whether the screen is a phone's, known on the first render. `useIsMobile`
+ * (the shadcn hook) answers false until its effect has run, which on a
+ * phone's first page would start downloading the dock it then hides.
+ */
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = phoneQuery();
+      query?.addEventListener('change', changed);
+      return () => query?.removeEventListener('change', changed);
+    },
+    () => phoneQuery()?.matches ?? false,
+    () => false,
+  );
+}
+
+function phoneQuery(): MediaQueryList | undefined {
+  return typeof window.matchMedia === 'function'
+    ? window.matchMedia(PHONE)
+    : undefined;
+}
+
 /**
  * The assistant's dock at the bottom of the main column (assistant-dock.tsx).
  *
@@ -36,7 +67,7 @@ function hiddenOn(pathname: string): boolean {
  */
 export function AssistantDock(): ReactElement | null {
   const { pathname } = useLocation();
-  const isMobile = useIsMobile();
+  const isMobile = usePhone();
   const hidden = isMobile || hiddenOn(pathname);
   const [loaded, setLoaded] = useState(!hidden);
   if (!hidden && !loaded) setLoaded(true);

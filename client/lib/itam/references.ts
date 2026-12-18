@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import {
@@ -79,19 +79,30 @@ export function useReferenceNames(
   }, [requests]);
 
   // Application change (ITAM, 2026-12-18): a tree's names (categories,
-  // departments, locations) come from the whole tree, the same query a
-  // node's path reads (`TreePath`), so a page showing both asks once rather
-  // than for the tree and then again for the ids on it.
+  // departments, locations) come from the whole tree when the page has it,
+  // loaded or on its way — the query a node's path reads (`TreePath`) — so
+  // a page showing both asks once rather than for the tree and then again
+  // for the ids on it. A page without it asks for the ids alone: a name or
+  // two is not worth the first 500 of a tree.
+  const queryClient = useQueryClient();
+  const treeAtHand = (collection: string): boolean => {
+    const state = queryClient.getQueryState(treeKey(collection));
+    return (
+      state !== undefined &&
+      (state.data !== undefined || state.fetchStatus === 'fetching')
+    );
+  };
   const trees = [...wanted.keys()].filter(
     (collection) =>
       masterDataByName(collection)?.tree === true &&
-      (wanted.get(collection)?.length ?? 0) > 0,
+      (wanted.get(collection)?.length ?? 0) > 0 &&
+      treeAtHand(collection),
   );
   const treeQueries = useQueries({
     queries: trees.map((collection) => {
       const path = masterDataPath(collection);
       return {
-        queryKey: ['itam', path, 'list', TREE_QUERY],
+        queryKey: treeKey(collection),
         queryFn: () =>
           api.request<ListResponse<ItamRecord>>({
             path,
@@ -153,3 +164,7 @@ export function useReferenceNames(
 
 /** The query a whole tree is read with, here and by a node's path (`TreePath`). */
 export const TREE_QUERY = { pageSize: 500 } as const;
+
+function treeKey(collection: string): readonly unknown[] {
+  return ['itam', masterDataPath(collection), 'list', TREE_QUERY];
+}

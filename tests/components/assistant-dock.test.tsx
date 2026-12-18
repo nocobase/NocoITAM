@@ -50,6 +50,15 @@ vi.mock('@nocobase/i18n/client', () => ({
   }),
 }));
 vi.mock('#hooks/use-mobile', () => ({ useIsMobile: () => state.mobile }));
+// The slot reads the screen's width itself, on its first render.
+Object.defineProperty(window, 'matchMedia', {
+  configurable: true,
+  value: (query: string) => ({
+    matches: state.mobile && query.includes('max-width'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }),
+});
 vi.mock('../../client/lib/itam/api.js', () => ({
   useItamSettings: () => ({ data: { ai: { assistantDock: state.dock } } }),
 }));
