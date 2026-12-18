@@ -47,6 +47,19 @@ export default class TestDataProvider extends ServiceProvider<Application> {
         'Set QUALITY_SEED_PASSWORD to a private 12–128 character test password.',
       );
 
+    const channel = config.get<{
+      type?: string;
+      provider?: string;
+      enabled?: boolean;
+    }>('notification.channels.in-app');
+    if (
+      (channel?.type ?? channel?.provider) !== 'in-app' ||
+      channel?.enabled === false
+    )
+      throw new Error(
+        'Quality test data needs the enabled in-app notification channel.',
+      );
+
     const { seedQualityData } = await import('./quality/seed.js');
     const { manifest, ...summary } = await seedQualityData(this.app, password);
     const file = this.app.paths.storage('quality/manifest.json');

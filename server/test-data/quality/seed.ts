@@ -43,6 +43,8 @@ import {
 } from '../../providers/itam/index.js';
 import { itamActionGate } from '../../providers/itam-agents/gate.js';
 import {
+  BASIC_READER_ROLE,
+  qualityMarker,
   deletersOf,
   editorsOf,
   ENTITY_ROUTES,
@@ -58,14 +60,27 @@ import {
   type QualityEntity,
 } from './identities.js';
 
+import {
+  AIR,
+  KEYBOARD,
+  KIT,
+  PRODUCT,
+  approvalDeliveries,
+  createReaderRole,
+  createSubscription,
+  createSupplement,
+  type Delivery,
+} from './supplement.js';
+
 export const QUALITY_MARKER = 'quality-dataset-v1';
 
 /**
- * The tables a real installation fills with its own work. Master data is
- * left out: the required seeds put categories, models, locations,
- * departments and a first employee into every database.
+ * Include the people and notification records the supplemental flows touch.
+ * Installation seeds create one starter employee but no vendors.
  */
 const BUSINESS_TABLES = [
+  'people',
+  'vendors',
   'devices',
   'stockItems',
   'entitlements',
@@ -73,6 +88,9 @@ const BUSINESS_TABLES = [
   'repairs',
   'disposals',
   'auditTasks',
+  'notificationDispatches',
+  'notificationDeliveries',
+  'notificationInAppItems',
 ] as const;
 
 /**
@@ -91,6 +109,7 @@ const SEEDED = {
 /** What the marker row keeps: the ids the generator created. */
 interface QualityState {
   version: 1;
+  supplement?: { receiptId: string; lineId: string; deliveries: Delivery[] };
   identities: Record<string, string>;
   disposable: { operation: string; id: string; targetId?: string }[];
   vendorId: string;
@@ -116,7 +135,7 @@ interface ProtectedRecord {
   read: string[];
   write: string[];
   readBack?: string;
-  boundary: 'record-action';
+  boundary: 'record-action' | 'personal';
   on?: string[];
 }
 
@@ -131,7 +150,14 @@ export interface QualityManifest {
   };
   declarations: QualityDeclaration[];
   projects: never[];
-  entities: Record<string, Record<string, string | null>[]>;
+  entities: Record<
+    string,
+    {
+      id: string;
+      kind: string;
+      [field: string]: string | string[] | number | null;
+    }[]
+  >;
   disposableIdentities: {
     id: string;
     username: string;
@@ -156,8 +182,7 @@ export interface QualitySeedResult {
 const username = (key: string) =>
   `quality_${key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
 const emailOf = (name: string) => `${name}@example.test`;
-export const qualityMarker = (entity: string, owner: string) =>
-  `QUALITY-${QUALITY_SEED}-${entity.toUpperCase()}-${owner.toUpperCase()}`;
+export { qualityMarker };
 
 /**
  * Refuses a database that holds business data the generator did not write:
@@ -181,6 +206,13 @@ export async function assertQualityIsolation(
         ).map((entity) => records[entity]),
       )
       .filter((id): id is string => Boolean(id));
+    if (table === 'people') own.push('person-li-xiao');
+    if (table === 'vendors' && state) own.push(state.vendorId);
+    for (const delivery of state?.supplement?.deliveries ?? []) {
+      if (table === 'notificationDispatches') own.push(delivery.notificationId);
+      if (table === 'notificationDeliveries') own.push(delivery.id);
+      if (table === 'notificationInAppItems') own.push(delivery.messageId);
+    }
     let rows = query.selectFrom(table).select('id');
     if (own.length) rows = rows.where('id', 'not in', own);
     if (await rows.limit(1).executeTakeFirst())
@@ -217,6 +249,9 @@ async function assertSeeded(database: DatabaseManager): Promise<void> {
     );
   const missing: string[] = [];
   for (const [table, id] of [
+    ['models', AIR],
+    ['models', KEYBOARD],
+    ['departments', PRODUCT],
     ['models', SEEDED.laptopModel],
     ['models', SEEDED.cableModel],
     ['categories', SEEDED.cableCategory],
@@ -386,7 +421,8 @@ async function createRecords(
     await procurement.submit(
       String(row.id),
       approverId,
-      context,
+      // Fixture submissions must not start an AI review.
+      { ...context, sourceType: 'demo' },
       all('purchaseOrders', 'submit'),
     );
     return row;
@@ -440,9 +476,20 @@ async function generate(
   app: Application,
   database: DatabaseManager,
   password: string,
+  existing?: QualityState,
 ): Promise<QualityState> {
   await assertSeeded(database);
-  const state: QualityState = {
+  const kit = await database
+    .query()
+    .selectFrom('onboardingKits')
+    .select('position')
+    .where('id', '=', KIT)
+    .where('departmentId', '=', PRODUCT)
+    .executeTakeFirst<{ position: string }>();
+  if (!kit?.position)
+    throw new Error('Quality test data needs the seeded designer kit.');
+  await createReaderRole(app);
+  const state: QualityState = existing ?? {
     version: 1,
     identities: {},
     disposable: [],
@@ -450,63 +497,94 @@ async function generate(
     records: {},
   };
   for (const spec of QUALITY_IDENTITIES)
-    state.identities[spec.key] = await createPerson(
-      app,
-      username(spec.key),
-      spec.roles,
-      password,
-    );
-  for (const [index, operation] of QUALITY_DISPOSABLE_OPERATIONS.entries()) {
-    const onUser = operation.includes('/users/');
-    state.disposable.push({
-      operation,
-      // Acting on another account needs the administrator; ending one's own
-      // session needs nothing.
-      id: await createPerson(
+    if (!state.identities[spec.key])
+      state.identities[spec.key] = await createPerson(
         app,
-        `quality_disposable_${index}`,
-        onUser ? ['root'] : ['member'],
+        username(spec.key),
+        spec.roles,
         password,
-      ),
-      ...(onUser
-        ? {
-            targetId: await createPerson(
-              app,
-              `quality_target_${index}`,
-              ['member'],
-              password,
-            ),
-          }
-        : {}),
-    });
-  }
-  const manager = state.identities[QUALITY_APPROVER];
-  state.vendorId = String(
-    (
-      await app.container
-        .resolve(masterDataServiceToken)
-        .create(
-          'vendors',
-          { name: `QUALITY-${QUALITY_SEED}-VENDOR`, types: ['equipment'] },
-          manager,
-          unrestricted('vendors', 'create'),
-        )
-    ).id,
-  );
-  for (const spec of QUALITY_IDENTITIES.filter((spec) => spec.owns))
-    state.records[spec.key] = await createRecords(
-      app,
-      spec.key,
-      state.identities[spec.key],
-      manager,
-      state.vendorId,
+      );
+  if (!existing) {
+    for (const [index, operation] of QUALITY_DISPOSABLE_OPERATIONS.entries()) {
+      const onUser = operation.includes('/users/');
+      state.disposable.push({
+        operation,
+        // Acting on another account needs the administrator; ending one's own
+        // session needs nothing.
+        id: await createPerson(
+          app,
+          `quality_disposable_${index}`,
+          onUser ? ['root'] : ['member'],
+          password,
+        ),
+        ...(onUser
+          ? {
+              targetId: await createPerson(
+                app,
+                `quality_target_${index}`,
+                ['member'],
+                password,
+              ),
+            }
+          : {}),
+      });
+    }
+    const manager = state.identities[QUALITY_APPROVER];
+    state.vendorId = String(
+      (
+        await app.container
+          .resolve(masterDataServiceToken)
+          .create(
+            'vendors',
+            { name: `QUALITY-${QUALITY_SEED}-VENDOR`, types: ['equipment'] },
+            manager,
+            unrestricted('vendors', 'create'),
+          )
+      ).id,
     );
+    for (const spec of QUALITY_IDENTITIES.filter((spec) => spec.owns))
+      state.records[spec.key] = await createRecords(
+        app,
+        spec.key,
+        state.identities[spec.key],
+        manager,
+        state.vendorId,
+      );
+  }
+  const receipt = await createSupplement(
+    app,
+    state.identities,
+    state.vendorId,
+    state.records,
+    kit.position,
+  );
+  const deliveries = await approvalDeliveries(
+    app,
+    [
+      state.records.support.submittedPurchaseOrders!,
+      state.records.otherSupport.submittedPurchaseOrders!,
+      state.records.support.completedOrder!,
+    ],
+    existing ? 2 : 4,
+  );
+  state.supplement = { ...receipt, deliveries };
+  if (existing) await saveState(database, state);
+  else
+    await database
+      .query()
+      .insertInto('itamSettings')
+      .values({ key: QUALITY_MARKER, value: state, updatedAt: new Date() })
+      .execute();
+  return state;
+}
+
+async function saveState(database: DatabaseManager, state: QualityState) {
   await database
     .query()
-    .insertInto('itamSettings')
-    .values({ key: QUALITY_MARKER, value: state, updatedAt: new Date() })
+    .updateTable('itamSettings')
+    .set({ value: state, updatedAt: new Date() })
+    .where('key', '=', QUALITY_MARKER)
     .execute();
-  return state;
 }
 
 /**
@@ -560,6 +638,13 @@ async function grantsOf(
       const name = `itam.${collection.name}/${action}`;
       grants.add(conditions.scope === true ? name : `${name}.related`);
     }
+  if (
+    await access.can({
+      resource: { type: 'settings', id: 'notification' },
+      action: 'read',
+    })
+  )
+    grants.add('settings:notification/read');
   for (const action of ['read', 'update'])
     if (await access.can({ resource: ITAM_SETTINGS_RESOURCE, action }))
       grants.add(`settings:${ITAM_SETTINGS_RESOURCE.id}/${action}`);
@@ -594,9 +679,6 @@ async function grantsOf(
   return [...grants].sort();
 }
 
-const isPurchaseOrder = (entity: QualityEntity) =>
-  entity === 'purchaseOrders' || entity === 'submittedPurchaseOrders';
-
 /**
  * A record path as the API document writes it: master data's shared routes
  * take the collection as a parameter (`master/{collection}`).
@@ -612,6 +694,7 @@ function operationLists(
 ): { write: string[]; on: string[] }[] {
   const at = (operation: string) => `POST /api/itam/${path}/{id}/${operation}`;
   switch (entity) {
+    case 'handedOverOrder':
     case 'purchaseOrders':
       // Only the owner edits it, changes the lines or sends the request.
       return [
@@ -621,6 +704,19 @@ function operationLists(
             `PATCH /api/itam/${path}/{id}`,
             `PUT /api/itam/${path}/{id}/lines`,
             at('submit'),
+          ],
+        },
+      ];
+    case 'completedOrder':
+      return [
+        {
+          write: [],
+          on: [
+            `PATCH /api/itam/${path}/{id}`,
+            `PUT /api/itam/${path}/{id}/lines`,
+            at('submit'),
+            at('withdraw'),
+            at('decide'),
           ],
         },
       ];
@@ -670,29 +766,81 @@ async function manifestOf(
   }
   const entities: QualityManifest['entities'] = {};
   const protectedRecords: ProtectedRecord[] = [];
-  const read = readersOf();
+  const { receiptId, lineId, deliveries } = state.supplement!;
   for (const [owner, records] of Object.entries(state.records))
     for (const entity of QUALITY_ENTITIES) {
       const id = records[entity];
       if (!id) continue;
       const { table, path } = ENTITY_ROUTES[entity];
       const ownerId = state.identities[owner];
+      const read = readersOf(table);
       (entities[table] ??= []).push({
         id,
         kind: entity,
         ownerKey: owner,
         ownerId,
-        createdById: ownerId,
+        createdById:
+          entity === 'handedOverOrder' ? state.identities.leaver : ownerId,
+        ...(entity === 'availableDevice'
+          ? { modelId: AIR, locationId: SEEDED.location, status: 'inStock' }
+          : {}),
+        ...(entity === 'subscription'
+          ? { softwareProductId: SEEDED.softwareProduct }
+          : {}),
+        ...(entity === 'joiner'
+          ? {
+              departmentId: PRODUCT,
+              locationId: SEEDED.location,
+              kitId: KIT,
+              employmentStatus: 'pending',
+              onboardingOwnerId: ownerId,
+            }
+          : {}),
+        ...(entity === 'leaver'
+          ? {
+              departmentId: PRODUCT,
+              userId: ownerId,
+              employmentStatus: 'active',
+              onboardingOwnerId: ownerId,
+              purchaseOrderId: records.purchaseOrders!,
+            }
+          : {}),
+        ...(entity === 'accessory' || entity === 'receivedAccessory'
+          ? {
+              modelId: KEYBOARD,
+              categoryId: 'cat-keyboard',
+              locationId: SEEDED.location,
+              totalQuantity: entity === 'accessory' ? 7 : 3,
+              purchaseOrderIds:
+                entity === 'accessory' ? [] : [records.completedOrder!],
+            }
+          : {}),
+        ...(entity === 'completedOrder'
+          ? {
+              lineId,
+              receiptId,
+              stockItemId: records.receivedAccessory!,
+              status: 'completed',
+            }
+          : {}),
         ...(entity === 'repairs' || entity === 'auditTasks'
           ? { deviceId: records.devices ?? null }
           : {}),
         ...(entity === 'disposals'
           ? { deviceId: records.disposalDevices ?? null }
           : {}),
-        ...(entity === 'purchaseOrders' || entity === 'submittedPurchaseOrders'
-          ? { vendorId: state.vendorId }
+        ...(table === 'purchaseOrders'
+          ? {
+              vendorId: state.vendorId,
+              departmentId:
+                owner === 'leaver' ||
+                entity === 'handedOverOrder' ||
+                entity === 'completedOrder'
+                  ? PRODUCT
+                  : SEEDED.department,
+            }
           : {}),
-        ...(entity === 'submittedPurchaseOrders'
+        ...(entity === 'submittedPurchaseOrders' || entity === 'completedOrder'
           ? { approverId: state.identities[QUALITY_APPROVER] }
           : {}),
       });
@@ -705,9 +853,12 @@ async function manifestOf(
           read,
           // A purchase order's other operations go by their own grants;
           // editing it is the owner's alone (an entry of its own below).
-          write: isPurchaseOrder(entity)
-            ? readersOf()
-            : editorsOf(owner, entity),
+          write:
+            entity === 'completedOrder'
+              ? []
+              : table === 'purchaseOrders'
+                ? readersOf()
+                : editorsOf(owner, entity),
           readBack: `/api/itam/${path}/${id}`,
           boundary: 'record-action',
         },
@@ -744,13 +895,91 @@ async function manifestOf(
   // collection is bound to people, so `{id}` is the support person's employee.
   if (support.people)
     paths['/api/itam/master/{collection}/*'] = { id: support.people };
+  Object.assign(paths, {
+    '/api/itam/master/people/{id}/onboarding*': { id: support.joiner! },
+    '/api/itam/master/people/{id}/recovery': {
+      id: state.records.leaver.leaver!,
+    },
+    '/api/itam/master/people/{id}/mark-left': {
+      id: state.records.leaver.leaver!,
+    },
+    '/api/itam/stock/{id}/purchases': { id: support.receivedAccessory! },
+    '/api/itam/entitlements/{id}/reveal-key': { id: support.subscription! },
+  });
+  for (const {
+    id,
+    notificationId,
+    messageId,
+    purchaseOrderId,
+    recipientId,
+    status,
+  } of deliveries) {
+    const recipient = identities.find((person) => person.id === recipientId)!;
+    const links = { purchaseOrderId, recipientId };
+    (entities.deliveries ??= []).push({
+      id,
+      kind: 'approvalDelivery',
+      ...links,
+      notificationId,
+      messageId,
+      status,
+    });
+    (entities.notifications ??= []).push({
+      id: notificationId,
+      kind: 'approvalNotification',
+      ...links,
+      deliveryId: id,
+    });
+    (entities.messages ??= []).push({
+      id: messageId,
+      kind: 'approvalMessage',
+      ...links,
+      deliveryId: id,
+      notificationId,
+    });
+    for (const [entity, key, path] of [
+      ['deliveries', id, 'deliveries'],
+      ['notifications', notificationId, 'logs'],
+    ] as const) {
+      protectedRecords.push({
+        entity,
+        id: key,
+        markers: [key],
+        read: ['administrator'],
+        write: [],
+        readBack: `/api/notifications/${path}/${key}`,
+        boundary: 'record-action',
+      });
+    }
+    protectedRecords.push({
+      entity: 'messages',
+      id: messageId,
+      markers: [messageId],
+      read: [recipient.key],
+      write: [recipient.key],
+      readBack: '/api/notificationInApp/messages',
+      boundary: 'personal',
+    });
+  }
   return {
     seed: QUALITY_SEED,
     identities,
     authentication: QUALITY_AUTHENTICATION,
     protected: protectedRecords,
     bindings: {
-      values: { userId: state.identities.support, collection: 'people' },
+      values: {
+        userId: state.identities.support,
+        collection: 'people',
+        personId: support.joiner!,
+        deviceId: support.availableDevice!,
+        entitlementId: support.subscription!,
+        stockItemId: support.receivedAccessory!,
+        purchaseOrderId: support.completedOrder!,
+        lineId,
+        deliveryId: deliveries[0].id,
+        logId: deliveries[0].notificationId,
+        messageId: deliveries[0].messageId,
+      },
       paths,
     },
     declarations: qualityDeclarations(),
@@ -781,7 +1010,37 @@ export async function seedQualityData(
   const database = app.container.resolve(databaseManagerToken);
   const existing = await readState(database);
   await assertQualityIsolation(app, existing);
-  const state = existing ?? (await generate(app, database, password));
+  let reused = Boolean(existing?.supplement);
+  const state = existing?.supplement
+    ? existing
+    : await generate(app, database, password, existing);
+  // Permission tests can remove the role and subscription. Restore only
+  // these disposable fixtures and retain the other ids on the next start.
+  if (reused) {
+    const sets = app.container.resolve(authorizationToken).permissionSets;
+    if (!(await sets.get(BASIC_READER_ROLE))) {
+      await createReaderRole(app);
+      await sets.assign({
+        subject: { type: 'user', id: state.identities.basicReader },
+        permissionSet: BASIC_READER_ROLE,
+      });
+      reused = false;
+    }
+    const subscription = await database
+      .query()
+      .selectFrom('entitlements')
+      .select('id')
+      .where('id', '=', state.records.support.subscription!)
+      .executeTakeFirst();
+    if (!subscription) {
+      state.records.support.subscription = await createSubscription(
+        app,
+        state.identities.support,
+      );
+      await saveState(database, state);
+      reused = false;
+    }
+  }
   const manifest = await manifestOf(app, state);
   const counts: Record<string, number> = {
     identities: manifest.identities.length,
@@ -793,7 +1052,7 @@ export async function seedQualityData(
     seed: QUALITY_SEED,
     digest: createHash('sha256').update(JSON.stringify(manifest)).digest('hex'),
     durationMs: Math.round(performance.now() - started),
-    reused: Boolean(existing),
+    reused,
     counts,
     manifest,
   };

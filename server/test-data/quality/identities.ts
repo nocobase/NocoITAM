@@ -16,6 +16,9 @@
  */
 
 export const QUALITY_SEED = 8301;
+export const BASIC_READER_ROLE = 'quality-basic-reader';
+export const qualityMarker = (entity: string, owner: string) =>
+  `QUALITY-${QUALITY_SEED}-${entity.toUpperCase()}-${owner.toUpperCase()}`;
 
 export interface QualityIdentitySpec {
   /** The name the manifest's read and write lists use. */
@@ -69,6 +72,20 @@ export const QUALITY_IDENTITIES: readonly QualityIdentitySpec[] = [
     owns: false,
     purpose: 'Member only: signs in but holds no ITAM business access.',
   },
+  {
+    key: 'basicReader',
+    roles: [BASIC_READER_ROLE],
+    owns: false,
+    purpose:
+      'Read and export basic device and entitlement fields without costs or keys.',
+  },
+  {
+    key: 'leaver',
+    roles: ['itam-it-support'],
+    owns: false,
+    purpose:
+      'IT operator approaching departure with a draft order to hand over.',
+  },
 ];
 
 /**
@@ -89,6 +106,14 @@ export const QUALITY_ENTITIES = [
   'repairs',
   'disposals',
   'auditTasks',
+  'availableDevice',
+  'subscription',
+  'accessory',
+  'receivedAccessory',
+  'completedOrder',
+  'joiner',
+  'leaver',
+  'handedOverOrder',
 ] as const;
 
 export type QualityEntity = (typeof QUALITY_ENTITIES)[number];
@@ -104,6 +129,30 @@ export const ENTITY_ROUTES: Readonly<
     }
   >
 > = {
+  joiner: { table: 'people', path: 'master/people', markerField: 'name' },
+  leaver: { table: 'people', path: 'master/people', markerField: 'name' },
+  availableDevice: { table: 'devices', path: 'devices', markerField: 'name' },
+  subscription: {
+    table: 'entitlements',
+    path: 'entitlements',
+    markerField: 'name',
+  },
+  accessory: { table: 'stockItems', path: 'stock', markerField: 'name' },
+  receivedAccessory: {
+    table: 'stockItems',
+    path: 'stock',
+    markerField: 'name',
+  },
+  completedOrder: {
+    table: 'purchaseOrders',
+    path: 'purchase-orders',
+    markerField: 'description',
+  },
+  handedOverOrder: {
+    table: 'purchaseOrders',
+    path: 'purchase-orders',
+    markerField: 'description',
+  },
   people: { table: 'people', path: 'master/people', markerField: 'name' },
   devices: { table: 'devices', path: 'devices', markerField: 'name' },
   disposalDevices: { table: 'devices', path: 'devices', markerField: 'name' },
@@ -156,8 +205,14 @@ const managers = keysWith('itam-asset-manager');
 const supports = keysWith('itam-it-support');
 
 /** Who may read any record: the administrator and everyone in IT. */
-export function readersOf(): string[] {
-  return ['administrator', ...managers, ...supports];
+export function readersOf(table?: string): string[] {
+  const basic = table === 'devices' || table === 'entitlements';
+  return [
+    'administrator',
+    ...managers,
+    ...supports,
+    ...(basic ? ['basicReader'] : []),
+  ];
 }
 
 /**
@@ -169,7 +224,9 @@ export function readersOf(): string[] {
  */
 export function editorsOf(owner: string, entity: QualityEntity): string[] {
   if (entity === 'purchaseOrders') return [owner];
-  if (entity === 'submittedPurchaseOrders') return [];
+  if (entity === 'handedOverOrder') return [owner, 'leaver'];
+  if (entity === 'submittedPurchaseOrders' || entity === 'completedOrder')
+    return [];
   return readersOf();
 }
 
@@ -183,7 +240,9 @@ export function editorsOf(owner: string, entity: QualityEntity): string[] {
  */
 export function deletersOf(entity: QualityEntity): string[] {
   if (entity === 'devices' || entity === 'disposalDevices') return [];
-  if (entity === 'submittedPurchaseOrders') return ['administrator'];
+  if (entity === 'completedOrder') return [];
+  if (entity === 'submittedPurchaseOrders' || entity === 'availableDevice')
+    return ['administrator'];
   return ['administrator', ...managers];
 }
 
@@ -331,6 +390,15 @@ export function qualityDeclarations(): QualityDeclaration[] {
   declarations.push({
     on: ['PUT /api/itam/settings/{key}'],
     action: 'settings:itam.settings/update',
+  });
+  declarations.push({
+    on: [
+      'GET /api/notifications/logs',
+      'GET /api/notifications/logs/{logId}',
+      'GET /api/notifications/deliveries',
+      'GET /api/notifications/deliveries/{deliveryId}',
+    ],
+    action: 'settings:notification/read',
   });
   return declarations;
 }
