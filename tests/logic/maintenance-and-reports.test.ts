@@ -216,6 +216,17 @@ describe('maintenance, reminders, workbench and reports', () => {
       auditOverdue: 0,
     });
     expect(await maintenance.reminders('auditOverdue', now)).toEqual([]);
+    const overview = await data<{
+      totals: { devices: number; createdInPeriod: number };
+      sections: { key: string; rows: Record<string, unknown>[] }[];
+    }>(await get('reports/overview?from=2027-04-01&to=2027-04-01'));
+    expect(overview.totals).toMatchObject({ devices: 1, createdInPeriod: 1 });
+    expect(
+      overview.sections.find((s) => s.key === 'byStatus')?.rows,
+    ).toContainEqual({ status: 'disposed', count: 1 });
+    expect(
+      overview.sections.find((s) => s.key === 'byLocation')?.rows,
+    ).toMatchObject([{ id: locationId, count: 1 }]);
     const report = await data<{
       sections: { key: string; rows: { id: string }[] }[];
     }>(await get('reports/changes?from=2027-04-01&to=2027-04-01'));
