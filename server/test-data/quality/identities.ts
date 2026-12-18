@@ -9,20 +9,23 @@
  * alone deletes devices; a person with only Member holds no business access.
  * Every record scope is all records, so no grant reaches only related
  * records. What differs between two people of the same set are the rules
- * every role is bound by: only a request's owner edits, submits or withdraws
+ * every role is bound by: only a request's owner or creator edits, submits or withdraws
  * it, only the approver it names decides it, and only a repair's owner or
  * someone who may delete repairs completes it. Each identity is the nearest
  * outsider of the next.
  */
 
 export const QUALITY_SEED = 8301;
+export const BASIC_READER_ROLE = 'quality-basic-reader';
+export const qualityMarker = (entity: string, owner: string) =>
+  `QUALITY-${QUALITY_SEED}-${entity.toUpperCase()}-${owner.toUpperCase()}`;
 
 export interface QualityIdentitySpec {
   /** The name the manifest's read and write lists use. */
   readonly key: string;
   /** Its permission sets in the Users plugin's role scope (`member` only for no business role). */
   readonly roles: readonly string[];
-  /** Whether it owns a share of the business records. */
+  /** Whether to generate a full share of the original business records. */
   readonly owns: boolean;
   readonly purpose: string;
 }
@@ -69,6 +72,20 @@ export const QUALITY_IDENTITIES: readonly QualityIdentitySpec[] = [
     owns: false,
     purpose: 'Member only: signs in but holds no ITAM business access.',
   },
+  {
+    key: 'basicReader',
+    roles: [BASIC_READER_ROLE],
+    owns: false,
+    purpose:
+      'Read and export basic device and entitlement fields without costs or keys.',
+  },
+  {
+    key: 'leaver',
+    roles: ['itam-it-support'],
+    owns: false,
+    purpose:
+      'IT operator approaching departure with a draft order to hand over.',
+  },
 ];
 
 /**
@@ -89,6 +106,14 @@ export const QUALITY_ENTITIES = [
   'repairs',
   'disposals',
   'auditTasks',
+  'availableDevice',
+  'subscription',
+  'accessory',
+  'receivedAccessory',
+  'completedOrder',
+  'joiner',
+  'leaver',
+  'handedOverOrder',
 ] as const;
 
 export type QualityEntity = (typeof QUALITY_ENTITIES)[number];
@@ -104,6 +129,30 @@ export const ENTITY_ROUTES: Readonly<
     }
   >
 > = {
+  joiner: { table: 'people', path: 'master/people', markerField: 'name' },
+  leaver: { table: 'people', path: 'master/people', markerField: 'name' },
+  availableDevice: { table: 'devices', path: 'devices', markerField: 'name' },
+  subscription: {
+    table: 'entitlements',
+    path: 'entitlements',
+    markerField: 'name',
+  },
+  accessory: { table: 'stockItems', path: 'stock', markerField: 'name' },
+  receivedAccessory: {
+    table: 'stockItems',
+    path: 'stock',
+    markerField: 'name',
+  },
+  completedOrder: {
+    table: 'purchaseOrders',
+    path: 'purchase-orders',
+    markerField: 'description',
+  },
+  handedOverOrder: {
+    table: 'purchaseOrders',
+    path: 'purchase-orders',
+    markerField: 'description',
+  },
   people: { table: 'people', path: 'master/people', markerField: 'name' },
   devices: { table: 'devices', path: 'devices', markerField: 'name' },
   disposalDevices: { table: 'devices', path: 'devices', markerField: 'name' },
@@ -156,8 +205,14 @@ const managers = keysWith('itam-asset-manager');
 const supports = keysWith('itam-it-support');
 
 /** Who may read any record: the administrator and everyone in IT. */
-export function readersOf(): string[] {
-  return ['administrator', ...managers, ...supports];
+export function readersOf(table?: string): string[] {
+  const basic = table === 'devices' || table === 'entitlements';
+  return [
+    'administrator',
+    ...managers,
+    ...supports,
+    ...(basic ? ['basicReader'] : []),
+  ];
 }
 
 /**
@@ -169,7 +224,9 @@ export function readersOf(): string[] {
  */
 export function editorsOf(owner: string, entity: QualityEntity): string[] {
   if (entity === 'purchaseOrders') return [owner];
-  if (entity === 'submittedPurchaseOrders') return [];
+  if (entity === 'handedOverOrder') return [owner, 'leaver'];
+  if (entity === 'submittedPurchaseOrders' || entity === 'completedOrder')
+    return [];
   return readersOf();
 }
 
@@ -178,12 +235,14 @@ export function editorsOf(owner: string, entity: QualityEntity): string[] {
  * support not), and root past the business rules. A submitted purchase
  * order its approval step still names only root deletes, taking the
  * approval with it. Devices only root deletes, and not while a repair, a
- * count or a disposal names them, as every device of the dataset is named:
- * so nobody deletes one.
+ * count or a disposal names them. The free device has no such reference.
+ * A completed order is blocked even for root by the stock it received.
  */
 export function deletersOf(entity: QualityEntity): string[] {
   if (entity === 'devices' || entity === 'disposalDevices') return [];
-  if (entity === 'submittedPurchaseOrders') return ['administrator'];
+  if (entity === 'completedOrder') return [];
+  if (entity === 'submittedPurchaseOrders' || entity === 'availableDevice')
+    return ['administrator'];
   return ['administrator', ...managers];
 }
 
@@ -331,6 +390,15 @@ export function qualityDeclarations(): QualityDeclaration[] {
   declarations.push({
     on: ['PUT /api/itam/settings/{key}'],
     action: 'settings:itam.settings/update',
+  });
+  declarations.push({
+    on: [
+      'GET /api/notifications/logs',
+      'GET /api/notifications/logs/{logId}',
+      'GET /api/notifications/deliveries',
+      'GET /api/notifications/deliveries/{deliveryId}',
+    ],
+    action: 'settings:notification/read',
   });
   return declarations;
 }

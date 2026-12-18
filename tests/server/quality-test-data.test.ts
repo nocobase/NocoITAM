@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -11,14 +12,21 @@ import type { Knex } from 'knex';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { createStandaloneServer } from '../../server/standalone.js';
 import {
+  BASIC_READER_ROLE,
   ENTITY_ROUTES,
   QUALITY_AUTHENTICATION,
   type QualityEntity,
 } from '../../server/test-data/quality/identities.js';
 import {
+  assertQualityIsolation,
+  QUALITY_MARKER,
   seedQualityData,
   type QualityManifest,
 } from '../../server/test-data/quality/seed.js';
+import {
+  approvalDeliveries,
+  waitForApprovalDeliveries,
+} from '../../server/test-data/quality/supplement.js';
 
 // The quality test dataset (server/test-data/, APP_TEST_DATA=quality): built
 // at startup, and its read and write lists agree with what the API does.
@@ -27,10 +35,16 @@ const password = 'quality-test-password';
 const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
+  server: { env: { APP_TEST_DATA: 'quality' } },
   config: {
+    // This fixture starts one server and reuses its connection. Keep the
+    // SQLite migration and seed writes in memory on shared test machines.
+    ...(!process.env.NOCOBASE_TEST_DB_DIALECT ||
+    process.env.NOCOBASE_TEST_DB_DIALECT === 'sqlite'
+      ? { database: { connections: { main: { filename: ':memory:' } } } }
+      : {}),
     app: {
       publicOrigin: origin,
-      testData: 'quality',
       testDataPassword: password,
     },
     auth: {
@@ -96,7 +110,8 @@ async function expectRefusal(
   if (operation.startsWith('DELETE')) {
     if (
       (key === 'administrator' && ENTITY_ROUTES[kind].table === 'devices') ||
-      (manager && kind === 'submittedPurchaseOrders')
+      (manager && kind === 'submittedPurchaseOrders') ||
+      ((manager || key === 'administrator') && kind === 'completedOrder')
     ) {
       expect({ label, status: response.status }).toEqual({
         label,
@@ -107,14 +122,18 @@ async function expectRefusal(
       });
       return;
     }
-  } else if (key !== 'member') {
+  } else if (key !== 'member' && key !== 'basicReader') {
     let rule: string | undefined;
-    if (operation.endsWith('/decide')) {
+    if (kind === 'completedOrder') {
+      if (!operation.endsWith('/decide') || manager || key === 'administrator')
+        rule = 'INVALID_STATUS';
+    } else if (operation.endsWith('/decide')) {
       if (manager || key === 'administrator') rule = 'NOT_APPROVER';
     } else if (operation === 'PATCH' && kind === 'submittedPurchaseOrders') {
       rule = 'INVALID_STATUS';
     } else if (
       kind === 'purchaseOrders' ||
+      kind === 'handedOverOrder' ||
       operation.endsWith('/withdraw') ||
       operation.endsWith('/complete')
     ) {
@@ -146,6 +165,8 @@ test('builds the quality dataset and role grants at startup', async ({
     'support',
     'otherSupport',
     'member',
+    'basicReader',
+    'leaver',
   ]);
   // The grants are the running permission sets: support is the manager
   // minus approving and deleting, and a Member holds no business action.
@@ -172,13 +193,29 @@ test('builds the quality dataset and role grants at startup', async ({
   expect(identity('member').grants).toEqual(
     [...QUALITY_AUTHENTICATION.signedInActions].sort(),
   );
-  // Two owners, one record of each kind apiece (two devices and two purchase orders).
+  expect(
+    identity('basicReader').grants.filter((g) => g.startsWith('itam.')),
+  ).toEqual(
+    expect.arrayContaining([
+      'itam.devices/read',
+      'itam.devices/export',
+      'itam.entitlements/read',
+      'itam.entitlements/export',
+    ]),
+  );
+  expect(identity('basicReader').grants).not.toContain(
+    'itam.entitlements/viewKey',
+  );
+  expect(identity('leaver').grants).toEqual(identity('support').grants);
   for (const [table, count] of Object.entries({
-    people: 2,
-    devices: 4,
-    stockItems: 2,
-    entitlements: 2,
-    purchaseOrders: 4,
+    people: 4,
+    devices: 5,
+    stockItems: 4,
+    entitlements: 3,
+    purchaseOrders: 7,
+    deliveries: 4,
+    notifications: 4,
+    messages: 4,
     repairs: 2,
     disposals: 2,
     auditTasks: 2,
@@ -189,6 +226,150 @@ test('builds the quality dataset and role grants at startup', async ({
     });
   expect(manifest.disposableIdentities).toHaveLength(8);
   expect(JSON.stringify(manifest)).not.toContain(password);
+});
+
+test('exposes costs only to full readers and links receipt, kit, handover and approval records', async ({
+  testApp,
+}) => {
+  const { manifest, identity, login } = await qualityFixture(testApp);
+  const {
+    entities,
+    bindings: { values, paths },
+  } = manifest;
+  const support = await login('support');
+  const reader = await login('basicReader');
+  const get = async (path: string, session = support) => {
+    const response = await session.fetch(path);
+    expect({ path, status: response.status }).toEqual({ path, status: 200 });
+    return (await response.json()).data;
+  };
+  const device = await get('/itam/devices/' + values.deviceId);
+  expect(device).toMatchObject({
+    status: 'inStock',
+    modelId: 'model-macbook-air-13-m3',
+  });
+  expect(entities.devices.find((row) => row.id === device.id)).toMatchObject({
+    deviceNo: device.deviceNo,
+    categoryId: device.categoryId,
+  });
+  expect(Number(device.purchasePrice)).toBe(1800);
+  expect(Number(device.depreciatedAmount)).toBeGreaterThan(0);
+  expect(Number(device.bookValue) + Number(device.depreciatedAmount)).toBe(
+    1800,
+  );
+  const costs = ['purchasePrice', 'bookValue', 'depreciatedAmount'];
+  for (const session of [support, reader]) {
+    const visible = session === support;
+    const list = await get('/itam/devices?ids=' + values.deviceId, session);
+    const detail = await get('/itam/devices/' + values.deviceId, session);
+    const exported = await get(
+      '/importExport/exports/devices?columns=name,' + costs.join(','),
+      session,
+    );
+    expect(exported.columns).toEqual(visible ? ['name', ...costs] : ['name']);
+    for (const item of [
+      list[0],
+      detail,
+      exported.rows.find((r: { name: string }) => r.name === device.name),
+    ]) {
+      expect(item.name).toBe(device.name);
+      for (const field of costs)
+        expect(item[field]).toBe(visible ? device[field] : undefined);
+    }
+  }
+  const entitlement = '/itam/entitlements/' + values.entitlementId;
+  const subscription = await get(entitlement, reader);
+  expect(subscription).toMatchObject({ kind: 'subscription', seatCount: 2 });
+  expect(subscription.startDate < subscription.expiryDate).toBe(true);
+  for (const field of ['productKey', 'unitPrice', 'annualCost'])
+    expect(subscription).not.toHaveProperty(field);
+  const reveal = async (session: typeof support) =>
+    session.fetch(entitlement + '/reveal-key', {
+      method: 'POST',
+      headers: {
+        origin,
+        'content-type': 'application/json',
+        'Idempotency-Key': `${Date.now()}.${randomUUID()}`,
+      },
+      body: '{}',
+    });
+  expect((await reveal(reader)).status).toBe(403);
+  const key = (await (await reveal(support)).json()).data.productKey;
+  expect(key).toBeTruthy();
+  expect(JSON.stringify(manifest)).not.toContain(key);
+
+  for (const item of entities.stockItems.filter(
+    (row) => row.modelId === 'model-mx-keys',
+  )) {
+    const path = '/itam/stock/' + item.id;
+    const stock = await get(path);
+    expect(stock).toMatchObject({
+      kind: 'accessory',
+      availableQuantity: item.totalQuantity,
+    });
+    const purchases = await get(path + '/purchases');
+    expect(
+      purchases.map((row: { purchaseOrderId: string }) => row.purchaseOrderId),
+    ).toEqual(item.purchaseOrderIds);
+    if (item.kind === 'receivedAccessory') {
+      expect(purchases).toMatchObject([
+        {
+          purchaseOrderId: values.purchaseOrderId,
+          status: 'completed',
+          quantity: 3,
+        },
+      ]);
+      expect(
+        entities.purchaseOrders.find(
+          (row) => row.id === values.purchaseOrderId,
+        ),
+      ).toMatchObject({
+        receiptId: purchases[0].id,
+        stockItemId: item.id,
+        lineId: values.lineId,
+      });
+    }
+  }
+  const plan = await get(`/itam/master/people/${values.personId}/onboarding`);
+  expect(plan.kit.id).toBe('kit-product-designer');
+  expect(plan.required).toBeGreaterThan(plan.prepared);
+  const operator = entities.people.find((row) => row.kind === 'leaver')!;
+  expect(operator.userId).toBe(identity('leaver').id);
+  expect(paths['/api/itam/master/people/{id}/recovery'].id).toBe(operator.id);
+  const recovery = await get(`/itam/master/people/${operator.id}/recovery`);
+  expect(recovery.owned).toMatchObject([
+    { collection: 'purchaseOrders', id: operator.purchaseOrderId },
+  ]);
+  for (const order of entities.purchaseOrders.filter((row) => row.orderNo)) {
+    expect(await get('/itam/purchase-orders/' + order.id)).toMatchObject({
+      orderNo: order.orderNo,
+      status: order.status,
+      ownerId: order.ownerId,
+      createdById: order.createdById,
+    });
+  }
+  expect(
+    entities.deliveries.find((row) => row.id === values.deliveryId),
+  ).toMatchObject({
+    notificationId: values.logId,
+    messageId: values.messageId,
+    purchaseOrderId: values.purchaseOrderId,
+    recipientId: values.userId,
+  });
+  for (const delivery of entities.deliveries) {
+    const order = entities.purchaseOrders.find(
+      (row) => row.id === delivery.purchaseOrderId,
+    )!;
+    expect(delivery.status).toBe('accepted');
+    expect([order.approverId, order.ownerId]).toContain(delivery.recipientId);
+    expect(entities.messages).toContainEqual(
+      expect.objectContaining({
+        id: delivery.messageId,
+        notificationId: delivery.notificationId,
+        recipientId: delivery.recipientId,
+      }),
+    );
+  }
 });
 
 // Reuse the seeded app so the regression check adds no database setup.
@@ -240,11 +421,20 @@ test('bounds dashboard queries and only expires agent runs once', async ({
     dashboard.some((q) => q.includes('from repairs') && q.includes('count(')),
   ).toBe(true);
   const reminders = await measure('workbench/reminders');
+  // A pending joiner activates the kit allocator. Keep its three device
+  // batches (held, in stock, returns) and one seat pool separate from the
+  // existing limits on maintenance's own reminder queries.
+  const deviceReads = reminders.filter((q) => q.includes('from devices'));
+  const seatReads = reminders.filter((q) => q.includes('from entitlements'));
+  expect(deviceReads.filter((q) => q.includes('model_id'))).toHaveLength(3);
   expect(
-    reminders.filter((q) => q.includes('from devices')).length,
+    seatReads.filter((q) => q.includes('software_product_id')),
+  ).toHaveLength(1);
+  expect(
+    deviceReads.filter((q) => !q.includes('model_id')).length,
   ).toBeLessThanOrEqual(2);
   expect(
-    reminders.filter((q) => q.includes('from entitlements')).length,
+    seatReads.filter((q) => !q.includes('software_product_id')).length,
   ).toBeLessThanOrEqual(3);
   const overview = await measure('reports/overview');
   expect(overview.filter((q) => q.includes('from entitlements'))).toHaveLength(
@@ -260,7 +450,63 @@ test('enforces the quality manifest for each identity and operation', async ({
   app,
   testApp,
 }) => {
-  const { manifest, identity, login } = await qualityFixture(testApp);
+  const { manifest: original, identity, login } = await qualityFixture(testApp);
+  const again = await seedQualityData(app, password);
+  expect(again.reused).toBe(true);
+  expect(again.manifest).toEqual(original);
+
+  // A marker cannot authorize other people, receipts or notification logs.
+  const saved = await app.container
+    .resolve(databaseManagerToken)
+    .query()
+    .selectFrom('itamSettings')
+    .select('value')
+    .where('key', '=', QUALITY_MARKER)
+    .executeTakeFirstOrThrow();
+  const state =
+    typeof saved.value === 'string' ? JSON.parse(saved.value) : saved.value;
+  for (const [table, omit] of [
+    ['people', (copy: typeof state) => delete copy.records.support.joiner],
+    [
+      'purchaseReceipts',
+      (copy: typeof state) => delete copy.supplement.receiptId,
+    ],
+    [
+      'notificationDispatches',
+      (copy: typeof state) => copy.supplement.deliveries.pop(),
+    ],
+  ] as const) {
+    const copy = structuredClone(state);
+    omit(copy);
+    await expect(assertQualityIsolation(app, copy)).rejects.toThrow(
+      'other business data (' + table + ')',
+    );
+  }
+
+  // Reproduce removing both temporary fixtures, then exercise the regenerated
+  // permissions and subscription in the same API matrix as all other rows.
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  const assignments = await sets.listAssignments(BASIC_READER_ROLE);
+  expect(assignments.map((a) => a.subject.id)).toEqual([
+    identity('basicReader').id,
+  ]);
+  await sets.revoke(assignments[0].id);
+  await sets.delete(BASIC_READER_ROLE);
+  const manager = await login('manager');
+  const removed = await manager.fetch(
+    '/itam/entitlements/' + original.bindings.values.entitlementId,
+    {
+      method: 'DELETE',
+      headers: { origin, 'Idempotency-Key': `${Date.now()}.${randomUUID()}` },
+    },
+  );
+  expect(removed.status).toBe(200);
+  const { manifest } = await seedQualityData(app, password);
+  expect(manifest.identities).toEqual(original.identities);
+  expect(manifest.bindings.values.entitlementId).not.toBe(
+    original.bindings.values.entitlementId,
+  );
+  expect(manifest.entities.devices).toEqual(original.entities.devices);
   const sessions = new Map<string, Awaited<ReturnType<typeof signIn>>>();
   for (const { key } of manifest.identities)
     sessions.set(key, await login(key));
@@ -293,12 +539,30 @@ test('enforces the quality manifest for each identity and operation', async ({
     const kind = kindOf(entry.id);
     for (const { key } of manifest.identities) {
       const read = await send(key, 'GET', entry.readBack!);
+      if (entry.boundary === 'personal') {
+        expect(read.status).toBe(200);
+        expect((await read.text()).includes(entry.markers[0])).toBe(
+          entry.read.includes(key),
+        );
+        const mark = await send(
+          key,
+          'POST',
+          `/api/notificationInApp/messages/${entry.id}/markRead`,
+          {},
+        );
+        expect(mark.ok ? true : mark.status).toBe(
+          entry.write.includes(key) ? true : 404,
+        );
+        continue;
+      }
       if (
         entry.read.includes(key) ? !read.ok : ![403, 404].includes(read.status)
       )
         mismatches.push(`${key} reading ${kind} ${entry.id}: ${read.status}`);
       else if (read.ok && !(await read.text()).includes(entry.markers[0]))
         mismatches.push(`${key} reading ${kind} ${entry.id}: no marker`);
+      if (entry.entity === 'deliveries' || entry.entity === 'notifications')
+        continue;
       const write = await send(key, 'PATCH', entry.readBack!, {
         [ENTITY_ROUTES[kind].markerField]: entry.markers[0],
       });
@@ -363,6 +627,39 @@ test('enforces the quality manifest for each identity and operation', async ({
         `${entry.write.at(-1)} refused ${operation} on ${kind} ${entry.id}: ${response.status} ${await response.text()}`,
       );
   }
+  // Leaving revokes the operator's sign-in but keeps their open order
+  // available to another operator for handover.
+  const operator = manifest.entities.people.find(
+    (person) => person.kind === 'leaver',
+  )!;
+  const personPath = '/api/itam/master/people/' + operator.id;
+  expect(
+    (await send('administrator', 'POST', personPath + '/mark-left', {})).status,
+  ).toBe(200);
+  expect((await send('leaver', 'GET', personPath)).status).toBe(401);
+  const recovery = async () =>
+    (
+      await (
+        await send('administrator', 'GET', personPath + '/recovery')
+      ).json()
+    ).data;
+  expect(await recovery()).toMatchObject({
+    employmentStatus: 'left',
+    account: { disabled: true },
+    owned: [{ id: operator.purchaseOrderId }],
+  });
+  expect(
+    (
+      await send(
+        'manager',
+        'PATCH',
+        '/api/itam/purchase-orders/' + operator.purchaseOrderId,
+        { ownerId: identity('support').id },
+      )
+    ).status,
+  ).toBe(200);
+  expect((await recovery()).owned).toEqual([]);
+
   // Last, the last person a delete list names (a manager) deletes the record.
   for (const entry of manifest.protected.filter(
     (p) => p.on?.some((o) => o.startsWith('DELETE')) && p.write.length,
@@ -420,6 +717,8 @@ test('enforces the quality manifest for each identity and operation', async ({
   for (const id of new Set(manifest.protected.map((p) => p.id))) {
     const entries = manifest.protected.filter((p) => p.id === id);
     expect(entries[0]!.on).toBeUndefined();
+    for (const marker of entries[0]!.markers)
+      expect(entries[0]!.readBack).not.toContain(marker);
     const keys = entries.flatMap((p) => p.on ?? []);
     expect(new Set(keys).size).toBe(keys.length);
   }
@@ -473,11 +772,6 @@ test('enforces the quality manifest for each identity and operation', async ({
         (o) => domain.test(o) && !helper.test(o) && !declared.includes(o),
       ),
   ).toEqual([]);
-
-  // A second start on the same database writes nothing new.
-  const again = await seedQualityData(app, password);
-  expect(again.reused).toBe(true);
-  expect(again.manifest.entities).toEqual(manifest.entities);
 });
 
 test('settings are readable after sign-in but only IT can update them', async ({
@@ -654,6 +948,98 @@ test('enforces attachment grants before every file repository action', async ({
   }
 });
 
+const queued = {
+  id: 'd-1',
+  notificationId: 'n-1',
+  purchaseOrderId: 'po-1',
+  status: 'pending' as const,
+  recipientId: null,
+  messageId: null,
+  lastError: null,
+};
+
+it('waits through a long approval queue and retry until the inbox item exists', async () => {
+  const read = vi
+    .fn<Parameters<typeof waitForApprovalDeliveries>[0]>()
+    .mockResolvedValueOnce([])
+    .mockResolvedValue([queued]);
+  vi.useFakeTimers();
+  try {
+    const waiting = waitForApprovalDeliveries(read, 1);
+    await vi.advanceTimersByTimeAsync(12_000);
+    const calls = read.mock.calls.length;
+    read
+      .mockResolvedValueOnce([
+        {
+          ...queued,
+          status: 'retrying',
+          lastError: { category: 'storage', message: 'try again' },
+        },
+      ])
+      .mockResolvedValueOnce([{ ...queued, status: 'accepted' }])
+      .mockResolvedValue([
+        {
+          ...queued,
+          status: 'accepted',
+          messageId: 'message',
+          recipientId: 'recipient',
+        },
+      ]);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(read).toHaveBeenCalledTimes(calls + 3);
+    await expect(waiting).resolves.toEqual([
+      {
+        id: queued.id,
+        notificationId: queued.notificationId,
+        purchaseOrderId: queued.purchaseOrderId,
+        messageId: 'message',
+        recipientId: 'recipient',
+        status: 'accepted',
+      },
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('stops on the first indeterminate approval result without exposing raw diagnostics', async () => {
+  const read = vi
+    .fn<Parameters<typeof waitForApprovalDeliveries>[0]>()
+    .mockResolvedValue([
+      {
+        ...queued,
+        status: 'unknown',
+        lastError: { code: 'LEASE_EXPIRED', message: 'raw diagnostics' },
+      },
+    ]);
+  await expect(waitForApprovalDeliveries(read, 1)).rejects.toThrow(
+    /^In-app approval delivery d-1 for purchase order po-1 is unknown: LEASE_EXPIRED\.$/,
+  );
+  expect(read).toHaveBeenCalledTimes(1);
+});
+
+test('reports a failed approval delivery even when it has no inbox item', async ({
+  app,
+}) => {
+  const order = randomUUID();
+  const result = await app.container.resolve(notificationServiceToken).send({
+    idempotencyKey: order,
+    source: { type: 'purchaseOrder', referenceId: order },
+    messages: {
+      'in-app': { to: randomUUID(), title: 'Approval', body: 'Test' },
+    },
+  });
+  const delivery = result.deliveries[0];
+  await expect(approvalDeliveries(app, [order], 1)).rejects.toThrow(
+    new RegExp(
+      delivery.id +
+        '.*' +
+        order +
+        '.*failed.*IN_APP_NOTIFICATION_RECIPIENT_NOT_FOUND',
+    ),
+  );
+});
+
 test('refuses a database holding business data it did not write', async ({
   app,
   testApp,
@@ -709,6 +1095,14 @@ it('refuses to start the dataset outside an isolated instance', async () => {
   await expect(start({ 'app.testDataPassword': 'short' })).rejects.toThrow(
     /QUALITY_SEED_PASSWORD/,
   );
+  for (const channel of [
+    undefined,
+    { type: 'smtp' },
+    { type: 'in-app', enabled: false },
+  ])
+    await expect(
+      start({ 'notification.channels.in-app': channel }),
+    ).rejects.toThrow(/in-app notification channel/);
   await expect(start({ 'app.testData': 'perf' })).rejects.toThrow(
     /no performance test data/,
   );
