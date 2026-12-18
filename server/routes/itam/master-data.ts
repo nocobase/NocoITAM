@@ -4,6 +4,7 @@ import type {
 } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
+  apiValidator,
   defineApiRoutes,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
@@ -22,7 +23,6 @@ import {
 import { OWNED_BY_USER, recoveryPlan } from '../../providers/itam/recovery.js';
 import { VIEW_ACTION } from '../../providers/itam-agents/actions.js';
 import {
-  HISTORY_QUERY,
   ItamRecord,
   LIST_QUERY,
   OPT_OUT,
@@ -37,7 +37,7 @@ import {
   principalId,
   readJsonObject,
   decideFor,
-  historyKind,
+  historyQuery,
   decideCollection,
   maybeDecide,
 } from './http.js';
@@ -332,12 +332,13 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
       docs.read({
         summary: "List a master-data record's history",
         operationId: 'listMasterRecordHistory',
-        parameters: [collectionParam, ...HISTORY_QUERY],
+        parameters: [collectionParam],
         response: historyResponse(),
         errors: [404],
         command: 'master history',
         action: read,
       }),
+      apiValidator('query', historyQuery),
       async (context) => {
         const collection = context.req.param('collection');
         try {
@@ -353,16 +354,9 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
               404,
             );
           }
-          const options = parseListOptions(context);
-          const limit = options.pageSize ?? 30;
-          const offset = ((options.page ?? 1) - 1) * limit;
           const subject = { subjectType: collection, subjectId: id };
           return context.json(
-            await history.timeline(subject, {
-              limit,
-              offset,
-              kind: historyKind(context),
-            }),
+            await history.timeline(subject, context.req.valid('query')),
           );
         } catch (error) {
           return errorResponse(context, error);

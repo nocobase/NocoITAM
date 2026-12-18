@@ -1,5 +1,9 @@
 // @vitest-environment node
-import { importExportToken } from '@nocobase/app-plugin-import-export/server/tokens';
+import { toCsv as exportCsv } from '@nocobase/app-plugin-import-export/server/csv';
+import {
+  importExportToken,
+  type RecordExportData,
+} from '@nocobase/app-plugin-import-export/server/tokens';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -140,6 +144,40 @@ describe('CSV import / export and demo data', () => {
     );
     await other.destroy();
     expect(registry.names()).toEqual([]);
+  });
+
+  it('reimports an exported person without changing the phone or notes', async () => {
+    const person = {
+      name: 'Sam',
+      employeeNo: 'E-CSV',
+      phone: '+86 13800000000',
+      notes: '- Original',
+    };
+    const department = await data<{ id: string }>(
+      await post('master/departments', { name: 'Import Dept' }),
+    );
+    const created = await post('master/people', {
+      ...person,
+      departmentId: department.id,
+    });
+    expect(created.status).toBe(201);
+    const { id } = await data<{ id: string }>(created);
+    const exported = await data<RecordExportData>(
+      await get('exports/people?columns=name,employeeNo,phone,notes&q=E-CSV'),
+    );
+    expect(exported.rows).toEqual([expect.objectContaining(person)]);
+    const csv = exportCsv(exported.columns, exported.rows);
+    expect(csv).toContain("'+86 13800000000");
+    expect(csv).toContain("'- Original");
+    const report = await data<Report>(
+      await post('imports/people/commit', { csv }),
+    );
+    expect(report).toMatchObject({
+      creates: 0,
+      errors: 0,
+      rows: [{ status: 'updated', id }],
+    });
+    expect(await data(await get(`master/people/${id}`))).toMatchObject(person);
   });
 
   it('imports people, their status following the dates in the file', async () => {

@@ -1,5 +1,6 @@
 import type { Application } from '@nocobase/app-server/application';
 import {
+  apiValidator,
   defineApiRoutes,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
@@ -23,6 +24,8 @@ import { createCrudRoutes } from './crud-routes.js';
 import {
   OPT_OUT,
   errorResponse,
+  historyPage,
+  historyPageSchema,
   itamAccess,
   itamApi,
   maybeDecide,
@@ -266,31 +269,21 @@ export const stockRoutes: AppApiRouteContribution<Application> =
             operationId: 'listStockItemMovements',
             description:
               'Stock-ins, issues, take-backs and adjustments, newest first.',
-            parameters: [
-              {
-                name: 'page',
-                in: 'query',
-                schema: { type: 'integer', minimum: 1 },
-              },
-              {
-                name: 'pageSize',
-                in: 'query',
-                description: '30 when left out.',
-                schema: { type: 'integer', minimum: 1 },
-              },
-              {
-                name: 'outstanding',
-                in: 'query',
-                description: '`1`: only issues not yet taken back.',
-                schema: { type: 'string', enum: ['1'] },
-              },
-              { name: 'holderType', in: 'query', schema: { type: 'string' } },
-              { name: 'type', in: 'query', schema: { type: 'string' } },
-            ],
             errors: [404],
             command: 'stock movements',
             action: read,
           }),
+          apiValidator(
+            'query',
+            historyPageSchema.extend({
+              outstanding: z
+                .string()
+                .optional()
+                .meta({ description: '`1`: only issues not yet taken back.' }),
+              holderType: z.string().optional(),
+              type: z.string().optional(),
+            }),
+          ),
           async (context) => {
             try {
               const conditions = await decide(context, 'read');
@@ -300,16 +293,13 @@ export const stockRoutes: AppApiRouteContribution<Application> =
                   404,
                 );
               }
-              const url = new URL(context.req.url);
-              const pageSize = Number(url.searchParams.get('pageSize') ?? 30);
-              const page = Number(url.searchParams.get('page') ?? 1);
+              const query = context.req.valid('query');
               return context.json(
                 await stock.movements(context.req.param('id'), {
-                  limit: pageSize,
-                  offset: (page - 1) * pageSize,
-                  outstanding: url.searchParams.get('outstanding') === '1',
-                  holderType: url.searchParams.get('holderType') ?? undefined,
-                  type: url.searchParams.get('type') ?? undefined,
+                  ...historyPage(query),
+                  outstanding: query.outstanding === '1',
+                  holderType: query.holderType,
+                  type: query.type,
                 }),
               );
             } catch (error) {

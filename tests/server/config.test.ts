@@ -37,6 +37,29 @@ describe('application config', () => {
     await rm(configRoot, { recursive: true, force: true });
   });
 
+  it('accepts embedding origins and rejects a path or extra directive in the list', async () => {
+    const file = path.join(configRoot, 'security.yml');
+    for (const [source, valid] of [
+      ['https://www.example.com:8443', true],
+      ['https://www.example.com/path', false],
+      ['https://www.example.com; img-src *', false],
+    ] as const) {
+      await writeFile(
+        file,
+        `security:\n  frameAncestors: [self, '${source}']\n`,
+      );
+      const { config } = await resolveStandaloneAppRuntime(appRuntime, {
+        rootDir: templateRootDir,
+        configPath: file,
+      });
+      expect(config.get('security.frameAncestors')).toEqual(['self', source]);
+      const errors = (await config.validate()).filter(
+        (issue) => issue.path === 'security.frameAncestors',
+      );
+      expect(errors).toHaveLength(valid ? 0 : 1);
+    }
+  });
+
   it('merges the Redis YAML example with the real application defaults', async () => {
     const source = await readFile(
       new URL('../../config.example.yml', import.meta.url),

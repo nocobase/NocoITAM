@@ -3,6 +3,7 @@ import type {
   DatabaseAuthorizationConditions,
   DatabaseAuthorizationParams,
 } from '@nocobase/app-plugin-authorization/server';
+import { apiValidator } from '@nocobase/app-server/router';
 import { Hono, type MiddlewareHandler } from 'hono';
 
 import type { ZodObject, ZodRawShape } from 'zod';
@@ -19,12 +20,11 @@ import type {
 import type { HistoryService } from '../../providers/itam/history.js';
 import type { OperationContext } from '../../providers/itam/devices.js';
 import {
-  HISTORY_QUERY,
   LIST_QUERY,
   OPT_OUT,
   decideFor,
   errorResponse,
-  historyKind,
+  historyQuery,
   historyResponse,
   isUnrestricted,
   operationContextOf,
@@ -242,12 +242,12 @@ export function createCrudRoutes(
       summary: `List ${one}'s history`,
       operationId: `list${api.name}History`,
       description: `What happened to the ${api.noun} and which fields changed, newest first.`,
-      parameters: HISTORY_QUERY,
       response: historyResponse(),
       errors: [404],
       command: `${api.command} history`,
       action: api.action,
     }),
+    apiValidator('query', historyQuery),
     async (context) => {
       try {
         const conditions = await decide(context, 'read');
@@ -258,16 +258,9 @@ export function createCrudRoutes(
             404,
           );
         }
-        const list = parseListOptions(context);
-        const limit = list.pageSize ?? 30;
-        const offset = ((list.page ?? 1) - 1) * limit;
         const subject = { subjectType: options.collection, subjectId: id };
         return context.json(
-          await options.history.timeline(subject, {
-            limit,
-            offset,
-            kind: historyKind(context),
-          }),
+          await options.history.timeline(subject, context.req.valid('query')),
         );
       } catch (error) {
         return errorResponse(context, error);

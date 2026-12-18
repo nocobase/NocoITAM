@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { toCsv } from '../../server/csv.js';
+
 import {
   commitImport,
   previewImport,
@@ -54,6 +56,24 @@ describe('validate and commit', () => {
     kind: 'kind',
     tags: 'tags',
   };
+
+  it('restores escaped text and negative decimal strings before a matched update', async () => {
+    const { definition, written } = memoryImport();
+    const csv = toCsv(
+      ['code', 'name', 'price'],
+      [{ code: 'A-1', name: '\tName', price: '-12.50' }],
+    );
+    const preview = previewImport(definition, csv);
+    expect(preview.sample).toEqual([
+      { code: 'A-1', name: '\tName', price: '-12.50' },
+    ]);
+    const report = await commitImport(definition, csv, preview.mapping, access);
+    expect(report).toMatchObject({ errors: 0, updates: 1 });
+    expect(written.updated[0]).toMatchObject({
+      id: 'p1',
+      values: { name: '\tName', price: -12.5 },
+    });
+  });
 
   it('reads every cell by its type and reports each problem with its line', async () => {
     const { definition, written } = memoryImport();

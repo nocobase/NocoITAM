@@ -24,6 +24,7 @@ import realtime from './realtime.js';
 import i18n from './i18n.js';
 import app from './app.js';
 import api from './api.js';
+import security from './security.js';
 import database from './database.js';
 import snowflake from './snowflake.js';
 import users from './users.js';
@@ -56,6 +57,7 @@ const defaultConfigs: AppConfigFactory<{
   i18n: ReturnType<typeof i18n>;
   app: ReturnType<typeof app>;
   api: ReturnType<typeof api>;
+  security: ReturnType<typeof security>;
   audit: AuditConfig;
   database: ReturnType<typeof database>;
   snowflake: ReturnType<typeof snowflake>;
@@ -88,6 +90,7 @@ const defaultConfigs: AppConfigFactory<{
   i18n,
   app,
   api,
+  security,
   audit,
   database,
   snowflake,

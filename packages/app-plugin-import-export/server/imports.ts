@@ -492,7 +492,8 @@ async function analyse<Access>(
     const explicit: Record<string, unknown> = {};
     for (const field of fields) {
       const column = mapping[field.key];
-      const cell = column ? (raw[column] ?? '').trim() : '';
+      // parseCsv already trims ordinary cells. Keep restored leading tabs and line breaks.
+      const cell = column ? (raw[column] ?? '') : '';
       if (!cell) {
         if (
           field.required &&
