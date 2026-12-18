@@ -89,13 +89,48 @@ export const requireGrant =
     await next();
   };
 
-/** Which stream a history request wants; `all` is the merged timeline. */
-export function historyKind(
-  context: ItamContext,
-): 'all' | 'events' | 'changes' {
-  const kind = new URL(context.req.url).searchParams.get('kind');
-  return kind === 'changes' ? 'changes' : kind === 'events' ? 'events' : 'all';
+// Keep the history default of 30 and the same ceiling as ITAM lists.
+const MAX_HISTORY_PAGE_SIZE = 200;
+const positiveInteger = (fallback: number) =>
+  z.coerce
+    .number()
+    .catch(fallback)
+    .default(fallback)
+    .transform((n) => Math.max(1, Math.trunc(n)));
+
+export const historyPageSchema = z.object({
+  page: positiveInteger(1).meta({ type: 'integer', minimum: 1, default: 1 }),
+  pageSize: positiveInteger(30)
+    .transform((size) => Math.min(MAX_HISTORY_PAGE_SIZE, size))
+    .meta({
+      type: 'integer',
+      minimum: 1,
+      maximum: MAX_HISTORY_PAGE_SIZE,
+      default: 30,
+    }),
+});
+
+export function historyPage({
+  page,
+  pageSize,
+}: z.infer<typeof historyPageSchema>) {
+  return {
+    limit: pageSize,
+    offset: Math.min(Number.MAX_SAFE_INTEGER, (page - 1) * pageSize),
+  };
 }
+
+export const historyQuery = historyPageSchema
+  .extend({
+    kind: z
+      .enum(['all', 'events', 'changes'])
+      .catch('all')
+      .default('all')
+      .meta({
+        description: 'Events, field changes, or both merged (the default).',
+      }),
+  })
+  .transform(({ kind, ...page }) => ({ ...historyPage(page), kind }));
 
 /** Decides an action on another collection than the route's own (related lists). */
 export async function decideCollection(
@@ -421,19 +456,6 @@ export const LIST_QUERY: readonly RouteParameter[] = [
     { type: 'object', additionalProperties: true },
   ),
   query('ids', 'Only these records, comma-separated ids.', { type: 'string' }),
-];
-
-/** The query a history reads. */
-export const HISTORY_QUERY: readonly RouteParameter[] = [
-  query('page', 'The page, from 1.', { type: 'integer', minimum: 1 }),
-  query('pageSize', 'Entries per page (30 when left out).', {
-    type: 'integer',
-    minimum: 1,
-  }),
-  query('kind', 'Events, field changes, or both merged (the default).', {
-    type: 'string',
-    enum: ['all', 'events', 'changes'],
-  }),
 ];
 
 /**

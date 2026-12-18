@@ -563,6 +563,41 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect(listed.map((row) => row.id)).toEqual([subscription.id]);
   });
 
+  it('escapes formula-like ledger cells while keeping the UTF-8 BOM and ordinary text', async () => {
+    const device = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'CSV',
+    });
+    const names = [
+      '=1+1',
+      '+2',
+      '-3',
+      '@name',
+      '\ttext',
+      '\rtext',
+      '\ntext',
+      'Office-1',
+    ];
+    for (const name of names) {
+      // Existing and imported records can contain leading whitespace the form trims.
+      await app.db.database
+        .query()
+        .updateTable('devices')
+        .set({ name })
+        .where('id', '=', device.id)
+        .execute();
+      const response = await get('reports/ledger?format=csv');
+      expect(response.status).toBe(200);
+      const csv = Buffer.from(await response.arrayBuffer()).toString('utf8');
+      expect(csv.startsWith('\uFEFF# devices\n')).toBe(true);
+      const expected = name === 'Office-1' ? name : `'${name}`;
+      expect(csv).toContain(
+        `,${/[\r\n]/.test(name) ? `"${expected}"` : expected},MacBook Pro 14,`,
+      );
+    }
+  });
+
   it('reports unlimited-seat licences as neither over-allocated nor idle', async () => {
     const licence = (name: string, body: Record<string, unknown>) =>
       create('entitlements', {

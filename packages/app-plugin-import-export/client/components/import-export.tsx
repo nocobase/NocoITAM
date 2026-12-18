@@ -122,15 +122,6 @@ function download(text: string, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-const textOf = (value: unknown): string =>
-  value === null || value === undefined
-    ? ''
-    : typeof value === 'string'
-      ? value
-      : typeof value === 'number' || typeof value === 'boolean'
-        ? String(value)
-        : JSON.stringify(value);
-
 /** What the reader calls the fields and options, for the server to read their file by. */
 function labelsFor(
   fields: readonly RecordImportField[],
@@ -212,7 +203,7 @@ export function ImportExport({
           column,
           row[column] === null || row[column] === undefined
             ? ''
-            : (valueLabel?.(column, row[column]) ?? textOf(row[column])),
+            : (valueLabel?.(column, row[column]) ?? row[column]),
         ]),
       ),
     );

@@ -6,15 +6,17 @@ CSV import and export for the collections an application registers. The import i
 
 Register the plugin, register each collection from a server provider's `boot()` through `importExportToken`, and render `ImportExport` on the list. The plugin's skill, [`skills/nocobase-app-plugin-import-export`](skills/nocobase-app-plugin-import-export/SKILL.md), describes the contract, the routes under `/api/importExport` and a complete example.
 
+The CSV writer prefixes text starting with `=`, `+`, `-`, `@`, tab, carriage return or line feed with an apostrophe so spreadsheets treat it as text. A later import retains the apostrophe. Numeric values stay numeric.
+
 ## Public exports
 
-| Export                              | What it is                                                         |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `./server`                          | The server plugin: the registry provider and the routes.           |
-| `./server/tokens`                   | `importExportToken` and the registration, import and report types. |
-| `./server/csv`                      | `parseCsv()` and `toCsv()` (RFC 4180, BOM on output).              |
-| `./client`                          | The client plugin, which registers the component's translations.   |
-| `./client/components/import-export` | `ImportExport`, the toolbar buttons and the wizard.                |
+| Export                              | What it is                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| `./server`                          | The server plugin: the registry provider and the routes.                |
+| `./server/tokens`                   | `importExportToken` and the registration, import and report types.      |
+| `./server/csv`                      | `parseCsv()`, `toCsv()` (UTF-8 BOM) and `csvCell()` for a single field. |
+| `./client`                          | The client plugin, which registers the component's translations.        |
+| `./client/components/import-export` | `ImportExport`, the toolbar buttons and the wizard.                     |
 
 ## Verification
 

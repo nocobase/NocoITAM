@@ -23,6 +23,11 @@ export const securityHeadersHttpMiddleware = defineHttpMiddleware<Application>({
   register(router) {
     router.use('*', async (context, next) => {
       await next();
+      context.header('X-Content-Type-Options', 'nosniff');
+      if (!context.res.headers.has('Referrer-Policy'))
+        context.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+      if (!context.res.headers.has('X-Frame-Options'))
+        context.header('X-Frame-Options', 'SAMEORIGIN');
       context.header(
         'Content-Security-Policy',
         "img-src 'self' data: blob:",

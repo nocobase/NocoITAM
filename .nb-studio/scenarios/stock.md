@@ -5,6 +5,11 @@ function: Stock and holdings
 ```json
 [
   {
+    "key": "stock.movementPages",
+    "title": "An operator pages through a long stock movement log",
+    "expected": "The log shows 30 movements by default. A request for more than 200 movements returns 200, and the next page starts at movement 201."
+  },
+  {
     "key": "stock.issuedThisMonth",
     "title": "An operator checks how many accessories were issued this month",
     "expected": "The total includes issues from local midnight on the first day of the month and excludes issues from the previous month."

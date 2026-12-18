@@ -16,6 +16,8 @@ describe('security headers', () => {
     securityHeadersHttpMiddleware.register(router, undefined as never);
     router.get('/restricted', (context) => {
       context.header('Content-Security-Policy', "default-src 'none'");
+      context.header('Referrer-Policy', 'no-referrer');
+      context.header('X-Frame-Options', 'DENY');
       return context.text('ok');
     });
     router.get('*', (context) => context.text('ok'));
@@ -31,6 +33,8 @@ describe('security headers', () => {
 
   it('appends the image policy to an existing route policy', async () => {
     const response = await respond('/restricted');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
     expect(response.headers.get('content-security-policy')).toBe(
       "default-src 'none', img-src 'self' data: blob:",
     );
@@ -39,6 +43,11 @@ describe('security headers', () => {
   it('applies to every path, the API included', async () => {
     for (const path of ['/', '/api/itam/devices', '/main/login']) {
       const response = await respond(path);
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(response.headers.get('referrer-policy')).toBe(
+        'strict-origin-when-cross-origin',
+      );
+      expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
       expect(response.headers.get('content-security-policy')).toContain(
         "img-src 'self'",
       );

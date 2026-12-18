@@ -54,6 +54,16 @@ export function parseCsv(text: string): CsvTable {
   };
 }
 
+/** Spreadsheet readers can evaluate text even inside a quoted CSV field. */
+export function csvCell(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number' || typeof value === 'boolean')
+    return String(value);
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  const safe = /^[=+@\t\r\n-]/.test(text) ? `'${text}` : text;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
 /**
  * Writes `rows` by `columns`, with a byte order mark so Excel reads it as
  * UTF-8. `header` is the first line when the columns go by other names.
@@ -63,19 +73,8 @@ export function toCsv(
   rows: readonly Readonly<Record<string, unknown>>[],
   header: readonly string[] = columns,
 ): string {
-  const escape = (value: unknown) => {
-    const text =
-      value === null || value === undefined
-        ? ''
-        : typeof value === 'string'
-          ? value
-          : typeof value === 'number' || typeof value === 'boolean'
-            ? String(value)
-            : JSON.stringify(value);
-    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  const lines = [header.map(escape).join(',')];
+  const lines = [header.map(csvCell).join(',')];
   for (const row of rows)
-    lines.push(columns.map((column) => escape(row[column])).join(','));
+    lines.push(columns.map((column) => csvCell(row[column])).join(','));
   return `\uFEFF${lines.join('\n')}\n`;
 }
