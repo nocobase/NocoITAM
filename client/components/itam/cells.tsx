@@ -25,7 +25,7 @@ import type { ReactElement } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import type { FieldDefinition } from '@/lib/itam/fields';
-import { formatDate, formatMoney, text } from '@/lib/itam/format';
+import { formatDate, formatMoney, formatNumber, text } from '@/lib/itam/format';
 import { referenceRoute, type ReferenceNames } from '@/lib/itam/references';
 import { isTreeReference } from '@/lib/itam/tree';
 
@@ -134,7 +134,7 @@ export function FieldValue({
   /** A sign-in in full (detail) or as its 启用 / 已停用 tag (a list column). */
   readonly accountShow?: 'full' | 'tag';
 }): ReactElement | null {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (value === null || value === undefined || value === '') {
     return <span className='text-muted-foreground'>—</span>;
   }
@@ -149,7 +149,9 @@ export function FieldValue({
       );
     case 'money':
       return (
-        <span className='tabular-nums'>{formatMoney(value, currency)}</span>
+        <span className='tabular-nums'>
+          {formatMoney(value, currency, i18n.language)}
+        </span>
       );
     case 'select':
     case 'multiselect': {
@@ -215,7 +217,11 @@ export function FieldValue({
         </span>
       );
     case 'number':
-      return <span className='tabular-nums'>{text(value)}</span>;
+      return (
+        <span className='tabular-nums'>
+          {formatNumber(value, i18n.language)}
+        </span>
+      );
     case 'url': {
       // An address out of the application (2026-10-21; plain text with an
       // icon until then): underlined in the text's own colour with the

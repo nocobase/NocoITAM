@@ -72,11 +72,27 @@ export function relativeTime(
   return formatDate(date);
 }
 
-export function formatMoney(value: unknown, currency?: string | null): string {
+/**
+ * A number in the interface language's digits and grouping (2026-12-18):
+ * 1,234 in English. What is not a number reads as it was stored.
+ */
+export function formatNumber(value: unknown, language?: string): string {
   if (value === null || value === undefined || value === '') return '';
   const amount = Number(value);
   if (!Number.isFinite(amount)) return text(value);
-  const formatted = amount.toLocaleString(undefined, {
+  return new Intl.NumberFormat(language || undefined).format(amount);
+}
+
+/** An amount with two decimals, grouped for `language` (the browser's without one). */
+export function formatMoney(
+  value: unknown,
+  currency?: string | null,
+  language?: string,
+): string {
+  if (value === null || value === undefined || value === '') return '';
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return text(value);
+  const formatted = amount.toLocaleString(language || undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });

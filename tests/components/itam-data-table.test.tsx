@@ -62,3 +62,33 @@ it('keeps the rows a failed refresh had, and says they are the previous ones', (
     'listFeedback.refreshFailed',
   );
 });
+
+// Numbers read from the right, header and cells alike (2026-12-18); a code
+// keeps the start alignment.
+it('aligns a numeric column to the right and leaves text columns alone', () => {
+  render(
+    <MemoryRouter>
+      <DataTable<{ id: string; name: string; quantity: number }>
+        columns={[
+          { key: 'name', header: 'Code', render: (row) => row.name },
+          {
+            key: 'quantity',
+            header: 'Quantity',
+            numeric: true,
+            sortable: true,
+            render: (row) => row.quantity,
+          },
+        ]}
+        rows={[{ id: '1', name: 'ACC-0001', quantity: 1200 }]}
+        sort={{ field: 'name', order: 'asc' }}
+        onSortChange={() => {}}
+      />
+    </MemoryRouter>,
+  );
+  const [code, quantity] = screen.getAllByRole('columnheader');
+  expect(code).not.toHaveClass('text-right');
+  expect(quantity).toHaveClass('text-right');
+  const cells = screen.getAllByRole('cell');
+  expect(cells[0]).not.toHaveClass('text-right');
+  expect(cells[1]).toHaveClass('text-right', 'tabular-nums');
+});

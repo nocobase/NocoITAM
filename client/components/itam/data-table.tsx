@@ -34,6 +34,13 @@ export interface DataTableColumn<T> {
    */
   readonly contentClassName?: string;
   readonly width?: string;
+  /**
+   * A number — a quantity, an amount, a count (2026-12-18): the header and
+   * the cells read from the right, with figures of one width, so the digits
+   * of every row line up. The value comes formatted for the interface
+   * language; codes and other text keep the default start alignment.
+   */
+  readonly numeric?: boolean;
 }
 
 export interface DataTableProps<T extends { readonly id: string }> {
@@ -129,7 +136,10 @@ export function DataTable<T extends { readonly id: string }>({
                 return (
                   <TableHead
                     key={column.key}
-                    className={column.className}
+                    className={cn(
+                      column.className,
+                      column.numeric && 'text-right',
+                    )}
                     style={{ width: column.width }}
                   >
                     {column.sortable && onSortChange ? (
@@ -185,12 +195,23 @@ export function DataTable<T extends { readonly id: string }>({
                     {columns.map((column) => (
                       <TableCell
                         key={column.key}
-                        className={cn(column.className, column.cellClassName)}
+                        className={cn(
+                          column.className,
+                          column.numeric && 'text-right tabular-nums',
+                          column.cellClassName,
+                        )}
                       >
                         {/* One line per row (2026-10-15), cut short past
                             20rem (`CellText`); the table scrolls sideways
                             when wider than the page. */}
-                        <CellText className={column.contentClassName}>
+                        <CellText
+                          className={cn(
+                            // The content box hugs the right edge too, in a
+                            // cell wider than its 20rem cut.
+                            column.numeric && 'ml-auto',
+                            column.contentClassName,
+                          )}
+                        >
                           {column.render(row)}
                         </CellText>
                       </TableCell>
