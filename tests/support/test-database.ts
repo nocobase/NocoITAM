@@ -27,13 +27,20 @@ export interface TestDatabase {
  * the application runs there too. `destroy()` drops it again.
  */
 export async function createTestDatabase(): Promise<TestDatabase> {
-  const test = await openTestDatabase();
+  // Every test starts from one migrated template, copied rather than
+  // migrated again (2026-12-18): applying the migrations took about ten
+  // seconds per test on SQLite, most of each logic test's time. The copy is
+  // the test's own database, built once per run and shared by the workers;
+  // a change to a migration file builds a new template.
+  const test = await openTestDatabase({
+    template: true,
+    migrations: [{ packageName: 'itam', directory: migrationsDirectory }],
+  });
   const migrator = createMigrator({
     database: test.database,
     packageName: 'itam',
     directory: migrationsDirectory,
   });
-  await migrator.latest();
   return {
     database: test.database,
     migrator,
