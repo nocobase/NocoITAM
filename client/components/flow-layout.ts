@@ -88,7 +88,18 @@ export function flowLabelLines(text: string): string[] {
 }
 
 type ElkConstructor = new (args?: ELKConstructorArguments) => ELK;
-let elkPromise: Promise<ELK> | undefined;
+
+/** What lays a graph out: ELK in a worker, or on the main thread. */
+interface LayoutEngine {
+  layout(graph: ElkNode): Promise<ElkNode>;
+  /** Set on the worker's engine: stops the worker. */
+  readonly terminate?: () => void;
+}
+
+/** The worker could not start, or stopped: not something wrong with a graph. */
+class WorkerFailed extends Error {}
+
+let enginePromise: Promise<LayoutEngine> | undefined;
 
 /** elkjs is CommonJS: NodeNext and Vite expose its constructor differently. */
 function elkConstructor(module: { default: unknown }): ElkConstructor {
@@ -114,32 +125,73 @@ function elkWorker(url: string): Worker {
   return new Worker(stub);
 }
 
+async function mainThreadEngine(): Promise<LayoutEngine> {
+  const Elk = elkConstructor(await import('elkjs/lib/elk.bundled.js'));
+  const elk = new Elk();
+  return { layout: (graph) => elk.layout(graph) };
+}
+
+/**
+ * ELK in a worker. elkjs only listens for the worker's messages, so a script
+ * that fails to load — after the worker was created, asynchronously — would
+ * leave every layout waiting; the worker's own error events end them here.
+ */
+async function workerEngine(): Promise<LayoutEngine> {
+  const [api, script] = await Promise.all([
+    import('elkjs/lib/elk-api.js'),
+    import('elkjs/lib/elk-worker.min.js?url'),
+  ]);
+  const Elk = elkConstructor(api);
+  let fail: (reason: WorkerFailed) => void = () => undefined;
+  const failed = new Promise<never>((_, reject) => {
+    fail = reject;
+  });
+  // Rejected with nothing waiting on it when no layout is under way.
+  failed.catch(() => undefined);
+  let worker: Worker | undefined;
+  const elk = new Elk({
+    workerFactory: () => {
+      worker = elkWorker(script.default);
+      const broken = () => fail(new WorkerFailed('The layout worker failed'));
+      worker.addEventListener('error', broken);
+      worker.addEventListener('messageerror', broken);
+      return worker;
+    },
+  });
+  return {
+    layout: (graph) => Promise.race([elk.layout(graph), failed]),
+    terminate: () => worker?.terminate(),
+  };
+}
+
 /**
  * ELK, laying graphs out in a Web Worker.
  *
  * Application change (ITAM, 2026-12-18): the bundled ELK (1.4 MB) ran on the
  * main thread, and laying out the five lifecycles of 设置 → 流程 blocked the
  * page for most of a second. Now the page loads only ELK's small API and the
- * layout runs in the worker; where no worker can start, the bundled ELK runs
- * as before.
+ * layout runs in the worker; where no worker can start, or the one started
+ * fails, the bundled ELK runs on the main thread as before.
  */
-function getElk(): Promise<ELK> {
-  return (elkPromise ??= (async () => {
-    if (typeof Worker === 'function') {
-      try {
-        const [api, worker] = await Promise.all([
-          import('elkjs/lib/elk-api.js'),
-          import('elkjs/lib/elk-worker.min.js?url'),
-        ]);
-        const Elk = elkConstructor(api);
-        return new Elk({ workerFactory: () => elkWorker(worker.default) });
-      } catch {
-        // No worker here: lay out on the main thread.
-      }
-    }
-    const Elk = elkConstructor(await import('elkjs/lib/elk.bundled.js'));
-    return new Elk();
-  })());
+function getEngine(): Promise<LayoutEngine> {
+  return (enginePromise ??=
+    typeof Worker === 'function'
+      ? workerEngine().catch(mainThreadEngine)
+      : mainThreadEngine());
+}
+
+async function layoutGraph(graph: ElkNode): Promise<ElkNode> {
+  const engine = await getEngine();
+  try {
+    return await engine.layout(graph);
+  } catch (error) {
+    if (!(error instanceof WorkerFailed)) throw error;
+    // The failed worker is not used again: this and every later layout run
+    // on the main thread.
+    engine.terminate?.();
+    enginePromise = mainThreadEngine();
+    return (await enginePromise).layout(graph);
+  }
 }
 
 /** Layout and route the same graph, including cycles, parallel edges and self-transitions. */
@@ -171,8 +223,7 @@ export async function layoutFlowDiagram(
   const nodeIds = new Map(
     graph.nodes.map((node, index) => [node.id, `n${index}`]),
   );
-  const elk = await getElk();
-  const result = await elk.layout<ElkNode>({
+  const result = await layoutGraph({
     id: 'root',
     layoutOptions: {
       'elk.algorithm': 'layered',

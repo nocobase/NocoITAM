@@ -16,9 +16,10 @@ export {
   type GlobalSearchRow,
   type GlobalSearchSource,
   type GlobalSearchState,
-} from './components/global-search.js';
-// The dialog is a module of its own, so an application can load it when the
-// box first opens (`import('@nocobase/app-plugin-global-search/client/components/global-search-dialog')`).
+} from './components/global-search-provider.js';
+// The provider and the dialog are modules of their own, so an application can
+// load the dialog when the box first opens; `./client/components/global-search`
+// still exports both.
 export {
   GlobalSearchDialog,
   type GlobalSearchDialogProps,

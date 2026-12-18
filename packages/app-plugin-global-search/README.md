@@ -8,12 +8,14 @@ Register the plugin, register each record group from a server provider's `boot()
 
 ## Public exports
 
-| Export                              | What it is                                                                                      |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `./server`                          | The server plugin: the registry provider and `GET /api/globalSearch/records`.                   |
-| `./server/tokens`                   | `globalSearchToken` and the group and match types.                                              |
-| `./client`                          | The client plugin (the dialog's translations) and the components, hooks and types below.        |
-| `./client/components/global-search` | `GlobalSearchProvider`, `useGlobalSearch`, `GlobalSearchDialog`, `matchesSearch`, the shortcut. |
+| Export                                       | What it is                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `./server`                                   | The server plugin: the registry provider and `GET /api/globalSearch/records`.                   |
+| `./server/tokens`                            | `globalSearchToken` and the group and match types.                                              |
+| `./client`                                   | The client plugin (the dialog's translations) and the components, hooks and types below.        |
+| `./client/components/global-search`          | `GlobalSearchProvider`, `useGlobalSearch`, `GlobalSearchDialog`, `matchesSearch`, the shortcut. |
+| `./client/components/global-search-provider` | The provider, its hook, `matchesSearch` and the shortcut, without the dialog.                   |
+| `./client/components/global-search-dialog`   | `GlobalSearchDialog` alone, for an application that loads it when the box first opens.          |
 
 ## Verification
 

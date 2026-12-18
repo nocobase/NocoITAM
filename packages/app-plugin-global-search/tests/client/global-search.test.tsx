@@ -3,18 +3,21 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useEffect, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+// The entry the README documents, which still exports the dialog beside the
+// provider (2026-12-18).
 import {
+  GlobalSearchDialog,
   GlobalSearchProvider,
   matchesSearch,
   useGlobalSearch,
   type GlobalSearchAnswerProps,
+  type GlobalSearchDialogProps,
   type GlobalSearchRecordGroup,
   type GlobalSearchSource,
 } from '../../client/components/global-search.js';
-import {
-  GlobalSearchDialog,
-  type GlobalSearchDialogProps,
-} from '../../client/components/global-search-dialog.js';
+import * as dialogModule from '../../client/components/global-search-dialog.js';
+import * as providerModule from '../../client/components/global-search-provider.js';
+import * as clientEntry from '../../client/index.js';
 import globalSearch from '../../client/plugin.js';
 
 // cmdk measures its list and scrolls the selection into view; jsdom has
@@ -134,6 +137,21 @@ const type = async (text: string) => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   });
 };
+
+/**
+ * `./client/components/global-search` keeps exporting what it always did,
+ * the dialog included, now that the provider and the dialog are modules of
+ * their own an application can load apart (2026-12-18).
+ */
+describe('the client entries', () => {
+  it('export the same provider and dialog from every entry', () => {
+    expect(GlobalSearchDialog).toBe(dialogModule.GlobalSearchDialog);
+    expect(GlobalSearchProvider).toBe(providerModule.GlobalSearchProvider);
+    expect(clientEntry.GlobalSearchDialog).toBe(GlobalSearchDialog);
+    expect(clientEntry.GlobalSearchProvider).toBe(GlobalSearchProvider);
+    expect(clientEntry.useGlobalSearch).toBe(useGlobalSearch);
+  });
+});
 
 describe('matchesSearch', () => {
   it('matches every word, in any order, ignoring case', () => {

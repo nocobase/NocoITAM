@@ -1,5 +1,17 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
+import { Activity } from 'react';
+import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import AssistantDock from '../../client/components/itam/ai/assistant-dock.js';
@@ -153,6 +165,74 @@ it('stays away where it would cover the page, and when switched off', () => {
   state.dock = false;
   const { container } = at('/devices');
   expect(container.querySelector('textarea')).toBeNull();
+});
+
+/**
+ * Leaving for a page without the dock and coming back keeps what was typed
+ * (2026-12-18): the dock stays mounted, hidden, rather than being dropped
+ * and loaded again empty.
+ */
+it('keeps the draft across a page without the dock', async () => {
+  let navigate: NavigateFunction = () => undefined;
+  function Navigator() {
+    navigate = useNavigate();
+    return null;
+  }
+  render(
+    <MemoryRouter initialEntries={['/devices']}>
+      <Navigator />
+      <AssistantDockSlot />
+    </MemoryRouter>,
+  );
+  const box = await screen.findByRole('textbox', {
+    name: 'ai.dock.placeholder',
+  });
+  fireEvent.change(box, { target: { value: 'Which laptops are idle?' } });
+  expect(document.documentElement.dataset.askDock).toBe('');
+
+  await act(() => navigate('/'));
+  expect(
+    screen.queryByRole('textbox', { name: 'ai.dock.placeholder' }),
+  ).toBeNull();
+  // Hidden, it keeps no room at the foot of the page.
+  expect(document.documentElement.dataset.askDock).toBeUndefined();
+
+  await act(() => navigate('/devices'));
+  expect(
+    screen.getByRole('textbox', { name: 'ai.dock.placeholder' }),
+  ).toHaveValue('Which laptops are idle?');
+});
+
+// What keeps the hidden dock's queries quiet: a hidden `Activity` runs no
+// effects, so its queries are not observed and a refresh leaves them be.
+it('does not refetch a query under a hidden Activity', async () => {
+  const client = new QueryClient();
+  let reads = 0;
+  function Reader() {
+    useQuery({
+      queryKey: ['itam', 'probe'],
+      queryFn: () => {
+        reads += 1;
+        return reads;
+      },
+    });
+    return null;
+  }
+  const view = (mode: 'visible' | 'hidden') => (
+    <QueryClientProvider client={client}>
+      <Activity mode={mode}>
+        <Reader />
+      </Activity>
+    </QueryClientProvider>
+  );
+  const { rerender } = render(view('visible'));
+  await waitFor(() => expect(reads).toBe(1));
+  rerender(view('hidden'));
+  await act(() => client.invalidateQueries({ queryKey: ['itam'] }));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(reads).toBe(1);
+  rerender(view('visible'));
+  await waitFor(() => expect(reads).toBe(2));
 });
 
 // The header's ✨ button opens the assistant on a phone; the round button

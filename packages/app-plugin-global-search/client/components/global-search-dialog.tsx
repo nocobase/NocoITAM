@@ -22,7 +22,7 @@ import {
   type GlobalSearchSource,
   type GlobalSearchState,
   type Mode,
-} from './global-search.js';
+} from './global-search-provider.js';
 import {
   CommandEmpty,
   CommandGroup,
