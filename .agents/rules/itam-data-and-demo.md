@@ -474,3 +474,11 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   the CLI, `pnpm nocobase demo-mode data reset --force`. The API still
   answers any administrator: hiding the buttons stops the casual reset, not
   a determined one.
+- **Demo Mode under `pnpm dev`** (2026-12-18). `vite.config.ts` keeps
+  `@nocobase/app-plugin-demo-mode` out of Vite's dependency pre-bundling.
+  Vite pre-bundles its `.ts` entries but cannot pre-bundle the `.tsx` entry
+  of `/client/settings`, so the Demo data page held a second copy of the
+  plugin's demo context and said "This application is not a demo" on a
+  demo, under `pnpm dev` only. The browser tests against a development
+  server timed out on it. A build has one copy; remove the exclusion only
+  once the plugin's entries are all pre-bundled together.

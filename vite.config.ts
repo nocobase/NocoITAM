@@ -76,6 +76,16 @@ export default createAppViteConfig(async (environment) => {
           }
         : {}),
     },
+    // Application change (ITAM, 2026-12-18): serve Demo Mode's client from
+    // source, as one copy. Vite pre-bundles the plugin's `.ts` entries
+    // (`/client`, `/client/menu`) but cannot pre-bundle the `.tsx` entry of
+    // `/client/settings`, so in development the Demo data page read its own
+    // copy of the plugin's demo context, which nothing provides, and said
+    // "This application is not a demo" on a demo. A build has one copy and
+    // was not affected.
+    optimizeDeps: {
+      exclude: ['@nocobase/app-plugin-demo-mode'],
+    },
     resolve: {
       dedupe: ['react', 'react-dom', 'react-router'],
       // Application change (ITAM): the application's code imports through
