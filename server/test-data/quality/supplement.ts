@@ -1,5 +1,9 @@
 import type { Application } from '@nocobase/app-server/application';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
+import type {
+  NotificationDeliveryStatus,
+  NotificationErrorRecord,
+} from '@nocobase/app-plugin-notification/server';
 import { databaseManagerToken } from '@nocobase/db';
 
 import { unrestricted } from '../../providers/itam/authz-filter.js';
@@ -283,40 +287,78 @@ export async function createSupplement(
   };
 }
 
-// Both lifecycle effects and in-app delivery run on the local job queue.
-// Only record a delivery after the inbox item and its accepted status agree.
+type DeliveryRow = Omit<Delivery, 'messageId' | 'recipientId' | 'status'> & {
+  messageId: string | null;
+  recipientId: string | null;
+  status: NotificationDeliveryStatus;
+  lastError: NotificationErrorRecord | string | null;
+};
+
 export async function approvalDeliveries(
   app: Application,
   orders: string[],
   expected: number,
 ) {
   const database = app.container.resolve(databaseManagerToken);
-  const started = performance.now();
+  // A failed delivery has no inbox item. Keep it visible to the waiter.
+  return waitForApprovalDeliveries(
+    () =>
+      database
+        .query()
+        .selectFrom('notificationDeliveries as d')
+        .innerJoin('notificationDispatches as n', 'n.id', 'd.notificationId')
+        .leftJoin('notificationInAppItems as i', 'i.deliveryId', 'd.id')
+        .select([
+          'd.id as id',
+          'd.notificationId as notificationId',
+          'i.id as messageId',
+          'i.userId as recipientId',
+          'n.sourceReferenceId as purchaseOrderId',
+          'd.status as status',
+          'd.lastError as lastError',
+        ])
+        .where('n.sourceType', '=', 'purchaseOrder')
+        .where('n.sourceReferenceId', 'in', orders)
+        .where('d.channelName', '=', 'in-app')
+        .orderBy('d.id', 'asc')
+        .execute<DeliveryRow>(),
+    expected,
+  );
+}
+
+// Lifecycle effects and in-app delivery share the local job queue. Back off
+// while jobs are pending or retrying, without imposing a deadline on startup.
+export async function waitForApprovalDeliveries(
+  read: () => Promise<DeliveryRow[]>,
+  expected: number,
+): Promise<Delivery[]> {
+  let interval = 50;
   for (;;) {
-    const rows = await database
-      .query()
-      .selectFrom('notificationInAppItems as i')
-      .innerJoin('notificationDeliveries as d', 'd.id', 'i.deliveryId')
-      .innerJoin('notificationDispatches as n', 'n.id', 'd.notificationId')
-      .select([
-        'd.id as id',
-        'd.notificationId as notificationId',
-        'i.id as messageId',
-        'i.userId as recipientId',
-        'n.sourceReferenceId as purchaseOrderId',
-        'd.status as status',
-      ])
-      .where('n.sourceType', '=', 'purchaseOrder')
-      .where('n.sourceReferenceId', 'in', orders)
-      .where('d.channelName', '=', 'in-app')
-      .where('d.status', '=', 'accepted')
-      .orderBy('d.id', 'asc')
-      .execute<Delivery>();
-    if (rows.length >= expected) return rows;
-    if (performance.now() - started > 10000)
-      throw new Error(
-        `Expected ${expected} accepted in-app approval deliveries, found ${rows.length}.`,
-      );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    const accepted: Delivery[] = [];
+    for (const { messageId, recipientId, lastError, ...row } of await read()) {
+      // A zero-count read only discovers existing inbox items for isolation.
+      if (
+        expected > 0 &&
+        (row.status === 'failed' || row.status === 'unknown')
+      ) {
+        const error =
+          typeof lastError === 'string'
+            ? (JSON.parse(lastError) as NotificationErrorRecord | null)
+            : lastError;
+        // Provider messages may contain SQL or message content. Report the
+        // diagnostic code and category without logging the raw payload.
+        const reason = [error?.category, error?.code]
+          .filter(Boolean)
+          .join(' / ');
+        throw new Error(
+          `In-app approval delivery ${row.id} for purchase order ${row.purchaseOrderId} is ${row.status}: ${reason || `see notification log ${row.notificationId} for details`}.`,
+        );
+      }
+      if (row.status === 'accepted' && messageId && recipientId)
+        accepted.push({ ...row, messageId, recipientId });
+    }
+    if (accepted.length >= expected) return accepted;
+    await new Promise((resolve) => setTimeout(resolve, interval));
+    interval = Math.min(interval * 2, 1000);
   }
 }

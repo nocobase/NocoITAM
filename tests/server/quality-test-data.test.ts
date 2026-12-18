@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -22,6 +23,10 @@ import {
   seedQualityData,
   type QualityManifest,
 } from '../../server/test-data/quality/seed.js';
+import {
+  approvalDeliveries,
+  waitForApprovalDeliveries,
+} from '../../server/test-data/quality/supplement.js';
 
 // The quality test dataset (server/test-data/, APP_TEST_DATA=quality): built
 // at startup, and its read and write lists agree with what the API does.
@@ -941,6 +946,98 @@ test('enforces attachment grants before every file repository action', async ({
   } finally {
     await sets.delete(key);
   }
+});
+
+const queued = {
+  id: 'd-1',
+  notificationId: 'n-1',
+  purchaseOrderId: 'po-1',
+  status: 'pending' as const,
+  recipientId: null,
+  messageId: null,
+  lastError: null,
+};
+
+it('waits through a long approval queue and retry until the inbox item exists', async () => {
+  const read = vi
+    .fn<Parameters<typeof waitForApprovalDeliveries>[0]>()
+    .mockResolvedValueOnce([])
+    .mockResolvedValue([queued]);
+  vi.useFakeTimers();
+  try {
+    const waiting = waitForApprovalDeliveries(read, 1);
+    await vi.advanceTimersByTimeAsync(12_000);
+    const calls = read.mock.calls.length;
+    read
+      .mockResolvedValueOnce([
+        {
+          ...queued,
+          status: 'retrying',
+          lastError: { category: 'storage', message: 'try again' },
+        },
+      ])
+      .mockResolvedValueOnce([{ ...queued, status: 'accepted' }])
+      .mockResolvedValue([
+        {
+          ...queued,
+          status: 'accepted',
+          messageId: 'message',
+          recipientId: 'recipient',
+        },
+      ]);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(read).toHaveBeenCalledTimes(calls + 3);
+    await expect(waiting).resolves.toEqual([
+      {
+        id: queued.id,
+        notificationId: queued.notificationId,
+        purchaseOrderId: queued.purchaseOrderId,
+        messageId: 'message',
+        recipientId: 'recipient',
+        status: 'accepted',
+      },
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('stops on the first indeterminate approval result without exposing raw diagnostics', async () => {
+  const read = vi
+    .fn<Parameters<typeof waitForApprovalDeliveries>[0]>()
+    .mockResolvedValue([
+      {
+        ...queued,
+        status: 'unknown',
+        lastError: { code: 'LEASE_EXPIRED', message: 'raw diagnostics' },
+      },
+    ]);
+  await expect(waitForApprovalDeliveries(read, 1)).rejects.toThrow(
+    /^In-app approval delivery d-1 for purchase order po-1 is unknown: LEASE_EXPIRED\.$/,
+  );
+  expect(read).toHaveBeenCalledTimes(1);
+});
+
+test('reports a failed approval delivery even when it has no inbox item', async ({
+  app,
+}) => {
+  const order = randomUUID();
+  const result = await app.container.resolve(notificationServiceToken).send({
+    idempotencyKey: order,
+    source: { type: 'purchaseOrder', referenceId: order },
+    messages: {
+      'in-app': { to: randomUUID(), title: 'Approval', body: 'Test' },
+    },
+  });
+  const delivery = result.deliveries[0];
+  await expect(approvalDeliveries(app, [order], 1)).rejects.toThrow(
+    new RegExp(
+      delivery.id +
+        '.*' +
+        order +
+        '.*failed.*IN_APP_NOTIFICATION_RECIPIENT_NOT_FOUND',
+    ),
+  );
 });
 
 test('refuses a database holding business data it did not write', async ({
