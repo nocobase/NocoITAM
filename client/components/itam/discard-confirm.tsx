@@ -140,9 +140,14 @@ export function useDiscardConfirm({
         baselineRef.current.set(control, controlValue(control));
   };
   const edit = (event: SyntheticEvent): void => {
-    // A change with no touch before it (the browser's autofill).
+    // A change with no touch before it (the browser's autofill): this
+    // capture runs before the field's own handler, so `values` is still what
+    // the dialog held before it.
+    if (byValues) {
+      if (inside(event)) valuesBaselineRef.current ??= snapshot(values);
+      return;
+    }
     if (
-      !byValues &&
       inside(event) &&
       event.target instanceof Element &&
       !baselineRef.current.has(event.target)

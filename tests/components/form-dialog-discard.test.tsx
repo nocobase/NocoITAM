@@ -229,3 +229,12 @@ it('does not ask when only a loading label changed', async () => {
   expect(screen.queryByRole('alertdialog')).toBeNull();
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+it('asks after a value filled in without a key or a pointer (autofill)', async () => {
+  const onClose = vi.fn();
+  await render(<Harness onClose={onClose} />);
+  fireEvent.change(nameField(), { target: { value: 'MacBook' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(await screen.findByRole('alertdialog')).toBeVisible();
+  expect(onClose).not.toHaveBeenCalled();
+});
