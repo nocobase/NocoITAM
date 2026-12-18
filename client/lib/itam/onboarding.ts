@@ -3,65 +3,11 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { masterDataPath, useApi } from './api.js';
 import { addDays } from './format.js';
 
-/** Mirrors `OnboardingPlan` in `server/providers/itam/onboarding.ts`. */
-export interface PlanThing {
-  readonly type: 'device' | 'stock' | 'seat';
-  readonly id: string;
-  readonly label: string;
-  readonly state?: 'assigned' | 'reserved';
-  readonly quantity?: number;
-  /** A subscription seat: held under an account, the person's e-mail. */
-  readonly needsAccount?: boolean;
-  readonly account?: string;
-  /**
-   * A per-device licence's seat: the device of theirs it goes to, or
-   * `needsDevice` while they have none yet.
-   */
-  readonly holder?: {
-    readonly type: 'device';
-    readonly id: string;
-    readonly label: string;
-  };
-  readonly needsDevice?: boolean;
-  /** Their devices a per-device seat may go to instead (更换). */
-  readonly holderChoices?: readonly {
-    readonly id: string;
-    readonly label: string;
-  }[];
-  /** Which of a line's per-device seats, when it asks for several. */
-  readonly slot?: number;
-  /** Chosen by Asset Steward in the background, with the reason it gave. */
-  readonly source?: 'noco';
-  readonly reason?: string;
-  /** The device the rule would have proposed, when Asset Steward chose another. */
-  readonly instead?: { readonly id: string; readonly label: string };
-  /** Planned rather than in stock: where it comes from, and from when. */
-  readonly supply?: PlanSupply;
-}
-
-/** An open purchase order, or somebody leaving who hands it back. */
-interface PlanSupply {
-  readonly kind: 'order' | 'return';
-  /** The first day it can be handed over; null for an order not placed. */
-  readonly availableOn: string | null;
-  readonly orderId?: string;
-  readonly orderNo?: string;
-  readonly orderStatus?: string;
-  readonly fromId?: string;
-  readonly fromName?: string;
-}
-
-/** Asset Steward's latest background run for the joiner. */
-interface PlanAdvice {
-  readonly runId: string;
-  readonly status: 'running' | 'ready' | 'failed';
-  readonly summary: string | null;
-  readonly failure: string | null;
-  readonly sessionId: string | null;
-  readonly actorId: string;
-  readonly createdAt: string;
-  readonly finishedAt: string | null;
-}
+import type {
+  PlanThing,
+  PlanAdvice,
+} from '../../../server/providers/itam/onboarding-types.js';
+export type { PlanThing };
 
 export interface OnboardingPlanLine {
   readonly key: string;

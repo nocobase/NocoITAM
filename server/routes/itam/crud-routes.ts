@@ -141,6 +141,30 @@ interface CrudHelpers {
   ) => void;
 }
 
+export function createOperation(
+  routes: Hono<AuthorizationEnv>,
+  docs: ItamApi,
+  decide: CrudHelpers['decide'],
+): CrudHelpers['operation'] {
+  return (path, action, doc, run) => {
+    routes.post(`/:id/${path}`, docs.write(doc), async (context) => {
+      try {
+        const body =
+          context.req.header('content-length') === '0' ||
+          !context.req.header('content-type')
+            ? {}
+            : await readJsonObject(context);
+        const conditions = await decide(context, action);
+        return context.json({
+          data: await run(context, context.req.param('id'), body, conditions),
+        });
+      } catch (error) {
+        return errorResponse(context, error);
+      }
+    });
+  };
+}
+
 export function createCrudRoutes(
   options: CrudRoutesOptions,
 ): Hono<AuthorizationEnv> {
@@ -160,23 +184,7 @@ export function createCrudRoutes(
 
   const operationContext: CrudHelpers['operationContext'] = (context) =>
     operationContextOf(context);
-  const operation: CrudHelpers['operation'] = (path, action, doc, run) => {
-    routes.post(`/:id/${path}`, docs.write(doc), async (context) => {
-      try {
-        const body =
-          context.req.header('content-length') === '0' ||
-          !context.req.header('content-type')
-            ? {}
-            : await readJsonObject(context);
-        const conditions = await decide(context, action);
-        return context.json({
-          data: await run(context, context.req.param('id'), body, conditions),
-        });
-      } catch (error) {
-        return errorResponse(context, error);
-      }
-    });
-  };
+  const operation = createOperation(routes, docs, decide);
   const helpers: CrudHelpers = { decide, operationContext, operation };
 
   routes.get(

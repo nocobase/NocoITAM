@@ -12,7 +12,7 @@ import {
 import { Link, Outlet, useNavigate, useParams } from 'react-router';
 
 import { FieldValue } from '@/components/itam/cells';
-import { DeleteDialog } from '@/components/itam/delete-dialog';
+import { DomainDeleteDialog } from './domain-delete-dialog.js';
 import {
   DetailPage,
   InfoCard,
@@ -49,7 +49,6 @@ import { recordKindOf } from '@/lib/itam/record-kind';
 import type { DomainConfig } from '@/lib/itam/domain';
 import { resolveFormField, type FieldDefinition } from '@/lib/itam/fields';
 import { errorMessage, formatDate, text } from '@/lib/itam/format';
-import { masterDataByName } from '@/lib/itam/master-data';
 import {
   useCollectionPermissions,
   useCurrentUserId,
@@ -564,7 +563,7 @@ export function DomainDetailPage({
       >
         <Outlet />
       </DetailPage>
-      <DeleteDialog
+      <DomainDeleteDialog
         open={deleting}
         onOpenChange={(open) => {
           setDeleting(open);
@@ -572,22 +571,8 @@ export function DomainDetailPage({
         }}
         objectLabel={objectLabel}
         recordName={text(data[domain.nameField])}
-        impact={impact.data}
-        loadingImpact={impact.isLoading}
-        deleting={mutations.remove.isPending}
-        error={
-          mutations.remove.error
-            ? (apiErrorBody(mutations.remove.error)?.message ??
-              errorMessage(mutations.remove.error))
-            : undefined
-        }
-        collectionLabel={(name) =>
-          t(`references.${name}`, {
-            defaultValue: t(`${masterDataByName(name)?.i18n ?? name}.title`, {
-              defaultValue: name,
-            }),
-          })
-        }
+        impact={impact}
+        remove={mutations.remove}
         onConfirm={() => {
           void mutations.remove
             .mutateAsync(id)

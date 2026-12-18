@@ -2,13 +2,21 @@ import {
   defineEffect,
   defineLifecycle,
   type GuardVerdict,
-  type JsonObject,
   type Lifecycle,
   type LifecycleRecord,
   type ParameterGroup,
   type TransitionContext,
 } from '@nocobase/lifecycle';
 
+import {
+  approvalRequest,
+  approvalTransitions,
+  involvedOnly,
+  people,
+  raisedIt,
+  text,
+  touched,
+} from './approval.js';
 import { LIFECYCLE_DEFINITION_FIELD } from './definition-field.js';
 
 import { requestTitle } from '../providers/itam/approvals.js';
@@ -85,94 +93,14 @@ export const purchaseOrderApproverRange: ParameterGroup = approverRangeGroup(
 
 type Context = TransitionContext<PurchaseOrderTypes>;
 
-const text = (value: unknown): string =>
-  typeof value === 'string'
-    ? value
-    : typeof value === 'number' || typeof value === 'bigint'
-      ? String(value)
-      : '';
-
-const approverIdsOf = (approval: Row | undefined): readonly string[] =>
-  Array.isArray(approval?.approverIds)
-    ? (approval.approverIds as unknown[]).map(text)
-    : [];
-
-/**
- * The order belongs to its 负责人, or to whoever wrote it before handing it
- * over: asking for approval and taking the request back are theirs. Holding
- * the grant is not enough, since the permission set that grants `submit`
- * also grants `approve`.
- */
-const raisedIt = ({ record, actor }: Context): boolean =>
-  actor.id === text(record.ownerId) || actor.id === text(record.createdById);
-
 const ownerOnly = (context: Context): GuardVerdict =>
   raisedIt(context) || {
     code: 'NOT_OWNER',
     message: 'Only the owner can edit, submit or withdraw this request',
   };
 
-/** Only the approver the request names decides it. */
-const approverOnly = async ({
-  record,
-  actor,
-  services,
-}: Context): Promise<GuardVerdict> => {
-  const pending = (await services.approvals(text(record.id))).find(
-    (approval) => approval.status === 'pending',
-  );
-  if (!pending)
-    return {
-      code: 'NOT_PENDING',
-      message: 'No pending approval',
-      kind: 'precondition',
-    };
-  const approvers = approverIdsOf(pending);
-  return (
-    approvers.length === 0 ||
-    approvers.includes(actor.id) || {
-      code: 'NOT_APPROVER',
-      message: 'You are not an approver for this amount',
-    }
-  );
-};
-
-/**
- * Calling the order off is for the people it went through: the side that
- * raised it, and whoever was asked to decide or decided. A draft has no
- * approval, so it is its 负责人's alone.
- */
-const involvedOnly = async (context: Context): Promise<GuardVerdict> => {
-  if (raisedIt(context)) return true;
-  const trail = await context.services.approvals(text(context.record.id));
-  return (
-    trail.some(
-      (approval) =>
-        text(approval.decidedById) === context.actor.id ||
-        approverIdsOf(approval).includes(context.actor.id),
-    ) || {
-      code: 'NOT_INVOLVED',
-      message: 'Only the owner or the approver can cancel this order',
-    }
-  );
-};
-
-/** Every transition is a write to the order. */
-const touched = ({ now }: { readonly now: Date }) => ({ updatedAt: now });
-
 const titleOf = (record: PurchaseOrderRecord): string =>
   requestTitle(record.orderNo, record.description);
-
-/**
- * Who a move concerns travels in its input, which the log keeps with it:
- * submitting names the approver it asks and who asks, deciding names whom
- * to tell and who decided. An effect reads them there rather than from the
- * approval table, which a retry later may find changed.
- */
-const people = (input: JsonObject, field: string): string[] => {
-  const value = input[field];
-  return (Array.isArray(value) ? value : [value]).map(text).filter(Boolean);
-};
 
 /** The approver it waits on is told, once the request is in. */
 const notifyApprover = defineEffect<PurchaseOrderTypes>({
@@ -182,13 +110,7 @@ const notifyApprover = defineEffect<PurchaseOrderTypes>({
   async run({ record, input, services, idempotencyKey }) {
     await services.notifier.deliver({
       key: idempotencyKey,
-      to: people(input, 'approverIds'),
-      actorId: text(input.requestedById),
-      title: {
-        key: 'notifications.approvalRequested',
-        params: { title: titleOf(record) },
-      },
-      body: { key: 'notifications.approvalBody', params: {} },
+      ...approvalRequest(input, titleOf(record)),
       url: `/purchases/${text(record.id)}`,
       source: { type: 'purchaseOrder', referenceId: text(record.id) },
     });
@@ -266,29 +188,7 @@ export const purchaseOrderLifecycle: Lifecycle<PurchaseOrderTypes> =
         },
         set: touched,
       },
-      withdraw: {
-        title: 'Withdraw',
-        from: 'pendingApproval',
-        to: 'draft',
-        guard: ownerOnly,
-        set: touched,
-      },
-      approve: {
-        title: 'Approve',
-        from: 'pendingApproval',
-        to: 'approved',
-        guard: approverOnly,
-        set: touched,
-        effects: [notifyDecision],
-      },
-      reject: {
-        title: 'Reject',
-        from: 'pendingApproval',
-        to: 'rejected',
-        guard: approverOnly,
-        set: touched,
-        effects: [notifyDecision],
-      },
+      ...approvalTransitions(ownerOnly, notifyDecision),
       // Placing the order is the buyer's step: the grant decides who.
       order: {
         title: 'Order',
@@ -316,7 +216,9 @@ export const purchaseOrderLifecycle: Lifecycle<PurchaseOrderTypes> =
         title: 'Cancel',
         from: ['draft', 'pendingApproval', 'approved', 'ordered'],
         to: 'cancelled',
-        guard: involvedOnly,
+        guard: involvedOnly(
+          'Only the owner or the approver can cancel this order',
+        ),
         validate: (input) =>
           text(input.cancelReason).trim()
             ? null

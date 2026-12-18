@@ -294,68 +294,44 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
         );
       },
     );
-    router.get(
-      '/itam/users/repair-owners/:id',
-      auth.required(),
-      docs.closedRead({
-        summary: "Get a repair owner's name",
-        operationId: 'getItamRepairOwner',
-        errors: [404],
-        optOut: PICKER_OPT_OUT,
-      }),
-      async (context) => {
-        if (!app.container.has(userAdministrationServiceToken))
-          return context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
-        const user = await app.container
-          .resolve(userAdministrationServiceToken)
-          .get(context.req.param('id'));
-        return user
-          ? context.json({ data: { id: user.id, name: user.name } })
-          : context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
-      },
-    );
-    // The picker reads the name of the approver it already holds through the
-    // same path it lists them from.
-    router.get(
-      '/itam/users/approvers/:id',
-      auth.required(),
-      docs.closedRead({
-        summary: "Get an approver's name",
-        operationId: 'getItamApprover',
-        errors: [404],
-        optOut: PICKER_OPT_OUT,
-      }),
-      async (context) => {
-        if (!app.container.has(userAdministrationServiceToken))
-          return context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
-        const user = await app.container
-          .resolve(userAdministrationServiceToken)
-          .get(context.req.param('id'));
-        return user
-          ? context.json({ data: { id: user.id, name: user.name } })
-          : context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
-      },
-    );
-    router.get(
-      '/itam/users/:id',
-      auth.required(),
-      docs.closedRead({
-        summary: "Get a user's name",
-        operationId: 'getItamUser',
-        errors: [404],
-        optOut: PICKER_OPT_OUT,
-      }),
-      async (context) => {
-        if (!app.container.has(userAdministrationServiceToken))
-          return context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
-        const user = await app.container
-          .resolve(userAdministrationServiceToken)
-          .get(context.req.param('id'));
-        return user
-          ? context.json({ data: { id: user.id, name: user.name } })
-          : context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
-      },
-    );
+    // Register the specific picker routes before the general user lookup.
+    for (const [path, summary, operationId] of [
+      [
+        '/itam/users/repair-owners/:id',
+        "Get a repair owner's name",
+        'getItamRepairOwner',
+      ],
+      [
+        '/itam/users/approvers/:id',
+        "Get an approver's name",
+        'getItamApprover',
+      ],
+      ['/itam/users/:id', "Get a user's name", 'getItamUser'],
+    ] as const) {
+      router.get(
+        path,
+        auth.required(),
+        docs.closedRead({
+          summary,
+          operationId,
+          errors: [404],
+          optOut: PICKER_OPT_OUT,
+        }),
+        async (context) => {
+          if (!app.container.has(userAdministrationServiceToken))
+            return context.json(
+              { code: 'NOT_FOUND', message: 'Not found' },
+              404,
+            );
+          const user = await app.container
+            .resolve(userAdministrationServiceToken)
+            .get(context.req.param('id'));
+          return user
+            ? context.json({ data: { id: user.id, name: user.name } })
+            : context.json({ code: 'NOT_FOUND', message: 'Not found' }, 404);
+        },
+      );
+    }
 
     return router;
   });

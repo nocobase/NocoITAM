@@ -1,3 +1,4 @@
+import { createOperation } from './crud-routes.js';
 import type {
   AuthorizationEnv,
   DatabaseAuthorizationParams,
@@ -39,7 +40,6 @@ import {
   itamApi,
   pageResponse,
   recordResponse,
-  type ItamRouteDoc,
   errorResponse,
   parseListOptions,
   principalId,
@@ -540,34 +540,7 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
       },
     );
 
-    type Conditions = Awaited<ReturnType<typeof decide>>;
-    const operation = (
-      path: string,
-      action: string,
-      doc: ItamRouteDoc,
-      run: (
-        context: ItamContext,
-        deviceId: string,
-        body: Record<string, unknown>,
-        conditions: Conditions,
-      ) => Promise<unknown>,
-    ) => {
-      routes.post(`/:id/${path}`, docs.write(doc), async (context) => {
-        try {
-          const body =
-            context.req.header('content-length') === '0' ||
-            !context.req.header('content-type')
-              ? {}
-              : await readJsonObject(context);
-          const conditions = await decide(context, action);
-          return context.json({
-            data: await run(context, context.req.param('id'), body, conditions),
-          });
-        } catch (error) {
-          return errorResponse(context, error);
-        }
-      });
-    };
+    const operation = createOperation(routes, docs, decide);
 
     operation(
       'assign',

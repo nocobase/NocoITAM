@@ -76,3 +76,15 @@ export class BusinessRuleError extends Error {
     super(message);
   }
 }
+
+export function assertNoLifecycleFields(
+  input: object,
+  fields: ReadonlySet<string>,
+): void {
+  const blocked = Object.keys(input).filter((field) => fields.has(field));
+  if (blocked.length > 0)
+    throw new ValidationError(
+      `Fields change only through operations: ${blocked.join(', ')}`,
+      blocked[0],
+    );
+}

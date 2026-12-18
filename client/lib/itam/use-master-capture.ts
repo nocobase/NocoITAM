@@ -1,28 +1,21 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { createUuid } from '@nocobase/app-client';
 import { useMemo, useRef, useState } from 'react';
 
 import { useAiStatus } from './ai.js';
+import {
+  useCaptureSession,
+  type Mode,
+  type Turn,
+} from './use-capture-session.js';
 import { useAiReading, useFormAi } from './ai-chat.js';
 import { masterDataPath, useApi, useItamList, type ItamRecord } from './api.js';
-import { errorMessage, todayIso } from './format.js';
+import { todayIso } from './format.js';
 import type {
   MasterCapture,
   MasterCaptureCollection,
 } from './master-capture.js';
 import { templateOf } from './field-template.js';
 import { treePathLabel } from './tree.js';
-import type { Turn } from './use-purchase-capture.js';
-
-type Mode = 'organise' | 'adjust';
-
-interface Session {
-  readonly mode: Mode;
-  readonly phase: 'reading' | 'done' | 'failed';
-  readonly message?: string;
-  /** The model answered but filled nothing: what it said, not an error. */
-  readonly answered?: boolean;
-}
 
 export interface MasterCaptureState {
   /** A model is there to ask. */
@@ -82,11 +75,17 @@ export function useMasterCapture({
   const status = useAiStatus();
   const read = useAiReading();
   const [searched, setSearched] = useState(false);
-  const [session, setSession] = useState<Session>();
-  const [turns, setTurns] = useState<readonly Turn[]>([]);
-  const [summary, setSummary] = useState<string>();
+  const {
+    session,
+    setSession,
+    turns,
+    appendTurn,
+    summary,
+    askedRef,
+    finish,
+    fail,
+  } = useCaptureSession();
   const materialRef = useRef<string | undefined>(undefined);
-  const askedRef = useRef(0);
 
   const categories = useItamList<ItamRecord>(
     masterDataPath('categories'),
@@ -157,18 +156,9 @@ export function useMasterCapture({
         if (asked !== askedRef.current) return;
         onFill(data);
         setSearched(answer.searched === true);
-        if (mode === 'organise') {
-          setSummary(answer.said || undefined);
-          setTurns([]);
-        } else if (answer.said)
-          setTurns((current) => [
-            ...current,
-            { id: createUuid(), from: 'ai', text: answer.said },
-          ]);
-        setSession({ mode, phase: 'done' });
+        finish(mode, answer.said);
       } catch (error) {
-        if (asked === askedRef.current)
-          setSession({ mode, phase: 'failed', message: errorMessage(error) });
+        fail(asked, mode, error);
       }
     })();
   };
@@ -192,10 +182,7 @@ export function useMasterCapture({
     adjust: (instruction) => {
       const said = instruction.trim();
       if (!said || materialRef.current === undefined) return;
-      setTurns((current) => [
-        ...current,
-        { id: createUuid(), from: 'user', text: said },
-      ]);
+      appendTurn('user', said);
       ask('adjust', materialRef.current, said);
     },
     release: () => {
