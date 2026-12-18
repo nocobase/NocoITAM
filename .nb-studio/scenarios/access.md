@@ -17,6 +17,11 @@ function: Sign-in and page access
     "permission": true
   },
   {
+    "key": "access.embedding",
+    "title": "A visitor opens the application inside another website",
+    "expected": "The application loads in a cross-origin frame by default. When embedding is restricted to specific sites, only those sites can display it."
+  },
+  {
     "key": "access.login",
     "title": "An IT user signs in with a username",
     "expected": "Valid credentials open the signed-in application. Invalid credentials leave the visitor signed out.",

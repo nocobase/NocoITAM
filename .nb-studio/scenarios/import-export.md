@@ -16,6 +16,11 @@ function: CSV import and export
     "permission": true
   },
   {
+    "key": "importExport.reimportEscapedText",
+    "title": "An operator reimports a people list to update existing records",
+    "expected": "Each employee keeps the original international phone number, notes starting with a dash, and any literal leading apostrophes. No duplicate employee appears."
+  },
+  {
     "key": "importExport.import",
     "title": "An operator imports new vendors",
     "expected": "Validated vendor rows appear in the vendor list after import.",

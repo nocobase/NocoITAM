@@ -6,7 +6,7 @@ CSV import and export for the collections an application registers. The import i
 
 Register the plugin, register each collection from a server provider's `boot()` through `importExportToken`, and render `ImportExport` on the list. The plugin's skill, [`skills/nocobase-app-plugin-import-export`](skills/nocobase-app-plugin-import-export/SKILL.md), describes the contract, the routes under `/api/importExport` and a complete example.
 
-The CSV writer prefixes text starting with `=`, `+`, `-`, `@`, tab, carriage return or line feed with an apostrophe so spreadsheets treat it as text. A later import retains the apostrophe. Numeric values stay numeric.
+The CSV writer prefixes text starting with `=`, `+`, `-`, `@`, tab, carriage return or line feed with an apostrophe so spreadsheets treat it as text. If the text already has apostrophes before one of these characters, the writer adds one more. On import, the reader removes exactly one protective apostrophe before matching records and converting numbers. This preserves phone numbers such as `+86 13800000000`, literal apostrophes and decimal text such as `-12.50`. Numeric values stay numeric. When preparing a CSV by hand, write `''+86` to import the literal value `'+86`.
 
 ## Public exports
 

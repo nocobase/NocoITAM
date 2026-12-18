@@ -7,6 +7,16 @@ export interface CsvTable {
   readonly rows: readonly Readonly<Record<string, string>>[];
 }
 
+// Escape one more apostrophe even when the source already has one or more.
+// Reading removes exactly one, before matching records or parsing numbers.
+const spreadsheetPrefix = /^'*[=+@\t\r\n-]/;
+
+function readCsvCell(text: string): string {
+  return text.startsWith("'") && spreadsheetPrefix.test(text)
+    ? text.slice(1)
+    : text.trim();
+}
+
 export function parseCsv(text: string): CsvTable {
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const records: string[][] = [];
@@ -43,12 +53,12 @@ export function parseCsv(text: string): CsvTable {
   const [header, ...body] = records.filter(
     (row) => row.length > 1 || (row[0] ?? '').trim() !== '',
   );
-  const columns = (header ?? []).map((column) => column.trim());
+  const columns = (header ?? []).map(readCsvCell);
   return {
     columns,
     rows: body.map((row) =>
       Object.fromEntries(
-        columns.map((column, i) => [column, (row[i] ?? '').trim()]),
+        columns.map((column, i) => [column, readCsvCell(row[i] ?? '')]),
       ),
     ),
   };
@@ -60,7 +70,7 @@ export function csvCell(value: unknown): string {
   if (typeof value === 'number' || typeof value === 'boolean')
     return String(value);
   const text = typeof value === 'string' ? value : JSON.stringify(value);
-  const safe = /^[=+@\t\r\n-]/.test(text) ? `'${text}` : text;
+  const safe = spreadsheetPrefix.test(text) ? `'${text}` : text;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
