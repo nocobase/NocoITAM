@@ -280,3 +280,12 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   - A test's fixtures follow the column types: file ids from `uuidOf()`
     (`tests/support/ids.ts`), and a test's own time limit through
     `timeLimit()` so it holds on a server.
+- **Test databases are copies, in memory** (2026-12-18). `createTestDatabase()`
+  copies one migrated template (`template: true`) instead of applying the
+  migrations again for every test, and `vitest.config.ts` puts the SQLite
+  files in `/dev/shm` when the machine has it. Migrating each test took about
+  ten seconds and every committed write waited for the disk; together they
+  were most of the suite's time (a run went from 33 to 5 minutes). A test that
+  needs the migrations themselves still has `db.migrator` to roll back and
+  apply again on its own copy. Seeds stay per test: they read the locale from
+  the environment and write pictures into the worker's own file store.
