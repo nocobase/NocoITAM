@@ -3319,6 +3319,42 @@ export function createDemoService(dependencies: {
         );
         await issue(mice, 'person', liuYang, 1, -285);
         await toCrew(mice, -900, crewWants.mouse);
+        const placeOrder = async (
+          id: string,
+          orderedDaysAgo: number,
+          buyer: OperationContext,
+          deliveryDays: number,
+        ) => {
+          await procurement.submit(
+            id,
+            approverId,
+            buyer,
+            all('purchaseOrders', 'submit'),
+          );
+          await on(-orderedDaysAgo - 5);
+          if (
+            (await procurement.get(id, all('purchaseOrders', 'read')))
+              ?.status === 'pendingApproval'
+          )
+            await procurement.decide(
+              id,
+              'approved',
+              texts.approval,
+              { actorId: approverId, sourceType: 'demo' },
+              all('purchaseOrders', 'approve'),
+            );
+          await on(-orderedDaysAgo);
+          await procurement.markOrdered(
+            id,
+            {
+              orderedAt: daysFromNow(-orderedDaysAgo),
+              expectedAt: daysFromNow(-orderedDaysAgo + deliveryDays),
+            },
+            buyer,
+            all('purchaseOrders', 'order'),
+          );
+        };
+
         // Stock bought through an order: the order runs request → approval →
         // ordered → received, each on its day, so the item shows a purchase
         // record with the order's vendor and price. `into` is an item already
@@ -3363,34 +3399,7 @@ export function createDemoService(dependencies: {
             desk,
             all('purchaseOrders', 'update'),
           );
-          await procurement.submit(
-            id,
-            approverId,
-            desk,
-            all('purchaseOrders', 'submit'),
-          );
-          await on(-order.orderedDaysAgo - 5);
-          if (
-            (await procurement.get(id, all('purchaseOrders', 'read')))
-              ?.status === 'pendingApproval'
-          )
-            await procurement.decide(
-              id,
-              'approved',
-              texts.approval,
-              { actorId: approverId, sourceType: 'demo' },
-              all('purchaseOrders', 'approve'),
-            );
-          await on(-order.orderedDaysAgo);
-          await procurement.markOrdered(
-            id,
-            {
-              orderedAt: daysFromNow(-order.orderedDaysAgo),
-              expectedAt: daysFromNow(-order.orderedDaysAgo + 7),
-            },
-            desk,
-            all('purchaseOrders', 'order'),
-          );
+          await placeOrder(id, order.orderedDaysAgo, desk, 7);
           const lines = await procurement.lines(id);
           // The day after it was due; the latest arrivals are moved again
           // below, with the rows the receipt wrote.
@@ -3492,34 +3501,7 @@ export function createDemoService(dependencies: {
             context,
             all('purchaseOrders', 'update'),
           );
-          await procurement.submit(
-            id,
-            approverId,
-            context,
-            all('purchaseOrders', 'submit'),
-          );
-          await on(-order.orderedDaysAgo - 5);
-          if (
-            (await procurement.get(id, all('purchaseOrders', 'read')))
-              ?.status === 'pendingApproval'
-          )
-            await procurement.decide(
-              id,
-              'approved',
-              texts.approval,
-              { actorId: approverId, sourceType: 'demo' },
-              all('purchaseOrders', 'approve'),
-            );
-          await on(-order.orderedDaysAgo);
-          await procurement.markOrdered(
-            id,
-            {
-              orderedAt: daysFromNow(-order.orderedDaysAgo),
-              expectedAt: daysFromNow(-order.orderedDaysAgo + 3),
-            },
-            context,
-            all('purchaseOrders', 'order'),
-          );
+          await placeOrder(id, order.orderedDaysAgo, context, 3);
           const lines = await procurement.lines(id);
           await on(-order.orderedDaysAgo + 4);
           await procurement.receive(

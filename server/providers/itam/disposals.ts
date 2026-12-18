@@ -29,6 +29,7 @@ import { DISPOSALS_COLLECTION } from './collections.js';
 import { createRecordHelpers } from './domain-record.js';
 import {
   BusinessRuleError,
+  assertNoLifecycleFields,
   ValidationError,
   type DeleteImpact,
   type DeleteOptions,
@@ -652,14 +653,7 @@ export function createDisposalService(dependencies: {
       createIn(connection, input, context),
 
     async update(id, input, context, conditions) {
-      const blocked = Object.keys(input).filter((field) =>
-        LIFECYCLE_FIELDS.has(field),
-      );
-      if (blocked.length > 0)
-        throw new ValidationError(
-          `Fields change only through operations: ${blocked.join(', ')}`,
-          blocked[0],
-        );
+      assertNoLifecycleFields(input, LIFECYCLE_FIELDS);
       assertInputFields(input, conditions.fieldAccess?.input ?? '*');
       assertWipeCodes(input);
       return records.mutate(id, conditions, async (connection, disposal) => {

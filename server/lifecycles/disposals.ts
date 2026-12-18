@@ -2,13 +2,21 @@ import {
   defineEffect,
   defineLifecycle,
   type GuardVerdict,
-  type JsonObject,
   type Lifecycle,
   type LifecycleRecord,
   type ParameterGroup,
   type TransitionContext,
 } from '@nocobase/lifecycle';
 
+import {
+  approvalRequest,
+  approvalTransitions,
+  involvedOnly,
+  people,
+  raisedIt,
+  text,
+  touched,
+} from './approval.js';
 import { LIFECYCLE_DEFINITION_FIELD } from './definition-field.js';
 
 import { requestTitle } from '../providers/itam/approvals.js';
@@ -74,91 +82,14 @@ export const disposalApproverRange: ParameterGroup =
 
 type Context = TransitionContext<DisposalTypes>;
 
-const text = (value: unknown): string =>
-  typeof value === 'string'
-    ? value
-    : typeof value === 'number' || typeof value === 'bigint'
-      ? String(value)
-      : '';
-
-const approverIdsOf = (approval: Row | undefined): readonly string[] =>
-  Array.isArray(approval?.approverIds)
-    ? (approval.approverIds as unknown[]).map(text)
-    : [];
-
-/**
- * Asking for approval, and taking the request back, belong to the
- * disposal's 负责人, or to whoever wrote it before handing it over: holding
- * `submit` is not enough, since the permission set that grants it also
- * grants `approve` (the same rule as a purchase order).
- */
-const ownerOnly = ({ record, actor }: Context): GuardVerdict =>
-  actor.id === text(record.ownerId) ||
-  actor.id === text(record.createdById) || {
+const ownerOnly = (context: Context): GuardVerdict =>
+  raisedIt(context) || {
     code: 'NOT_OWNER',
     message: 'Only the owner can submit or withdraw this request',
   };
 
-/** Only the approver the request names decides it. */
-const approverOnly = async ({
-  record,
-  actor,
-  services,
-}: Context): Promise<GuardVerdict> => {
-  const pending = (await services.approvals(text(record.id))).find(
-    (approval) => approval.status === 'pending',
-  );
-  if (!pending)
-    return {
-      code: 'NOT_PENDING',
-      message: 'No pending approval',
-      kind: 'precondition',
-    };
-  const approvers = approverIdsOf(pending);
-  return (
-    approvers.length === 0 ||
-    approvers.includes(actor.id) || {
-      code: 'NOT_APPROVER',
-      message: 'You are not an approver for this amount',
-    }
-  );
-};
-
-/**
- * Carrying it out is for the people the request went through: the side that
- * raised it, and whoever was asked to decide or decided.
- */
-const involvedOnly = async (context: Context): Promise<GuardVerdict> => {
-  if (ownerOnly(context) === true) return true;
-  const trail = await context.services.approvals(text(context.record.id));
-  return (
-    trail.some(
-      (approval) =>
-        text(approval.decidedById) === context.actor.id ||
-        approverIdsOf(approval).includes(context.actor.id),
-    ) || {
-      code: 'NOT_INVOLVED',
-      message: 'Only the owner or the approver can carry out this disposal',
-    }
-  );
-};
-
-/** Every transition is a write to the record. */
-const touched = ({ now }: { readonly now: Date }) => ({ updatedAt: now });
-
 const titleOf = (record: DisposalRecord): string =>
   requestTitle(record.disposalNo, record.description);
-
-/**
- * Who a move concerns travels in its input, which the log keeps with it:
- * submitting names the approver it asks and who asks, deciding names who
- * asked and who decided. An effect reads them there rather than from the
- * approval table, which a retry an hour later may find changed.
- */
-const people = (input: JsonObject, field: string): string[] => {
-  const value = input[field];
-  return (Array.isArray(value) ? value : [value]).map(text).filter(Boolean);
-};
 
 /** The approver it waits on is told, once the request is in. */
 const notifyApprover = defineEffect<DisposalTypes>({
@@ -168,13 +99,7 @@ const notifyApprover = defineEffect<DisposalTypes>({
   async run({ record, input, services, idempotencyKey }) {
     await services.notifier.deliver({
       key: idempotencyKey,
-      to: people(input, 'approverIds'),
-      actorId: text(input.requestedById),
-      title: {
-        key: 'notifications.approvalRequested',
-        params: { title: titleOf(record) },
-      },
-      body: { key: 'notifications.approvalBody', params: {} },
+      ...approvalRequest(input, titleOf(record)),
       url: `/disposals/${text(record.id)}`,
       source: { type: 'disposal', referenceId: text(record.id) },
     });
@@ -262,34 +187,14 @@ export const disposalLifecycle: Lifecycle<DisposalTypes> =
         },
         set: touched,
       },
-      withdraw: {
-        title: 'Withdraw',
-        from: 'pendingApproval',
-        to: 'draft',
-        guard: ownerOnly,
-        set: touched,
-      },
-      approve: {
-        title: 'Approve',
-        from: 'pendingApproval',
-        to: 'approved',
-        guard: approverOnly,
-        set: touched,
-        effects: [notifyDecision],
-      },
-      reject: {
-        title: 'Reject',
-        from: 'pendingApproval',
-        to: 'rejected',
-        guard: approverOnly,
-        set: touched,
-        effects: [notifyDecision],
-      },
+      ...approvalTransitions(ownerOnly, notifyDecision),
       execute: {
         title: 'Execute',
         from: 'approved',
         to: 'executed',
-        guard: involvedOnly,
+        guard: involvedOnly(
+          'Only the owner or the approver can carry out this disposal',
+        ),
         accept: [...EXECUTION_FIELDS],
         set: touched,
       },
