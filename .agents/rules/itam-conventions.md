@@ -79,8 +79,10 @@ the shell keeps what a reader may never use out of it:
   `useCollectionPermissions` asks once per collection for every check a
   page makes together, and a tree's reference names come from the same
   whole-tree read as `TreePath`, reused only when that read is loaded or
-  in flight, and an id past the tree's first 500 waits for its own batch
-  rather than reading as deleted. The sidebar's 待办 number reads the
+  in flight (checked again when the ids' read runs, so a `TreePath` beside
+  the names, which starts after them, still makes it one request), and an
+  id past the tree's first 500 waits for its own batch rather than reading
+  as deleted. The sidebar's 待办 number reads the
   workbench's own `my-work` query on 首页 and `my-work?countsOnly=true`
   elsewhere, so a write refreshes it with one request.
 - Each lazy part loads through `lazyChunk()` (`client/lib/chunk-reload.ts`)

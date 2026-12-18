@@ -85,6 +85,11 @@ export function useReferenceNames(
   // for the ids on it. A page without it asks for the ids alone: a name or
   // two is not worth the first 500 of a tree.
   const queryClient = useQueryClient();
+  const readTree = (collection: string) =>
+    api.request<ListResponse<ItamRecord>>({
+      path: masterDataPath(collection),
+      query: listQueryParams(TREE_QUERY),
+    });
   const treeAtHand = (collection: string): boolean => {
     const state = queryClient.getQueryState(treeKey(collection));
     return (
@@ -99,17 +104,10 @@ export function useReferenceNames(
       treeAtHand(collection),
   );
   const treeQueries = useQueries({
-    queries: trees.map((collection) => {
-      const path = masterDataPath(collection);
-      return {
-        queryKey: treeKey(collection),
-        queryFn: () =>
-          api.request<ListResponse<ItamRecord>>({
-            path,
-            query: listQueryParams(TREE_QUERY),
-          }),
-      };
-    }),
+    queries: trees.map((collection) => ({
+      queryKey: treeKey(collection),
+      queryFn: () => readTree(collection),
+    })),
   });
   const treeRows = new Map<string, readonly ItamRecord[]>();
   trees.forEach((collection, index) => {
@@ -133,11 +131,37 @@ export function useReferenceNames(
   const queries = useQueries({
     queries: batches.map((batch) => ({
       queryKey: ['itam', referencePath(batch.collection), 'names', batch.ids],
-      queryFn: () =>
-        api.request<ListResponse<ItamRecord>>({
-          path: referencePath(batch.collection),
-          query: listQueryParams({ ids: batch.ids, pageSize: BATCH }),
-        }),
+      queryFn: async (): Promise<ListResponse<ItamRecord>> => {
+        const byId = (ids: readonly string[]) =>
+          api.request<ListResponse<ItamRecord>>({
+            path: referencePath(batch.collection),
+            query: listQueryParams({ ids, pageSize: BATCH }),
+          });
+        // A tree a child reads (`TreePath` beside the names) had not
+        // started when this hook rendered, but has by the time this
+        // runs: take the names from that read rather than ask twice.
+        if (
+          masterDataByName(batch.collection)?.tree !== true ||
+          !treeAtHand(batch.collection)
+        )
+          return byId(batch.ids);
+        const tree: ListResponse<ItamRecord> =
+          queryClient.getQueryData<ListResponse<ItamRecord>>(
+            treeKey(batch.collection),
+          ) ??
+          (await queryClient.fetchQuery({
+            queryKey: treeKey(batch.collection),
+            queryFn: () => readTree(batch.collection),
+          }));
+        const wantedIds = new Set(batch.ids);
+        const found = tree.data.filter((row) => wantedIds.has(row.id));
+        const held = new Set(found.map((row) => row.id));
+        const rest = batch.ids.filter((id) => !held.has(id));
+        if (rest.length === 0)
+          return { data: found, total: found.length, page: 1, pageSize: BATCH };
+        const more = await byId(rest);
+        return { ...more, data: [...found, ...more.data] };
+      },
       staleTime: 60_000,
     })),
   });

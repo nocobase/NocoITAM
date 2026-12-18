@@ -1,9 +1,13 @@
-import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { masterDataPath } from '../../client/lib/itam/api.js';
+import { masterDataPath, useApi } from '../../client/lib/itam/api.js';
 import { ITAM_STALE_TIME } from '../../client/lib/itam/query-defaults.js';
 import {
   TREE_QUERY,
@@ -108,4 +112,37 @@ it('names nothing of a tree until the ids past its first page have loaded too', 
     ]),
   );
   state.wait = undefined;
+});
+
+it('asks once when a child reads the tree in the same commit as the names', async () => {
+  state.requests = [];
+  const client = new QueryClient();
+  client.setQueryDefaults(['itam'], { staleTime: ITAM_STALE_TIME });
+  // As `TreePath` reads it, beside the names on a detail page.
+  function Tree() {
+    const api = useApi();
+    useQuery({
+      queryKey: ['itam', masterDataPath('locations'), 'list', TREE_QUERY],
+      queryFn: () =>
+        api.request({ path: masterDataPath('locations'), query: {} }),
+    });
+    return null;
+  }
+  function Detail() {
+    const names = useReferenceNames(requests);
+    return (
+      <>
+        <Tree />
+        <span>{names.locations?.get('loc-1') ?? '…'}</span>
+      </>
+    );
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <Detail />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('Shanghai office');
+  expect(state.requests).toHaveLength(1);
+  expect(state.requests[0]?.query).not.toHaveProperty('ids');
 });
