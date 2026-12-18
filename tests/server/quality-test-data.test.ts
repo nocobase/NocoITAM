@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
+import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
@@ -39,11 +39,25 @@ const test = createAppTest({
   },
 });
 
-const readManifest = async (file: string) =>
-  JSON.parse(await readFile(file, 'utf8')) as QualityManifest;
+async function qualityFixture(testApp: TestApp) {
+  const file = testApp.application.paths.storage('quality/manifest.json');
+  const manifest = JSON.parse(await readFile(file, 'utf8')) as QualityManifest;
+  const identity = (key: string) => {
+    const found = manifest.identities.find((i) => i.key === key);
+    if (!found) throw new Error(`No ${key} identity.`);
+    return found;
+  };
+  const login = (key: string) =>
+    signIn(testApp, { email: identity(key).signIn.email, password });
+  return { manifest, identity, login };
+}
 
 /** The body each guarded operation needs, so a refusal is the rule and not the input. */
-const bodyFor = (operation: string, manifest: QualityManifest) => {
+const bodyFor = (
+  operation: string,
+  manifest: QualityManifest,
+  caller: string,
+) => {
   if (operation.endsWith('/lines'))
     return {
       lines: [
@@ -57,25 +71,72 @@ const bodyFor = (operation: string, manifest: QualityManifest) => {
     };
   if (operation.endsWith('/submit'))
     return {
-      approverId: manifest.identities.find((i) => i.key === 'manager')?.id,
+      // Avoid hitting the self-approval rule before the owner check.
+      approverId: manifest.identities.find(
+        (i) => i.key === (caller === 'manager' ? 'otherManager' : 'manager'),
+      )?.id,
     };
   if (operation.endsWith('/decide')) return { decision: 'approved' };
   if (operation.endsWith('/complete')) return { result: 'repaired' };
   return {};
 };
 
-test('builds the quality dataset at startup, matching what the API enforces', async ({
-  app,
+// The manifest also excludes people who hold the grant but fail a
+// business rule. Pin the exact rule for those cases, never a generic 4xx.
+async function expectRefusal(
+  response: Response,
+  key: string,
+  kind: QualityEntity,
+  operation: string,
+) {
+  const label = `${key} ${operation} on ${kind}`;
+  const manager = key === 'manager' || key === 'otherManager';
+  if (operation.startsWith('DELETE')) {
+    if (
+      (key === 'administrator' && ENTITY_ROUTES[kind].table === 'devices') ||
+      (manager && kind === 'submittedPurchaseOrders')
+    ) {
+      expect({ label, status: response.status }).toEqual({
+        label,
+        status: 409,
+      });
+      expect(await response.json()).toMatchObject({
+        code: 'DELETE_BLOCKED',
+      });
+      return;
+    }
+  } else if (key !== 'member') {
+    let rule: string | undefined;
+    if (operation.endsWith('/decide')) {
+      if (manager || key === 'administrator') rule = 'NOT_APPROVER';
+    } else if (operation === 'PATCH' && kind === 'submittedPurchaseOrders') {
+      rule = 'INVALID_STATUS';
+    } else if (
+      kind === 'purchaseOrders' ||
+      operation.endsWith('/withdraw') ||
+      operation.endsWith('/complete')
+    ) {
+      rule = 'NOT_OWNER';
+    }
+    if (rule) {
+      expect({ label, status: response.status }).toEqual({
+        label,
+        status: 422,
+      });
+      expect(await response.json()).toMatchObject({
+        code: 'BUSINESS_RULE',
+        rule,
+      });
+      return;
+    }
+  }
+  expect({ label, status: response.status }).toEqual({ label, status: 403 });
+}
+
+test('builds the quality dataset and role grants at startup', async ({
   testApp,
 }) => {
-  const manifest = await readManifest(
-    app.paths.storage('quality/manifest.json'),
-  );
-  const identity = (key: string) => {
-    const found = manifest.identities.find((i) => i.key === key);
-    if (!found) throw new Error(`No ${key} identity.`);
-    return found;
-  };
+  const { manifest, identity } = await qualityFixture(testApp);
   expect(manifest.identities.map((i) => i.key)).toEqual([
     'administrator',
     'manager',
@@ -126,13 +187,16 @@ test('builds the quality dataset at startup, matching what the API enforces', as
     });
   expect(manifest.disposableIdentities).toHaveLength(8);
   expect(JSON.stringify(manifest)).not.toContain(password);
+});
 
+test('enforces the quality manifest for each identity and operation', async ({
+  app,
+  testApp,
+}) => {
+  const { manifest, identity, login } = await qualityFixture(testApp);
   const sessions = new Map<string, Awaited<ReturnType<typeof signIn>>>();
   for (const { key } of manifest.identities)
-    sessions.set(
-      key,
-      await signIn(testApp, { email: identity(key).signIn.email, password }),
-    );
+    sessions.set(key, await login(key));
   const send = (key: string, method: string, path: string, body?: unknown) =>
     sessions.get(key)!.fetch(path.replace(/^\/api/, ''), {
       method,
@@ -162,7 +226,9 @@ test('builds the quality dataset at startup, matching what the API enforces', as
     const kind = kindOf(entry.id);
     for (const { key } of manifest.identities) {
       const read = await send(key, 'GET', entry.readBack!);
-      if (read.ok !== entry.read.includes(key))
+      if (
+        entry.read.includes(key) ? !read.ok : ![403, 404].includes(read.status)
+      )
         mismatches.push(`${key} reading ${kind} ${entry.id}: ${read.status}`);
       else if (read.ok && !(await read.text()).includes(entry.markers[0]))
         mismatches.push(`${key} reading ${kind} ${entry.id}: no marker`);
@@ -174,9 +240,11 @@ test('builds the quality dataset at startup, matching what the API enforces', as
         manifest.protected.find(
           (p) => p.id === entry.id && p.on?.some((o) => o.startsWith('PATCH ')),
         )?.write ?? entry.write;
-      if (write.ok !== editors.includes(key))
+      if (!editors.includes(key))
+        await expectRefusal(write, key, kind, 'PATCH');
+      else if (!write.ok)
         mismatches.push(
-          `${key} updating ${kind} ${entry.id}: ${write.status} ${write.ok ? '' : await write.text()}`,
+          `${key} updating ${kind} ${entry.id}: ${write.status} ${await write.text()}`,
         );
     }
   }
@@ -187,6 +255,8 @@ test('builds the quality dataset at startup, matching what the API enforces', as
     const kind = kindOf(entry.id);
     for (const operation of entry.on!) {
       const [method, template] = operation.split(' ');
+      // PATCH was already checked for every identity with a valid marker.
+      if (method === 'PATCH') continue;
       const path = fill(template, entry.id);
       for (const { key } of manifest.identities.filter(
         (i) => !entry.write.includes(i.key),
@@ -195,10 +265,9 @@ test('builds the quality dataset at startup, matching what the API enforces', as
           key,
           method,
           path,
-          bodyFor(operation, manifest),
+          bodyFor(operation, manifest, key),
         );
-        if (response.ok)
-          mismatches.push(`${key} allowed ${operation} on ${kind} ${entry.id}`);
+        await expectRefusal(response, key, kind, operation);
       }
     }
   }
@@ -220,7 +289,7 @@ test('builds the quality dataset at startup, matching what the API enforces', as
       entry.write.at(-1)!,
       method,
       fill(template, entry.id),
-      bodyFor(operation, manifest),
+      bodyFor(operation, manifest, entry.write.at(-1)!),
     );
     if (!response.ok)
       mismatches.push(
@@ -314,10 +383,14 @@ test('builds the quality dataset at startup, matching what the API enforces', as
     ['manager', '/api/mail/settings/overview', false],
     ['member', '/api/agents/available', true],
   ] as const)
-    expect({ key, path, ok: (await send(key, 'GET', path)).ok }).toEqual({
+    expect({
       key,
       path,
-      ok: allowed,
+      status: (await send(key, 'GET', path)).status,
+    }).toEqual({
+      key,
+      path,
+      status: allowed ? 200 : 403,
     });
   // Every record write of the domains is declared, but the configuration and
   // helper routes that check no one record action.
@@ -340,19 +413,69 @@ test('builds the quality dataset at startup, matching what the API enforces', as
   expect(again.manifest.entities).toEqual(manifest.entities);
 });
 
+test('settings are readable after sign-in but only IT can update them', async ({
+  testApp,
+  request,
+}) => {
+  const { login } = await qualityFixture(testApp);
+  const member = await login('member');
+  const support = await login('support');
+  const path = '/itam/settings';
+  const permissions = `${path}/permissions?collection=devices&actions=read,assign`;
+  for (const url of [path, permissions])
+    expect((await request(url)).status).toBe(401);
+
+  const read = async () => {
+    const response = await member.fetch(path);
+    expect(response.status).toBe(200);
+    return (
+      (await response.json()) as { data: { general: { currency: string } } }
+    ).data.general;
+  };
+  for (const [session, allowed] of [
+    [member, false],
+    [support, true],
+  ] as const) {
+    const response = await session.fetch(permissions);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      data: { read: allowed, assign: allowed },
+    });
+  }
+
+  const original = await read();
+  const changed = {
+    ...original,
+    currency: original.currency === 'EUR' ? 'USD' : 'EUR',
+  };
+  const put = (cookie?: string, value = changed) =>
+    request(`${path}/general`, {
+      method: 'PUT',
+      headers: {
+        ...(cookie ? { cookie } : {}),
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `${Date.now()}.${randomUUID()}`,
+      },
+      body: JSON.stringify(value),
+    });
+  try {
+    expect((await put()).status).toBe(401);
+    expect((await put(member.cookie)).status).toBe(403);
+    expect(await read()).toEqual(original);
+    expect((await put(support.cookie)).status).toBe(200);
+    expect(await read()).toEqual(changed);
+  } finally {
+    expect((await put(support.cookie, original)).status).toBe(200);
+  }
+});
+
 test('enforces attachment grants before every file repository action', async ({
   app,
   testApp,
   request,
 }) => {
-  const manifest = await readManifest(
-    app.paths.storage('quality/manifest.json'),
-  );
-  const login = (key: string) =>
-    signIn(testApp, {
-      email: manifest.identities.find((user) => user.key === key)!.signIn.email,
-      password,
-    });
+  const { manifest, login } = await qualityFixture(testApp);
   const member = await login('member');
   const support = await login('support');
   const manager = await login('manager');
@@ -382,7 +505,7 @@ test('enforces attachment grants before every file repository action', async ({
     data: {
       record: { id },
     },
-  } = await created.json();
+  } = (await created.json()) as { data: { record: { id: string } } };
   const byId = { filter: { id } };
   const list = () => post(support.cookie, 'findMany', { filter: { filename } });
 

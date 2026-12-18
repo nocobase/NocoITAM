@@ -16,6 +16,7 @@ import {
 } from '../../server/providers/itam/approvers.js';
 import { createItamLifecycleRuntime } from '../../server/providers/itam/lifecycles.js';
 import { userDirectoryRoutes } from '../../server/routes/itam/users.js';
+import { requireTestUser } from '../support/test-auth.js';
 import {
   createTestDatabase,
   type TestDatabase,
@@ -79,14 +80,16 @@ describe('user directory', () => {
     const container = new ServiceContainer();
     container.instance(databaseManagerToken, db.database);
     container.instance(authenticationToken, {
-      required: () => (async (_context, next) => next()) as MiddlewareHandler,
+      required: () => requireTestUser,
     } as never);
     container.instance(authorizationToken, {
       // The approver list knows its reader (2026-10-30).
       middleware: () =>
         (async (context, next) => {
           context.set('authz', {
-            identity: { principal: { type: 'user', id: 'reader' } },
+            identity: {
+              principal: { type: 'user', id: context.get('auth').user.id },
+            },
           });
           await next();
         }) as MiddlewareHandler,
@@ -151,9 +154,21 @@ describe('user directory', () => {
     await db.destroy();
   });
 
+  const asReader = (path: string) =>
+    root.request(path, { headers: { 'x-test-user': 'reader' } });
+
+  it('requires sign-in for user and repair owner lists and lookups', async () => {
+    for (const path of ['/api/itam/users', '/api/itam/users/repair-owners']) {
+      for (const url of [path, `${path}/mia`]) {
+        expect((await root.request(url)).status).toBe(401);
+        expect((await asReader(url)).status).toBe(200);
+      }
+    }
+  });
+
   const names = async (path: string) =>
     (
-      (await (await root.request(path)).json()) as {
+      (await (await asReader(path)).json()) as {
         data: { name: string }[];
       }
     ).data.map((user) => user.name);
@@ -168,7 +183,7 @@ describe('user directory', () => {
   it('says which sign-in a user is, and whether it is disabled', async () => {
     // A person's 关联登录用户 reads as the account it is: two people of a
     // name are told apart by username, and a disabled one says so.
-    const response = await root.request('/api/itam/users?ids=mia,eve');
+    const response = await asReader('/api/itam/users?ids=mia,eve');
     const users = (
       (await response.json()) as {
         data: { id: string; username: string | null; disabled: boolean }[];
@@ -196,7 +211,7 @@ describe('user directory', () => {
     const roles = async (path: string) =>
       Object.fromEntries(
         (
-          (await (await root.request(path)).json()) as {
+          (await (await asReader(path)).json()) as {
             data: { id: string; roles: { key: string; title: string }[] }[];
           }
         ).data.map((user) => [user.id, user.roles]),
