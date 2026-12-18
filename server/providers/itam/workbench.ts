@@ -518,250 +518,274 @@ export function createWorkbenchService(dependencies: {
           ? rows.length
           : count(...args);
 
-      // 待我审批 stays one item per kind of request, each with its own count
-      // and its own list: one item counting both could only link to one of
-      // them. The workbench shows them as a single card, tagging each record
-      // with the kind it is.
-      const approvalConditions = await decide('approvals', 'read');
-      if (approvalConditions) {
-        const pending = await approvals.pendingFor(
-          reader,
-          approvalConditions,
-          'workbench',
-        );
-        // Which of them wait on this reader: in the team's view each card
-        // says so (待你审批), since only the named approver can decide.
-        const awaitingReader = new Set(
-          pending
-            .filter((row) => awaitsApproval(row, userId))
-            .map(
-              (row) => `${String(row.subjectType)}:${String(row.subjectId)}`,
-            ),
-        );
-        const waiting: readonly {
-          readonly key: MyWorkItem['key'];
-          readonly subjectType: ApprovalSubject;
-          readonly collection: string;
-          readonly route: string;
-          readonly url: string;
-          readonly columns: readonly string[];
-        }[] = [
-          {
-            key: 'pendingPurchaseApprovals',
-            subjectType: 'purchaseOrder',
-            collection: 'purchaseOrders',
-            route: '/purchases',
-            url: everyone
-              ? '/purchases?status=pendingApproval'
-              : '/purchases?view=myApproval',
-            columns: ['id', 'orderNo', 'neededBy'],
-          },
-          {
-            key: 'pendingDisposalApprovals',
-            subjectType: 'disposal',
-            collection: 'disposals',
-            route: '/disposals',
-            url: everyone
-              ? '/disposals?status=pendingApproval'
-              : '/disposals?view=myApproval',
-            columns: ['id', 'disposalNo', 'requestedAt'],
-          },
-        ];
-        for (const entry of waiting) {
-          // Only for a reader who may decide that kind — the same condition
-          // the list page shows its 待我审批 toggle under.
-          if (!(await decide(entry.collection, 'approve'))) continue;
-          const read = await decide(entry.collection, 'read');
-          const mine = pending.filter(
-            (row) => row.subjectType === entry.subjectType,
+      await collectApprovals();
+      await collectOrders();
+      await collectDisposals();
+      await collectRepairs();
+      await collectAudits();
+
+      async function collectApprovals() {
+        // 待我审批 stays one item per kind of request, each with its own count
+        // and its own list: one item counting both could only link to one of
+        // them. The workbench shows them as a single card, tagging each record
+        // with the kind it is.
+        const approvalConditions = await decide('approvals', 'read');
+        if (approvalConditions) {
+          const pending = await approvals.pendingFor(
+            reader,
+            approvalConditions,
+            'workbench',
           );
-          // Oldest first, the order `pendingFor` returns them in: what has
-          // waited longest is what to decide first.
-          const ids = mine
-            .map((row) => String(row.subjectId))
-            .slice(0, MY_WORK_PREVIEW);
-          const rows =
-            read && ids.length > 0
-              ? await take(entry.collection, read, entry.columns, (query) =>
-                  query.where('id', 'in', ids),
-                )
-              : [];
-          const byId = new Map(rows.map((row) => [String(row.id), row]));
+          // Which of them wait on this reader: in the team's view each card
+          // says so (待你审批), since only the named approver can decide.
+          const awaitingReader = new Set(
+            pending
+              .filter((row) => awaitsApproval(row, userId))
+              .map(
+                (row) => `${String(row.subjectType)}:${String(row.subjectId)}`,
+              ),
+          );
+          const waiting: readonly {
+            readonly key: MyWorkItem['key'];
+            readonly subjectType: ApprovalSubject;
+            readonly collection: string;
+            readonly route: string;
+            readonly url: string;
+            readonly columns: readonly string[];
+          }[] = [
+            {
+              key: 'pendingPurchaseApprovals',
+              subjectType: 'purchaseOrder',
+              collection: 'purchaseOrders',
+              route: '/purchases',
+              url: everyone
+                ? '/purchases?status=pendingApproval'
+                : '/purchases?view=myApproval',
+              columns: ['id', 'orderNo', 'neededBy'],
+            },
+            {
+              key: 'pendingDisposalApprovals',
+              subjectType: 'disposal',
+              collection: 'disposals',
+              route: '/disposals',
+              url: everyone
+                ? '/disposals?status=pendingApproval'
+                : '/disposals?view=myApproval',
+              columns: ['id', 'disposalNo', 'requestedAt'],
+            },
+          ];
+          for (const entry of waiting) {
+            // Only for a reader who may decide that kind — the same condition
+            // the list page shows its 待我审批 toggle under.
+            if (!(await decide(entry.collection, 'approve'))) continue;
+            const read = await decide(entry.collection, 'read');
+            const mine = pending.filter(
+              (row) => row.subjectType === entry.subjectType,
+            );
+            // Oldest first, the order `pendingFor` returns them in: what has
+            // waited longest is what to decide first.
+            const ids = mine
+              .map((row) => String(row.subjectId))
+              .slice(0, MY_WORK_PREVIEW);
+            const rows =
+              read && ids.length > 0
+                ? await take(entry.collection, read, entry.columns, (query) =>
+                    query.where('id', 'in', ids),
+                  )
+                : [];
+            const byId = new Map(rows.map((row) => [String(row.id), row]));
+            items.push({
+              key: entry.key,
+              count: mine.length,
+              url: entry.url,
+              records: ids.flatMap((id) => {
+                const row = byId.get(id);
+                if (!row) return [];
+                const [, no, date] = entry.columns;
+                return [
+                  {
+                    id,
+                    title: String(row[no]),
+                    date: asText(row[date]) ?? null,
+                    url: `${entry.route}/${id}`,
+                    mine: awaitingReader.has(`${entry.subjectType}:${id}`),
+                  },
+                ];
+              }),
+            });
+          }
+        }
+      }
+
+      async function collectOrders() {
+        const orders = await decide('purchaseOrders', 'read');
+        // 待下单: approved, and nobody has placed it yet. Without this an
+        // approved order sat in 已批准 with nothing on the board asking for
+        // it — 待审批 ends at the decision and 待到货入库 starts at 已下单
+        // (2026-10-05). Whose it is follows the same rule as 待到货入库.
+        if (orders && (await decide('purchaseOrders', 'order'))) {
+          const toPlace = (
+            query: ReturnType<
+              ReturnType<DatabaseManager['query']>['selectFrom']
+            >,
+          ) => raisedBy(query.where('status', '=', 'approved'));
+          const rows = await take(
+            'purchaseOrders',
+            orders,
+            ['id', 'orderNo', 'neededBy'],
+            // The one needed soonest first.
+            (query) => toPlace(query).orderBy('neededBy', 'asc'),
+          );
           items.push({
-            key: entry.key,
-            count: mine.length,
-            url: entry.url,
-            records: ids.flatMap((id) => {
-              const row = byId.get(id);
-              if (!row) return [];
-              const [, no, date] = entry.columns;
-              return [
-                {
-                  id,
-                  title: String(row[no]),
-                  date: asText(row[date]) ?? null,
-                  url: `${entry.route}/${id}`,
-                  mine: awaitingReader.has(`${entry.subjectType}:${id}`),
-                },
-              ];
-            }),
+            key: 'pendingOrders',
+            count: await totalFor(rows, 'purchaseOrders', orders, toPlace),
+            url: '/purchases?status=approved',
+            records: rows.map((row) => ({
+              id: String(row.id),
+              title: String(row.orderNo),
+              date: asText(row.neededBy) ?? null,
+              url: `/purchases/${String(row.id)}`,
+            })),
+          });
+        }
+        if (orders && (await decide('purchaseOrders', 'receive'))) {
+          // The orders that are this reader's, by the same rule the service
+          // uses for everything else on the order (`raisedTheOrder` in
+          // `procurement.ts`: its 负责人, or whoever wrote it before handing it
+          // over). Handing the order over hands this card over with it.
+          const awaiting = (
+            query: ReturnType<
+              ReturnType<DatabaseManager['query']>['selectFrom']
+            >,
+          ) =>
+            raisedBy(
+              query.where('status', 'in', ['ordered', 'partiallyReceived']),
+            );
+          const rows = await take(
+            'purchaseOrders',
+            orders,
+            ['id', 'orderNo', 'expectedAt'],
+            (query) => awaiting(query).orderBy('expectedAt', 'asc'),
+          );
+          items.push({
+            key: 'awaitingReceipt',
+            count: await totalFor(rows, 'purchaseOrders', orders, awaiting),
+            url: '/purchases?view=awaitingReceipt',
+            records: rows.map((row) => ({
+              id: String(row.id),
+              title: String(row.orderNo),
+              date: asText(row.expectedAt) ?? null,
+              url: `/purchases/${String(row.id)}`,
+            })),
           });
         }
       }
 
-      const orders = await decide('purchaseOrders', 'read');
-      // 待下单: approved, and nobody has placed it yet. Without this an
-      // approved order sat in 已批准 with nothing on the board asking for
-      // it — 待审批 ends at the decision and 待到货入库 starts at 已下单
-      // (2026-10-05). Whose it is follows the same rule as 待到货入库.
-      if (orders && (await decide('purchaseOrders', 'order'))) {
-        const toPlace = (
-          query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
-        ) => raisedBy(query.where('status', '=', 'approved'));
-        const rows = await take(
-          'purchaseOrders',
-          orders,
-          ['id', 'orderNo', 'neededBy'],
-          // The one needed soonest first.
-          (query) => toPlace(query).orderBy('neededBy', 'asc'),
-        );
-        items.push({
-          key: 'pendingOrders',
-          count: await totalFor(rows, 'purchaseOrders', orders, toPlace),
-          url: '/purchases?status=approved',
-          records: rows.map((row) => ({
-            id: String(row.id),
-            title: String(row.orderNo),
-            date: asText(row.neededBy) ?? null,
-            url: `/purchases/${String(row.id)}`,
-          })),
-        });
-      }
-      if (orders && (await decide('purchaseOrders', 'receive'))) {
-        // The orders that are this reader's, by the same rule the service
-        // uses for everything else on the order (`raisedTheOrder` in
-        // `procurement.ts`: its 负责人, or whoever wrote it before handing it
-        // over). Handing the order over hands this card over with it.
-        const awaiting = (
-          query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
-        ) =>
-          raisedBy(
-            query.where('status', 'in', ['ordered', 'partiallyReceived']),
+      async function collectDisposals() {
+        // An approved disposal is waiting to be carried out, and it is its
+        // 负责人's to carry out — or whoever wrote it before handing it over,
+        // the same rule 待到货入库 goes by. The service also lets the approver
+        // execute it (`NOT_INVOLVED`), but that is a permission, not their
+        // work; the card stays narrower than the rule, never wider.
+        const disposals = await decide('disposals', 'read');
+        if (disposals && (await decide('disposals', 'execute'))) {
+          const toExecute = (
+            query: ReturnType<
+              ReturnType<DatabaseManager['query']>['selectFrom']
+            >,
+          ) => raisedBy(query.where('status', '=', 'approved'));
+          const rows = await take(
+            'disposals',
+            disposals,
+            ['id', 'disposalNo', 'requestedAt'],
+            (query) => toExecute(query).orderBy('requestedAt', 'asc'),
           );
-        const rows = await take(
-          'purchaseOrders',
-          orders,
-          ['id', 'orderNo', 'expectedAt'],
-          (query) => awaiting(query).orderBy('expectedAt', 'asc'),
-        );
-        items.push({
-          key: 'awaitingReceipt',
-          count: await totalFor(rows, 'purchaseOrders', orders, awaiting),
-          url: '/purchases?view=awaitingReceipt',
-          records: rows.map((row) => ({
-            id: String(row.id),
-            title: String(row.orderNo),
-            date: asText(row.expectedAt) ?? null,
-            url: `/purchases/${String(row.id)}`,
-          })),
-        });
+          items.push({
+            key: 'pendingDisposalExecution',
+            count: await totalFor(rows, 'disposals', disposals, toExecute),
+            url: '/disposals?status=approved',
+            records: rows.map((row) => ({
+              id: String(row.id),
+              title: String(row.disposalNo),
+              date: asText(row.requestedAt) ?? null,
+              url: `/disposals/${String(row.id)}`,
+            })),
+          });
+        }
       }
 
-      // An approved disposal is waiting to be carried out, and it is its
-      // 负责人's to carry out — or whoever wrote it before handing it over,
-      // the same rule 待到货入库 goes by. The service also lets the approver
-      // execute it (`NOT_INVOLVED`), but that is a permission, not their
-      // work; the card stays narrower than the rule, never wider.
-      const disposals = await decide('disposals', 'read');
-      if (disposals && (await decide('disposals', 'execute'))) {
-        const toExecute = (
-          query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
-        ) => raisedBy(query.where('status', '=', 'approved'));
-        const rows = await take(
-          'disposals',
-          disposals,
-          ['id', 'disposalNo', 'requestedAt'],
-          (query) => toExecute(query).orderBy('requestedAt', 'asc'),
-        );
-        items.push({
-          key: 'pendingDisposalExecution',
-          count: await totalFor(rows, 'disposals', disposals, toExecute),
-          url: '/disposals?status=approved',
-          records: rows.map((row) => ({
-            id: String(row.id),
-            title: String(row.disposalNo),
-            date: asText(row.requestedAt) ?? null,
-            url: `/disposals/${String(row.id)}`,
-          })),
-        });
+      async function collectRepairs() {
+        // A repair that has not come back is open work: chase it, or finish it
+        // when the device returns. `result` is the flag — there is no separate
+        // status column. Only the reader's own: a repair is finished by its
+        // 负责人 (2026-09-28), so somebody else's is not this reader's to-do.
+        const repairs = await decide('repairs', 'complete');
+        if (repairs) {
+          const open = (
+            query: ReturnType<
+              ReturnType<DatabaseManager['query']>['selectFrom']
+            >,
+          ) => {
+            const inProgress = query.where('result', '=', 'inProgress');
+            return reader === null
+              ? inProgress
+              : inProgress.where('ownerId', '=', reader);
+          };
+          const rows = await take(
+            'repairs',
+            repairs,
+            ['id', 'repairNo', 'expectedReturnAt'],
+            (query) => open(query).orderBy('expectedReturnAt', 'asc'),
+          );
+          items.push({
+            key: 'activeRepairs',
+            count: await totalFor(rows, 'repairs', repairs, open),
+            url: '/repairs?result=inProgress',
+            records: rows.map((row) => ({
+              id: String(row.id),
+              title: String(row.repairNo),
+              date: asText(row.expectedReturnAt) ?? null,
+              url: `/repairs/${String(row.id)}`,
+            })),
+          });
+        }
       }
 
-      // A repair that has not come back is open work: chase it, or finish it
-      // when the device returns. `result` is the flag — there is no separate
-      // status column. Only the reader's own: a repair is finished by its
-      // 负责人 (2026-09-28), so somebody else's is not this reader's to-do.
-      const repairs = await decide('repairs', 'complete');
-      if (repairs) {
-        const open = (
-          query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
-        ) => {
-          const inProgress = query.where('result', '=', 'inProgress');
-          return reader === null
-            ? inProgress
-            : inProgress.where('ownerId', '=', reader);
-        };
-        const rows = await take(
-          'repairs',
-          repairs,
-          ['id', 'repairNo', 'expectedReturnAt'],
-          (query) => open(query).orderBy('expectedReturnAt', 'asc'),
-        );
-        items.push({
-          key: 'activeRepairs',
-          count: await totalFor(rows, 'repairs', repairs, open),
-          url: '/repairs?result=inProgress',
-          records: rows.map((row) => ({
-            id: String(row.id),
-            title: String(row.repairNo),
-            date: asText(row.expectedReturnAt) ?? null,
-            url: `/repairs/${String(row.id)}`,
-          })),
-        });
-      }
-
-      const audits = await decide('auditTasks', 'read');
-      if (audits) {
-        // `executorIds` is JSON, which a scope may not reach into, so the
-        // tasks in progress are read and narrowed here. The same rows give
-        // the count and the records.
-        const rows = await database
-          .query()
-          .selectFrom('auditTasks')
-          .select(
-            countsOnly
-              ? ['executorIds', 'ownerId']
-              : ['id', 'name', 'plannedEnd', 'executorIds', 'ownerId'],
-          )
-          .where((eb) => compileAuthzScope(eb, audits.scope))
-          .where('status', 'in', ['inProgress', 'pendingDifferences'])
-          .orderBy('plannedEnd', 'asc')
-          .execute<Row>();
-        const mine = rows.filter(
-          (row) => reader === null || isMine(row, reader),
-        );
-        items.push({
-          key: 'activeAudits',
-          count: mine.length,
-          url: '/audits?view=inProgress',
-          records: countsOnly
-            ? []
-            : mine.slice(0, MY_WORK_PREVIEW).map((row) => ({
-                id: String(row.id),
-                title: String(row.name),
-                date: asText(row.plannedEnd) ?? null,
-                url: `/audits/${String(row.id)}`,
-              })),
-        });
+      async function collectAudits() {
+        const audits = await decide('auditTasks', 'read');
+        if (audits) {
+          // `executorIds` is JSON, which a scope may not reach into, so the
+          // tasks in progress are read and narrowed here. The same rows give
+          // the count and the records.
+          const rows = await database
+            .query()
+            .selectFrom('auditTasks')
+            .select(
+              countsOnly
+                ? ['executorIds', 'ownerId']
+                : ['id', 'name', 'plannedEnd', 'executorIds', 'ownerId'],
+            )
+            .where((eb) => compileAuthzScope(eb, audits.scope))
+            .where('status', 'in', ['inProgress', 'pendingDifferences'])
+            .orderBy('plannedEnd', 'asc')
+            .execute<Row>();
+          const mine = rows.filter(
+            (row) => reader === null || isMine(row, reader),
+          );
+          items.push({
+            key: 'activeAudits',
+            count: mine.length,
+            url: '/audits?view=inProgress',
+            records: countsOnly
+              ? []
+              : mine.slice(0, MY_WORK_PREVIEW).map((row) => ({
+                  id: String(row.id),
+                  title: String(row.name),
+                  date: asText(row.plannedEnd) ?? null,
+                  url: `/audits/${String(row.id)}`,
+                })),
+          });
+        }
       }
 
       // 离职交接: somebody marked as left who still has anything unsettled —
@@ -782,7 +806,13 @@ export function createWorkbenchService(dependencies: {
       // convention must not do is hide work in one person's inbox while
       // they are away.
       const peopleConditions = await decide('people', 'read');
-      if (peopleConditions) {
+      await collectLeavers();
+      await collectJoiners();
+      await collectOverdueLoans();
+      await collectDeviceChecks();
+
+      async function collectLeavers() {
+        if (!peopleConditions) return;
         const { open, mine, keys, checked } = await unsettled(
           userId,
           decide,
@@ -852,26 +882,28 @@ export function createWorkbenchService(dependencies: {
         });
       }
 
-      // 入职准备 (2026-10-06): a joiner — somebody entered around their
-      // first day rather than long after it (`isJoiner`) — however far off
-      // that day, or started, whose kit is not yet in hand. It waited for
-      // the fortnight before the first day until the same day: a joiner
-      // entered a month ahead then sat on nobody's board, and the card now
-      // says how far off the day is instead.
-      // There is no cut-off after the first day: somebody still missing
-      // half their kit a month in is still somebody to equip, and what they
-      // will not get is marked 不需要 on their card. In hand means every
-      // item held, reserved or 不需要 (`isPrepared`); with no kit for their
-      // department, any device held or reserved. Once in hand the person is
-      // stamped `onboardingCompletedAt` and not worked out again, so the
-      // register's whole history of joiners is not recomputed on every
-      // reading. Granted by `reserve`; under 我负责的 it is the joiners whose
-      // 入职负责人 the reader is.
-      if (
-        onboarding &&
-        peopleConditions &&
-        (await decide('devices', 'reserve'))
-      ) {
+      async function collectJoiners() {
+        // 入职准备 (2026-10-06): a joiner — somebody entered around their
+        // first day rather than long after it (`isJoiner`) — however far off
+        // that day, or started, whose kit is not yet in hand. It waited for
+        // the fortnight before the first day until the same day: a joiner
+        // entered a month ahead then sat on nobody's board, and the card now
+        // says how far off the day is instead.
+        // There is no cut-off after the first day: somebody still missing
+        // half their kit a month in is still somebody to equip, and what they
+        // will not get is marked 不需要 on their card. In hand means every
+        // item held, reserved or 不需要 (`isPrepared`); with no kit for their
+        // department, any device held or reserved. Once in hand the person is
+        // stamped `onboardingCompletedAt` and not worked out again, so the
+        // register's whole history of joiners is not recomputed on every
+        // reading. Granted by `reserve`; under 我负责的 it is the joiners whose
+        // 入职负责人 the reader is.
+        if (
+          !onboarding ||
+          !peopleConditions ||
+          !(await decide('devices', 'reserve'))
+        )
+          return;
         let candidates = database
           .query()
           .selectFrom('people')
@@ -900,17 +932,20 @@ export function createWorkbenchService(dependencies: {
           joiners.length > 0
             ? await onboarding.plans()
             : new Map<string, OnboardingPlan>();
+        async function markPrepared(id: string) {
+          if (countsOnly || dependencies.readOnly?.()) return;
+          await database
+            .query()
+            .updateTable('people')
+            .set({ onboardingCompletedAt: new Date() })
+            .where('id', '=', id)
+            .execute();
+        }
         for (const row of joiners) {
           const plan = plans.get(String(row.id));
           if (!plan) continue;
           if (isPrepared(plan)) {
-            if (!countsOnly && !dependencies.readOnly?.())
-              await database
-                .query()
-                .updateTable('people')
-                .set({ onboardingCompletedAt: new Date() })
-                .where('id', '=', String(row.id))
-                .execute();
+            await markPrepared(String(row.id));
             continue;
           }
           open += 1;
@@ -935,181 +970,190 @@ export function createWorkbenchService(dependencies: {
         });
       }
 
-      const devices = await decide('devices', 'read');
-      if (devices && (await decide('devices', 'assign'))) {
-        // Past its date, not due on it — a loan due this afternoon is not
-        // yet anybody's to chase. The same set the nightly job notifies
-        // about (`notifyOverdueLoans` in `maintenance.ts`); there is no
-        // reminder for it, so this card is the one place that lists them.
-        //
-        // Everybody who may assign sees every one of them, each row saying
-        // whether it is the reader's. It was scoped to `ownerId` on the
-        // reasoning that chasing a device back belongs to its 负责人 — but
-        // taking it back is granted by permission, so that was a
-        // convention, and its cost is that a device lent by somebody on
-        // holiday is overdue in one inbox nobody is reading. The 负责人 is
-        // still who to ask; it is on the row rather than in the query.
-        const dueBack = (
-          query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
-        ) => {
-          const overdue = query
-            .where('status', '=', 'onLoan')
-            .where('expectedReturnDate', '<', today);
-          return reader === null
-            ? overdue
-            : overdue.where('ownerId', '=', reader);
-        };
-        // The reader's own first, then the longest overdue: a list that now
-        // holds everybody's starts with the part that is theirs. Two reads
-        // rather than one ordered by a case expression, which also keeps a
-        // device with no 负责人 out of a comparison against the reader.
-        const columns = [
-          'id',
-          'deviceNo',
-          'name',
-          'expectedReturnDate',
-          'ownerId',
-          'assigneeType',
-          'assigneeId',
-        ];
-        const soonest = (
-          query: ReturnType<ReturnType<DatabaseManager['query']>['selectFrom']>,
-        ) => dueBack(query).orderBy('expectedReturnDate', 'asc');
-        const ours =
-          reader !== null
-            ? []
-            : await take('devices', devices, columns, (query) =>
-                soonest(query).where('ownerId', '=', userId),
-              );
-        const seen = new Set(ours.map((row) => String(row.id)));
-        const rows = [
-          ...ours,
-          ...(await take('devices', devices, columns, soonest)).filter(
-            (row) => !seen.has(String(row.id)),
-          ),
-        ].slice(0, MY_WORK_PREVIEW);
-        // Who has it, and who answers for it: the card says whom to chase,
-        // and who to ask (2026-10-17).
-        const borrowers = await referenceNames(
-          database,
-          rows.map((row) => ({
-            assigneeType: row.assigneeType,
-            assigneeId: row.assigneeId,
-            ownerId: row.ownerId,
-          })),
-        );
-        items.push({
-          key: 'loansDueToday',
-          count: await totalFor(rows, 'devices', devices, dueBack),
-          url: '/devices?status=onLoan',
-          records: rows.map((row) => ({
-            id: String(row.id),
-            title: `${String(row.deviceNo)} / ${String(row.name)}`,
-            // The borrower's name, as data: the card words it.
-            subtitle:
-              asText(
-                nameOf(borrowers, row, 'assigneeId') as string | undefined,
-              ) ?? null,
-            date: asText(row.expectedReturnDate) ?? null,
-            url: `/devices/${String(row.id)}`,
-            mine: asText(row.ownerId) === userId,
-            owner: row.ownerId
-              ? (asText(
-                  nameOf(borrowers, row, 'ownerId') as string | undefined,
-                ) ?? null)
-              : null,
-          })),
-        });
+      async function collectOverdueLoans() {
+        const devices = await decide('devices', 'read');
+        if (devices && (await decide('devices', 'assign'))) {
+          // Past its date, not due on it — a loan due this afternoon is not
+          // yet anybody's to chase. The same set the nightly job notifies
+          // about (`notifyOverdueLoans` in `maintenance.ts`); there is no
+          // reminder for it, so this card is the one place that lists them.
+          //
+          // Everybody who may assign sees every one of them, each row saying
+          // whether it is the reader's. It was scoped to `ownerId` on the
+          // reasoning that chasing a device back belongs to its 负责人 — but
+          // taking it back is granted by permission, so that was a
+          // convention, and its cost is that a device lent by somebody on
+          // holiday is overdue in one inbox nobody is reading. The 负责人 is
+          // still who to ask; it is on the row rather than in the query.
+          const dueBack = (
+            query: ReturnType<
+              ReturnType<DatabaseManager['query']>['selectFrom']
+            >,
+          ) => {
+            const overdue = query
+              .where('status', '=', 'onLoan')
+              .where('expectedReturnDate', '<', today);
+            return reader === null
+              ? overdue
+              : overdue.where('ownerId', '=', reader);
+          };
+          // The reader's own first, then the longest overdue: a list that now
+          // holds everybody's starts with the part that is theirs. Two reads
+          // rather than one ordered by a case expression, which also keeps a
+          // device with no 负责人 out of a comparison against the reader.
+          const columns = [
+            'id',
+            'deviceNo',
+            'name',
+            'expectedReturnDate',
+            'ownerId',
+            'assigneeType',
+            'assigneeId',
+          ];
+          const soonest = (
+            query: ReturnType<
+              ReturnType<DatabaseManager['query']>['selectFrom']
+            >,
+          ) => dueBack(query).orderBy('expectedReturnDate', 'asc');
+          const ours =
+            reader !== null
+              ? []
+              : await take('devices', devices, columns, (query) =>
+                  soonest(query).where('ownerId', '=', userId),
+                );
+          const seen = new Set(ours.map((row) => String(row.id)));
+          const rows = [
+            ...ours,
+            ...(await take('devices', devices, columns, soonest)).filter(
+              (row) => !seen.has(String(row.id)),
+            ),
+          ].slice(0, MY_WORK_PREVIEW);
+          // Who has it, and who answers for it: the card says whom to chase,
+          // and who to ask (2026-10-17).
+          const borrowers = await referenceNames(
+            database,
+            rows.map((row) => ({
+              assigneeType: row.assigneeType,
+              assigneeId: row.assigneeId,
+              ownerId: row.ownerId,
+            })),
+          );
+          items.push({
+            key: 'loansDueToday',
+            count: await totalFor(rows, 'devices', devices, dueBack),
+            url: '/devices?status=onLoan',
+            records: rows.map((row) => ({
+              id: String(row.id),
+              title: `${String(row.deviceNo)} / ${String(row.name)}`,
+              // The borrower's name, as data: the card words it.
+              subtitle:
+                asText(
+                  nameOf(borrowers, row, 'assigneeId') as string | undefined,
+                ) ?? null,
+              date: asText(row.expectedReturnDate) ?? null,
+              url: `/devices/${String(row.id)}`,
+              mine: asText(row.ownerId) === userId,
+              owner: row.ownerId
+                ? (asText(
+                    nameOf(borrowers, row, 'ownerId') as string | undefined,
+                  ) ?? null)
+                : null,
+            })),
+          });
+        }
       }
-      // MDM 核对 (device sync, 2026-10-15): a device the platforms see
-      // otherwise than the register — silent too long, in other hands, or
-      // online while on the shelf. Its 负责人 answers for it, so 我负责的
-      // narrows to theirs; everybody who may update devices sees all. The
-      // column also counts the other two tabs, which were 需要关注 rules for
-      // a day: 只在台账 by the same rule, since those devices have a 负责人,
-      // and 只在 MDM in both views, since nobody's name is on a record that
-      // is not on the register yet — the act it asks for is registering.
-      const checkable = await decide('devices', 'read');
-      if (
-        review &&
-        checkable &&
-        (await decide('devices', 'update')) &&
-        (await review.active())
-      ) {
-        const all = await review.checks();
-        const unmanaged = await review.unmanaged();
-        const ids = [
-          ...all.map((check) => check.deviceId),
-          ...unmanaged.map((device) => device.id),
-        ];
-        const visible = new Set(
-          ids.length === 0
-            ? []
-            : (
-                await database
-                  .query()
-                  .selectFrom('devices')
-                  .select('id')
-                  .where((eb) => compileAuthzScope(eb, checkable.scope))
-                  .where('id', 'in', ids)
-                  .execute<{ id: string }>()
-              ).map((row) => row.id),
-        );
-        const ours = (id: string, ownerId: string | null) =>
-          visible.has(id) && (reader === null || ownerId === reader);
-        const checks = all.filter((check) =>
-          ours(check.deviceId, check.ownerId),
-        );
-        const registrable = Boolean(await decide('devices', 'create'));
-        items.push({
-          key: 'deviceChecks',
-          count: checks.length,
-          summary: {
-            ...(checks.length
-              ? {
-                  checks: checks.reduce<
-                    Partial<
-                      Record<
-                        'stale' | 'userMismatch' | 'statusMismatch',
-                        number
+
+      async function collectDeviceChecks() {
+        // MDM 核对 (device sync, 2026-10-15): a device the platforms see
+        // otherwise than the register — silent too long, in other hands, or
+        // online while on the shelf. Its 负责人 answers for it, so 我负责的
+        // narrows to theirs; everybody who may update devices sees all. The
+        // column also counts the other two tabs, which were 需要关注 rules for
+        // a day: 只在台账 by the same rule, since those devices have a 负责人,
+        // and 只在 MDM in both views, since nobody's name is on a record that
+        // is not on the register yet — the act it asks for is registering.
+        const checkable = await decide('devices', 'read');
+        if (
+          review &&
+          checkable &&
+          (await decide('devices', 'update')) &&
+          (await review.active())
+        ) {
+          const all = await review.checks();
+          const unmanaged = await review.unmanaged();
+          const ids = [
+            ...all.map((check) => check.deviceId),
+            ...unmanaged.map((device) => device.id),
+          ];
+          const visible = new Set(
+            ids.length === 0
+              ? []
+              : (
+                  await database
+                    .query()
+                    .selectFrom('devices')
+                    .select('id')
+                    .where((eb) => compileAuthzScope(eb, checkable.scope))
+                    .where('id', 'in', ids)
+                    .execute<{ id: string }>()
+                ).map((row) => row.id),
+          );
+          const ours = (id: string, ownerId: string | null) =>
+            visible.has(id) && (reader === null || ownerId === reader);
+          const checks = all.filter((check) =>
+            ours(check.deviceId, check.ownerId),
+          );
+          const registrable = Boolean(await decide('devices', 'create'));
+          items.push({
+            key: 'deviceChecks',
+            count: checks.length,
+            summary: {
+              ...(checks.length
+                ? {
+                    checks: checks.reduce<
+                      Partial<
+                        Record<
+                          'stale' | 'userMismatch' | 'statusMismatch',
+                          number
+                        >
                       >
-                    >
-                  >(
-                    (byKind, check) => ({
-                      ...byKind,
-                      [check.kind]: (byKind[check.kind] ?? 0) + 1,
-                    }),
-                    {},
-                  ),
-                }
-              : {}),
-            ...(registrable
-              ? { unregistered: (await review.unregistered()).length }
-              : {}),
-            unmanaged: unmanaged.filter((device) =>
-              ours(device.id, device.ownerId),
-            ).length,
-          },
-          url: '/device-sync?view=checks',
-          records: countsOnly
-            ? []
-            : checks.slice(0, MY_WORK_PREVIEW).map((check) => ({
-                id: check.deviceId,
-                title: [check.deviceNo, check.deviceName]
-                  .filter(Boolean)
-                  .join(' / '),
-                date: check.lastSyncAt,
-                url: `/devices/${check.deviceId}`,
-                mine: check.ownerId === userId,
-                check: {
-                  kind: check.kind,
-                  critical: check.critical,
-                  ...(check.kind === 'userMismatch'
-                    ? { userName: check.userName }
-                    : {}),
-                },
-              })),
-        });
+                    >(
+                      (byKind, check) => ({
+                        ...byKind,
+                        [check.kind]: (byKind[check.kind] ?? 0) + 1,
+                      }),
+                      {},
+                    ),
+                  }
+                : {}),
+              ...(registrable
+                ? { unregistered: (await review.unregistered()).length }
+                : {}),
+              unmanaged: unmanaged.filter((device) =>
+                ours(device.id, device.ownerId),
+              ).length,
+            },
+            url: '/device-sync?view=checks',
+            records: countsOnly
+              ? []
+              : checks.slice(0, MY_WORK_PREVIEW).map((check) => ({
+                  id: check.deviceId,
+                  title: [check.deviceNo, check.deviceName]
+                    .filter(Boolean)
+                    .join(' / '),
+                  date: check.lastSyncAt,
+                  url: `/devices/${check.deviceId}`,
+                  mine: check.ownerId === userId,
+                  check: {
+                    kind: check.kind,
+                    critical: check.critical,
+                    ...(check.kind === 'userMismatch'
+                      ? { userName: check.userName }
+                      : {}),
+                  },
+                })),
+          });
+        }
       }
       return items;
     },

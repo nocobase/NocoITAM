@@ -157,92 +157,8 @@ function FieldControl({
       );
     }
     case 'money':
-    case 'number': {
-      if (
-        field.type === 'money' &&
-        field.currencyField &&
-        typeof value === 'object' &&
-        value !== null
-      ) {
-        // Amount and currency side by side (the detail page passes the
-        // pair; a form passes the bare amount); leaving the pair commits once.
-        const pair = value as { amount?: unknown; currency?: unknown };
-        const current = text(pair.currency);
-        const currencies = [
-          ...(current && !CURRENCIES.includes(current) ? [current] : []),
-          ...CURRENCIES,
-        ].map((code) => ({ value: code, label: code }));
-        return (
-          <div
-            className='flex gap-2'
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget))
-                onBlur?.();
-            }}
-          >
-            <Select
-              items={currencies}
-              value={current || null}
-              onValueChange={(next) =>
-                onChange({ ...pair, currency: next ?? null })
-              }
-              disabled={disabled}
-            >
-              <SelectTrigger className='w-28' aria-label={t('fields.currency')}>
-                <SelectValue placeholder='CNY' />
-              </SelectTrigger>
-              <SelectContent>
-                {currencies.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Input
-              id={inputId}
-              type='number'
-              inputMode='decimal'
-              min={field.min}
-              max={field.max}
-              step={field.step ?? 0.01}
-              value={text(pair.amount)}
-              onChange={(event) =>
-                onChange({
-                  ...pair,
-                  amount:
-                    event.target.value === ''
-                      ? null
-                      : Number(event.target.value),
-                })
-              }
-              disabled={disabled}
-              autoFocus={autoFocus}
-            />
-          </div>
-        );
-      }
-      return (
-        <Input
-          id={inputId}
-          type='number'
-          inputMode='decimal'
-          placeholder={placeholder}
-          min={field.min}
-          max={field.max}
-          step={field.step ?? (field.type === 'money' ? 0.01 : 1)}
-          value={text(value)}
-          onChange={(event) =>
-            onChange(
-              event.target.value === '' ? null : Number(event.target.value),
-            )
-          }
-          disabled={disabled}
-          autoFocus={autoFocus}
-          onBlur={onBlur}
-        />
-      );
-    }
+    case 'number':
+      return renderNumber();
     case 'date':
       // A day picked from a calendar, not a native date input, as NocoCRM
       // edits one. Picking closes the calendar and is the change, so an
@@ -313,237 +229,14 @@ function FieldControl({
           />
         </div>
       );
-    case 'currency': {
-      // The codes the application offers, plus whatever this record already
-      // holds, so an older or hand-entered code is never silently dropped.
-      const current = text(value);
-      const items = [
-        ...(current && !CURRENCIES.includes(current) ? [current] : []),
-        ...CURRENCIES,
-      ].map((item) => ({ value: item, label: item }));
-      return (
-        <Select
-          items={items}
-          value={current || null}
-          onValueChange={(next) => onChange(next === null ? null : next)}
-          disabled={disabled}
-          defaultOpen={autoFocus}
-          onOpenChange={(open) => {
-            if (!open) onDismiss?.();
-          }}
-        >
-          <SelectTrigger id={inputId} className='w-full' onBlur={onBlur}>
-            <SelectValue placeholder={t('common.select')} />
-            {!field.required && current && !disabled ? (
-              <X
-                className='size-3.5 opacity-60 hover:opacity-100'
-                aria-label={t('common.clear')}
-                onPointerDown={(event: PointerEvent<SVGSVGElement>) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onChange(null);
-                }}
-              />
-            ) : null}
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    }
-    case 'select': {
-      // A cascading answer edits both halves at once, so 已清除 is never
-      // saved without the method it calls for.
-      if (field.dependent) {
-        const dependent = field.dependent;
-        const pair = (value ?? {}) as { value?: unknown; dependent?: unknown };
-        const main = { ...field, dependent: undefined };
-        return (
-          <div
-            className='grid gap-3'
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget))
-                onBlur?.();
-            }}
-          >
-            <FieldInput
-              id={inputId}
-              field={main}
-              value={pair.value}
-              disabled={disabled}
-              autoFocus={autoFocus}
-              onChange={(next) =>
-                onChange({
-                  value: next,
-                  // An answer that asks for nothing carries nothing.
-                  dependent: dependent.when(next) ? pair.dependent : null,
-                })
-              }
-            />
-            {dependent.when(pair.value) ? (
-              <div className='grid gap-1.5'>
-                <Label htmlFor={`${inputId}-dependent`}>
-                  {t(dependent.label)}
-                  {dependent.required ? (
-                    <span className='text-destructive'> *</span>
-                  ) : null}
-                </Label>
-                <FieldInput
-                  id={`${inputId}-dependent`}
-                  field={{
-                    key: dependent.key,
-                    label: dependent.label,
-                    type: 'select',
-                    options: dependent.options,
-                    required: dependent.required,
-                  }}
-                  value={pair.dependent}
-                  disabled={disabled}
-                  onChange={(next) =>
-                    onChange({ value: pair.value, dependent: next })
-                  }
-                />
-              </div>
-            ) : null}
-          </div>
-        );
-      }
-      // Only the answers. Emptying an optional choice is the clear beside
-      // the control, not an answer called "none" sitting among them.
-      const items = (field.options ?? []).map((option) => ({
-        value: option.value,
-        label: t(option.label),
-      }));
-      const clearable = !field.required && Boolean(value) && !disabled;
-      return (
-        <Select
-          items={items}
-          value={value ? text(value) : null}
-          onValueChange={(next) => onChange(next === null ? null : next)}
-          disabled={disabled}
-          defaultOpen={autoFocus}
-          onOpenChange={(open) => {
-            if (!open) onDismiss?.();
-          }}
-        >
-          <SelectTrigger id={inputId} className='w-full' onBlur={onBlur}>
-            <SelectValue placeholder={t('common.select')}>
-              {isAssetTypeField(field) && value ? (
-                <AssetTypeBadge value={value} />
-              ) : undefined}
-            </SelectValue>
-            {clearable ? (
-              <X
-                className='size-3.5 opacity-60 hover:opacity-100'
-                aria-label={t('common.clear')}
-                onPointerDown={(event: PointerEvent<SVGSVGElement>) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onChange(null);
-                }}
-              />
-            ) : null}
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {isAssetTypeField(field) ? (
-                  <AssetTypeBadge value={item.value} />
-                ) : (
-                  item.label
-                )}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    }
-    case 'multiselect': {
-      // A dropdown that keeps several (2026-10-21; a grid of checkboxes
-      // until then): what is chosen reads as a tag each in the field.
-      const current = Array.isArray(value) ? value.map(text) : [];
-      const items = (field.options ?? []).map((option) => ({
-        value: option.value,
-        label: t(option.label),
-      }));
-      return (
-        <Select
-          multiple
-          items={items}
-          value={current}
-          onValueChange={(next) => onChange([...next])}
-          disabled={disabled}
-          defaultOpen={autoFocus}
-          onOpenChange={(open) => {
-            if (!open) onDismiss?.();
-          }}
-        >
-          <SelectTrigger
-            id={inputId}
-            className='w-full data-[size=default]:h-auto data-[size=default]:min-h-8'
-            onBlur={onBlur}
-          >
-            <SelectValue placeholder={t('common.select')}>
-              {current.length > 0 ? (
-                <span className='flex flex-wrap gap-1'>
-                  {current.map((entry) => (
-                    <Badge key={entry} variant='outline'>
-                      {items.find((item) => item.value === entry)?.label ??
-                        entry}
-                    </Badge>
-                  ))}
-                </span>
-              ) : undefined}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      );
-    }
-    case 'reference': {
-      // A reference that may be answered with free text instead edits the
-      // pair: which kind of answer, and the answer itself.
-      if (field.alternateField) {
-        const pair = (value ?? {}) as { vendorId?: unknown; name?: unknown };
-        return (
-          <RecipientInput
-            id={inputId}
-            labelled={false}
-            vendorId={pair.vendorId ? text(pair.vendorId) : null}
-            name={text(pair.name)}
-            disabled={disabled}
-            onChange={onChange}
-          />
-        );
-      }
-      return (
-        <ReferenceSelect
-          id={inputId}
-          reference={field.reference ?? { collection: '' }}
-          value={value ? text(value) : null}
-          onChange={onChange}
-          disabled={disabled}
-          excludeId={excludeId}
-          defaultOpen={autoFocus}
-          onOpenChange={(open) => {
-            if (!open) onDismiss?.();
-          }}
-          onCreate={onCreate}
-          createLabel={createLabel}
-        />
-      );
-    }
+    case 'currency':
+      return renderCurrency();
+    case 'select':
+      return renderSelect();
+    case 'multiselect':
+      return renderMultiSelect();
+    case 'reference':
+      return renderReference();
     default:
       return (
         <Input
@@ -558,5 +251,321 @@ function FieldControl({
           onBlur={onBlur}
         />
       );
+  }
+  function renderNumber() {
+    if (
+      field.type === 'money' &&
+      field.currencyField &&
+      typeof value === 'object' &&
+      value !== null
+    ) {
+      // Amount and currency side by side (the detail page passes the
+      // pair; a form passes the bare amount); leaving the pair commits once.
+      const pair = value as { amount?: unknown; currency?: unknown };
+      const current = text(pair.currency);
+      const currencies = [
+        ...(current && !CURRENCIES.includes(current) ? [current] : []),
+        ...CURRENCIES,
+      ].map((code) => ({ value: code, label: code }));
+      return (
+        <div
+          className='flex gap-2'
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) onBlur?.();
+          }}
+        >
+          <Select
+            items={currencies}
+            value={current || null}
+            onValueChange={(next) =>
+              onChange({ ...pair, currency: next ?? null })
+            }
+            disabled={disabled}
+          >
+            <SelectTrigger className='w-28' aria-label={t('fields.currency')}>
+              <SelectValue placeholder='CNY' />
+            </SelectTrigger>
+            <SelectContent>
+              {currencies.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input
+            id={inputId}
+            type='number'
+            inputMode='decimal'
+            min={field.min}
+            max={field.max}
+            step={field.step ?? 0.01}
+            value={text(pair.amount)}
+            onChange={(event) =>
+              onChange({
+                ...pair,
+                amount:
+                  event.target.value === '' ? null : Number(event.target.value),
+              })
+            }
+            disabled={disabled}
+            autoFocus={autoFocus}
+          />
+        </div>
+      );
+    }
+    return (
+      <Input
+        id={inputId}
+        type='number'
+        inputMode='decimal'
+        placeholder={placeholder}
+        min={field.min}
+        max={field.max}
+        step={field.step ?? (field.type === 'money' ? 0.01 : 1)}
+        value={text(value)}
+        onChange={(event) =>
+          onChange(
+            event.target.value === '' ? null : Number(event.target.value),
+          )
+        }
+        disabled={disabled}
+        autoFocus={autoFocus}
+        onBlur={onBlur}
+      />
+    );
+  }
+
+  function renderCurrency() {
+    // The codes the application offers, plus whatever this record already
+    // holds, so an older or hand-entered code is never silently dropped.
+    const current = text(value);
+    const items = [
+      ...(current && !CURRENCIES.includes(current) ? [current] : []),
+      ...CURRENCIES,
+    ].map((item) => ({ value: item, label: item }));
+    return (
+      <Select
+        items={items}
+        value={current || null}
+        onValueChange={(next) => onChange(next === null ? null : next)}
+        disabled={disabled}
+        defaultOpen={autoFocus}
+        onOpenChange={(open) => {
+          if (!open) onDismiss?.();
+        }}
+      >
+        <SelectTrigger id={inputId} className='w-full' onBlur={onBlur}>
+          <SelectValue placeholder={t('common.select')} />
+          {!field.required && current && !disabled ? (
+            <X
+              className='size-3.5 opacity-60 hover:opacity-100'
+              aria-label={t('common.clear')}
+              onPointerDown={(event: PointerEvent<SVGSVGElement>) => {
+                event.preventDefault();
+                event.stopPropagation();
+                onChange(null);
+              }}
+            />
+          ) : null}
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  function renderSelect() {
+    // A cascading answer edits both halves at once, so 已清除 is never
+    // saved without the method it calls for.
+    if (field.dependent) {
+      const dependent = field.dependent;
+      const pair = (value ?? {}) as { value?: unknown; dependent?: unknown };
+      const main = { ...field, dependent: undefined };
+      return (
+        <div
+          className='grid gap-3'
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) onBlur?.();
+          }}
+        >
+          <FieldInput
+            id={inputId}
+            field={main}
+            value={pair.value}
+            disabled={disabled}
+            autoFocus={autoFocus}
+            onChange={(next) =>
+              onChange({
+                value: next,
+                // An answer that asks for nothing carries nothing.
+                dependent: dependent.when(next) ? pair.dependent : null,
+              })
+            }
+          />
+          {dependent.when(pair.value) ? (
+            <div className='grid gap-1.5'>
+              <Label htmlFor={`${inputId}-dependent`}>
+                {t(dependent.label)}
+                {dependent.required ? (
+                  <span className='text-destructive'> *</span>
+                ) : null}
+              </Label>
+              <FieldInput
+                id={`${inputId}-dependent`}
+                field={{
+                  key: dependent.key,
+                  label: dependent.label,
+                  type: 'select',
+                  options: dependent.options,
+                  required: dependent.required,
+                }}
+                value={pair.dependent}
+                disabled={disabled}
+                onChange={(next) =>
+                  onChange({ value: pair.value, dependent: next })
+                }
+              />
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+    // Only the answers. Emptying an optional choice is the clear beside
+    // the control, not an answer called "none" sitting among them.
+    const items = (field.options ?? []).map((option) => ({
+      value: option.value,
+      label: t(option.label),
+    }));
+    const clearable = !field.required && Boolean(value) && !disabled;
+    return (
+      <Select
+        items={items}
+        value={value ? text(value) : null}
+        onValueChange={(next) => onChange(next === null ? null : next)}
+        disabled={disabled}
+        defaultOpen={autoFocus}
+        onOpenChange={(open) => {
+          if (!open) onDismiss?.();
+        }}
+      >
+        <SelectTrigger id={inputId} className='w-full' onBlur={onBlur}>
+          <SelectValue placeholder={t('common.select')}>
+            {isAssetTypeField(field) && value ? (
+              <AssetTypeBadge value={value} />
+            ) : undefined}
+          </SelectValue>
+          {clearable ? (
+            <X
+              className='size-3.5 opacity-60 hover:opacity-100'
+              aria-label={t('common.clear')}
+              onPointerDown={(event: PointerEvent<SVGSVGElement>) => {
+                event.preventDefault();
+                event.stopPropagation();
+                onChange(null);
+              }}
+            />
+          ) : null}
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {isAssetTypeField(field) ? (
+                <AssetTypeBadge value={item.value} />
+              ) : (
+                item.label
+              )}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  function renderMultiSelect() {
+    // A dropdown that keeps several (2026-10-21; a grid of checkboxes
+    // until then): what is chosen reads as a tag each in the field.
+    const current = Array.isArray(value) ? value.map(text) : [];
+    const items = (field.options ?? []).map((option) => ({
+      value: option.value,
+      label: t(option.label),
+    }));
+    return (
+      <Select
+        multiple
+        items={items}
+        value={current}
+        onValueChange={(next) => onChange([...next])}
+        disabled={disabled}
+        defaultOpen={autoFocus}
+        onOpenChange={(open) => {
+          if (!open) onDismiss?.();
+        }}
+      >
+        <SelectTrigger
+          id={inputId}
+          className='w-full data-[size=default]:h-auto data-[size=default]:min-h-8'
+          onBlur={onBlur}
+        >
+          <SelectValue placeholder={t('common.select')}>
+            {current.length > 0 ? (
+              <span className='flex flex-wrap gap-1'>
+                {current.map((entry) => (
+                  <Badge key={entry} variant='outline'>
+                    {items.find((item) => item.value === entry)?.label ?? entry}
+                  </Badge>
+                ))}
+              </span>
+            ) : undefined}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  function renderReference() {
+    // A reference that may be answered with free text instead edits the
+    // pair: which kind of answer, and the answer itself.
+    if (field.alternateField) {
+      const pair = (value ?? {}) as { vendorId?: unknown; name?: unknown };
+      return (
+        <RecipientInput
+          id={inputId}
+          labelled={false}
+          vendorId={pair.vendorId ? text(pair.vendorId) : null}
+          name={text(pair.name)}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      );
+    }
+    return (
+      <ReferenceSelect
+        id={inputId}
+        reference={field.reference ?? { collection: '' }}
+        value={value ? text(value) : null}
+        onChange={onChange}
+        disabled={disabled}
+        excludeId={excludeId}
+        defaultOpen={autoFocus}
+        onOpenChange={(open) => {
+          if (!open) onDismiss?.();
+        }}
+        onCreate={onCreate}
+        createLabel={createLabel}
+      />
+    );
   }
 }

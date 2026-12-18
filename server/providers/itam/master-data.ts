@@ -982,28 +982,33 @@ export function createMasterDataService(
         assertDepreciation(collection, { ...previous, ...input });
       // A top-level category's type change flows down its subtree; the
       // whole subtree must be free of records first.
-      let retypedDescendants: string[] = [];
-      if (
-        collection === 'categories' &&
-        'appliesTo' in input &&
-        input.appliesTo !== previous.appliesTo
-      ) {
-        // What a category applies to decides which records may use it, so
-        // it is fixed once anything does; move those records first.
-        retypedDescendants = await descendantIds(collection, id);
-        for (const nodeId of [id, ...retypedDescendants]) {
-          const inUse = await this.deleteImpact(collection, nodeId);
-          const holders = inUse.references.filter(
-            (reference) => reference.collection !== 'categories',
-          );
-          if (holders.length > 0) {
-            throw new BusinessRuleError(
-              'The category is in use; move its models, devices, stock items or software products before changing what it applies to',
-              'CATEGORY_IN_USE',
+      const validateCategoryChange = async () => {
+        let retypedDescendants: string[] = [];
+        if (
+          collection === 'categories' &&
+          'appliesTo' in input &&
+          input.appliesTo !== previous.appliesTo
+        ) {
+          // What a category applies to decides which records may use it, so
+          // it is fixed once anything does; move those records first.
+          retypedDescendants = await descendantIds(collection, id);
+          for (const nodeId of [id, ...retypedDescendants]) {
+            const inUse = await this.deleteImpact(collection, nodeId);
+            const holders = inUse.references.filter(
+              (reference) => reference.collection !== 'categories',
             );
+            if (holders.length > 0) {
+              throw new BusinessRuleError(
+                'The category is in use; move its models, devices, stock items or software products before changing what it applies to',
+                'CATEGORY_IN_USE',
+              );
+            }
           }
         }
-      }
+        return retypedDescendants;
+      };
+      const retypedDescendants = await validateCategoryChange();
+
       await assertModelCategory(collection, input);
       const parentChanged =
         'parentId' in input && input.parentId !== previous.parentId;
@@ -1044,14 +1049,14 @@ export function createMasterDataService(
       // A department's positions: each once, and none taken away while
       // somebody still in the department holds it. A position's own kit goes
       // with it (below), since it describes a position that no longer exists.
-      let removedPositions: string[] = [];
-      if (collection === 'departments' && 'positions' in input) {
+      async function validatePositions() {
+        if (collection !== 'departments' || !('positions' in input)) return [];
         const next: string[] = [];
         for (const name of positionsOf(input.positions))
           if (name.trim() && !next.some((known) => samePosition(known, name)))
             next.push(name.trim());
         input = { ...input, positions: next };
-        removedPositions = positionsOf(previous.positions).filter(
+        const removedPositions = positionsOf(previous.positions).filter(
           (name) => !next.some((known) => samePosition(known, name)),
         );
         if (removedPositions.length > 0) {
@@ -1078,7 +1083,11 @@ export function createMasterDataService(
               );
           }
         }
+
+        return removedPositions;
       }
+      const removedPositions = await validatePositions();
+
       const values: Record<string, unknown> = {
         ...input,
         ...(collection === 'people' &&

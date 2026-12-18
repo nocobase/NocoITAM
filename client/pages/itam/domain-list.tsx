@@ -62,14 +62,21 @@ export function DomainListPage({
   return outlet ?? <DomainList domain={domain} />;
 }
 
-function DomainList({
-  domain,
-}: {
-  readonly domain: DomainConfig;
-}): ReactElement {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+const RESERVED = new Set([
+  'page',
+  'pageSize',
+  'q',
+  'sort',
+  'order',
+  'layout',
+  'new',
+  // The record open beside a tree (the categories page), not a filter.
+  'selected',
+  FOUND_IDS,
+  FOUND_TITLE,
+]);
+
+function listQuery(params: URLSearchParams, domain: DomainConfig) {
   const page = Number(params.get('page') ?? 1);
   const pageSize = Number(params.get('pageSize') ?? 20);
   const q = params.get('q') ?? '';
@@ -82,6 +89,39 @@ function DomainList({
       (params.get('sort') ? 'asc' : (domain.defaultOrder ?? 'asc'))) === 'desc'
       ? 'desc'
       : 'asc';
+  const filter: Record<string, string | undefined> = { ...domain.listFilter };
+  for (const [key, value] of params.entries()) {
+    if (!RESERVED.has(key) && !key.startsWith('init.')) filter[key] = value;
+  }
+  // What the reader narrowed the list by — a search or a filter in the
+  // address, not the domain's own standing filter, nor a named view (我的,
+  // 待我审批), which is a list of its own: an empty one is nothing yet.
+  const narrowedBy = [...params.keys()].filter(
+    (key) =>
+      key === 'q' ||
+      (!RESERVED.has(key) && !key.startsWith('init.') && key !== 'view'),
+  );
+  return {
+    page,
+    pageSize,
+    q,
+    sortField,
+    sortOrder,
+    filter,
+    narrowedBy,
+  } as const;
+}
+
+function DomainList({
+  domain,
+}: {
+  readonly domain: DomainConfig;
+}): ReactElement {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const { page, pageSize, q, sortField, sortOrder, filter, narrowedBy } =
+    listQuery(params, domain);
   const settings = useItamSettings();
   const permissions = useCollectionPermissions(domain.name, [
     'create',
@@ -97,19 +137,7 @@ function DomainList({
     }
     setParams(next, { replace: true });
   };
-  const RESERVED = new Set([
-    'page',
-    'pageSize',
-    'q',
-    'sort',
-    'order',
-    'layout',
-    'new',
-    // The record open beside a tree (the categories page), not a filter.
-    'selected',
-    FOUND_IDS,
-    FOUND_TITLE,
-  ]);
+
   // Another page can open the create form with values filled in:
   // `?new=1&init.deviceId=…`; a list of ids arrives comma-separated.
   // The responsible user is asked for on creation and starts as the
@@ -121,18 +149,23 @@ function DomainList({
   // Root deletes past the state a record is in (2026-10-30); the server
   // still stops it while another record depends on the one deleted.
   const unrestricted = useCan('unrestricted').can;
-  const hasOwner =
-    domain.ownerFromCreator !== false &&
-    domain.fields.some((field) => field.key === 'ownerId');
-  const initial: Record<string, unknown> =
-    currentUserId && hasOwner ? { ownerId: currentUserId } : {};
-  for (const [key, value] of params.entries()) {
-    if (!key.startsWith('init.')) continue;
-    const name = key.slice('init.'.length);
-    initial[name] = name.endsWith('Ids')
-      ? value.split(',').filter(Boolean)
-      : value;
+  function createPrefill() {
+    const hasOwner =
+      domain.ownerFromCreator !== false &&
+      domain.fields.some((field) => field.key === 'ownerId');
+    const initial: Record<string, unknown> =
+      currentUserId && hasOwner ? { ownerId: currentUserId } : {};
+    for (const [key, value] of params.entries()) {
+      if (!key.startsWith('init.')) continue;
+      const name = key.slice('init.'.length);
+      initial[name] = name.endsWith('Ids')
+        ? value.split(',').filter(Boolean)
+        : value;
+    }
+    return initial;
   }
+  const initial = createPrefill();
+
   const clearPrefill = () => {
     const next = new URLSearchParams(params);
     next.delete('new');
@@ -140,18 +173,7 @@ function DomainList({
       if (key.startsWith('init.')) next.delete(key);
     setParams(next, { replace: true });
   };
-  const filter: Record<string, string | undefined> = { ...domain.listFilter };
-  for (const [key, value] of params.entries()) {
-    if (!RESERVED.has(key) && !key.startsWith('init.')) filter[key] = value;
-  }
-  // What the reader narrowed the list by — a search or a filter in the
-  // address, not the domain's own standing filter, nor a named view (我的,
-  // 待我审批), which is a list of its own: an empty one is nothing yet.
-  const narrowedBy = [...params.keys()].filter(
-    (key) =>
-      key === 'q' ||
-      (!RESERVED.has(key) && !key.startsWith('init.') && key !== 'view'),
-  );
+
   const clearFilters = () =>
     setParam({
       ...Object.fromEntries(narrowedBy.map((key) => [key, undefined])),
@@ -285,71 +307,85 @@ function DomainList({
   const objectLabel = t(`${domain.i18n}.object`);
   const currency = settings.data?.general.currency;
 
-  const tableColumns: DataTableColumn<ItamRecord>[] = columns.map((field) => ({
-    key:
-      field.key === domain.nameField && domain.nameSort
-        ? domain.nameSort
-        : field.key,
-    header:
-      field.key === domain.nameField && prefixField
-        ? `${t(prefixField.label)} / ${t(field.label)}`
-        : t(field.label),
-    sortable: field.type !== 'multiselect' && field.type !== 'reference',
-    numeric: field.key !== domain.nameField && NUMERIC_TYPES.has(field.type),
-    render: (row) =>
-      field.key === domain.nameField ? (
-        <span className='font-medium'>
-          {domain.image ? (
-            <RecordThumbnail
-              fileId={text(row.imageFileId) || null}
-              alt={text(row[domain.nameField])}
-              credit={text(row.imageCredit) || null}
-            />
-          ) : null}
-          {prefixFor(row) ? (
-            <span className='font-normal text-muted-foreground'>
-              {prefixFor(row)} /{' '}
+  function buildColumns() {
+    const tableColumns: DataTableColumn<ItamRecord>[] = columns.map(
+      (field) => ({
+        key:
+          field.key === domain.nameField && domain.nameSort
+            ? domain.nameSort
+            : field.key,
+        header:
+          field.key === domain.nameField && prefixField
+            ? `${t(prefixField.label)} / ${t(field.label)}`
+            : t(field.label),
+        sortable: field.type !== 'multiselect' && field.type !== 'reference',
+        numeric:
+          field.key !== domain.nameField && NUMERIC_TYPES.has(field.type),
+        render: (row) =>
+          field.key === domain.nameField ? (
+            <span className='font-medium'>
+              {domain.image ? (
+                <RecordThumbnail
+                  fileId={text(row.imageFileId) || null}
+                  alt={text(row[domain.nameField])}
+                  credit={text(row.imageCredit) || null}
+                />
+              ) : null}
+              {prefixFor(row) ? (
+                <span className='font-normal text-muted-foreground'>
+                  {prefixFor(row)} /{' '}
+                </span>
+              ) : null}
+              {text(row[field.key])}
+              {/* A request waiting on this reader (2026-10-20). */}
+              {row.awaitingMe === true ? (
+                <AwaitingMeTag className='ml-2' />
+              ) : null}
             </span>
-          ) : null}
-          {text(row[field.key])}
-          {/* A request waiting on this reader (2026-10-20). */}
-          {row.awaitingMe === true ? <AwaitingMeTag className='ml-2' /> : null}
-        </span>
-      ) : (
-        <FieldValue
-          field={field}
-          value={row[field.key]}
-          names={names}
-          currency={text(row.currency) || currency}
-          plainEnums={domain.plainCells}
-          // Every list shows a record's own category, place and department,
-          // the whole path on hover and on the detail page (2026-10-22;
-          // reference-data lists showed the path until then).
-          treeShow='leaf'
-          accountShow='tag'
-        />
-      ),
-  }));
-  // Columns that are not fields, each placed beside the column it names.
-  for (const column of domain.listColumns ?? []) {
-    const Cell = column.Cell;
-    const entry: DataTableColumn<ItamRecord> = {
-      key: column.key,
-      header: t(column.label),
-      width: column.width,
-      className: column.className,
-      numeric: column.numeric,
-      render: (row) => <Cell row={row} />,
-    };
-    const anchor = tableColumns.findIndex(
-      (existing) => existing.key === (column.after ?? column.before),
+          ) : (
+            <FieldValue
+              field={field}
+              value={row[field.key]}
+              names={names}
+              currency={text(row.currency) || currency}
+              plainEnums={domain.plainCells}
+              // Every list shows a record's own category, place and department,
+              // the whole path on hover and on the detail page (2026-10-22;
+              // reference-data lists showed the path until then).
+              treeShow='leaf'
+              accountShow='tag'
+            />
+          ),
+      }),
     );
-    tableColumns.splice(
-      anchor === -1 ? tableColumns.length : column.after ? anchor + 1 : anchor,
-      0,
-      entry,
-    );
+    // Columns that are not fields, each placed beside the column it names.
+    for (const column of domain.listColumns ?? []) {
+      const Cell = column.Cell;
+      const entry: DataTableColumn<ItamRecord> = {
+        key: column.key,
+        header: t(column.label),
+        width: column.width,
+        className: column.className,
+        numeric: column.numeric,
+        render: (row) => <Cell row={row} />,
+      };
+      const anchor = tableColumns.findIndex(
+        (existing) => existing.key === (column.after ?? column.before),
+      );
+      tableColumns.splice(
+        anchor === -1
+          ? tableColumns.length
+          : column.after
+            ? anchor + 1
+            : anchor,
+        0,
+        entry,
+      );
+    }
+    return tableColumns;
   }
+  const tableColumns = buildColumns();
+
   // A row's menu holds deleting it and nothing else: editing is the
   // record's own page, where every field edits in place, so a 编辑 dialog
   // here only repeated it (2026-10-06). The menu stays a menu, so the row
@@ -386,106 +422,252 @@ function DomainList({
   const Stats = domain.Stats;
   const Views = domain.Views;
 
-  return (
-    <Page fill={layout === 'board' || (layout === 'tree' && domain.treeFills)}>
-      <PageHeader
-        title={t(`${domain.i18n}.title`)}
-        description={t(`${domain.i18n}.description`)}
-        total={(layout === 'board' ? boardTotal : list).data?.total}
-        actions={
-          <>
-            {/* 全部 | 我的 leads the actions (2026-10-20): beside the title
+  const renderHeader = () => (
+    <PageHeader
+      title={t(`${domain.i18n}.title`)}
+      description={t(`${domain.i18n}.description`)}
+      total={(layout === 'board' ? boardTotal : list).data?.total}
+      actions={
+        <>
+          {/* 全部 | 我的 leads the actions (2026-10-20): beside the title
                 it read as part of the name. */}
-            {Views ? (
-              <Views
-                filter={filter}
-                onFilter={(next) => setParam({ ...next, page: undefined })}
-              />
-            ) : null}
-            {/* The list's search and filters, one menu where the search
+          {Views ? (
+            <Views
+              filter={filter}
+              onFilter={(next) => setParam({ ...next, page: undefined })}
+            />
+          ) : null}
+          {/* The list's search and filters, one menu where the search
                 button was (2026-11-03, as on NocoCRM's lists). */}
-            <FieldFilterMenu
-              fields={filterFields}
-              value={filter}
-              keyword={{
-                value: q,
-                onChange: (value) => setParam({ q: value, page: undefined }),
-                placeholder: t('common.searchIn', {
-                  list: t(`${domain.i18n}.title`),
-                }),
-              }}
-              onChange={(key, next) =>
-                setParam({ [key]: next, page: undefined })
+          <FieldFilterMenu
+            fields={filterFields}
+            value={filter}
+            keyword={{
+              value: q,
+              onChange: (value) => setParam({ q: value, page: undefined }),
+              placeholder: t('common.searchIn', {
+                list: t(`${domain.i18n}.title`),
+              }),
+            }}
+            onChange={(key, next) => setParam({ [key]: next, page: undefined })}
+            onClear={clearFilters}
+          />
+          <ImportExport
+            collection={domain.name}
+            fields={domain.fields}
+            exportQuery={{
+              q,
+              sort: sortField,
+              order: sortOrder,
+              // Exporting the records Asset Steward found exports those records.
+              ids: found?.join(','),
+              ...Object.fromEntries(
+                Object.entries(filter).map(([key, value]) => [
+                  `filter[${key}]`,
+                  value,
+                ]),
+              ),
+            }}
+            columns={
+              domain.exportColumns === 'readable'
+                ? undefined
+                : columns.map((field) => field.key)
+            }
+          />
+          {layout === 'tree' ? (
+            <Button
+              variant='outline'
+              onClick={() => setTreeExpanded((current) => !current)}
+            >
+              {treeExpanded ? (
+                <ChevronsDownUp data-icon='inline-start' />
+              ) : (
+                <ChevronsUpDown data-icon='inline-start' />
+              )}
+              {treeExpanded ? t('tree.collapseAll') : t('tree.expandAll')}
+            </Button>
+          ) : null}
+          {boardable ? (
+            // Named, as the workbench's (2026-10-22; icons alone until then).
+            <SegmentedControl
+              value={layout === 'board' ? 'board' : 'table'}
+              onChange={(next) =>
+                setParam({ layout: next === 'board' ? undefined : 'table' })
               }
-              onClear={clearFilters}
+              label={t('common.layout')}
+              iconOnly
+              options={[
+                {
+                  value: 'board',
+                  label: t('common.boardLayout'),
+                  icon: Columns3,
+                },
+                {
+                  value: 'table',
+                  label: t('common.tableLayout'),
+                  icon: List,
+                },
+              ]}
             />
-            <ImportExport
-              collection={domain.name}
-              fields={domain.fields}
-              exportQuery={{
-                q,
-                sort: sortField,
-                order: sortOrder,
-                // Exporting the records Asset Steward found exports those records.
-                ids: found?.join(','),
-                ...Object.fromEntries(
-                  Object.entries(filter).map(([key, value]) => [
-                    `filter[${key}]`,
-                    value,
-                  ]),
-                ),
-              }}
-              columns={
-                domain.exportColumns === 'readable'
-                  ? undefined
-                  : columns.map((field) => field.key)
-              }
-            />
-            {layout === 'tree' ? (
-              <Button
-                variant='outline'
-                onClick={() => setTreeExpanded((current) => !current)}
-              >
-                {treeExpanded ? (
-                  <ChevronsDownUp data-icon='inline-start' />
-                ) : (
-                  <ChevronsUpDown data-icon='inline-start' />
-                )}
-                {treeExpanded ? t('tree.collapseAll') : t('tree.expandAll')}
-              </Button>
-            ) : null}
-            {boardable ? (
-              // Named, as the workbench's (2026-10-22; icons alone until then).
-              <SegmentedControl
-                value={layout === 'board' ? 'board' : 'table'}
-                onChange={(next) =>
-                  setParam({ layout: next === 'board' ? undefined : 'table' })
-                }
-                label={t('common.layout')}
-                iconOnly
-                options={[
-                  {
-                    value: 'board',
-                    label: t('common.boardLayout'),
-                    icon: Columns3,
-                  },
-                  {
-                    value: 'table',
-                    label: t('common.tableLayout'),
-                    icon: List,
-                  },
-                ]}
-              />
-            ) : null}
-            {permissions.create ? (
-              <Button onClick={() => setOpened(true)}>
-                <Plus data-icon='inline-start' />
-                {t(`${domain.i18n}.new`)}
-              </Button>
-            ) : null}
-          </>
+          ) : null}
+          {permissions.create ? (
+            <Button onClick={() => setOpened(true)}>
+              <Plus data-icon='inline-start' />
+              {t(`${domain.i18n}.new`)}
+            </Button>
+          ) : null}
+        </>
+      }
+    />
+  );
+
+  const renderList = () =>
+    layout === 'tree' && domain.Tree ? (
+      <domain.Tree
+        expandAll={treeExpanded}
+        search={q}
+        filter={filter}
+        rowActions={rowActions}
+        onDelete={
+          permissions.delete
+            ? (row) =>
+                unrestricted || (domain.deletable?.(row, currentUserId) ?? true)
+                  ? setDeleting(row)
+                  : undefined
+            : undefined
         }
       />
+    ) : layout === 'board' && domain.Board ? (
+      <domain.Board filter={filter} q={q} />
+    ) : (
+      <DataTable
+        columns={tableColumns}
+        rows={list.data?.data}
+        loading={list.isFetching}
+        error={list.error}
+        filtered={narrowedBy.length > 0}
+        onClearFilters={clearFilters}
+        onRetry={() => void list.refetch()}
+        sort={{ field: sortField, order: sortOrder }}
+        onSortChange={(field) =>
+          setParam({
+            sort: field,
+            order: sortField === field && sortOrder === 'asc' ? 'desc' : 'asc',
+          })
+        }
+        onRowClick={(row) => void navigate(`/${domain.route}/${row.id}`)}
+        empty={
+          <EmptyState
+            title={t(`${domain.i18n}.empty`)}
+            action={
+              permissions.create ? (
+                <Button variant='outline' onClick={() => setOpened(true)}>
+                  <Plus data-icon='inline-start' />
+                  {t(`${domain.i18n}.new`)}
+                </Button>
+              ) : undefined
+            }
+          />
+        }
+        pagination={{
+          page,
+          pageSize,
+          total: list.data?.total ?? 0,
+          onPageChange: (next) => setParam({ page: String(next) }),
+          onPageSizeChange: (next) =>
+            setParam({ pageSize: String(next), page: undefined }),
+        }}
+        rowActions={rowActions}
+      />
+    );
+
+  const renderCreateDialog = () =>
+    domain.Create ? (
+      <domain.Create
+        // A fresh form each time it opens: what an earlier one typed or
+        // created stays with it.
+        key={creating ? 'create' : 'create-closed'}
+        open={creating}
+        onOpenChange={(open) => (open ? setOpened(true) : closeCreate())}
+        onCreated={(created) => void leaveForCreated(created.id)}
+      />
+    ) : (
+      <RecordFormDialog
+        key={creating ? 'create' : 'create-closed'}
+        open={creating}
+        onOpenChange={(open) => {
+          if (open) return setOpened(true);
+          mutations.create.reset();
+          closeCreate();
+        }}
+        title={t(`${domain.i18n}.new`)}
+        fields={createFields}
+        initial={initial}
+        derive={domain.derive}
+        attachments={domain.createAttachments}
+        submitting={mutations.create.isPending}
+        error={mutations.create.error}
+        onSubmit={async (values, files) => {
+          // Prefilled values outside the form (e.g. deviceIds) go along.
+          const created = await mutations.create.mutateAsync({
+            ...domain.createDefaults,
+            ...Object.fromEntries(
+              Object.entries(initial).filter(
+                ([key]) => !createFields.some((field) => field.key === key),
+              ),
+            ),
+            ...values,
+          });
+          if (files.length > 0)
+            await api.request({
+              path: `itam/attachments/${domain.name}/${String(created.id)}`,
+              method: 'POST',
+              json: { fileIds: files.map((file) => file.id) },
+            });
+          await leaveForCreated(created.id);
+        }}
+      />
+    );
+
+  const renderDeleteDialog = () => (
+    <DeleteDialog
+      open={Boolean(deleting)}
+      onOpenChange={(open) => {
+        if (!open) {
+          setDeleting(undefined);
+          mutations.remove.reset();
+        }
+      }}
+      objectLabel={objectLabel}
+      recordName={text(deleting?.[domain.nameField])}
+      impact={impact.data}
+      loadingImpact={impact.isLoading}
+      deleting={mutations.remove.isPending}
+      error={
+        mutations.remove.error
+          ? (apiErrorBody(mutations.remove.error)?.message ??
+            errorMessage(mutations.remove.error))
+          : undefined
+      }
+      collectionLabel={(name) =>
+        t(`references.${name}`, {
+          defaultValue: t(`${masterDataByName(name)?.i18n ?? name}.title`, {
+            defaultValue: name,
+          }),
+        })
+      }
+      onConfirm={() => {
+        if (!deleting) return;
+        void mutations.remove
+          .mutateAsync(deleting.id)
+          .then(() => setDeleting(undefined));
+      }}
+    />
+  );
+
+  return (
+    <Page fill={layout === 'board' || (layout === 'tree' && domain.treeFills)}>
+      {renderHeader()}
       {found ? (
         <FoundRecords
           title={params.get(FOUND_TITLE)}
@@ -505,146 +687,10 @@ function DomainList({
           onFilter={(next) => setParam({ ...next, page: undefined })}
         />
       ) : null}
-      {layout === 'tree' && domain.Tree ? (
-        <domain.Tree
-          expandAll={treeExpanded}
-          search={q}
-          filter={filter}
-          rowActions={rowActions}
-          onDelete={
-            permissions.delete
-              ? (row) =>
-                  unrestricted ||
-                  (domain.deletable?.(row, currentUserId) ?? true)
-                    ? setDeleting(row)
-                    : undefined
-              : undefined
-          }
-        />
-      ) : layout === 'board' && domain.Board ? (
-        <domain.Board filter={filter} q={q} />
-      ) : (
-        <DataTable
-          columns={tableColumns}
-          rows={list.data?.data}
-          loading={list.isFetching}
-          error={list.error}
-          filtered={narrowedBy.length > 0}
-          onClearFilters={clearFilters}
-          onRetry={() => void list.refetch()}
-          sort={{ field: sortField, order: sortOrder }}
-          onSortChange={(field) =>
-            setParam({
-              sort: field,
-              order:
-                sortField === field && sortOrder === 'asc' ? 'desc' : 'asc',
-            })
-          }
-          onRowClick={(row) => void navigate(`/${domain.route}/${row.id}`)}
-          empty={
-            <EmptyState
-              title={t(`${domain.i18n}.empty`)}
-              action={
-                permissions.create ? (
-                  <Button variant='outline' onClick={() => setOpened(true)}>
-                    <Plus data-icon='inline-start' />
-                    {t(`${domain.i18n}.new`)}
-                  </Button>
-                ) : undefined
-              }
-            />
-          }
-          pagination={{
-            page,
-            pageSize,
-            total: list.data?.total ?? 0,
-            onPageChange: (next) => setParam({ page: String(next) }),
-            onPageSizeChange: (next) =>
-              setParam({ pageSize: String(next), page: undefined }),
-          }}
-          rowActions={rowActions}
-        />
-      )}
+      {renderList()}
 
-      {domain.Create ? (
-        <domain.Create
-          // A fresh form each time it opens: what an earlier one typed or
-          // created stays with it.
-          key={creating ? 'create' : 'create-closed'}
-          open={creating}
-          onOpenChange={(open) => (open ? setOpened(true) : closeCreate())}
-          onCreated={(created) => void leaveForCreated(created.id)}
-        />
-      ) : (
-        <RecordFormDialog
-          key={creating ? 'create' : 'create-closed'}
-          open={creating}
-          onOpenChange={(open) => {
-            if (open) return setOpened(true);
-            mutations.create.reset();
-            closeCreate();
-          }}
-          title={t(`${domain.i18n}.new`)}
-          fields={createFields}
-          initial={initial}
-          derive={domain.derive}
-          attachments={domain.createAttachments}
-          submitting={mutations.create.isPending}
-          error={mutations.create.error}
-          onSubmit={async (values, files) => {
-            // Prefilled values outside the form (e.g. deviceIds) go along.
-            const created = await mutations.create.mutateAsync({
-              ...domain.createDefaults,
-              ...Object.fromEntries(
-                Object.entries(initial).filter(
-                  ([key]) => !createFields.some((field) => field.key === key),
-                ),
-              ),
-              ...values,
-            });
-            if (files.length > 0)
-              await api.request({
-                path: `itam/attachments/${domain.name}/${String(created.id)}`,
-                method: 'POST',
-                json: { fileIds: files.map((file) => file.id) },
-              });
-            await leaveForCreated(created.id);
-          }}
-        />
-      )}
-      <DeleteDialog
-        open={Boolean(deleting)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDeleting(undefined);
-            mutations.remove.reset();
-          }
-        }}
-        objectLabel={objectLabel}
-        recordName={text(deleting?.[domain.nameField])}
-        impact={impact.data}
-        loadingImpact={impact.isLoading}
-        deleting={mutations.remove.isPending}
-        error={
-          mutations.remove.error
-            ? (apiErrorBody(mutations.remove.error)?.message ??
-              errorMessage(mutations.remove.error))
-            : undefined
-        }
-        collectionLabel={(name) =>
-          t(`references.${name}`, {
-            defaultValue: t(`${masterDataByName(name)?.i18n ?? name}.title`, {
-              defaultValue: name,
-            }),
-          })
-        }
-        onConfirm={() => {
-          if (!deleting) return;
-          void mutations.remove
-            .mutateAsync(deleting.id)
-            .then(() => setDeleting(undefined));
-        }}
-      />
+      {renderCreateDialog()}
+      {renderDeleteDialog()}
     </Page>
   );
 }

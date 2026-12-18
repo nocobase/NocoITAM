@@ -386,102 +386,107 @@ export default function DeviceDetailPage(): ReactElement {
     }
   };
 
-  const actionButtons: ReactNode[] = [];
-  const push = (
-    key: string,
-    allowed: boolean | undefined,
-    icon: ReactNode,
-    label: string,
-    onClick: () => void,
-    variant: 'default' | 'outline' = 'outline',
-  ) => {
-    if (!allowed) return;
-    actionButtons.push(
-      <Button key={key} variant={variant} onClick={onClick}>
-        {icon}
-        {label}
-      </Button>,
-    );
-  };
-  if (status === 'inStock') {
-    push(
-      'assign',
-      permissions.assign,
-      <UserPlus data-icon='inline-start' />,
-      t('deviceActions.assign.title'),
-      () => setDialog('assign'),
-      'default',
-    );
-    push(
-      'loan',
-      permissions.loan,
-      <Handshake data-icon='inline-start' />,
-      t('deviceActions.loan.title'),
-      () => setDialog('loan'),
-    );
-    if (data.reservedForId) {
-      push(
-        'unreserve',
-        permissions.reserve,
-        <BookmarkX data-icon='inline-start' />,
-        t('deviceActions.unreserve.title'),
-        () => setDialog('unreserve'),
+  const renderActions = () => {
+    const actionButtons: ReactNode[] = [];
+    const push = (
+      key: string,
+      allowed: boolean | undefined,
+      icon: ReactNode,
+      label: string,
+      onClick: () => void,
+      variant: 'default' | 'outline' = 'outline',
+    ) => {
+      if (!allowed) return;
+      actionButtons.push(
+        <Button key={key} variant={variant} onClick={onClick}>
+          {icon}
+          {label}
+        </Button>,
       );
-    } else {
+    };
+    if (status === 'inStock') {
       push(
-        'reserve',
-        permissions.reserve,
-        <Bookmark data-icon='inline-start' />,
-        t('deviceActions.reserve.title'),
-        () => setDialog('reserve'),
+        'assign',
+        permissions.assign,
+        <UserPlus data-icon='inline-start' />,
+        t('deviceActions.assign.title'),
+        () => setDialog('assign'),
+        'default',
+      );
+      push(
+        'loan',
+        permissions.loan,
+        <Handshake data-icon='inline-start' />,
+        t('deviceActions.loan.title'),
+        () => setDialog('loan'),
+      );
+      if (data.reservedForId) {
+        push(
+          'unreserve',
+          permissions.reserve,
+          <BookmarkX data-icon='inline-start' />,
+          t('deviceActions.unreserve.title'),
+          () => setDialog('unreserve'),
+        );
+      } else {
+        push(
+          'reserve',
+          permissions.reserve,
+          <Bookmark data-icon='inline-start' />,
+          t('deviceActions.reserve.title'),
+          () => setDialog('reserve'),
+        );
+      }
+    }
+    if (status === 'inRepair') {
+      // The open repair record drives the device out of repair.
+      actionButtons.push(
+        <RepairCompleteButton key='repairDone' deviceId={id} />,
       );
     }
-  }
-  if (status === 'inRepair') {
-    // The open repair record drives the device out of repair.
-    actionButtons.push(<RepairCompleteButton key='repairDone' deviceId={id} />);
-  }
-  if (status === 'inUse' || status === 'onLoan') {
-    push(
-      'return',
-      permissions.return,
-      // The same icon as every other "take it back": stock, seats and the
-      // leaver's recovery all use it.
-      <Undo2 data-icon='inline-start' />,
-      t('deviceActions.return.title'),
-      () => setDialog('return'),
-      'default',
-    );
-  }
-  if (status === 'inUse') {
-    push(
-      'transfer',
-      permissions.transfer,
-      <ArrowLeftRight data-icon='inline-start' />,
-      t('deviceActions.transfer.title'),
-      () => setDialog('transfer'),
-    );
-  }
-  if (status === 'lost') {
-    push(
-      'restore',
-      permissions.update,
-      <Search data-icon='inline-start' />,
-      t('deviceActions.restore.title'),
-      () => setDialog('restore'),
-      'default',
-    );
-  }
-  if (status === 'retired') {
-    push(
-      'reactivate',
-      permissions.update,
-      <CheckCheck data-icon='inline-start' />,
-      t('deviceActions.reactivate.title'),
-      () => setDialog('reactivate'),
-      'default',
-    );
-  }
+    if (status === 'inUse' || status === 'onLoan') {
+      push(
+        'return',
+        permissions.return,
+        // The same icon as every other "take it back": stock, seats and the
+        // leaver's recovery all use it.
+        <Undo2 data-icon='inline-start' />,
+        t('deviceActions.return.title'),
+        () => setDialog('return'),
+        'default',
+      );
+    }
+    if (status === 'inUse') {
+      push(
+        'transfer',
+        permissions.transfer,
+        <ArrowLeftRight data-icon='inline-start' />,
+        t('deviceActions.transfer.title'),
+        () => setDialog('transfer'),
+      );
+    }
+    if (status === 'lost') {
+      push(
+        'restore',
+        permissions.update,
+        <Search data-icon='inline-start' />,
+        t('deviceActions.restore.title'),
+        () => setDialog('restore'),
+        'default',
+      );
+    }
+    if (status === 'retired') {
+      push(
+        'reactivate',
+        permissions.update,
+        <CheckCheck data-icon='inline-start' />,
+        t('deviceActions.reactivate.title'),
+        () => setDialog('reactivate'),
+        'default',
+      );
+    }
+    return actionButtons;
+  };
 
   const tabs = [
     { key: 'history', label: t('tabs.history'), to: 'history' },
@@ -533,274 +538,309 @@ export default function DeviceDetailPage(): ReactElement {
     permissions.delete,
   ];
 
-  return (
-    <>
-      <DetailPage
-        layout='narrow'
-        backTo='/devices'
-        breadcrumb={
-          // Only the way back to the list; category, model and serial are
-          // in the information column.
-          <Link to='/devices' className='underline-offset-4 hover:underline'>
-            {t('devices.title')}
-          </Link>
-        }
-        title={text(data.name)}
-        // The number reads under the breadcrumb, like other numbered records.
-        subtitle={text(data.deviceNo)}
-        titleEdit={{
-          // "编号 / 名称", like a model's "制造商 / 名称".
-          value: text(data.name),
-          editable,
-          onSave: (value) => saveField('name', value),
-        }}
-        actions={
-          <>
-            {actionButtons}
-            {!disposed && moreItems.some(Boolean) ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      variant='outline'
-                      size='icon'
-                      aria-label={t('common.more')}
-                    />
-                  }
-                >
-                  <EllipsisVertical />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align='end'>
-                  {/* Repair / disposal open their forms with this device
+  const renderMoreActions = () => {
+    if (disposed || !moreItems.some(Boolean)) return null;
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant='outline'
+              size='icon'
+              aria-label={t('common.more')}
+            />
+          }
+        >
+          <EllipsisVertical />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end'>
+          {/* Repair / disposal open their forms with this device
                       filled in. */}
-                  {mayCreateRepair ? (
-                    <DropdownMenuItem onClick={() => setDialog('createRepair')}>
-                      <Hammer />
-                      {t('repairs.new')}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {mayRequestDisposal ? (
-                    <DropdownMenuItem
-                      onClick={() => setDialog('requestDisposal')}
-                    >
-                      <Recycle />
-                      {t('deviceActions.requestDisposal')}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {mayMarkLost ? (
-                    <DropdownMenuItem onClick={() => setDialog('markLost')}>
-                      <SearchX />
-                      {t('deviceActions.markLost.title')}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {mayRetire ? (
-                    <DropdownMenuItem onClick={() => setDialog('retire')}>
-                      <PowerOff />
-                      {t('deviceActions.retire.title')}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {permissions.correctStatus ? (
-                    <DropdownMenuItem
-                      onClick={() => setDialog('correctStatus')}
-                    >
-                      <Wrench />
-                      {t('deviceActions.correctStatus.title')}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {permissions.delete ? (
-                    <>
-                      {moreItems.slice(0, -1).some(Boolean) ? (
-                        <DropdownMenuSeparator />
-                      ) : null}
-                      <DropdownMenuItem
-                        variant='destructive'
-                        onClick={() => setDialog('delete')}
-                      >
-                        <Trash2 />
-                        {t('actions.deleteObject', {
-                          object: t('devices.object'),
-                        })}
-                      </DropdownMenuItem>
-                    </>
-                  ) : null}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-          </>
-        }
-        info={
-          <InfoCard>
-            {[...groups.entries()].map(([group, fields], index) => (
-              <Fragment key={group}>
-                {/* What the device management platforms report, before
+          {mayCreateRepair ? (
+            <DropdownMenuItem onClick={() => setDialog('createRepair')}>
+              <Hammer />
+              {t('repairs.new')}
+            </DropdownMenuItem>
+          ) : null}
+          {mayRequestDisposal ? (
+            <DropdownMenuItem onClick={() => setDialog('requestDisposal')}>
+              <Recycle />
+              {t('deviceActions.requestDisposal')}
+            </DropdownMenuItem>
+          ) : null}
+          {mayMarkLost ? (
+            <DropdownMenuItem onClick={() => setDialog('markLost')}>
+              <SearchX />
+              {t('deviceActions.markLost.title')}
+            </DropdownMenuItem>
+          ) : null}
+          {mayRetire ? (
+            <DropdownMenuItem onClick={() => setDialog('retire')}>
+              <PowerOff />
+              {t('deviceActions.retire.title')}
+            </DropdownMenuItem>
+          ) : null}
+          {permissions.correctStatus ? (
+            <DropdownMenuItem onClick={() => setDialog('correctStatus')}>
+              <Wrench />
+              {t('deviceActions.correctStatus.title')}
+            </DropdownMenuItem>
+          ) : null}
+          {permissions.delete ? (
+            <>
+              {moreItems.slice(0, -1).some(Boolean) ? (
+                <DropdownMenuSeparator />
+              ) : null}
+              <DropdownMenuItem
+                variant='destructive'
+                onClick={() => setDialog('delete')}
+              >
+                <Trash2 />
+                {t('actions.deleteObject', {
+                  object: t('devices.object'),
+                })}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+  const renderDetail = () => (
+    <DetailPage
+      layout='narrow'
+      backTo='/devices'
+      breadcrumb={
+        // Only the way back to the list; category, model and serial are
+        // in the information column.
+        <Link to='/devices' className='underline-offset-4 hover:underline'>
+          {t('devices.title')}
+        </Link>
+      }
+      title={text(data.name)}
+      // The number reads under the breadcrumb, like other numbered records.
+      subtitle={text(data.deviceNo)}
+      titleEdit={{
+        // "编号 / 名称", like a model's "制造商 / 名称".
+        value: text(data.name),
+        editable,
+        onSave: (value) => saveField('name', value),
+      }}
+      actions={
+        <>
+          {renderActions()}
+          {renderMoreActions()}
+        </>
+      }
+      info={
+        <InfoCard>
+          {[...groups.entries()].map(([group, fields], index) => (
+            <Fragment key={group}>
+              {/* What the device management platforms report, before
                     the system fields (device sync, 2026-10-14). */}
-                {group === 'groups.system' && id ? (
-                  <ManagedPlatforms
-                    deviceId={id}
-                    status={data?.status as string | undefined}
-                    actions={{
-                      editable,
-                      onAssign: (personId) => {
-                        setSuggested(personId);
-                        setDialog('assign');
-                      },
-                      onTransfer: (personId) => {
-                        setSuggested(personId);
-                        setDialog('transfer');
-                      },
-                      onRestore: () => setDialog('restore'),
-                    }}
-                  />
-                ) : null}
-                <InfoSection title={t(group)}>
-                  {group === 'groups.basic'
-                    ? leading.map((item) => (
-                        <InfoRow key={item.key} label={item.label}>
-                          {item.value}
-                        </InfoRow>
-                      ))
-                    : null}
-                  {fields
-                    .filter((field) => field.visibleWhen?.(data) ?? true)
-                    .toSorted(
-                      (a, b) => (a.detailOrder ?? 0) - (b.detailOrder ?? 0),
-                    )
-                    .map((field) => (
-                      <InfoRow
-                        key={field.key}
-                        label={
-                          <FieldLabel
-                            label={t(field.label)}
-                            hint={
-                              field.readonlyHint &&
-                              (field.form === false ||
-                                field.readonlyWhen?.(data))
-                                ? field.readonlyHint
-                                : undefined
-                            }
-                          />
-                        }
-                      >
-                        <InlineField
-                          field={field}
-                          value={
-                            field.currencyField
-                              ? {
-                                  amount: data[field.key],
-                                  currency: data[field.currencyField],
-                                }
-                              : data[field.key]
-                          }
-                          editable={
-                            editable &&
-                            field.form !== false &&
-                            !field.readonlyWhen?.(data)
-                          }
-                          recordId={id}
-                          display={
-                            <span className='inline-flex flex-wrap items-baseline gap-x-3'>
-                              {field.key === 'warrantyEndDate' ? (
-                                <WarrantyDate value={data.warrantyEndDate} />
-                              ) : field.key === 'plannedReplacementDate' ? (
-                                <ReplacementDate
-                                  value={data.plannedReplacementDate}
-                                />
-                              ) : (
-                                <FieldValue
-                                  field={field}
-                                  value={data[field.key]}
-                                  names={names}
-                                  currency={text(data.currency)}
-                                  plainEnums
-                                />
-                              )}
-                            </span>
-                          }
-                          onSave={(value) =>
-                            field.currencyField
-                              ? saveFields({
-                                  [field.key]: (value as { amount?: unknown })
-                                    .amount,
-                                  [field.currencyField]: (
-                                    value as { currency?: unknown }
-                                  ).currency,
-                                })
-                              : saveField(field.key, value)
+              {group === 'groups.system' && id ? (
+                <ManagedPlatforms
+                  deviceId={id}
+                  status={data?.status as string | undefined}
+                  actions={{
+                    editable,
+                    onAssign: (personId) => {
+                      setSuggested(personId);
+                      setDialog('assign');
+                    },
+                    onTransfer: (personId) => {
+                      setSuggested(personId);
+                      setDialog('transfer');
+                    },
+                    onRestore: () => setDialog('restore'),
+                  }}
+                />
+              ) : null}
+              <InfoSection title={t(group)}>
+                {group === 'groups.basic'
+                  ? leading.map((item) => (
+                      <InfoRow key={item.key} label={item.label}>
+                        {item.value}
+                      </InfoRow>
+                    ))
+                  : null}
+                {fields
+                  .filter((field) => field.visibleWhen?.(data) ?? true)
+                  .toSorted(
+                    (a, b) => (a.detailOrder ?? 0) - (b.detailOrder ?? 0),
+                  )
+                  .map((field) => (
+                    <InfoRow
+                      key={field.key}
+                      label={
+                        <FieldLabel
+                          label={t(field.label)}
+                          hint={
+                            field.readonlyHint &&
+                            (field.form === false || field.readonlyWhen?.(data))
+                              ? field.readonlyHint
+                              : undefined
                           }
                         />
-                      </InfoRow>
-                    ))}
-                </InfoSection>
-                {/* A category's extended fields belong with the basics. */}
-                {index === 0 ? (
-                  <ExtendedFields
-                    record={data}
-                    editable={editable}
-                    onSave={(next) => saveField('attributes', next)}
-                  />
-                ) : null}
-              </Fragment>
-            ))}
-          </InfoCard>
-        }
-        tabs={tabs}
-      >
-        <Outlet
-          context={{
-            // The category's extended-field labels, for the change log.
-            keyLabels: Object.fromEntries(
-              fullTemplate.map((entry) => [entry.key, entry.label]),
-            ),
-          }}
-        />
-      </DetailPage>
+                      }
+                    >
+                      <InlineField
+                        field={field}
+                        value={
+                          field.currencyField
+                            ? {
+                                amount: data[field.key],
+                                currency: data[field.currencyField],
+                              }
+                            : data[field.key]
+                        }
+                        editable={
+                          editable &&
+                          field.form !== false &&
+                          !field.readonlyWhen?.(data)
+                        }
+                        recordId={id}
+                        display={
+                          <span className='inline-flex flex-wrap items-baseline gap-x-3'>
+                            {field.key === 'warrantyEndDate' ? (
+                              <WarrantyDate value={data.warrantyEndDate} />
+                            ) : field.key === 'plannedReplacementDate' ? (
+                              <ReplacementDate
+                                value={data.plannedReplacementDate}
+                              />
+                            ) : (
+                              <FieldValue
+                                field={field}
+                                value={data[field.key]}
+                                names={names}
+                                currency={text(data.currency)}
+                                plainEnums
+                              />
+                            )}
+                          </span>
+                        }
+                        onSave={(value) =>
+                          field.currencyField
+                            ? saveFields({
+                                [field.key]: (value as { amount?: unknown })
+                                  .amount,
+                                [field.currencyField]: (
+                                  value as { currency?: unknown }
+                                ).currency,
+                              })
+                            : saveField(field.key, value)
+                        }
+                      />
+                    </InfoRow>
+                  ))}
+              </InfoSection>
+              {/* A category's extended fields belong with the basics. */}
+              {index === 0 ? (
+                <ExtendedFields
+                  record={data}
+                  editable={editable}
+                  onSave={(next) => saveField('attributes', next)}
+                />
+              ) : null}
+            </Fragment>
+          ))}
+        </InfoCard>
+      }
+      tabs={tabs}
+    >
+      <Outlet
+        context={{
+          // The category's extended-field labels, for the change log.
+          keyLabels: Object.fromEntries(
+            fullTemplate.map((entry) => [entry.key, entry.label]),
+          ),
+        }}
+      />
+    </DetailPage>
+  );
 
-      {dialog === 'assign' || dialog === 'loan' || dialog === 'transfer' ? (
-        <AssignDialog
-          open
-          mode={dialog}
-          excludeDeviceId={id}
-          // A reserved device is meant for its reservation's target.
-          initialTarget={
-            suggested
-              ? { type: 'person', id: suggested }
-              : dialog !== 'transfer' &&
-                  typeof data.reservedForType === 'string' &&
-                  typeof data.reservedForId === 'string' &&
-                  (dialog === 'assign' || data.reservedForType === 'person')
-                ? {
-                    type: data.reservedForType as AssigneeType,
-                    id: data.reservedForId,
-                  }
-                : undefined
-          }
-          // A reservation locks the dialog to its target; cancelling it
-          // from here frees the picker without leaving the dialog.
-          lockedTarget={
-            dialog !== 'transfer' &&
-            typeof data.reservedForType === 'string' &&
-            typeof data.reservedForId === 'string'
+  const renderAssignment = () =>
+    dialog === 'assign' || dialog === 'loan' || dialog === 'transfer' ? (
+      <AssignDialog
+        open
+        mode={dialog}
+        excludeDeviceId={id}
+        // A reserved device is meant for its reservation's target.
+        initialTarget={
+          suggested
+            ? { type: 'person', id: suggested }
+            : dialog !== 'transfer' &&
+                typeof data.reservedForType === 'string' &&
+                typeof data.reservedForId === 'string' &&
+                (dialog === 'assign' || data.reservedForType === 'person')
               ? {
                   type: data.reservedForType as AssigneeType,
                   id: data.reservedForId,
-                  until: data.reservedUntil,
                 }
               : undefined
-          }
-          onUnlock={async () => {
-            await operation.mutateAsync({ id, operation: 'unreserve' });
-            operation.reset();
-          }}
-          onOpenChange={(open) => {
-            if (open) return;
-            setDialog(undefined);
-            setSuggested(undefined);
-          }}
-          submitting={operation.isPending}
-          error={operation.error}
-          onSubmit={(values: AssignValues) => run(dialog, { ...values })}
-        />
-      ) : null}
+        }
+        // A reservation locks the dialog to its target; cancelling it
+        // from here frees the picker without leaving the dialog.
+        lockedTarget={
+          dialog !== 'transfer' &&
+          typeof data.reservedForType === 'string' &&
+          typeof data.reservedForId === 'string'
+            ? {
+                type: data.reservedForType as AssigneeType,
+                id: data.reservedForId,
+                until: data.reservedUntil,
+              }
+            : undefined
+        }
+        onUnlock={async () => {
+          await operation.mutateAsync({ id, operation: 'unreserve' });
+          operation.reset();
+        }}
+        onOpenChange={(open) => {
+          if (open) return;
+          setDialog(undefined);
+          setSuggested(undefined);
+        }}
+        submitting={operation.isPending}
+        error={operation.error}
+        onSubmit={(values: AssignValues) => run(dialog, { ...values })}
+      />
+    ) : null;
+
+  const renderDeletion = () => (
+    <DeleteDialog
+      open={dialog === 'delete'}
+      onOpenChange={(open) => {
+        if (!open) {
+          setDialog(undefined);
+          mutations.remove.reset();
+        }
+      }}
+      objectLabel={t('devices.object')}
+      recordName={deviceLabel(data)}
+      impact={impact.data}
+      loadingImpact={impact.isLoading}
+      deleting={mutations.remove.isPending}
+      error={
+        mutations.remove.error
+          ? (apiErrorBody(mutations.remove.error)?.message ??
+            errorMessage(mutations.remove.error))
+          : undefined
+      }
+      collectionLabel={(name) =>
+        t(`references.${name}`, { defaultValue: name })
+      }
+      onConfirm={() => {
+        void mutations.remove.mutateAsync(id).then(() => navigate('/devices'));
+      }}
+    />
+  );
+
+  return (
+    <>
+      {renderDetail()}
+
+      {renderAssignment()}
       {dialog === 'return' ? (
         <DeviceReturnDialog
           currentLocationId={text(data.locationId) || null}
@@ -912,34 +952,7 @@ export default function DeviceDetailPage(): ReactElement {
           onConfirm={(body) => void run('correct-status', body)}
         />
       ) : null}
-      <DeleteDialog
-        open={dialog === 'delete'}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDialog(undefined);
-            mutations.remove.reset();
-          }
-        }}
-        objectLabel={t('devices.object')}
-        recordName={deviceLabel(data)}
-        impact={impact.data}
-        loadingImpact={impact.isLoading}
-        deleting={mutations.remove.isPending}
-        error={
-          mutations.remove.error
-            ? (apiErrorBody(mutations.remove.error)?.message ??
-              errorMessage(mutations.remove.error))
-            : undefined
-        }
-        collectionLabel={(name) =>
-          t(`references.${name}`, { defaultValue: name })
-        }
-        onConfirm={() => {
-          void mutations.remove
-            .mutateAsync(id)
-            .then(() => navigate('/devices'));
-        }}
-      />
+      {renderDeletion()}
     </>
   );
 }

@@ -206,7 +206,7 @@ export function planReceipt(
     }
   >();
 
-  for (const row of draft.rows) {
+  function matchRow(row: ReceiptDraft['rows'][number]) {
     const source = row.source?.trim() || undefined;
     const description = row.description.trim();
     const coded = byCode.get(normalizeCode(row.partCode));
@@ -220,7 +220,7 @@ export function planReceipt(
       issues.push(
         issue('codeNameConflict', { lineId: ruled.id, description, source }),
       );
-      continue;
+      return;
     }
     const guessed = row.lineId ? byId.get(row.lineId) : undefined;
     if (ruled && guessed && ruled.id !== guessed.id)
@@ -230,14 +230,14 @@ export function planReceipt(
     const line = ruled ?? guessed;
     if (!line) {
       issues.push(issue('unmatched', { description, source }));
-      continue;
+      return;
     }
     const serials = clean(row.serialNos);
     const quantity = Math.max(
       Number.isFinite(row.quantity) ? Math.floor(row.quantity) : 0,
       line.itemType === 'device' ? serials.length : 0,
     );
-    if (quantity < 1) continue;
+    if (quantity < 1) return;
     if (line.itemType === 'device' && serials.length !== quantity)
       issues.push(
         issue('serialCount', {
@@ -272,6 +272,7 @@ export function planReceipt(
         );
     planned.set(line.id, entry);
   }
+  for (const row of draft.rows) matchRow(row);
 
   const plannedLines: PlannedLine[] = lines.flatMap((line) => {
     const entry = planned.get(line.id);

@@ -1397,111 +1397,117 @@ export function createDemoService(dependencies: {
         await new Promise<void>((done) => setImmediate(done));
       };
       try {
-        // The business settings the story is written for, before anything
-        // is dated (2026-12-09, as NocoCRM): its time zone, set only while
-        // the setting is still a default — the one the settings seed wrote
-        // for the deployment's language, one of `DEMO_TIME_ZONES` — so an
-        // administrator's choice stands. It differs from the story's when a
-        // Demo Mode deployment imports its other language. Recorded on the
-        // claim so a failed import puts it back. Its prices need nothing:
-        // they are converted to the register's currency.
-        const zone =
-          DEMO_TIME_ZONES[locale as DemoLanguage] ?? DEMO_TIME_ZONES['en-US'];
-        if (dependencies.settings) {
-          const current = await dependencies.settings.get('general');
-          if (
-            Object.values(DEMO_TIME_ZONES).includes(current.timeZone) &&
-            current.timeZone !== zone
-          ) {
-            await updateClaim({ timeZone: current.timeZone });
-            await dependencies.settings.set(
-              'general',
-              { ...current, timeZone: zone },
-              actorId,
-            );
+        const configureDemo = async () => {
+          // The business settings the story is written for, before anything
+          // is dated (2026-12-09, as NocoCRM): its time zone, set only while
+          // the setting is still a default — the one the settings seed wrote
+          // for the deployment's language, one of `DEMO_TIME_ZONES` — so an
+          // administrator's choice stands. It differs from the story's when a
+          // Demo Mode deployment imports its other language. Recorded on the
+          // claim so a failed import puts it back. Its prices need nothing:
+          // they are converted to the register's currency.
+          const zone =
+            DEMO_TIME_ZONES[locale as DemoLanguage] ?? DEMO_TIME_ZONES['en-US'];
+          if (dependencies.settings) {
+            const current = await dependencies.settings.get('general');
+            if (
+              Object.values(DEMO_TIME_ZONES).includes(current.timeZone) &&
+              current.timeZone !== zone
+            ) {
+              await updateClaim({ timeZone: current.timeZone });
+              await dependencies.settings.set(
+                'general',
+                { ...current, timeZone: zone },
+                actorId,
+              );
+            }
           }
-        }
-        const general = await database
-          .query()
-          .selectFrom('itamSettings')
-          .select('value')
-          .where('key', '=', 'general')
-          .executeTakeFirst<{ value: unknown }>();
-        const settings = (
-          typeof general?.value === 'string'
-            ? JSON.parse(general.value)
-            : (general?.value ?? {})
-        ) as { currency?: string };
-        priceScale.rate = PRICE_RATES[settings.currency ?? 'CNY'] ?? 1;
-        const all = (collection: string, action: string) =>
-          unrestricted(collection, action);
-        const track = async (collection: string, row: Row): Promise<Row> => {
-          await database
+          const general = await database
             .query()
-            .insertInto('demoRecords')
-            .values({
-              collection,
-              recordId: String(row.id),
-              createdAt: new Date(),
-            })
-            .execute();
-          await integration?.track(collection, String(row.id));
-          return row;
+            .selectFrom('itamSettings')
+            .select('value')
+            .where('key', '=', 'general')
+            .executeTakeFirst<{ value: unknown }>();
+          const settings = (
+            typeof general?.value === 'string'
+              ? JSON.parse(general.value)
+              : (general?.value ?? {})
+          ) as { currency?: string };
+          priceScale.rate = PRICE_RATES[settings.currency ?? 'CNY'] ?? 1;
+          const all = (collection: string, action: string) =>
+            unrestricted(collection, action);
+          const track = async (collection: string, row: Row): Promise<Row> => {
+            await database
+              .query()
+              .insertInto('demoRecords')
+              .values({
+                collection,
+                recordId: String(row.id),
+                createdAt: new Date(),
+              })
+              .execute();
+            await integration?.track(collection, String(row.id));
+            return row;
+          };
+          // The demo's clock (2026-10-16). The services stamp every history
+          // line, movement, assignment period and seat with the moment they
+          // run, so an import used to read as one afternoon: every timeline
+          // said 今天. `on(day)` dates what the operations after it write —
+          // until the next `on()` or `off()` — on that day (days from now,
+          // negative in the past): each row written since keeps its order and
+          // moves to that day at office hours, a millisecond of the import
+          // becoming a second. A laptop bought three years ago then reads as
+          // bought, issued, repaired and counted across those three years,
+          // and a stock item's movements run over the months they took. Only
+          // rows written while a day is set move, so nothing the demo did not
+          // write is touched; what is written after `off()` keeps today.
+          const DATED: readonly (readonly [string, string])[] = [
+            ['historyEvents', 'createdAt'],
+            ['changeLogs', 'createdAt'],
+            ['stockMovements', 'createdAt'],
+            ['stockHoldings', 'createdAt'],
+            ['stockHoldings', 'updatedAt'],
+            ['allocations', 'createdAt'],
+            ['allocations', 'endedAt'],
+            ['entitlementSeats', 'assignedAt'],
+            ['entitlementSeats', 'releasedAt'],
+            ['approvals', 'requestedAt'],
+            ['approvals', 'decidedAt'],
+            ['purchaseReceipts', 'createdAt'],
+            ['auditItems', 'countedAt'],
+            ['auditItems', 'resolvedAt'],
+            ['auditTasks', 'createdAt'],
+            ['auditTasks', 'startedAt'],
+            ['auditTasks', 'completedAt'],
+            ['devices', 'createdAt'],
+            ['devices', 'assignedAt'],
+            ['devices', 'lastAuditedAt'],
+            ['stockItems', 'createdAt'],
+            ['entitlements', 'createdAt'],
+            ['purchaseOrders', 'createdAt'],
+            ['repairs', 'createdAt'],
+            ['disposals', 'createdAt'],
+            ['people', 'createdAt'],
+            ['vendors', 'createdAt'],
+          ];
+          const instant = (value: unknown): number =>
+            value instanceof Date ? value.getTime() : Date.parse(String(value));
+          // When a day's first entry is made: between nine and five, varying
+          // with the day so the timelines do not all read 09:00.
+          const officeHours = (day: number): number => {
+            const at = new Date(Date.now() + day * DAY);
+            const spread = Math.abs(Math.round(day));
+            at.setHours(9 + ((spread * 5) % 8), (spread * 17) % 60, 0, 0);
+            return at.getTime();
+          };
+          // How far into each day the entries already dated reach, so a second
+          // `on()` for the same day follows the first instead of overlapping it.
+          const dayEnds = new Map<string, number>();
+          return { settings, all, track, DATED, instant, officeHours, dayEnds };
         };
-        // The demo's clock (2026-10-16). The services stamp every history
-        // line, movement, assignment period and seat with the moment they
-        // run, so an import used to read as one afternoon: every timeline
-        // said 今天. `on(day)` dates what the operations after it write —
-        // until the next `on()` or `off()` — on that day (days from now,
-        // negative in the past): each row written since keeps its order and
-        // moves to that day at office hours, a millisecond of the import
-        // becoming a second. A laptop bought three years ago then reads as
-        // bought, issued, repaired and counted across those three years,
-        // and a stock item's movements run over the months they took. Only
-        // rows written while a day is set move, so nothing the demo did not
-        // write is touched; what is written after `off()` keeps today.
-        const DATED: readonly (readonly [string, string])[] = [
-          ['historyEvents', 'createdAt'],
-          ['changeLogs', 'createdAt'],
-          ['stockMovements', 'createdAt'],
-          ['stockHoldings', 'createdAt'],
-          ['stockHoldings', 'updatedAt'],
-          ['allocations', 'createdAt'],
-          ['allocations', 'endedAt'],
-          ['entitlementSeats', 'assignedAt'],
-          ['entitlementSeats', 'releasedAt'],
-          ['approvals', 'requestedAt'],
-          ['approvals', 'decidedAt'],
-          ['purchaseReceipts', 'createdAt'],
-          ['auditItems', 'countedAt'],
-          ['auditItems', 'resolvedAt'],
-          ['auditTasks', 'createdAt'],
-          ['auditTasks', 'startedAt'],
-          ['auditTasks', 'completedAt'],
-          ['devices', 'createdAt'],
-          ['devices', 'assignedAt'],
-          ['devices', 'lastAuditedAt'],
-          ['stockItems', 'createdAt'],
-          ['entitlements', 'createdAt'],
-          ['purchaseOrders', 'createdAt'],
-          ['repairs', 'createdAt'],
-          ['disposals', 'createdAt'],
-          ['people', 'createdAt'],
-          ['vendors', 'createdAt'],
-        ];
-        const instant = (value: unknown): number =>
-          value instanceof Date ? value.getTime() : Date.parse(String(value));
-        // When a day's first entry is made: between nine and five, varying
-        // with the day so the timelines do not all read 09:00.
-        const officeHours = (day: number): number => {
-          const at = new Date(Date.now() + day * DAY);
-          const spread = Math.abs(Math.round(day));
-          at.setHours(9 + ((spread * 5) % 8), (spread * 17) % 60, 0, 0);
-          return at.getTime();
-        };
-        // How far into each day the entries already dated reach, so a second
-        // `on()` for the same day follows the first instead of overlapping it.
-        const dayEnds = new Map<string, number>();
+        const { settings, all, track, DATED, instant, officeHours, dayEnds } =
+          await configureDemo();
+
         let clock:
           | { readonly since: string; readonly sinceMs: number; base: number }
           | undefined;
@@ -1652,6 +1658,7 @@ export function createDemoService(dependencies: {
           demoMade.add(String(created.id));
           return created;
         };
+
         /** A later change to master data the demo made, dated by `on()`. */
         const revise = async (collection: string, row: Row, input: Row) => {
           if (!demoMade.has(String(row.id))) return;
@@ -1864,1204 +1871,1314 @@ export function createDemoService(dependencies: {
           parentId: japan.id,
           sort: 10,
         });
-        const rnd = await seededIn('departments', 'dept-rd');
-        const sales = await seededIn('departments', 'dept-sales');
-        const people = [] as Row[];
-        // Names read in the deployment's language; the e-mail keeps the
-        // romanised form so it stays a valid address.
-        const personNames = PERSON_NAMES[locale] ?? PERSON_NAMES['en-US'];
-        const itDept = await seededIn('departments', 'dept-it');
-        // The leaver is IT support; the rest are the two business teams.
-        const departmentsByIndex = [rnd, rnd, sales, itDept, rnd, sales];
-        // When each joined (2026-10-16): the first four were there when the
-        // 2023 laptop batch came in, the QA engineer and the presales
-        // consultant came later and took over equipment others had used.
-        // Each person is entered a few days before they start.
-        const HIRED_DAYS_AGO = [1150, 1120, 1610, 1560, 290, 330];
-        for (const [index, entry] of personNames.entries()) {
-          const hiredDaysAgo = HIRED_DAYS_AGO[index] ?? 400;
-          await on(-hiredDaysAgo - 3);
-          // Only the leaver signs in: they are IT, and a person who has left
-          // still owns the records that name them, which point at a sign-in.
-          // The others are employees, who are people in the register and not
-          // accounts (2026-10-05).
-          const userId =
-            index === LEAVER_INDEX && entry.username
-              ? await account({
-                  username: entry.username,
-                  name: entry.name,
-                  email: `${entry.mail}@northbridge.example`,
-                  password: `${entry.username}123`,
-                  permissionSet: 'itam-it-support',
-                })
-              : undefined;
-          people.push(
-            await md('people', {
-              name: entry.name,
-              employeeNo: `EMP-${String(index + 101).padStart(3, '0')}`,
-              email: `${entry.mail}@northbridge.example`,
-              phone: `138 0013 0${String(index + 101).padStart(3, '0')}`,
-              position: entry.position,
-              departmentId: departmentsByIndex[index]?.id,
-              locationId: floor3.id,
-              hireDate: daysFromNow(-hiredDaysAgo),
-              ...(userId ? { userId } : {}),
-            }),
-          );
-        }
-        const [liNa, zhangWei, wangFang, chenJie, liuYang, zhaoMin] =
-          people as [Row, Row, Row, Row, Row, Row];
-        // The rest of the company (2026-10-16, `CREW`), numbered on from the
-        // employees above in the order they started. Each is entered a few
-        // days before their first day, like everybody, so each is measured
-        // against their department's 入职配置 — and is equipped to it below.
-        const crew: Row[] = [];
-        for (const [index, spec] of CREW.entries()) {
-          const [name, mail, position] = content.crew[index] ?? [
-            `Employee ${index + 1}`,
-            `employee${index + 1}`,
-            '',
-          ];
-          const number = String(index + 107).padStart(3, '0');
-          await on(-spec.hired - 3);
-          crew.push(
-            await md('people', {
-              name,
-              employeeNo: `EMP-${number}`,
-              email: `${mail}@northbridge.example`,
-              phone: spec.japan
-                ? `+81 90 5521 0${number}`
-                : `138 0013 0${number}`,
-              position,
-              departmentId: (await seededIn('departments', spec.department)).id,
-              locationId: spec.japan ? tokyo.id : floor3.id,
-              hireDate: daysFromNow(-spec.hired),
-            }),
-          );
-        }
-        /** What a crew member's department kit asks for. */
-        const crewKit = (spec: CrewSpec): CrewKit =>
-          CREW_KITS[spec.department] ?? 'office';
-        const crewWants = {
-          monitor: (spec: CrewSpec) =>
-            ['engineering', 'product'].includes(crewKit(spec)),
-          phone: (spec: CrewSpec) => crewKit(spec) === 'field',
-          dock: (spec: CrewSpec) => crewKit(spec) === 'engineering',
-          keyboard: (spec: CrewSpec) =>
-            ['engineering', 'office'].includes(crewKit(spec)),
-          mouse: (spec: CrewSpec) => crewKit(spec) !== 'field',
-          headset: (spec: CrewSpec) => crewKit(spec) === 'field',
-          intellij: (spec: CrewSpec) => crewKit(spec) === 'engineering',
-          zoom: (spec: CrewSpec) =>
-            ['engineering', 'product', 'field'].includes(crewKit(spec)),
-          figma: (spec: CrewSpec) =>
-            ['product', 'marketing'].includes(crewKit(spec)),
-          adobe: (spec: CrewSpec) =>
-            crewKit(spec) === 'marketing' || spec.designer === true,
-        } as const;
-        /** How many still here want something: what stock and seats must cover. */
-        const crewCount = (wants: (spec: CrewSpec) => boolean) =>
-          CREW.filter((spec) => spec.left === undefined && wants(spec)).length;
 
-        // The staff sign-ins get a person record of their own, in IT, so the
-        // equipment they are issued has somebody to be assigned to.
-        const itDepartment = itDept;
-        const staff = new Map<StaffKey, Row>();
-        const STAFF_HIRED_DAYS_AGO = [1700, 1400, 1100];
-        for (const [index, spec] of staffSpecs.entries()) {
-          const hiredDaysAgo = STAFF_HIRED_DAYS_AGO[index] ?? 900;
-          await on(-hiredDaysAgo - 3);
-          staff.set(
-            spec.key,
-            await md('people', {
-              name: spec.name,
-              // Right after the seeded EMP-001, so the people who sign in
-              // lead the people list (2026-10-22; EMP-2xx until then, on
-              // its second page). EMP-1xx are the demo employees above.
-              employeeNo: `EMP-${String(index + 2).padStart(3, '0')}`,
-              email: spec.email,
-              phone: `138 0013 0${String(index + 2).padStart(3, '0')}`,
-              position: spec.position,
-              departmentId: itDepartment.id,
-              locationId: floor3.id,
-              hireDate: daysFromNow(-hiredDaysAgo),
-              ...(staffUserIds[index] ? { userId: staffUserIds[index] } : {}),
-            }),
-          );
-        }
-
-        // What the leaver answers for. Returning equipment is only half of
-        // offboarding: the records naming them as 负责人 keep naming
-        // them until somebody takes them over, and nothing but a person can do
-        // that. The demo gives them a few so the handover half has something
-        // to show.
-        const leaverUserId = asText(chenJie.userId) ?? writerId;
-
-        // Devices: a batch of laptops bought together (same warranty), monitors, and problem records.
-        // Each is entered on the day it was bought.
-        const device = async (input: Row) => {
-          if (input.purchaseDate) await on(dayOf(input.purchaseDate));
-          return track(
-            'devices',
-            await devices.create(
-              {
-                ...input,
-                locationId: asText(input.locationId) ?? String(floor3.id),
-              },
-              context,
-              all('devices', 'create'),
-            ),
-          );
-        };
-        // Extended fields follow the seeded laptop template (os, cpu, memory,
-        // storage, macAddress, hostname, screenSize) so the device pages show
-        // filled-in values.
-        const macFor = (index: number) =>
-          `a4:83:e7:1${index}:2${index}:3${index}`;
-        const laptops: Row[] = [];
-        for (let index = 0; index < 5; index += 1) {
-          laptops.push(
-            await device({
-              modelId: mbp.id,
-              serialNo: `C02XK1A0${index}MD6T`,
-              name: `SH-LT-00${index + 1}`,
-              departmentId: index < 3 ? rnd.id : sales.id,
-              // The Macs came through the Apple reseller (2026-10-21).
-              vendorId: more.apple.id,
-              purchaseDate: daysFromNow(-1060),
-              purchasePrice: 15999,
-              warrantyEndDate: daysFromNow(20 + index * 2),
-              // The last two are the leaver's to answer for; their holders
-              // keep them, so these are purely a handover.
-              ...(index >= 3 ? { ownerId: leaverUserId } : {}),
-              attributes: {
-                os: 'macOS 15.6',
-                macAddress: macFor(index),
-                hostname: `SH-LT-00${index + 1}`,
-              },
-            }),
-          );
-        }
-        // The laptop the leaver holds answers to IT support, not to 吴静, who
-        // writes the demo: a leaver's things belong to more
-        // than one person, which is the whole reason the recovery lists every
-        // item and counts only the reader's own.
-        const expiredLaptop = await device({
-          modelId: latitude.id,
-          serialNo: '7YQ2K73',
-          name: 'SH-LT-006',
-          departmentId: sales.id,
-          vendorId: reseller.id,
-          ownerId: supportUserId ?? writerId,
-          purchaseDate: daysFromNow(-1500),
-          purchasePrice: 8999,
-          warrantyEndDate: daysFromNow(-100),
-          attributes: {
-            os: 'Windows 11 23H2',
-            macAddress: 'b0:4f:13:20:01:01',
-            hostname: 'SH-LT-006',
-          },
-        });
-        const idleLaptop = await device({
-          modelId: latitude.id,
-          serialNo: '7YQ2K74',
-          name: 'SH-LT-007',
-          locationId: warehouse.id,
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-700),
-          purchasePrice: 8999,
-          warrantyEndDate: daysFromNow(400),
-          // Upgraded after purchase: what its model says is not what it has,
-          // so it states its own processor, memory and disk.
-          attributes: {
-            os: 'Windows 11 24H2',
-            cpu: 'Intel Core i7-1355U',
-            memory: '32 GB',
-            storage: '1 TB',
-            macAddress: 'b0:4f:13:20:02:02',
-            hostname: 'SH-LT-007',
-          },
-        });
-        const airs: Row[] = [];
-        for (let index = 0; index < 2; index += 1) {
-          airs.push(
-            await device({
-              modelId: air.id,
-              serialNo: `C02YH2B1${index}Q6LR`,
-              name: `SH-LT-01${index}`,
-              // The second one was never issued, so it is in the warehouse.
-              locationId: index === 1 ? warehouse.id : floor3.id,
-              departmentId: sales.id,
-              // The leaver's later, answering to whoever imported the demo
-              // (2026-10-22), so 陈杰 is on their 待办 → 我的 too.
-              ...(index === 1 && importerId ? { ownerId: importerId } : {}),
-              vendorId: more.apple.id,
-              purchaseDate: daysFromNow(-150),
-              purchasePrice: 9999,
-              warrantyEndDate: daysFromNow(945),
-              attributes: {
-                os: 'macOS 15.6',
-                macAddress: `a4:83:e7:2${index}:2${index}:2${index}`,
-                hostname: `SH-LT-01${index}`,
-              },
-            }),
-          );
-        }
-        const thinkpads: Row[] = [];
-        for (let index = 0; index < 2; index += 1) {
-          thinkpads.push(
-            await device({
-              modelId: thinkpad.id,
-              serialNo: `PF4R7C${index}X`,
-              name: `SH-LT-02${index}`,
-              locationId: index === 1 ? warehouse.id : floor3.id,
-              departmentId: rnd.id,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-60),
-              purchasePrice: 8499,
-              warrantyEndDate: daysFromNow(1035),
-              attributes: {
-                os: 'Windows 11 24H2',
-                macAddress: `b0:4f:13:3${index}:3${index}:3${index}`,
-                hostname: `SH-LT-02${index}`,
-              },
-            }),
-          );
-        }
-        const monitors: Row[] = [];
-        for (let index = 0; index < 3; index += 1) {
-          monitors.push(
-            await device({
-              modelId: u2723.id,
-              serialNo: `CN0F5K7Y${3000 + index}`,
-              name: `SH-MON-00${index + 1}`,
-              locationId: index === 2 ? warehouse.id : floor3.id,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-300),
-              purchasePrice: 4299,
-              warrantyEndDate: daysFromNow(795),
-            }),
-          );
-        }
-        await reached(15);
-        // Spares in stock for the joiners, where choosing is not obvious
-        // (2026-10-06): the rule takes the joiner's own floor first and then
-        // the longest warranty, which lands on SH-LT-050 — the one whose
-        // keyboard has been repaired twice — and on SH-MON-006, with its dead
-        // pixel. Asset Steward reads the repairs, the notes and the replacement dates
-        // and picks otherwise, with a reason the 入职负责人 can check:
-        // SH-LT-051 for the first joiner, the clean warehouse SH-LT-052 for
-        // the second (051 being held for the first), never SH-LT-053, which
-        // is due for replacement within months.
-        const spare = (
-          name: string,
-          serialNo: string,
-          index: number,
-          input: Row,
-        ) =>
-          device({
-            modelId: mbp.id,
-            serialNo,
-            name,
-            vendorId: reseller.id,
-            purchasePrice: 15999,
-            ...input,
-            attributes: {
-              os: 'macOS 15.6',
-              macAddress: `a4:83:e7:3${index}:3${index}:3${index}`,
-              hostname: name,
-            },
-          });
-        const repairedSpare = await spare('SH-LT-050', 'C02ZK3A00MD6T', 0, {
-          purchaseDate: daysFromNow(-420),
-          warrantyEndDate: daysFromNow(675),
-          notes: texts.spareKeyboard,
-        });
-        const cleanSpare = await spare('SH-LT-051', 'C02ZK3A01MD6T', 1, {
-          purchaseDate: daysFromNow(-400),
-          warrantyEndDate: daysFromNow(655),
-        });
-        await spare('SH-LT-052', 'C02ZK3A02MD6T', 2, {
-          locationId: warehouse.id,
-          purchaseDate: daysFromNow(-390),
-          warrantyEndDate: daysFromNow(665),
-        });
-        await spare('SH-LT-053', 'C02ZK3A03MD6T', 3, {
-          // Four years old next spring: the laptop cycle is 48 months.
-          purchaseDate: daysFromNow(-1400),
-          warrantyEndDate: daysFromNow(25),
-        });
-        for (const [index, notes] of [texts.spareDeadPixel, null].entries())
-          await device({
-            modelId: u2723.id,
-            serialNo: `CN0F5K7Y${3003 + index}`,
-            name: `SH-MON-00${index + 6}`,
-            vendorId: reseller.id,
-            purchaseDate: daysFromNow(-200 + index * 30),
-            purchasePrice: 4299,
-            // The flawed one has the longer warranty, so the rule takes it.
-            warrantyEndDate: daysFromNow(900 - index * 30),
-            ...(notes ? { notes } : {}),
-          });
-
-        await reached(20);
-        // One of everything else the seeded categories describe, each with its
-        // extended fields filled in.
-        const deskPc = await device({
-          modelId: optiplex.id,
-          serialNo: '8HN3L94',
-          name: 'SH-DT-001',
-          departmentId: sales.id,
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-500),
-          purchasePrice: 5999,
-          warrantyEndDate: daysFromNow(595),
-          attributes: {
-            os: 'Windows 11 24H2',
-            macAddress: 'b0:4f:13:40:01:01',
-            hostname: 'SH-DT-001',
-          },
-        });
-        const rack = await device({
-          modelId: poweredge.id,
-          serialNo: 'JQ7M2B3',
-          name: 'SH-SRV-FILE-01',
-          locationId: serverRoom.id,
-          departmentId: rnd.id,
-          vendorId: more.network.id,
-          purchaseDate: daysFromNow(-800),
-          purchasePrice: 68000,
-          warrantyEndDate: daysFromNow(1025),
-          attributes: {
-            managementIp: '10.0.0.21',
-            rackPosition: 'A1-U12',
-          },
-        });
-        const coreSwitch = await device({
-          modelId: catalyst.id,
-          serialNo: 'FOC2437L1AB',
-          name: 'SH-SW-CORE-01',
-          locationId: serverRoom.id,
-          departmentId: rnd.id,
-          vendorId: more.network.id,
-          purchaseDate: daysFromNow(-900),
-          purchasePrice: 24000,
-          warrantyEndDate: daysFromNow(925),
-          attributes: {
-            managementIp: '10.0.0.2',
-            firmware: '17.9.4',
-          },
-        });
-        const mobile = await device({
-          modelId: iphone.id,
-          serialNo: 'F2LVX4Q9PLJN',
-          name: 'SH-PH-001',
-          departmentId: sales.id,
-          vendorId: more.apple.id,
-          purchaseDate: daysFromNow(-200),
-          purchasePrice: 5999,
-          warrantyEndDate: daysFromNow(165),
-          attributes: {
-            imei: '356789104512345',
-            phoneNumber: '138 0000 0001',
-            carrier: 'China Mobile',
-          },
-        });
-        const officePrinter = await device({
-          modelId: laserjet.id,
-          serialNo: 'PHBNC12345',
-          name: 'SH-PRN-3F-01',
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-600),
-          purchasePrice: 2599,
-          warrantyEndDate: daysFromNow(-235),
-          attributes: {
-            ipAddress: '10.0.3.50',
-          },
-        });
-        const vm = await device({
-          modelId: vmModel.id,
-          name: 'SH-VM-BUILD-01',
-          locationId: serverRoom.id,
-          departmentId: rnd.id,
-          purchaseDate: daysFromNow(-100),
-          attributes: {
-            hostname: 'demo-build-01',
-            ipAddress: '10.0.1.15',
-          },
-        });
-
-        // The IT staff hold equipment of their own, like everybody: a laptop
-        // each for the first manager and IT support, and the second manager
-        // the desk below.
-        const staffLaptops = new Map<StaffKey, Row>();
-        for (const [index, key] of (
-          ['approver', 'support'] as const
-        ).entries()) {
-          if (!staff.has(key)) continue;
-          staffLaptops.set(
-            key,
-            await device({
-              modelId: index === 0 ? mbp.id : thinkpad.id,
-              serialNo: index === 0 ? 'C02XK1A05MD6T' : 'PF4ZTQ07',
-              // 00x / 01x / 02x are the employees' machines and 03x the ones
-              // received from the demo purchase order, so IT's own start at 04x.
-              name: `SH-LT-04${index}`,
-              departmentId: itDepartment.id,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-300),
-              purchasePrice: index === 0 ? 15999 : 9899,
-              warrantyEndDate: daysFromNow(795),
-              attributes:
-                index === 0
-                  ? {
-                      os: 'macOS 15.6',
-                      cpu: 'Apple M3',
-                      memory: '16 GB',
-                      storage: '512 GB',
-                      macAddress: 'a4:83:e7:15:25:35',
-                      hostname: 'SH-LT-040',
-                      screenSize: '14',
-                    }
-                  : {
-                      os: 'Windows 11 Pro',
-                      cpu: 'Intel Core Ultra 5 125U',
-                      memory: '32 GB',
-                      storage: '1 TB',
-                      macAddress: 'a4:83:e7:16:26:36',
-                      hostname: 'SH-LT-041',
-                      screenSize: '14',
-                    },
-            }),
-          );
-        }
-
-        // A laptop, a monitor and a phone: a real desk rather than a single
-        // row.
-        const deskOwner = staff.get('writer');
-        const deskDevices: Row[] = [];
-        if (deskOwner) {
-          deskDevices.push(
-            await device({
-              modelId: mbp.id,
-              serialNo: 'C02XK1A06MD6T',
-              name: 'SH-LT-042',
-              departmentId: itDepartment.id,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-420),
-              purchasePrice: 15999,
-              warrantyEndDate: daysFromNow(675),
-              attributes: {
-                os: 'macOS 15.6',
-                cpu: 'Apple M3',
-                memory: '32 GB',
-                storage: '1 TB',
-                macAddress: 'a4:83:e7:17:27:37',
-                hostname: 'SH-LT-042',
-                screenSize: '14',
-              },
-            }),
-            await device({
-              modelId: u2723.id,
-              serialNo: 'CN0F5K7Y3010',
-              name: 'SH-MON-004',
-              departmentId: itDepartment.id,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-420),
-              purchasePrice: 4299,
-              warrantyEndDate: daysFromNow(675),
-              attributes: {
-                screenSize: '27',
-                resolution: '3840×2160',
-                inputs: 'HDMI, DisplayPort, USB-C',
-              },
-            }),
-            await device({
-              modelId: iphone.id,
-              serialNo: 'F2LVX4Q9PLK0',
-              name: 'SH-PH-002',
-              departmentId: itDepartment.id,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-260),
-              purchasePrice: 5999,
-              warrantyEndDate: daysFromNow(105),
-              attributes: {
-                imei: '356789104512346',
-                phoneNumber: '138 0000 0002',
-                carrier: 'China Mobile',
-              },
-            }),
-          );
-        }
-
-        // What the kits ask of the people above that they did not have yet
-        // (2026-10-16): a monitor each for the backend engineer, the QA
-        // engineer, the first asset manager and IT support, bought with the
-        // third floor's monitors, and a phone for the sales manager.
-        const monitorAttributes = {
-          screenSize: '27',
-          resolution: '3840×2160',
-          inputs: 'HDMI, DisplayPort, USB-C',
-        };
-        const deskMonitors: Row[] = [];
-        for (let index = 0; index < 4; index += 1)
-          deskMonitors.push(
-            await device({
-              modelId: u2723.id,
-              serialNo: `CN0F5K7Y${3020 + index}`,
-              name: `SH-MON-01${index}`,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-300),
-              purchasePrice: 4299,
-              warrantyEndDate: daysFromNow(795),
-              attributes: monitorAttributes,
-            }),
-          );
-        const salesPhone = await device({
-          modelId: iphone.id,
-          serialNo: 'HG7Q2X01PLM',
-          name: 'SH-PH-003',
-          departmentId: sales.id,
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-1100),
-          purchasePrice: 5999,
-          warrantyEndDate: daysFromNow(-370),
-          attributes: {
-            imei: '356789104512347',
-            phoneNumber: '138 0000 0003',
-            carrier: 'China Mobile',
-          },
-        });
-        // A spare phone out of service (2026-10-22): its system no longer
-        // updated, kept rather than disposed of, so 已停用 has one.
-        const oldPhone = await device({
-          modelId: iphone.id,
-          serialNo: 'F17VQ2PHN04',
-          name: 'SH-PH-004',
-          locationId: warehouse.id,
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-1700),
-          purchasePrice: 5299,
-          warrantyEndDate: daysFromNow(-1335),
-        });
-        await on(-60);
-        await devices.retire(
-          String(oldPhone.id),
-          context,
-          all('devices', 'retire'),
-        );
-        await off();
-
-        // The crew's own equipment, bought ahead of their first day in the
-        // batch that covered it (two-monthly), or — for those who started
-        // before the model was sold — in the refresh that brought it. Their
-        // serials sort after the devices above, so the MDM situations the
-        // demo picks by position keep their devices.
-        const crewDevices = new Map<number, Row[]>();
-        const boughtFor = (spec: CrewSpec, earliest: number) =>
-          Math.max(Math.floor((-spec.hired - 7) / 60) * 60, earliest);
-        // A warranty does not end inside the 30-day window by accident: the
-        // ones ending soon are the demo's chosen few.
-        const warrantyFrom = (day: number, length: number) => {
-          const end = day + length;
-          return daysFromNow(end >= -3 && end <= 35 ? end + 60 : end);
-        };
-        const hex = (value: number) => value.toString(16).padStart(2, '0');
-        let computerNo = 0;
-        let monitorNo = 0;
-        let phoneNo = 0;
-        for (const [index, spec] of CREW.entries()) {
-          const kit = crewKit(spec);
-          const own: Row[] = [];
-          const departmentId = (await seededIn('departments', spec.department))
-            .id;
-          const locationId = spec.japan ? tokyo.id : floor3.id;
-          // A successor takes over their predecessor's, below.
-          if (spec.inherits === undefined) {
-            computerNo += 1;
-            const n = String(computerNo).padStart(2, '0');
-            const name = `SH-LT-1${n}`;
-            const laptop =
-              kit === 'engineering' || kit === 'product'
-                ? {
-                    model: mbp,
-                    earliest: -1050,
-                    serialNo: `XQ7C${n}MD6T`,
-                    price: 15999,
-                    os: 'macOS 15.6',
-                    mac: `a4:83:e7:60:${hex(computerNo)}:01`,
-                    warrantyDays: 1095,
-                  }
-                : kit === 'office'
-                  ? {
-                      model: thinkpad,
-                      earliest: -880,
-                      serialNo: `R90${n}K7T`,
-                      price: 8499,
-                      os: 'Windows 11 24H2',
-                      mac: `b0:4f:13:60:${hex(computerNo)}:03`,
-                      // The office ThinkPads came with Lenovo's one-year
-                      // warranty and were never extended (2026-10-20), so
-                      // the older ones are in use out of warranty, as old
-                      // laptops are in most companies.
-                      warrantyDays: 365,
-                    }
-                  : {
-                      model: air,
-                      earliest: -940,
-                      serialNo: `XR2H${n}Q6LR`,
-                      price: 9999,
-                      os: 'macOS 15.6',
-                      mac: `a4:83:e7:60:${hex(computerNo)}:02`,
-                      warrantyDays: 1095,
-                    };
-            const day = boughtFor(spec, laptop.earliest);
-            own.push(
-              await device({
-                modelId: laptop.model.id,
-                serialNo: laptop.serialNo,
+        const preparePeople = async () => {
+          const rnd = await seededIn('departments', 'dept-rd');
+          const sales = await seededIn('departments', 'dept-sales');
+          const people = [] as Row[];
+          // Names read in the deployment's language; the e-mail keeps the
+          // romanised form so it stays a valid address.
+          const personNames = PERSON_NAMES[locale] ?? PERSON_NAMES['en-US'];
+          const itDept = await seededIn('departments', 'dept-it');
+          // The leaver is IT support; the rest are the two business teams.
+          const departmentsByIndex = [rnd, rnd, sales, itDept, rnd, sales];
+          // When each joined (2026-10-16): the first four were there when the
+          // 2023 laptop batch came in, the QA engineer and the presales
+          // consultant came later and took over equipment others had used.
+          // Each person is entered a few days before they start.
+          const HIRED_DAYS_AGO = [1150, 1120, 1610, 1560, 290, 330];
+          for (const [index, entry] of personNames.entries()) {
+            const hiredDaysAgo = HIRED_DAYS_AGO[index] ?? 400;
+            await on(-hiredDaysAgo - 3);
+            // Only the leaver signs in: they are IT, and a person who has left
+            // still owns the records that name them, which point at a sign-in.
+            // The others are employees, who are people in the register and not
+            // accounts (2026-10-05).
+            const userId =
+              index === LEAVER_INDEX && entry.username
+                ? await account({
+                    username: entry.username,
+                    name: entry.name,
+                    email: `${entry.mail}@northbridge.example`,
+                    password: `${entry.username}123`,
+                    permissionSet: 'itam-it-support',
+                  })
+                : undefined;
+            people.push(
+              await md('people', {
+                name: entry.name,
+                employeeNo: `EMP-${String(index + 101).padStart(3, '0')}`,
+                email: `${entry.mail}@northbridge.example`,
+                phone: `138 0013 0${String(index + 101).padStart(3, '0')}`,
+                position: entry.position,
+                departmentId: departmentsByIndex[index]?.id,
+                locationId: floor3.id,
+                hireDate: daysFromNow(-hiredDaysAgo),
+                ...(userId ? { userId } : {}),
+              }),
+            );
+          }
+          const [liNa, zhangWei, wangFang, chenJie, liuYang, zhaoMin] =
+            people as [Row, Row, Row, Row, Row, Row];
+          // The rest of the company (2026-10-16, `CREW`), numbered on from the
+          // employees above in the order they started. Each is entered a few
+          // days before their first day, like everybody, so each is measured
+          // against their department's 入职配置 — and is equipped to it below.
+          const crew: Row[] = [];
+          for (const [index, spec] of CREW.entries()) {
+            const [name, mail, position] = content.crew[index] ?? [
+              `Employee ${index + 1}`,
+              `employee${index + 1}`,
+              '',
+            ];
+            const number = String(index + 107).padStart(3, '0');
+            await on(-spec.hired - 3);
+            crew.push(
+              await md('people', {
                 name,
-                departmentId,
-                locationId,
-                // The Japan branch buys from its Tokyo supplier (2026-10-21).
-                vendorId: spec.japan ? more.japan.id : reseller.id,
-                purchaseDate: daysFromNow(day),
-                purchasePrice: laptop.price,
-                warrantyEndDate: warrantyFrom(day, laptop.warrantyDays),
+                employeeNo: `EMP-${number}`,
+                email: `${mail}@northbridge.example`,
+                phone: spec.japan
+                  ? `+81 90 5521 0${number}`
+                  : `138 0013 0${number}`,
+                position,
+                departmentId: (await seededIn('departments', spec.department))
+                  .id,
+                locationId: spec.japan ? tokyo.id : floor3.id,
+                hireDate: daysFromNow(-spec.hired),
+              }),
+            );
+          }
+          /** What a crew member's department kit asks for. */
+          const crewKit = (spec: CrewSpec): CrewKit =>
+            CREW_KITS[spec.department] ?? 'office';
+          const crewWants = {
+            monitor: (spec: CrewSpec) =>
+              ['engineering', 'product'].includes(crewKit(spec)),
+            phone: (spec: CrewSpec) => crewKit(spec) === 'field',
+            dock: (spec: CrewSpec) => crewKit(spec) === 'engineering',
+            keyboard: (spec: CrewSpec) =>
+              ['engineering', 'office'].includes(crewKit(spec)),
+            mouse: (spec: CrewSpec) => crewKit(spec) !== 'field',
+            headset: (spec: CrewSpec) => crewKit(spec) === 'field',
+            intellij: (spec: CrewSpec) => crewKit(spec) === 'engineering',
+            zoom: (spec: CrewSpec) =>
+              ['engineering', 'product', 'field'].includes(crewKit(spec)),
+            figma: (spec: CrewSpec) =>
+              ['product', 'marketing'].includes(crewKit(spec)),
+            adobe: (spec: CrewSpec) =>
+              crewKit(spec) === 'marketing' || spec.designer === true,
+          } as const;
+          /** How many still here want something: what stock and seats must cover. */
+          const crewCount = (wants: (spec: CrewSpec) => boolean) =>
+            CREW.filter((spec) => spec.left === undefined && wants(spec))
+              .length;
+
+          // The staff sign-ins get a person record of their own, in IT, so the
+          // equipment they are issued has somebody to be assigned to.
+          const itDepartment = itDept;
+          const staff = new Map<StaffKey, Row>();
+          const STAFF_HIRED_DAYS_AGO = [1700, 1400, 1100];
+          for (const [index, spec] of staffSpecs.entries()) {
+            const hiredDaysAgo = STAFF_HIRED_DAYS_AGO[index] ?? 900;
+            await on(-hiredDaysAgo - 3);
+            staff.set(
+              spec.key,
+              await md('people', {
+                name: spec.name,
+                // Right after the seeded EMP-001, so the people who sign in
+                // lead the people list (2026-10-22; EMP-2xx until then, on
+                // its second page). EMP-1xx are the demo employees above.
+                employeeNo: `EMP-${String(index + 2).padStart(3, '0')}`,
+                email: spec.email,
+                phone: `138 0013 0${String(index + 2).padStart(3, '0')}`,
+                position: spec.position,
+                departmentId: itDepartment.id,
+                locationId: floor3.id,
+                hireDate: daysFromNow(-hiredDaysAgo),
+                ...(staffUserIds[index] ? { userId: staffUserIds[index] } : {}),
+              }),
+            );
+          }
+
+          // What the leaver answers for. Returning equipment is only half of
+          // offboarding: the records naming them as 负责人 keep naming
+          // them until somebody takes them over, and nothing but a person can do
+          // that. The demo gives them a few so the handover half has something
+          // to show.
+          const leaverUserId = asText(chenJie.userId) ?? writerId;
+          return {
+            rnd,
+            sales,
+            personNames,
+            itDept,
+            liNa,
+            zhangWei,
+            wangFang,
+            chenJie,
+            liuYang,
+            zhaoMin,
+            crew,
+            crewKit,
+            crewWants,
+            crewCount,
+            itDepartment,
+            staff,
+            leaverUserId,
+          };
+        };
+        const {
+          rnd,
+          sales,
+          personNames,
+          itDept,
+          liNa,
+          zhangWei,
+          wangFang,
+          chenJie,
+          liuYang,
+          zhaoMin,
+          crew,
+          crewKit,
+          crewWants,
+          crewCount,
+          itDepartment,
+          staff,
+          leaverUserId,
+        } = await preparePeople();
+
+        const seedDevices = async () => {
+          // Devices: a batch of laptops bought together (same warranty), monitors, and problem records.
+          // Each is entered on the day it was bought.
+          const device = async (input: Row) => {
+            if (input.purchaseDate) await on(dayOf(input.purchaseDate));
+            return track(
+              'devices',
+              await devices.create(
+                {
+                  ...input,
+                  locationId: asText(input.locationId) ?? String(floor3.id),
+                },
+                context,
+                all('devices', 'create'),
+              ),
+            );
+          };
+          // Extended fields follow the seeded laptop template (os, cpu, memory,
+          // storage, macAddress, hostname, screenSize) so the device pages show
+          // filled-in values.
+          const macFor = (index: number) =>
+            `a4:83:e7:1${index}:2${index}:3${index}`;
+          const laptops: Row[] = [];
+          for (let index = 0; index < 5; index += 1) {
+            laptops.push(
+              await device({
+                modelId: mbp.id,
+                serialNo: `C02XK1A0${index}MD6T`,
+                name: `SH-LT-00${index + 1}`,
+                departmentId: index < 3 ? rnd.id : sales.id,
+                // The Macs came through the Apple reseller (2026-10-21).
+                vendorId: more.apple.id,
+                purchaseDate: daysFromNow(-1060),
+                purchasePrice: 15999,
+                warrantyEndDate: daysFromNow(20 + index * 2),
+                // The last two are the leaver's to answer for; their holders
+                // keep them, so these are purely a handover.
+                ...(index >= 3 ? { ownerId: leaverUserId } : {}),
                 attributes: {
-                  os: laptop.os,
-                  macAddress: laptop.mac,
-                  hostname: name,
+                  os: 'macOS 15.6',
+                  macAddress: macFor(index),
+                  hostname: `SH-LT-00${index + 1}`,
                 },
               }),
             );
-            if (crewWants.monitor(spec)) {
-              monitorNo += 1;
-              const m = String(monitorNo).padStart(2, '0');
-              const bought = boughtFor(spec, -1450);
+          }
+          // The laptop the leaver holds answers to IT support, not to 吴静, who
+          // writes the demo: a leaver's things belong to more
+          // than one person, which is the whole reason the recovery lists every
+          // item and counts only the reader's own.
+          const expiredLaptop = await device({
+            modelId: latitude.id,
+            serialNo: '7YQ2K73',
+            name: 'SH-LT-006',
+            departmentId: sales.id,
+            vendorId: reseller.id,
+            ownerId: supportUserId ?? writerId,
+            purchaseDate: daysFromNow(-1500),
+            purchasePrice: 8999,
+            warrantyEndDate: daysFromNow(-100),
+            attributes: {
+              os: 'Windows 11 23H2',
+              macAddress: 'b0:4f:13:20:01:01',
+              hostname: 'SH-LT-006',
+            },
+          });
+          const idleLaptop = await device({
+            modelId: latitude.id,
+            serialNo: '7YQ2K74',
+            name: 'SH-LT-007',
+            locationId: warehouse.id,
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-700),
+            purchasePrice: 8999,
+            warrantyEndDate: daysFromNow(400),
+            // Upgraded after purchase: what its model says is not what it has,
+            // so it states its own processor, memory and disk.
+            attributes: {
+              os: 'Windows 11 24H2',
+              cpu: 'Intel Core i7-1355U',
+              memory: '32 GB',
+              storage: '1 TB',
+              macAddress: 'b0:4f:13:20:02:02',
+              hostname: 'SH-LT-007',
+            },
+          });
+          const airs: Row[] = [];
+          for (let index = 0; index < 2; index += 1) {
+            airs.push(
+              await device({
+                modelId: air.id,
+                serialNo: `C02YH2B1${index}Q6LR`,
+                name: `SH-LT-01${index}`,
+                // The second one was never issued, so it is in the warehouse.
+                locationId: index === 1 ? warehouse.id : floor3.id,
+                departmentId: sales.id,
+                // The leaver's later, answering to whoever imported the demo
+                // (2026-10-22), so 陈杰 is on their 待办 → 我的 too.
+                ...(index === 1 && importerId ? { ownerId: importerId } : {}),
+                vendorId: more.apple.id,
+                purchaseDate: daysFromNow(-150),
+                purchasePrice: 9999,
+                warrantyEndDate: daysFromNow(945),
+                attributes: {
+                  os: 'macOS 15.6',
+                  macAddress: `a4:83:e7:2${index}:2${index}:2${index}`,
+                  hostname: `SH-LT-01${index}`,
+                },
+              }),
+            );
+          }
+          const thinkpads: Row[] = [];
+          for (let index = 0; index < 2; index += 1) {
+            thinkpads.push(
+              await device({
+                modelId: thinkpad.id,
+                serialNo: `PF4R7C${index}X`,
+                name: `SH-LT-02${index}`,
+                locationId: index === 1 ? warehouse.id : floor3.id,
+                departmentId: rnd.id,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-60),
+                purchasePrice: 8499,
+                warrantyEndDate: daysFromNow(1035),
+                attributes: {
+                  os: 'Windows 11 24H2',
+                  macAddress: `b0:4f:13:3${index}:3${index}:3${index}`,
+                  hostname: `SH-LT-02${index}`,
+                },
+              }),
+            );
+          }
+          const monitors: Row[] = [];
+          for (let index = 0; index < 3; index += 1) {
+            monitors.push(
+              await device({
+                modelId: u2723.id,
+                serialNo: `CN0F5K7Y${3000 + index}`,
+                name: `SH-MON-00${index + 1}`,
+                locationId: index === 2 ? warehouse.id : floor3.id,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-300),
+                purchasePrice: 4299,
+                warrantyEndDate: daysFromNow(795),
+              }),
+            );
+          }
+          await reached(15);
+          // Spares in stock for the joiners, where choosing is not obvious
+          // (2026-10-06): the rule takes the joiner's own floor first and then
+          // the longest warranty, which lands on SH-LT-050 — the one whose
+          // keyboard has been repaired twice — and on SH-MON-006, with its dead
+          // pixel. Asset Steward reads the repairs, the notes and the replacement dates
+          // and picks otherwise, with a reason the 入职负责人 can check:
+          // SH-LT-051 for the first joiner, the clean warehouse SH-LT-052 for
+          // the second (051 being held for the first), never SH-LT-053, which
+          // is due for replacement within months.
+          const spare = (
+            name: string,
+            serialNo: string,
+            index: number,
+            input: Row,
+          ) =>
+            device({
+              modelId: mbp.id,
+              serialNo,
+              name,
+              vendorId: reseller.id,
+              purchasePrice: 15999,
+              ...input,
+              attributes: {
+                os: 'macOS 15.6',
+                macAddress: `a4:83:e7:3${index}:3${index}:3${index}`,
+                hostname: name,
+              },
+            });
+          const repairedSpare = await spare('SH-LT-050', 'C02ZK3A00MD6T', 0, {
+            purchaseDate: daysFromNow(-420),
+            warrantyEndDate: daysFromNow(675),
+            notes: texts.spareKeyboard,
+          });
+          const cleanSpare = await spare('SH-LT-051', 'C02ZK3A01MD6T', 1, {
+            purchaseDate: daysFromNow(-400),
+            warrantyEndDate: daysFromNow(655),
+          });
+          await spare('SH-LT-052', 'C02ZK3A02MD6T', 2, {
+            locationId: warehouse.id,
+            purchaseDate: daysFromNow(-390),
+            warrantyEndDate: daysFromNow(665),
+          });
+          await spare('SH-LT-053', 'C02ZK3A03MD6T', 3, {
+            // Four years old next spring: the laptop cycle is 48 months.
+            purchaseDate: daysFromNow(-1400),
+            warrantyEndDate: daysFromNow(25),
+          });
+          for (const [index, notes] of [texts.spareDeadPixel, null].entries())
+            await device({
+              modelId: u2723.id,
+              serialNo: `CN0F5K7Y${3003 + index}`,
+              name: `SH-MON-00${index + 6}`,
+              vendorId: reseller.id,
+              purchaseDate: daysFromNow(-200 + index * 30),
+              purchasePrice: 4299,
+              // The flawed one has the longer warranty, so the rule takes it.
+              warrantyEndDate: daysFromNow(900 - index * 30),
+              ...(notes ? { notes } : {}),
+            });
+
+          await reached(20);
+          // One of everything else the seeded categories describe, each with its
+          // extended fields filled in.
+          const deskPc = await device({
+            modelId: optiplex.id,
+            serialNo: '8HN3L94',
+            name: 'SH-DT-001',
+            departmentId: sales.id,
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-500),
+            purchasePrice: 5999,
+            warrantyEndDate: daysFromNow(595),
+            attributes: {
+              os: 'Windows 11 24H2',
+              macAddress: 'b0:4f:13:40:01:01',
+              hostname: 'SH-DT-001',
+            },
+          });
+          const rack = await device({
+            modelId: poweredge.id,
+            serialNo: 'JQ7M2B3',
+            name: 'SH-SRV-FILE-01',
+            locationId: serverRoom.id,
+            departmentId: rnd.id,
+            vendorId: more.network.id,
+            purchaseDate: daysFromNow(-800),
+            purchasePrice: 68000,
+            warrantyEndDate: daysFromNow(1025),
+            attributes: {
+              managementIp: '10.0.0.21',
+              rackPosition: 'A1-U12',
+            },
+          });
+          const coreSwitch = await device({
+            modelId: catalyst.id,
+            serialNo: 'FOC2437L1AB',
+            name: 'SH-SW-CORE-01',
+            locationId: serverRoom.id,
+            departmentId: rnd.id,
+            vendorId: more.network.id,
+            purchaseDate: daysFromNow(-900),
+            purchasePrice: 24000,
+            warrantyEndDate: daysFromNow(925),
+            attributes: {
+              managementIp: '10.0.0.2',
+              firmware: '17.9.4',
+            },
+          });
+          const mobile = await device({
+            modelId: iphone.id,
+            serialNo: 'F2LVX4Q9PLJN',
+            name: 'SH-PH-001',
+            departmentId: sales.id,
+            vendorId: more.apple.id,
+            purchaseDate: daysFromNow(-200),
+            purchasePrice: 5999,
+            warrantyEndDate: daysFromNow(165),
+            attributes: {
+              imei: '356789104512345',
+              phoneNumber: '138 0000 0001',
+              carrier: 'China Mobile',
+            },
+          });
+          const officePrinter = await device({
+            modelId: laserjet.id,
+            serialNo: 'PHBNC12345',
+            name: 'SH-PRN-3F-01',
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-600),
+            purchasePrice: 2599,
+            warrantyEndDate: daysFromNow(-235),
+            attributes: {
+              ipAddress: '10.0.3.50',
+            },
+          });
+          const vm = await device({
+            modelId: vmModel.id,
+            name: 'SH-VM-BUILD-01',
+            locationId: serverRoom.id,
+            departmentId: rnd.id,
+            purchaseDate: daysFromNow(-100),
+            attributes: {
+              hostname: 'demo-build-01',
+              ipAddress: '10.0.1.15',
+            },
+          });
+
+          // The IT staff hold equipment of their own, like everybody: a laptop
+          // each for the first manager and IT support, and the second manager
+          // the desk below.
+          const staffLaptops = new Map<StaffKey, Row>();
+          for (const [index, key] of (
+            ['approver', 'support'] as const
+          ).entries()) {
+            if (!staff.has(key)) continue;
+            staffLaptops.set(
+              key,
+              await device({
+                modelId: index === 0 ? mbp.id : thinkpad.id,
+                serialNo: index === 0 ? 'C02XK1A05MD6T' : 'PF4ZTQ07',
+                // 00x / 01x / 02x are the employees' machines and 03x the ones
+                // received from the demo purchase order, so IT's own start at 04x.
+                name: `SH-LT-04${index}`,
+                departmentId: itDepartment.id,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-300),
+                purchasePrice: index === 0 ? 15999 : 9899,
+                warrantyEndDate: daysFromNow(795),
+                attributes:
+                  index === 0
+                    ? {
+                        os: 'macOS 15.6',
+                        cpu: 'Apple M3',
+                        memory: '16 GB',
+                        storage: '512 GB',
+                        macAddress: 'a4:83:e7:15:25:35',
+                        hostname: 'SH-LT-040',
+                        screenSize: '14',
+                      }
+                    : {
+                        os: 'Windows 11 Pro',
+                        cpu: 'Intel Core Ultra 5 125U',
+                        memory: '32 GB',
+                        storage: '1 TB',
+                        macAddress: 'a4:83:e7:16:26:36',
+                        hostname: 'SH-LT-041',
+                        screenSize: '14',
+                      },
+              }),
+            );
+          }
+
+          // A laptop, a monitor and a phone: a real desk rather than a single
+          // row.
+          const deskOwner = staff.get('writer');
+          const deskDevices: Row[] = [];
+          if (deskOwner) {
+            deskDevices.push(
+              await device({
+                modelId: mbp.id,
+                serialNo: 'C02XK1A06MD6T',
+                name: 'SH-LT-042',
+                departmentId: itDepartment.id,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-420),
+                purchasePrice: 15999,
+                warrantyEndDate: daysFromNow(675),
+                attributes: {
+                  os: 'macOS 15.6',
+                  cpu: 'Apple M3',
+                  memory: '32 GB',
+                  storage: '1 TB',
+                  macAddress: 'a4:83:e7:17:27:37',
+                  hostname: 'SH-LT-042',
+                  screenSize: '14',
+                },
+              }),
+              await device({
+                modelId: u2723.id,
+                serialNo: 'CN0F5K7Y3010',
+                name: 'SH-MON-004',
+                departmentId: itDepartment.id,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-420),
+                purchasePrice: 4299,
+                warrantyEndDate: daysFromNow(675),
+                attributes: {
+                  screenSize: '27',
+                  resolution: '3840×2160',
+                  inputs: 'HDMI, DisplayPort, USB-C',
+                },
+              }),
+              await device({
+                modelId: iphone.id,
+                serialNo: 'F2LVX4Q9PLK0',
+                name: 'SH-PH-002',
+                departmentId: itDepartment.id,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-260),
+                purchasePrice: 5999,
+                warrantyEndDate: daysFromNow(105),
+                attributes: {
+                  imei: '356789104512346',
+                  phoneNumber: '138 0000 0002',
+                  carrier: 'China Mobile',
+                },
+              }),
+            );
+          }
+          return {
+            device,
+            laptops,
+            expiredLaptop,
+            idleLaptop,
+            airs,
+            thinkpads,
+            monitors,
+            repairedSpare,
+            cleanSpare,
+            deskPc,
+            rack,
+            coreSwitch,
+            mobile,
+            officePrinter,
+            vm,
+            staffLaptops,
+            deskOwner,
+            deskDevices,
+          };
+        };
+        const {
+          device,
+          laptops,
+          expiredLaptop,
+          idleLaptop,
+          airs,
+          thinkpads,
+          monitors,
+          repairedSpare,
+          cleanSpare,
+          deskPc,
+          rack,
+          coreSwitch,
+          mobile,
+          officePrinter,
+          vm,
+          staffLaptops,
+          deskOwner,
+          deskDevices,
+        } = await seedDevices();
+
+        const seedFleet = async () => {
+          // What the kits ask of the people above that they did not have yet
+          // (2026-10-16): a monitor each for the backend engineer, the QA
+          // engineer, the first asset manager and IT support, bought with the
+          // third floor's monitors, and a phone for the sales manager.
+          const monitorAttributes = {
+            screenSize: '27',
+            resolution: '3840×2160',
+            inputs: 'HDMI, DisplayPort, USB-C',
+          };
+          const deskMonitors: Row[] = [];
+          for (let index = 0; index < 4; index += 1)
+            deskMonitors.push(
+              await device({
+                modelId: u2723.id,
+                serialNo: `CN0F5K7Y${3020 + index}`,
+                name: `SH-MON-01${index}`,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-300),
+                purchasePrice: 4299,
+                warrantyEndDate: daysFromNow(795),
+                attributes: monitorAttributes,
+              }),
+            );
+          const salesPhone = await device({
+            modelId: iphone.id,
+            serialNo: 'HG7Q2X01PLM',
+            name: 'SH-PH-003',
+            departmentId: sales.id,
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-1100),
+            purchasePrice: 5999,
+            warrantyEndDate: daysFromNow(-370),
+            attributes: {
+              imei: '356789104512347',
+              phoneNumber: '138 0000 0003',
+              carrier: 'China Mobile',
+            },
+          });
+          // A spare phone out of service (2026-10-22): its system no longer
+          // updated, kept rather than disposed of, so 已停用 has one.
+          const oldPhone = await device({
+            modelId: iphone.id,
+            serialNo: 'F17VQ2PHN04',
+            name: 'SH-PH-004',
+            locationId: warehouse.id,
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-1700),
+            purchasePrice: 5299,
+            warrantyEndDate: daysFromNow(-1335),
+          });
+          await on(-60);
+          await devices.retire(
+            String(oldPhone.id),
+            context,
+            all('devices', 'retire'),
+          );
+          await off();
+
+          // The crew's own equipment, bought ahead of their first day in the
+          // batch that covered it (two-monthly), or — for those who started
+          // before the model was sold — in the refresh that brought it. Their
+          // serials sort after the devices above, so the MDM situations the
+          // demo picks by position keep their devices.
+          const crewDevices = new Map<number, Row[]>();
+          const boughtFor = (spec: CrewSpec, earliest: number) =>
+            Math.max(Math.floor((-spec.hired - 7) / 60) * 60, earliest);
+          // A warranty does not end inside the 30-day window by accident: the
+          // ones ending soon are the demo's chosen few.
+          const warrantyFrom = (day: number, length: number) => {
+            const end = day + length;
+            return daysFromNow(end >= -3 && end <= 35 ? end + 60 : end);
+          };
+          const hex = (value: number) => value.toString(16).padStart(2, '0');
+          let computerNo = 0;
+          let monitorNo = 0;
+          let phoneNo = 0;
+          for (const [index, spec] of CREW.entries()) {
+            const kit = crewKit(spec);
+            const own: Row[] = [];
+            const departmentId = (
+              await seededIn('departments', spec.department)
+            ).id;
+            const locationId = spec.japan ? tokyo.id : floor3.id;
+            // A successor takes over their predecessor's, below.
+            if (spec.inherits === undefined) {
+              computerNo += 1;
+              const n = String(computerNo).padStart(2, '0');
+              const name = `SH-LT-1${n}`;
+              const laptop =
+                kit === 'engineering' || kit === 'product'
+                  ? {
+                      model: mbp,
+                      earliest: -1050,
+                      serialNo: `XQ7C${n}MD6T`,
+                      price: 15999,
+                      os: 'macOS 15.6',
+                      mac: `a4:83:e7:60:${hex(computerNo)}:01`,
+                      warrantyDays: 1095,
+                    }
+                  : kit === 'office'
+                    ? {
+                        model: thinkpad,
+                        earliest: -880,
+                        serialNo: `R90${n}K7T`,
+                        price: 8499,
+                        os: 'Windows 11 24H2',
+                        mac: `b0:4f:13:60:${hex(computerNo)}:03`,
+                        // The office ThinkPads came with Lenovo's one-year
+                        // warranty and were never extended (2026-10-20), so
+                        // the older ones are in use out of warranty, as old
+                        // laptops are in most companies.
+                        warrantyDays: 365,
+                      }
+                    : {
+                        model: air,
+                        earliest: -940,
+                        serialNo: `XR2H${n}Q6LR`,
+                        price: 9999,
+                        os: 'macOS 15.6',
+                        mac: `a4:83:e7:60:${hex(computerNo)}:02`,
+                        warrantyDays: 1095,
+                      };
+              const day = boughtFor(spec, laptop.earliest);
               own.push(
                 await device({
-                  modelId: u2723.id,
-                  serialNo: `CN0F5K7Y31${m}`,
-                  name: `SH-MON-1${m}`,
+                  modelId: laptop.model.id,
+                  serialNo: laptop.serialNo,
+                  name,
                   departmentId,
                   locationId,
-                  vendorId: reseller.id,
-                  purchaseDate: daysFromNow(bought),
-                  purchasePrice: 4299,
-                  warrantyEndDate: warrantyFrom(bought, 1095),
-                  attributes: monitorAttributes,
-                }),
-              );
-            }
-            if (crewWants.phone(spec)) {
-              phoneNo += 1;
-              const p = String(phoneNo).padStart(2, '0');
-              const bought = boughtFor(spec, -1100);
-              own.push(
-                await device({
-                  modelId: iphone.id,
-                  serialNo: `HG7R${p}Q9PLM`,
-                  name: `SH-PH-1${p}`,
-                  departmentId,
-                  locationId,
-                  vendorId: reseller.id,
-                  purchaseDate: daysFromNow(bought),
-                  purchasePrice: 5999,
-                  warrantyEndDate: warrantyFrom(bought, 730),
+                  // The Japan branch buys from its Tokyo supplier (2026-10-21).
+                  vendorId: spec.japan ? more.japan.id : reseller.id,
+                  purchaseDate: daysFromNow(day),
+                  purchasePrice: laptop.price,
+                  warrantyEndDate: warrantyFrom(day, laptop.warrantyDays),
                   attributes: {
-                    imei: `3567891046${String(10000 + phoneNo * 37)}`,
-                    phoneNumber: spec.japan
-                      ? `+81 90 7310 02${p}`
-                      : `138 0000 01${p}`,
-                    carrier: spec.japan ? 'NTT docomo' : 'China Mobile',
+                    os: laptop.os,
+                    macAddress: laptop.mac,
+                    hostname: name,
                   },
                 }),
               );
-            }
-          }
-          crewDevices.set(index, own);
-        }
-
-        // The orders those devices came in on (2026-10-16): they were on the
-        // books before ITAM, bought in batches, so each batch — one vendor,
-        // one day — is a completed order with a line per model and a receipt
-        // per device, and a device names its order as one received here does.
-        // Numbered before the demo's own orders, as the older ones.
-        // Kept to call again for a device entered later (2026-10-22: the
-        // laptop sold off was, and showed no order).
-        // The orders entered with the register, whose dates are their
-        // devices' own: the arrival dates set for received orders at the end
-        // leave them be (2026-10-30; one arrived a day after its last
-        // delivery).
-        const historicalOrderIds = new Set<string>();
-        const enterHistoricalOrders = async (only?: readonly string[]) => {
-          if (dependencies.numbering) {
-            const tracked = only
-              ? [...only]
-              : (
-                  await database
-                    .query()
-                    .selectFrom('demoRecords')
-                    .select('recordId')
-                    .where('collection', '=', 'devices')
-                    .execute<{ recordId: string }>()
-                ).map((row) => row.recordId);
-            const unordered = tracked.length
-              ? await database
-                  .query()
-                  .selectFrom('devices')
-                  .select([
-                    'id',
-                    'modelId',
-                    'vendorId',
-                    'departmentId',
-                    'purchaseDate',
-                    'purchasePrice',
-                    'currency',
-                  ])
-                  .where('id', 'in', tracked)
-                  .where('purchaseOrderId', 'is', null)
-                  .where('vendorId', 'is not', null)
-                  .where('purchaseDate', 'is not', null)
-                  .execute<Row>()
-              : [];
-            // One order per vendor and quarter (2026-10-30): what a vendor
-            // delivered within three months of the order's first delivery
-            // came on that order, so an order holds the laptops with their
-            // monitors and docks rather than one model each.
-            const byDate = [...unordered].sort((a, b) =>
-              String(a.purchaseDate).localeCompare(String(b.purchaseDate)),
-            );
-            const open = new Map<string, Row[]>();
-            const batchList: Row[][] = [];
-            for (const row of byDate) {
-              const vendor = String(row.vendorId);
-              const current = open.get(vendor);
-              const started = current
-                ? Date.parse(String(current[0]?.purchaseDate))
-                : Number.NaN;
-              if (
-                current &&
-                Date.parse(String(row.purchaseDate)) - started <= 92 * DAY
-              )
-                current.push(row);
-              else {
-                const fresh = [row];
-                open.set(vendor, fresh);
-                batchList.push(fresh);
+              if (crewWants.monitor(spec)) {
+                monitorNo += 1;
+                const m = String(monitorNo).padStart(2, '0');
+                const bought = boughtFor(spec, -1450);
+                own.push(
+                  await device({
+                    modelId: u2723.id,
+                    serialNo: `CN0F5K7Y31${m}`,
+                    name: `SH-MON-1${m}`,
+                    departmentId,
+                    locationId,
+                    vendorId: reseller.id,
+                    purchaseDate: daysFromNow(bought),
+                    purchasePrice: 4299,
+                    warrantyEndDate: warrantyFrom(bought, 1095),
+                    attributes: monitorAttributes,
+                  }),
+                );
+              }
+              if (crewWants.phone(spec)) {
+                phoneNo += 1;
+                const p = String(phoneNo).padStart(2, '0');
+                const bought = boughtFor(spec, -1100);
+                own.push(
+                  await device({
+                    modelId: iphone.id,
+                    serialNo: `HG7R${p}Q9PLM`,
+                    name: `SH-PH-1${p}`,
+                    departmentId,
+                    locationId,
+                    vendorId: reseller.id,
+                    purchaseDate: daysFromNow(bought),
+                    purchasePrice: 5999,
+                    warrantyEndDate: warrantyFrom(bought, 730),
+                    attributes: {
+                      imei: `3567891046${String(10000 + phoneNo * 37)}`,
+                      phoneNumber: spec.japan
+                        ? `+81 90 7310 02${p}`
+                        : `138 0000 01${p}`,
+                      carrier: spec.japan ? 'NTT docomo' : 'China Mobile',
+                    },
+                  }),
+                );
               }
             }
-            // Oldest first, so the numbers run with the dates.
-            const ordered = batchList;
-            for (const [index, batch] of ordered.entries()) {
-              const first = batch[0];
-              // The two asset managers bought the devices in turn
-              // (2026-10-30), rather than every order being hers.
-              const buyer =
-                index % 2 === 1 ? (managerUserId ?? writerId) : writerId;
-              const day = String(first.purchaseDate);
-              const at = new Date(`${day}T09:00:00`);
-              const orderId = crypto.randomUUID();
-              // Through the lifecycle, so the order is bound and has its
-              // parameter snapshot (2026-11-23); written straight into the
-              // table before. Unwrapped: the prices are converted already.
-              await dependencies.procurement.recordCompleted(
-                {
-                  id: orderId,
-                  orderNo: await dependencies.numbering.next('purchaseOrder'),
-                  reason: 'other',
-                  description: texts.historicalOrder,
-                  departmentId: asText(first.departmentId) ?? null,
-                  vendorId: String(first.vendorId),
-                  estimatedTotal: batch.reduce(
-                    (sum, row) => sum + Number(row.purchasePrice ?? 0),
-                    0,
-                  ),
-                  currency: asText(first.currency) ?? null,
-                  orderedAt: day,
-                  // The last delivery closed it.
-                  expectedAt: asText(batch.at(-1)?.purchaseDate) ?? day,
-                  receivedAt: asText(batch.at(-1)?.purchaseDate) ?? day,
-                  ownerId: buyer,
-                  createdById: buyer,
-                  createdAt: at,
-                  updatedAt: at,
-                },
-                buyer,
-                at,
-              );
-              await track('purchaseOrders', { id: orderId });
-              historicalOrderIds.add(orderId);
-              // Its timeline, as the order flow writes it (2026-10-30): it
-              // was raised and placed in one go, each model came in on its
-              // day, and the last delivery completed it. Written straight
-              // in, as the order is, at the dates it happened.
-              const event = (
-                type: string,
-                summary: string,
-                payload: Row,
-                when: Date,
-              ) =>
-                database
-                  .query()
-                  .insertInto('historyEvents')
-                  .values({
-                    id: crypto.randomUUID(),
-                    subjectType: 'purchaseOrders',
-                    subjectId: orderId,
-                    type,
-                    summary,
-                    payload,
-                    sourceType: 'demo',
-                    actorId: buyer,
-                    createdAt: when,
-                  })
-                  .execute();
-              await event('created', 'Created as draft', { to: 'draft' }, at);
-              await event(
-                'statusChange',
-                'Order placed',
-                { from: 'draft', to: 'ordered' },
-                new Date(at.getTime() + 60_000),
-              );
-              const lastDay = asText(batch.at(-1)?.purchaseDate) ?? day;
-              const byModel = new Map<string, Row[]>();
-              for (const row of batch)
-                byModel.set(String(row.modelId), [
-                  ...(byModel.get(String(row.modelId)) ?? []),
-                  row,
-                ]);
-              let sort = 0;
-              for (const [modelId, rows] of byModel) {
-                const lineId = crypto.randomUUID();
-                await database
-                  .query()
-                  .insertInto('purchaseOrderLines')
-                  .values({
-                    id: lineId,
-                    purchaseOrderId: orderId,
-                    itemType: 'device',
-                    modelId,
-                    quantity: rows.length,
-                    unitPrice: Number(rows[0]?.purchasePrice ?? 0),
-                    receivedQuantity: rows.length,
-                    sort: sort++,
-                    createdAt: at,
-                    updatedAt: at,
-                  })
-                  .execute();
-                const arrived = asText(rows.at(-1)?.purchaseDate) ?? day;
-                const modelName =
-                  asText(
-                    (
-                      await database
-                        .query()
-                        .selectFrom('models')
-                        .select('name')
-                        .where('id', '=', modelId)
-                        .executeTakeFirst<{ name: string }>()
-                    )?.name,
-                  ) ?? '';
-                await event(
-                  'received',
-                  `Received ${String(rows.length)} × ${modelName}`,
-                  {
-                    lineId,
-                    quantity: rows.length,
-                    targetLabel: modelName,
-                    generated: rows.map((row) => ({
-                      type: 'device',
-                      id: String(row.id),
-                    })),
-                  },
-                  new Date(`${arrived}T14:00:00`),
-                );
-                for (const row of rows) {
-                  await database
+            crewDevices.set(index, own);
+          }
+          return { deskMonitors, salesPhone, crewDevices };
+        };
+        const { deskMonitors, salesPhone, crewDevices } = await seedFleet();
+
+        const seedHistoricalOrders = async () => {
+          // The orders those devices came in on (2026-10-16): they were on the
+          // books before ITAM, bought in batches, so each batch — one vendor,
+          // one day — is a completed order with a line per model and a receipt
+          // per device, and a device names its order as one received here does.
+          // Numbered before the demo's own orders, as the older ones.
+          // Kept to call again for a device entered later (2026-10-22: the
+          // laptop sold off was, and showed no order).
+          // The orders entered with the register, whose dates are their
+          // devices' own: the arrival dates set for received orders at the end
+          // leave them be (2026-10-30; one arrived a day after its last
+          // delivery).
+          const historicalOrderIds = new Set<string>();
+          const enterHistoricalOrders = async (only?: readonly string[]) => {
+            if (dependencies.numbering) {
+              const tracked = only
+                ? [...only]
+                : (
+                    await database
+                      .query()
+                      .selectFrom('demoRecords')
+                      .select('recordId')
+                      .where('collection', '=', 'devices')
+                      .execute<{ recordId: string }>()
+                  ).map((row) => row.recordId);
+              const unordered = tracked.length
+                ? await database
                     .query()
-                    .insertInto('purchaseReceipts')
-                    .values({
-                      id: crypto.randomUUID(),
-                      purchaseOrderId: orderId,
-                      lineId,
-                      quantity: 1,
-                      generatedType: 'device',
-                      generatedId: String(row.id),
-                      notes: null,
-                      actorId: buyer,
-                      createdAt: at,
-                    })
-                    .execute();
+                    .selectFrom('devices')
+                    .select([
+                      'id',
+                      'modelId',
+                      'vendorId',
+                      'departmentId',
+                      'purchaseDate',
+                      'purchasePrice',
+                      'currency',
+                    ])
+                    .where('id', 'in', tracked)
+                    .where('purchaseOrderId', 'is', null)
+                    .where('vendorId', 'is not', null)
+                    .where('purchaseDate', 'is not', null)
+                    .execute<Row>()
+                : [];
+              // One order per vendor and quarter (2026-10-30): what a vendor
+              // delivered within three months of the order's first delivery
+              // came on that order, so an order holds the laptops with their
+              // monitors and docks rather than one model each.
+              const byDate = [...unordered].sort((a, b) =>
+                String(a.purchaseDate).localeCompare(String(b.purchaseDate)),
+              );
+              const open = new Map<string, Row[]>();
+              const batchList: Row[][] = [];
+              for (const row of byDate) {
+                const vendor = String(row.vendorId);
+                const current = open.get(vendor);
+                const started = current
+                  ? Date.parse(String(current[0]?.purchaseDate))
+                  : Number.NaN;
+                if (
+                  current &&
+                  Date.parse(String(row.purchaseDate)) - started <= 92 * DAY
+                )
+                  current.push(row);
+                else {
+                  const fresh = [row];
+                  open.set(vendor, fresh);
+                  batchList.push(fresh);
                 }
               }
-              await event(
-                'statusChange',
-                'All lines received',
-                { from: 'ordered', to: 'completed' },
-                new Date(`${lastDay}T14:05:00`),
+              // Oldest first, so the numbers run with the dates.
+              const ordered = batchList;
+              for (const [index, batch] of ordered.entries()) {
+                const first = batch[0];
+                // The two asset managers bought the devices in turn
+                // (2026-10-30), rather than every order being hers.
+                const buyer =
+                  index % 2 === 1 ? (managerUserId ?? writerId) : writerId;
+                const day = String(first.purchaseDate);
+                const at = new Date(`${day}T09:00:00`);
+                const orderId = crypto.randomUUID();
+                // Through the lifecycle, so the order is bound and has its
+                // parameter snapshot (2026-11-23); written straight into the
+                // table before. Unwrapped: the prices are converted already.
+                await dependencies.procurement.recordCompleted(
+                  {
+                    id: orderId,
+                    orderNo: await dependencies.numbering.next('purchaseOrder'),
+                    reason: 'other',
+                    description: texts.historicalOrder,
+                    departmentId: asText(first.departmentId) ?? null,
+                    vendorId: String(first.vendorId),
+                    estimatedTotal: batch.reduce(
+                      (sum, row) => sum + Number(row.purchasePrice ?? 0),
+                      0,
+                    ),
+                    currency: asText(first.currency) ?? null,
+                    orderedAt: day,
+                    // The last delivery closed it.
+                    expectedAt: asText(batch.at(-1)?.purchaseDate) ?? day,
+                    receivedAt: asText(batch.at(-1)?.purchaseDate) ?? day,
+                    ownerId: buyer,
+                    createdById: buyer,
+                    createdAt: at,
+                    updatedAt: at,
+                  },
+                  buyer,
+                  at,
+                );
+                await track('purchaseOrders', { id: orderId });
+                historicalOrderIds.add(orderId);
+                // Its timeline, as the order flow writes it (2026-10-30): it
+                // was raised and placed in one go, each model came in on its
+                // day, and the last delivery completed it. Written straight
+                // in, as the order is, at the dates it happened.
+                const event = (
+                  type: string,
+                  summary: string,
+                  payload: Row,
+                  when: Date,
+                ) =>
+                  database
+                    .query()
+                    .insertInto('historyEvents')
+                    .values({
+                      id: crypto.randomUUID(),
+                      subjectType: 'purchaseOrders',
+                      subjectId: orderId,
+                      type,
+                      summary,
+                      payload,
+                      sourceType: 'demo',
+                      actorId: buyer,
+                      createdAt: when,
+                    })
+                    .execute();
+                await event('created', 'Created as draft', { to: 'draft' }, at);
+                await event(
+                  'statusChange',
+                  'Order placed',
+                  { from: 'draft', to: 'ordered' },
+                  new Date(at.getTime() + 60_000),
+                );
+                const lastDay = asText(batch.at(-1)?.purchaseDate) ?? day;
+                const byModel = new Map<string, Row[]>();
+                for (const row of batch)
+                  byModel.set(String(row.modelId), [
+                    ...(byModel.get(String(row.modelId)) ?? []),
+                    row,
+                  ]);
+                let sort = 0;
+                for (const [modelId, rows] of byModel) {
+                  const lineId = crypto.randomUUID();
+                  await database
+                    .query()
+                    .insertInto('purchaseOrderLines')
+                    .values({
+                      id: lineId,
+                      purchaseOrderId: orderId,
+                      itemType: 'device',
+                      modelId,
+                      quantity: rows.length,
+                      unitPrice: Number(rows[0]?.purchasePrice ?? 0),
+                      receivedQuantity: rows.length,
+                      sort: sort++,
+                      createdAt: at,
+                      updatedAt: at,
+                    })
+                    .execute();
+                  const arrived = asText(rows.at(-1)?.purchaseDate) ?? day;
+                  const modelName =
+                    asText(
+                      (
+                        await database
+                          .query()
+                          .selectFrom('models')
+                          .select('name')
+                          .where('id', '=', modelId)
+                          .executeTakeFirst<{ name: string }>()
+                      )?.name,
+                    ) ?? '';
+                  await event(
+                    'received',
+                    `Received ${String(rows.length)} × ${modelName}`,
+                    {
+                      lineId,
+                      quantity: rows.length,
+                      targetLabel: modelName,
+                      generated: rows.map((row) => ({
+                        type: 'device',
+                        id: String(row.id),
+                      })),
+                    },
+                    new Date(`${arrived}T14:00:00`),
+                  );
+                  for (const row of rows) {
+                    await database
+                      .query()
+                      .insertInto('purchaseReceipts')
+                      .values({
+                        id: crypto.randomUUID(),
+                        purchaseOrderId: orderId,
+                        lineId,
+                        quantity: 1,
+                        generatedType: 'device',
+                        generatedId: String(row.id),
+                        notes: null,
+                        actorId: buyer,
+                        createdAt: at,
+                      })
+                      .execute();
+                  }
+                }
+                await event(
+                  'statusChange',
+                  'All lines received',
+                  { from: 'ordered', to: 'completed' },
+                  new Date(`${lastDay}T14:05:00`),
+                );
+                await database
+                  .query()
+                  .updateTable('devices')
+                  .set({ purchaseOrderId: orderId })
+                  .where(
+                    'id',
+                    'in',
+                    batch.map((row) => String(row.id)),
+                  )
+                  .execute();
+              }
+            }
+          };
+          await enterHistoricalOrders();
+
+          await reached(30);
+          // Idle: bought long ago, never assigned — make its updatedAt old so the idle rule sees it.
+          await database
+            .query()
+            .updateTable('devices')
+            .set({ updatedAt: new Date(Date.now() - 200 * DAY) })
+            .where('id', '=', String(idleLaptop.id))
+            .execute();
+          return { historicalOrderIds, enterHistoricalOrders };
+        };
+        const { historicalOrderIds, enterHistoricalOrders } =
+          await seedHistoricalOrders();
+
+        const assignDevices = async () => {
+          // Assignments, each on its day (2026-10-16): a device goes out a few
+          // days after it is bought, or when the person it is for joins, and a
+          // few changed hands on the way — so a three-year-old laptop's history
+          // reads as three years of use.
+          const assign = async (
+            deviceId: unknown,
+            personId: unknown,
+            day?: number,
+          ) => {
+            if (day !== undefined) await on(day);
+            return devices.assign(
+              String(deviceId),
+              {
+                targetType: 'person',
+                targetId: String(personId),
+              },
+              desk,
+              all('devices', 'assign'),
+            );
+          };
+          const giveBack = async (deviceId: unknown, day: number) => {
+            await on(day);
+            return devices.return(
+              String(deviceId),
+              {
+                condition: texts.returnedGood,
+                locationId: String(warehouse.id),
+              },
+              desk,
+              all('devices', 'return'),
+            );
+          };
+          const supportPerson = staff.get('support');
+          await assign(laptops[0].id, liNa.id, -1055);
+          await assign(laptops[1].id, zhangWei.id, -1055);
+          // The third went to IT support first; it came back when he moved to
+          // his ThinkPad, and went to the QA engineer who had just joined.
+          if (supportPerson) {
+            await assign(laptops[2].id, supportPerson.id, -1054);
+            await giveBack(laptops[2].id, -296);
+          }
+          await assign(laptops[2].id, liuYang.id, -288);
+          await assign(laptops[3].id, wangFang.id, -1054);
+          await assign(airs[0].id, zhaoMin.id, -145);
+          await assign(thinkpads[0].id, liuYang.id, -55);
+          // IT's spare, handed to the QA engineer without moving it out of IT
+          // (2026-10-22): 需要关注's 所属部门与使用人不一致 has one to show.
+          await database
+            .query()
+            .updateTable('devices')
+            .set({ departmentId: String(itDept.id) })
+            .where('id', '=', String(thinkpads[0].id))
+            .execute();
+          await assign(expiredLaptop.id, chenJie.id, -1495);
+          // A second thing in the leaver's hands, this one answering to the
+          // importer (吴静 without the accounts plugins): their laptop is at the
+          // repair shop and answers to IT support, so without this somebody
+          // signed in as an asset manager has nothing on the recovery they can
+          // actually hand back.
+          await assign(airs[1].id, chenJie.id, -140);
+          await assign(monitors[0].id, liNa.id, -295);
+          await assign(monitors[1].id, zhaoMin.id, -295);
+          await assign(deskPc.id, wangFang.id, -495);
+          await assign(mobile.id, zhaoMin.id, -195);
+          for (const [key, laptop] of staffLaptops)
+            await assign(
+              laptop.id,
+              staff.get(key)!.id,
+              key === 'approver' ? -298 : -295,
+            );
+          if (deskOwner)
+            for (const owned of deskDevices)
+              await assign(
+                owned.id,
+                deskOwner.id,
+                dayOf(owned.purchaseDate) + 2,
               );
+          // The monitors and the phone their kits asked for (2026-10-16).
+          for (const [index, [holder, day]] of (
+            [
+              [zhangWei, -295],
+              [liuYang, -287],
+              [staff.get('approver'), -298],
+              [supportPerson, -294],
+            ] as const
+          ).entries())
+            if (holder) await assign(deskMonitors[index].id, holder.id, day);
+          await assign(salesPhone.id, wangFang.id, -1097);
+          // The crew's, on their first day — or a few days after a refresh
+          // bought them — and a former employee's back on the day they left,
+          // then on to whoever took their place.
+          for (const [index, spec] of CREW.entries())
+            for (const owned of crewDevices.get(index) ?? [])
+              await assign(
+                owned.id,
+                crew[index].id,
+                Math.max(dayOf(owned.purchaseDate) + 3, -spec.hired),
+              );
+          for (const [index, spec] of CREW.entries())
+            if (spec.left !== undefined)
+              for (const owned of crewDevices.get(index) ?? [])
+                await giveBack(owned.id, -spec.left);
+          for (const [index, spec] of CREW.entries())
+            if (spec.inherits !== undefined)
+              for (const owned of crewDevices.get(spec.inherits) ?? [])
+                await assign(owned.id, crew[index].id, -spec.hired);
+          // Shared equipment lives at its location rather than with a person.
+          const assignTo = async (
+            deviceId: unknown,
+            locationId: unknown,
+            day: number,
+          ) => {
+            await on(day);
+            return devices.assign(
+              String(deviceId),
+              {
+                targetType: 'location',
+                targetId: String(locationId),
+              },
+              desk,
+              all('devices', 'assign'),
+            );
+          };
+          await assignTo(rack.id, serverRoom.id, -797);
+          await assignTo(coreSwitch.id, serverRoom.id, -897);
+          await assignTo(vm.id, serverRoom.id, -99);
+          await assignTo(officePrinter.id, floor3.id, -598);
+          // A loan's due date. The service takes none in the past, so a loan
+          // dated back is made due in three days and its date is corrected
+          // afterwards: on the device, on the loan period and in the history
+          // line that names it.
+          const dueOn = async (deviceId: unknown, due: string) => {
+            const id = String(deviceId);
+            await database
+              .query()
+              .updateTable('devices')
+              .set({ expectedReturnDate: due })
+              .where('id', '=', id)
+              .execute();
+            const period = await database
+              .query()
+              .selectFrom('allocations')
+              .select(['id'])
+              .where('subjectId', '=', id)
+              .where('action', '=', 'loan')
+              .orderBy('createdAt', 'desc')
+              .executeTakeFirst<Row>();
+            if (period)
               await database
                 .query()
-                .updateTable('devices')
-                .set({ purchaseOrderId: orderId })
-                .where(
-                  'id',
-                  'in',
-                  batch.map((row) => String(row.id)),
-                )
+                .updateTable('allocations')
+                .set({ expectedReturnDate: due })
+                .where('id', '=', String(period.id))
+                .execute();
+            const line = await database
+              .query()
+              .selectFrom('historyEvents')
+              .select(['id', 'summary', 'payload'])
+              .where('subjectId', '=', id)
+              .where('type', '=', 'loan')
+              .orderBy('createdAt', 'desc')
+              .executeTakeFirst<Row>();
+            if (line) {
+              const payload = decodeRow(line, {
+                jsonFields: ['payload'],
+              }).payload;
+              await database
+                .query()
+                .updateTable('historyEvents')
+                .set({
+                  summary: String(line.summary).replace(
+                    /due \S*$/,
+                    `due ${due}`,
+                  ),
+                  payload: {
+                    ...(payload && typeof payload === 'object' ? payload : {}),
+                    expectedReturnDate: due,
+                  },
+                })
+                .where('id', '=', String(line.id))
                 .execute();
             }
-          }
-        };
-        await enterHistoricalOrders();
-
-        await reached(30);
-        // Idle: bought long ago, never assigned — make its updatedAt old so the idle rule sees it.
-        await database
-          .query()
-          .updateTable('devices')
-          .set({ updatedAt: new Date(Date.now() - 200 * DAY) })
-          .where('id', '=', String(idleLaptop.id))
-          .execute();
-
-        // Assignments, each on its day (2026-10-16): a device goes out a few
-        // days after it is bought, or when the person it is for joins, and a
-        // few changed hands on the way — so a three-year-old laptop's history
-        // reads as three years of use.
-        const assign = async (
-          deviceId: unknown,
-          personId: unknown,
-          day?: number,
-        ) => {
-          if (day !== undefined) await on(day);
-          return devices.assign(
-            String(deviceId),
+          };
+          // The spare MacBook Pro lent out before: a week with the QA engineer
+          // for a customer visit, back a day early.
+          await on(-260);
+          await devices.loan(
+            String(laptops[4].id),
             {
               targetType: 'person',
-              targetId: String(personId),
+              targetId: String(liuYang.id),
+              expectedReturnDate: daysFromNow(3),
             },
             desk,
-            all('devices', 'assign'),
+            all('devices', 'loan'),
           );
-        };
-        const giveBack = async (deviceId: unknown, day: number) => {
-          await on(day);
-          return devices.return(
-            String(deviceId),
-            { condition: texts.returnedGood, locationId: String(warehouse.id) },
+          await dueOn(laptops[4].id, daysFromNow(-251));
+          await on(-252);
+          await devices.return(
+            String(laptops[4].id),
+            { condition: texts.returnedLoan },
             desk,
             all('devices', 'return'),
           );
-        };
-        const supportPerson = staff.get('support');
-        await assign(laptops[0].id, liNa.id, -1055);
-        await assign(laptops[1].id, zhangWei.id, -1055);
-        // The third went to IT support first; it came back when he moved to
-        // his ThinkPad, and went to the QA engineer who had just joined.
-        if (supportPerson) {
-          await assign(laptops[2].id, supportPerson.id, -1054);
-          await giveBack(laptops[2].id, -296);
-        }
-        await assign(laptops[2].id, liuYang.id, -288);
-        await assign(laptops[3].id, wangFang.id, -1054);
-        await assign(airs[0].id, zhaoMin.id, -145);
-        await assign(thinkpads[0].id, liuYang.id, -55);
-        // IT's spare, handed to the QA engineer without moving it out of IT
-        // (2026-10-22): 需要关注's 所属部门与使用人不一致 has one to show.
-        await database
-          .query()
-          .updateTable('devices')
-          .set({ departmentId: String(itDept.id) })
-          .where('id', '=', String(thinkpads[0].id))
-          .execute();
-        await assign(expiredLaptop.id, chenJie.id, -1495);
-        // A second thing in the leaver's hands, this one answering to the
-        // importer (吴静 without the accounts plugins): their laptop is at the
-        // repair shop and answers to IT support, so without this somebody
-        // signed in as an asset manager has nothing on the recovery they can
-        // actually hand back.
-        await assign(airs[1].id, chenJie.id, -140);
-        await assign(monitors[0].id, liNa.id, -295);
-        await assign(monitors[1].id, zhaoMin.id, -295);
-        await assign(deskPc.id, wangFang.id, -495);
-        await assign(mobile.id, zhaoMin.id, -195);
-        for (const [key, laptop] of staffLaptops)
-          await assign(
-            laptop.id,
-            staff.get(key)!.id,
-            key === 'approver' ? -298 : -295,
-          );
-        if (deskOwner)
-          for (const owned of deskDevices)
-            await assign(owned.id, deskOwner.id, dayOf(owned.purchaseDate) + 2);
-        // The monitors and the phone their kits asked for (2026-10-16).
-        for (const [index, [holder, day]] of (
-          [
-            [zhangWei, -295],
-            [liuYang, -287],
-            [staff.get('approver'), -298],
-            [supportPerson, -294],
-          ] as const
-        ).entries())
-          if (holder) await assign(deskMonitors[index].id, holder.id, day);
-        await assign(salesPhone.id, wangFang.id, -1097);
-        // The crew's, on their first day — or a few days after a refresh
-        // bought them — and a former employee's back on the day they left,
-        // then on to whoever took their place.
-        for (const [index, spec] of CREW.entries())
-          for (const owned of crewDevices.get(index) ?? [])
-            await assign(
-              owned.id,
-              crew[index].id,
-              Math.max(dayOf(owned.purchaseDate) + 3, -spec.hired),
-            );
-        for (const [index, spec] of CREW.entries())
-          if (spec.left !== undefined)
-            for (const owned of crewDevices.get(index) ?? [])
-              await giveBack(owned.id, -spec.left);
-        for (const [index, spec] of CREW.entries())
-          if (spec.inherits !== undefined)
-            for (const owned of crewDevices.get(spec.inherits) ?? [])
-              await assign(owned.id, crew[index].id, -spec.hired);
-        // Shared equipment lives at its location rather than with a person.
-        const assignTo = async (
-          deviceId: unknown,
-          locationId: unknown,
-          day: number,
-        ) => {
-          await on(day);
-          return devices.assign(
-            String(deviceId),
+          // A loan overdue for a week: lent for a few days, then the return
+          // date is moved into the past (the service refuses a past date).
+          await on(-10);
+          await devices.loan(
+            String(laptops[4].id),
             {
-              targetType: 'location',
-              targetId: String(locationId),
+              targetType: 'person',
+              targetId: String(zhaoMin.id),
+              expectedReturnDate: daysFromNow(3),
             },
             desk,
-            all('devices', 'assign'),
+            all('devices', 'loan'),
           );
-        };
-        await assignTo(rack.id, serverRoom.id, -797);
-        await assignTo(coreSwitch.id, serverRoom.id, -897);
-        await assignTo(vm.id, serverRoom.id, -99);
-        await assignTo(officePrinter.id, floor3.id, -598);
-        // A loan's due date. The service takes none in the past, so a loan
-        // dated back is made due in three days and its date is corrected
-        // afterwards: on the device, on the loan period and in the history
-        // line that names it.
-        const dueOn = async (deviceId: unknown, due: string) => {
-          const id = String(deviceId);
+          await dueOn(laptops[4].id, daysFromNow(-7));
+          // Audited long ago: the batch was last counted 400 days back.
           await database
             .query()
             .updateTable('devices')
-            .set({ expectedReturnDate: due })
-            .where('id', '=', id)
+            .set({ lastAuditedAt: new Date(Date.now() - 400 * DAY) })
+            .where(
+              'id',
+              'in',
+              laptops.map((row) => String(row.id)),
+            )
             .execute();
-          const period = await database
-            .query()
-            .selectFrom('allocations')
-            .select(['id'])
-            .where('subjectId', '=', id)
-            .where('action', '=', 'loan')
-            .orderBy('createdAt', 'desc')
-            .executeTakeFirst<Row>();
-          if (period)
+          // The equipment the kits added (2026-10-16) was counted at last
+          // year's desk count, so 盘点逾期 keeps to the devices the demo means
+          // to be overdue rather than every desk in the company; only what
+          // was bought before it.
+          const counted = [
+            ...deskMonitors,
+            salesPhone,
+            ...[...crewDevices.values()].flat(),
+          ]
+            .filter((row) => dayOf(row.purchaseDate) < -100)
+            .map((row) => String(row.id));
+          if (counted.length > 0)
             await database
               .query()
-              .updateTable('allocations')
-              .set({ expectedReturnDate: due })
-              .where('id', '=', String(period.id))
+              .updateTable('devices')
+              .set({ lastAuditedAt: new Date(Date.now() - 96 * DAY) })
+              .where('id', 'in', counted)
               .execute();
-          const line = await database
-            .query()
-            .selectFrom('historyEvents')
-            .select(['id', 'summary', 'payload'])
-            .where('subjectId', '=', id)
-            .where('type', '=', 'loan')
-            .orderBy('createdAt', 'desc')
-            .executeTakeFirst<Row>();
-          if (line) {
-            const payload = decodeRow(line, {
-              jsonFields: ['payload'],
-            }).payload;
-            await database
-              .query()
-              .updateTable('historyEvents')
-              .set({
-                summary: String(line.summary).replace(/due \S*$/, `due ${due}`),
-                payload: {
-                  ...(payload && typeof payload === 'object' ? payload : {}),
-                  expectedReturnDate: due,
-                },
-              })
-              .where('id', '=', String(line.id))
-              .execute();
-          }
+          return { assign, giveBack, supportPerson, assignTo, dueOn };
         };
-        // The spare MacBook Pro lent out before: a week with the QA engineer
-        // for a customer visit, back a day early.
-        await on(-260);
-        await devices.loan(
-          String(laptops[4].id),
-          {
-            targetType: 'person',
-            targetId: String(liuYang.id),
-            expectedReturnDate: daysFromNow(3),
-          },
-          desk,
-          all('devices', 'loan'),
-        );
-        await dueOn(laptops[4].id, daysFromNow(-251));
-        await on(-252);
-        await devices.return(
-          String(laptops[4].id),
-          { condition: texts.returnedLoan },
-          desk,
-          all('devices', 'return'),
-        );
-        // A loan overdue for a week: lent for a few days, then the return
-        // date is moved into the past (the service refuses a past date).
-        await on(-10);
-        await devices.loan(
-          String(laptops[4].id),
-          {
-            targetType: 'person',
-            targetId: String(zhaoMin.id),
-            expectedReturnDate: daysFromNow(3),
-          },
-          desk,
-          all('devices', 'loan'),
-        );
-        await dueOn(laptops[4].id, daysFromNow(-7));
-        // Audited long ago: the batch was last counted 400 days back.
-        await database
-          .query()
-          .updateTable('devices')
-          .set({ lastAuditedAt: new Date(Date.now() - 400 * DAY) })
-          .where(
-            'id',
-            'in',
-            laptops.map((row) => String(row.id)),
-          )
-          .execute();
-        // The equipment the kits added (2026-10-16) was counted at last
-        // year's desk count, so 盘点逾期 keeps to the devices the demo means
-        // to be overdue rather than every desk in the company; only what
-        // was bought before it.
-        const counted = [
-          ...deskMonitors,
-          salesPhone,
-          ...[...crewDevices.values()].flat(),
-        ]
-          .filter((row) => dayOf(row.purchaseDate) < -100)
-          .map((row) => String(row.id));
-        if (counted.length > 0)
-          await database
-            .query()
-            .updateTable('devices')
-            .set({ lastAuditedAt: new Date(Date.now() - 96 * DAY) })
-            .where('id', 'in', counted)
-            .execute();
+        const { assign, giveBack, supportPerson, assignTo, dueOn } =
+          await assignDevices();
 
         // Stock (2026-10-16): each item was stocked one to three years ago
         // and has been issued, returned, used up and topped up since, so its
@@ -3465,3834 +3582,3945 @@ export function createDemoService(dependencies: {
         for (const holder of [zhangWei, liuYang])
           await issue(keyboards, 'person', holder, 1, -30);
         await toCrew(keyboards, -700, crewWants.keyboard);
-        const docks = await boughtStock(
-          {
-            kind: 'accessory',
-            name: 'Dell WD22TB4 dock',
-            categoryId: dockCat.id,
-            modelId: wd22.id,
-            manufacturerId: latitude.manufacturer.id,
-            totalQuantity: 5 + crewCount(crewWants.dock),
-            minimumQuantity: 2,
-          },
-          -800,
-          2299,
-        );
-        await issue(docks, 'person', liNa, 1, -795);
-        await issue(docks, 'person', zhangWei, 1, -790);
-        // The leaver holds one of these too: a dock goes back to stock, which
-        // is a different answer from a device's 归还 and from a seat's 回收,
-        // and the recovery has to show all three.
-        await issue(docks, 'person', chenJie, 1, -700);
-        // Docks went out and came back, so returns show in the history.
-        await issue(docks, 'person', wangFang, 1, -600);
-        await takeBack(docks, 'person', wangFang, -510);
-        await purchasedStock({
-          description: texts.dockRestock,
-          itemType: 'accessory',
-          modelId: String(wd22.id),
-          quantity: 4,
-          unitPrice: 2299,
-          orderedDaysAgo: 408,
-          into: docks,
-        });
-        await issue(docks, 'person', liuYang, 1, -280);
-        if (supportPerson) await issue(docks, 'person', supportPerson, 1, -294);
-        await toCrew(docks, -800, crewWants.dock);
-        const headsets = await boughtStock(
-          {
-            kind: 'accessory',
-            name: 'Logitech Zone Vibe 100',
-            categoryId: headsetCat.id,
-            modelId: zoneVibe.id,
-            manufacturerId: mxMaster.manufacturer.id,
-            totalQuantity: 5 + crewCount(crewWants.headset),
-            minimumQuantity: 3,
-          },
-          -400,
-          599,
-        );
-        await issue(headsets, 'person', wangFang, 1, -390);
-        await issue(headsets, 'person', zhaoMin, 1, -325);
-        await purchasedStock({
-          description: texts.headsetRestock,
-          itemType: 'accessory',
-          modelId: String(zoneVibe.id),
-          quantity: 6,
-          unitPrice: 599,
-          orderedDaysAgo: 200,
-          into: headsets,
-        });
-        await toCrew(headsets, -400, crewWants.headset);
-        // A USB-C hub for travelling, lent for trips and back.
-        // Each model and category the stock needs is entered just before
-        // the stock that uses it (2026-10-16), not on whichever day the step
-        // before ended.
-        await on(-541);
-        const hubModel = await named('models', {
-          name: 'DA310',
-          categoryId: dockCat.id,
-          manufacturerId: latitude.manufacturer.id,
-          code: '470-AEUP',
-          specification: texts.hubSpec,
-        });
-        const hubs = await boughtStock(
-          {
-            kind: 'accessory',
-            name: texts.hubItem,
-            categoryId: dockCat.id,
-            modelId: hubModel.id,
-            manufacturerId: latitude.manufacturer.id,
-            totalQuantity: 4,
-            minimumQuantity: 2,
-          },
-          -540,
-          399,
-        );
-        await issue(hubs, 'person', wangFang, 1, -400);
-        await takeBack(hubs, 'person', wangFang, -380);
-        await issue(hubs, 'person', zhaoMin, 1, -320);
-        await purchasedStock({
-          description: texts.hubOrder,
-          itemType: 'accessory',
-          modelId: String(hubModel.id),
-          quantity: 4,
-          unitPrice: 399,
-          orderedDaysAgo: 260,
-          into: hubs,
-        });
-        await issue(hubs, 'person', approver, 1, -200);
-        await issue(hubs, 'person', zhangWei, 1, -60);
-        await takeBack(hubs, 'person', zhangWei, -45);
-        // Webcams: one in the third-floor meeting room, the rest with people
-        // who present.
-        await on(-701);
-        const webcamCat = await named('categories', {
-          ...MASTER_DEFAULTS.categories,
-          name: texts.webcamCategory,
-          appliesTo: 'accessory',
-        });
-        const webcamModel = await named('models', {
-          // The Brio 301 since 2026-10-21 (the Brio 4K until then), a
-          // meeting-room webcam with an open photo of its own.
-          name: 'Brio 301',
-          categoryId: webcamCat.id,
-          manufacturerId: mxMaster.manufacturer.id,
-          code: '960-001513',
-          ...(await picture('brio-301.jpg')),
-          specification: texts.webcamSpec,
-        });
-        const webcams = await boughtStock(
-          {
-            kind: 'accessory',
-            name: texts.webcamItem,
-            categoryId: webcamCat.id,
-            modelId: webcamModel.id,
-            manufacturerId: mxMaster.manufacturer.id,
-            totalQuantity: 3,
-            minimumQuantity: 1,
-          },
-          -700,
-          499,
-        );
-        await issue(webcams, 'location', meetingRoom, 1, -650);
-        await issue(webcams, 'person', wangFang, 1, -640);
-        await purchasedStock({
-          description: texts.webcamOrder,
-          itemType: 'accessory',
-          modelId: String(webcamModel.id),
-          quantity: 3,
-          unitPrice: 499,
-          orderedDaysAgo: 500,
-          into: webcams,
-        });
-        await issue(webcams, 'person', writer, 1, -410);
-        await issue(webcams, 'person', liuYang, 1, -280);
-        await takeBack(webcams, 'person', liuYang, -100);
-        // Consumables are used up where they go: the third floor's printer
-        // and desks, a batch at a time.
-        const toner = await stockItem(
-          {
-            kind: 'consumable',
-            name: 'HP 58A toner',
-            categoryId: tonerCat.id,
-            modelId: hpToner.id,
-            manufacturerId: hpToner.manufacturer.id,
-            totalQuantity: 6,
-            minimumQuantity: 4,
-          },
-          -720,
-        );
-        await issue(toner, 'location', floor3, 2, -650);
-        await stockIn(toner, 6, texts.tonerTopUp, -600);
-        for (const day of [-470, -300, -150])
-          await issue(toner, 'location', floor3, 2, day);
-        await purchasedStock({
-          description: texts.tonerOrder,
-          itemType: 'consumable',
-          modelId: String(hpToner.id),
-          quantity: 12,
-          unitPrice: 280,
-          orderedDaysAgo: 25,
-          into: toner,
-        });
-        for (const day of [-20, -6])
-          await issue(toner, 'location', floor3, 2, day);
-        const cables = await boughtStock(
-          {
-            kind: 'consumable',
-            name: 'USB-C cable 1 m',
-            categoryId: cableCat.id,
-            modelId: usbCable.id,
-            totalQuantity: 40,
-            minimumQuantity: 10,
-          },
-          -500,
-          39,
-        );
-        for (const [day, quantity] of [
-          [-480, 6],
-          [-300, 4],
-          [-120, 5],
-          [-15, 3],
-        ] as const)
-          await issue(cables, 'location', floor3, quantity, day);
-        const batteries = await boughtStock(
-          {
-            kind: 'consumable',
-            name: 'Latitude 5440 battery',
-            categoryId: batteryCat.id,
-            modelId: laptopBattery.id,
-            manufacturerId: latitude.manufacturer.id,
-            totalQuantity: 4,
-            minimumQuantity: 2,
-          },
-          -1000,
-          499,
-        );
-        // For the Latitude the sales manager had then, and for IT support's.
-        await issue(batteries, 'person', wangFang, 1, -600);
-        await issue(batteries, 'person', chenJie, 1, -250);
-        // One more lately, and none reordered (2026-10-22): below its
-        // minimum, so 低于水位的耗材 has one to show.
-        await issue(batteries, 'person', zhangWei, 1, -40);
-        await on(-401);
-        const paperModel = await named('models', {
-          name: 'Office Paper A4 80 g',
-          categoryId: printSuppliesCat.id,
-          manufacturerId: hpToner.manufacturer.id,
-          code: 'CHP110',
-          specification: texts.paperSpec,
-        });
-        const paper = await boughtStock(
-          {
-            kind: 'consumable',
-            name: texts.paperItem,
-            categoryId: printSuppliesCat.id,
-            modelId: paperModel.id,
-            manufacturerId: hpToner.manufacturer.id,
-            totalQuantity: 40,
-            minimumQuantity: 10,
-          },
-          -400,
-          25,
-        );
-        for (const [day, quantity] of [
-          [-390, 8],
-          [-300, 8],
-          [-200, 6],
-        ] as const)
-          await issue(paper, 'location', floor3, quantity, day);
-        await stockIn(paper, 30, texts.paperDelivery, -190);
-        for (const [day, quantity] of [
-          [-120, 8],
-          [-45, 6],
-          [-10, 4],
-        ] as const)
-          await issue(paper, 'location', floor3, quantity, day);
-        await on(-601);
-        const duracell = await named('manufacturers', { name: 'Duracell' });
-        const aaModel = await named('models', {
-          name: 'Plus AA',
-          categoryId: batteryCat.id,
-          manufacturerId: duracell.id,
-          code: 'MN1500',
-          ...(await picture('duracell-aa.jpg')),
-          specification: texts.batterySpec,
-        });
-        const aaBatteries = await stockItem(
-          {
-            kind: 'consumable',
-            name: texts.batteryItem,
-            categoryId: batteryCat.id,
-            modelId: aaModel.id,
-            manufacturerId: duracell.id,
-            totalQuantity: 48,
-            minimumQuantity: 12,
-          },
-          -600,
-        );
-        await issue(aaBatteries, 'person', zhangWei, 4, -500);
-        await issue(aaBatteries, 'location', floor3, 12, -350);
-        await issue(aaBatteries, 'person', wangFang, 4, -200);
-        await issue(aaBatteries, 'location', floor3, 8, -60);
-        const ssd = await boughtStock(
-          {
-            kind: 'component',
-            name: '1 TB NVMe SSD',
-            categoryId: diskCat.id,
-            modelId: ssdModel.id,
-            manufacturerId: ssdModel.manufacturer.id,
-            totalQuantity: 5,
-            minimumQuantity: 2,
-          },
-          -600,
-          699,
-        );
-        await issue(ssd, 'device', laptops[1], 1, -300);
-        // A drive went into a laptop and came out again, so the component's
-        // log shows an install and an uninstall.
-        await issue(ssd, 'device', laptops[2], 1, -200);
-        await takeBack(ssd, 'device', laptops[2], -180);
-        // A component sits on the leaver's laptop. It is not theirs to give
-        // back — a component belongs to the device it is installed on, and
-        // goes wherever that goes — so the recovery lists the laptop and not
-        // this; what it shows is that recovering a device recovers what is in
-        // it.
-        await issue(ssd, 'device', airs[1], 1, -100);
-        // And two upgrades lately (2026-10-22): below its minimum, so
-        // 低于水位的组件 has one to show.
-        if (laptops[3]) await issue(ssd, 'device', laptops[3], 1, -30);
-        if (airs[0]) await issue(ssd, 'device', airs[0], 1, -20);
-        const ram = await boughtStock(
-          {
-            kind: 'component',
-            name: '32 GB DDR5 SO-DIMM',
-            categoryId: ramCat.id,
-            modelId: ramModel.id,
-            manufacturerId: ramModel.manufacturer.id,
-            totalQuantity: 6,
-            minimumQuantity: 2,
-          },
-          -1000,
-          899,
-        );
-        await issue(ram, 'device', expiredLaptop, 1, -900);
-        const supportLaptop = staffLaptops.get('support');
-        if (supportLaptop) await issue(ram, 'device', supportLaptop, 1, -290);
-        await on(-251);
-        const bigSsdModel = await named('models', {
-          name: '990 PRO 2 TB',
-          categoryId: diskCat.id,
-          manufacturerId: ssdModel.manufacturer.id,
-          code: 'MZ-V9P2T0BW',
-          ...(await picture('990-pro.jpg')),
-          specification: texts.ssdSpec,
-        });
-        const bigSsd = await stockItem(
-          {
-            kind: 'component',
-            name: '2 TB NVMe SSD',
-            categoryId: diskCat.id,
-            modelId: bigSsdModel.id,
-            manufacturerId: ssdModel.manufacturer.id,
-            totalQuantity: 4,
-            minimumQuantity: 1,
-          },
-          -250,
-        );
-        await issue(bigSsd, 'device', deskPc, 1, -240);
-        if (supportLaptop)
-          await issue(bigSsd, 'device', supportLaptop, 1, -150);
-        await issue(bigSsd, 'device', thinkpads[0], 1, -53);
-        await takeBack(bigSsd, 'device', thinkpads[0], -51);
-        await on(-351);
-        const smallRamModel = await named('models', {
-          name: 'DDR5-5600 16 GB SO-DIMM',
-          categoryId: ramCat.id,
-          manufacturerId: ramModel.manufacturer.id,
-          code: 'CT16G56C46S5',
-          specification: texts.ramSpec,
-        });
-        const smallRam = await stockItem(
-          {
-            kind: 'component',
-            name: '16 GB DDR5 SO-DIMM',
-            categoryId: ramCat.id,
-            modelId: smallRamModel.id,
-            manufacturerId: ramModel.manufacturer.id,
-            totalQuantity: 8,
-            minimumQuantity: 2,
-          },
-          -350,
-        );
-        await issue(smallRam, 'device', thinkpads[0], 1, -54);
-        await issue(smallRam, 'device', thinkpads[1], 1, -54);
-        await takeBack(smallRam, 'device', thinkpads[1], -20);
-        // The rest of the catalogue (2026-10-20, `CATALOGUE_MODELS`), each
-        // on the day it was entered.
-        const catalogue: {
-          entry: (typeof CATALOGUE_MODELS)[number];
-          model: Row;
-        }[] = [];
-        for (const entry of CATALOGUE_MODELS) {
-          await seeded(entry.categoryId);
-          await seededIn('manufacturers', entry.manufacturerId);
-          await on(entry.day);
-          const model = await named('models', {
-            name: entry.name,
-            categoryId: entry.categoryId,
-            manufacturerId: entry.manufacturerId,
-            code: entry.code,
-            ...(entry.image ? await picture(entry.image) : {}),
-            warrantyMonths: entry.warrantyMonths,
-            specification: content.modelSpecs[entry.name] ?? null,
-          });
-          catalogue.push({ entry, model });
-        }
-        // Each catalogue model's assets (`CATALOGUE_ASSETS`), bought three
-        // weeks after it was entered — its stock through an order, received
-        // into a record of its own (2026-10-22: it was simply there, and the
-        // page showed no purchase).
-        const places = { floor3, floor5, meetingRoom, serverRoom, tokyo };
-        for (const { entry, model } of catalogue) {
-          const assets = CATALOGUE_ASSETS[entry.name];
-          if (!assets) continue;
-          const bought = entry.day + 21;
-          if ('stock' in assets) {
-            const received = await purchasedStock({
-              description: texts.catalogueStockOrder.replace(
-                '{name}',
-                assets.stock.name,
-              ),
-              itemType: assets.stock.kind,
-              modelId: String(model.id),
-              quantity: assets.stock.quantity,
-              unitPrice: assets.stock.price,
-              // Received on the day it was bought, eight days after ordering.
-              orderedDaysAgo: 8 - bought,
-              name: assets.stock.name,
-              minimumQuantity: assets.stock.minimum,
-            });
-            const item =
-              (await database
-                .query()
-                .selectFrom('stockItems')
-                .selectAll()
-                .where('id', '=', String(received.id))
-                .executeTakeFirst<Row>()) ?? received;
-            // Used since, as all stock is: two went out, one came back. A
-            // component goes into a desktop, an accessory to a person.
-            // An accessory to the first two without one of its kind
-            // (2026-10-22): always 李娜 and 张伟 until then, each holding two
-            // docks, keyboards and mice.
-            const free: Row[] = [];
-            if (assets.stock.kind !== 'component')
-              for (const person of [
-                liNa,
-                zhangWei,
-                liuYang,
-                wangFang,
-                zhaoMin,
-                ...crew.filter((_, index) => CREW[index]?.left === undefined),
-              ]) {
-                if (free.length === 2) break;
-                if (!(await holdsSameKind(item, person))) free.push(person);
-              }
-            const [holderType, firstHolder, secondHolder]: [Holder, Row, Row] =
-              assets.stock.kind === 'component'
-                ? ['device', deskPc, expiredLaptop]
-                : ['person', free[0] ?? liNa, free[1] ?? zhangWei];
-            await issue(item, holderType, firstHolder, 1, bought + 5);
-            await issue(item, holderType, secondHolder, 1, bought + 30);
-            await takeBack(item, holderType, firstHolder, bought + 60);
-            continue;
-          }
-          for (const spec of assets.devices) {
-            const made = await device({
-              modelId: model.id,
-              serialNo: spec.serialNo,
-              name: spec.name,
-              locationId: spec.at ? places[spec.at].id : warehouse.id,
-              // Japan buys locally, the Macs come from the Apple reseller.
-              vendorId:
-                spec.at === 'tokyo'
-                  ? more.japan.id
-                  : entry.manufacturerId === 'mfr-apple'
-                    ? more.apple.id
-                    : reseller.id,
-              purchaseDate: daysFromNow(bought),
-              purchasePrice: assets.price,
-              warrantyEndDate: daysFromNow(
-                bought + Math.round(entry.warrantyMonths * 30.44),
-              ),
-              ...(spec.attributes ? { attributes: spec.attributes } : {}),
-              ...(spec.importerOwns && importerId
-                ? { ownerId: importerId }
-                : {}),
-            });
-            if (spec.at)
-              await assignTo(made.id, places[spec.at].id, bought + 2);
-          }
-        }
-        // The models and the maker the demo added have changed since too
-        // (2026-10-16): Duracell's site was filled in, the webcam's
-        // description now says what comes in the box, Samsung's five-year
-        // warranty went on the 2 TB drive and Dell announced the end of the
-        // hub. Only those the demo created (`revise`): one of the same name
-        // that was there before is left as it was.
-        await on(-590);
-        await revise('manufacturers', duracell, {
-          website: 'https://www.duracell.com',
-        });
-        // The webcam category the demo made gained a warranty and, once the
-        // meeting rooms lent them, a yearly count (2026-10-16).
-        await on(-660);
-        await revise('categories', webcamCat, { warrantyMonths: 24 });
-        await on(-649);
-        await revise('categories', webcamCat, { auditCycleDays: 365 });
-        await on(-300);
-        await revise('models', webcamModel, {
-          specification: texts.webcamSpecUpdated,
-        });
-        await on(-240);
-        await revise('models', bigSsdModel, { warrantyMonths: 60 });
-        await on(-90);
-        await revise('models', hubModel, { eolDate: daysFromNow(75) });
 
-        // Seats, each on its day: given out when the licence came in or the
-        // person joined, and taken back when somebody stopped using one.
-        const seatsTo = async (
-          entitlement: Row,
-          seats: readonly Row[],
-          day: number,
-        ) => {
-          await on(day);
-          await entitlements.assignSeats(
-            String(entitlement.id),
-            seats.map((holder) =>
-              holder.deviceNo !== undefined
-                ? { holderType: 'device', holderId: String(holder.id) }
-                : {
-                    holderType: 'person',
-                    holderId: String(holder.id),
-                    account: asText(holder.email) ?? null,
-                  },
-            ),
-            desk,
-            all('entitlements', 'assignSeat'),
+        const seedStock = async () => {
+          const docks = await boughtStock(
+            {
+              kind: 'accessory',
+              name: 'Dell WD22TB4 dock',
+              categoryId: dockCat.id,
+              modelId: wd22.id,
+              manufacturerId: latitude.manufacturer.id,
+              totalQuantity: 5 + crewCount(crewWants.dock),
+              minimumQuantity: 2,
+            },
+            -800,
+            2299,
           );
+          await issue(docks, 'person', liNa, 1, -795);
+          await issue(docks, 'person', zhangWei, 1, -790);
+          // The leaver holds one of these too: a dock goes back to stock, which
+          // is a different answer from a device's 归还 and from a seat's 回收,
+          // and the recovery has to show all three.
+          await issue(docks, 'person', chenJie, 1, -700);
+          // Docks went out and came back, so returns show in the history.
+          await issue(docks, 'person', wangFang, 1, -600);
+          await takeBack(docks, 'person', wangFang, -510);
+          await purchasedStock({
+            description: texts.dockRestock,
+            itemType: 'accessory',
+            modelId: String(wd22.id),
+            quantity: 4,
+            unitPrice: 2299,
+            orderedDaysAgo: 408,
+            into: docks,
+          });
+          await issue(docks, 'person', liuYang, 1, -280);
+          if (supportPerson)
+            await issue(docks, 'person', supportPerson, 1, -294);
+          await toCrew(docks, -800, crewWants.dock);
+          const headsets = await boughtStock(
+            {
+              kind: 'accessory',
+              name: 'Logitech Zone Vibe 100',
+              categoryId: headsetCat.id,
+              modelId: zoneVibe.id,
+              manufacturerId: mxMaster.manufacturer.id,
+              totalQuantity: 5 + crewCount(crewWants.headset),
+              minimumQuantity: 3,
+            },
+            -400,
+            599,
+          );
+          await issue(headsets, 'person', wangFang, 1, -390);
+          await issue(headsets, 'person', zhaoMin, 1, -325);
+          await purchasedStock({
+            description: texts.headsetRestock,
+            itemType: 'accessory',
+            modelId: String(zoneVibe.id),
+            quantity: 6,
+            unitPrice: 599,
+            orderedDaysAgo: 200,
+            into: headsets,
+          });
+          await toCrew(headsets, -400, crewWants.headset);
+          // A USB-C hub for travelling, lent for trips and back.
+          // Each model and category the stock needs is entered just before
+          // the stock that uses it (2026-10-16), not on whichever day the step
+          // before ended.
+          await on(-541);
+          const hubModel = await named('models', {
+            name: 'DA310',
+            categoryId: dockCat.id,
+            manufacturerId: latitude.manufacturer.id,
+            code: '470-AEUP',
+            specification: texts.hubSpec,
+          });
+          const hubs = await boughtStock(
+            {
+              kind: 'accessory',
+              name: texts.hubItem,
+              categoryId: dockCat.id,
+              modelId: hubModel.id,
+              manufacturerId: latitude.manufacturer.id,
+              totalQuantity: 4,
+              minimumQuantity: 2,
+            },
+            -540,
+            399,
+          );
+          await issue(hubs, 'person', wangFang, 1, -400);
+          await takeBack(hubs, 'person', wangFang, -380);
+          await issue(hubs, 'person', zhaoMin, 1, -320);
+          await purchasedStock({
+            description: texts.hubOrder,
+            itemType: 'accessory',
+            modelId: String(hubModel.id),
+            quantity: 4,
+            unitPrice: 399,
+            orderedDaysAgo: 260,
+            into: hubs,
+          });
+          await issue(hubs, 'person', approver, 1, -200);
+          await issue(hubs, 'person', zhangWei, 1, -60);
+          await takeBack(hubs, 'person', zhangWei, -45);
+          // Webcams: one in the third-floor meeting room, the rest with people
+          // who present.
+          await on(-701);
+          const webcamCat = await named('categories', {
+            ...MASTER_DEFAULTS.categories,
+            name: texts.webcamCategory,
+            appliesTo: 'accessory',
+          });
+          const webcamModel = await named('models', {
+            // The Brio 301 since 2026-10-21 (the Brio 4K until then), a
+            // meeting-room webcam with an open photo of its own.
+            name: 'Brio 301',
+            categoryId: webcamCat.id,
+            manufacturerId: mxMaster.manufacturer.id,
+            code: '960-001513',
+            ...(await picture('brio-301.jpg')),
+            specification: texts.webcamSpec,
+          });
+          const webcams = await boughtStock(
+            {
+              kind: 'accessory',
+              name: texts.webcamItem,
+              categoryId: webcamCat.id,
+              modelId: webcamModel.id,
+              manufacturerId: mxMaster.manufacturer.id,
+              totalQuantity: 3,
+              minimumQuantity: 1,
+            },
+            -700,
+            499,
+          );
+          await issue(webcams, 'location', meetingRoom, 1, -650);
+          await issue(webcams, 'person', wangFang, 1, -640);
+          await purchasedStock({
+            description: texts.webcamOrder,
+            itemType: 'accessory',
+            modelId: String(webcamModel.id),
+            quantity: 3,
+            unitPrice: 499,
+            orderedDaysAgo: 500,
+            into: webcams,
+          });
+          await issue(webcams, 'person', writer, 1, -410);
+          await issue(webcams, 'person', liuYang, 1, -280);
+          await takeBack(webcams, 'person', liuYang, -100);
+          // Consumables are used up where they go: the third floor's printer
+          // and desks, a batch at a time.
+          const toner = await stockItem(
+            {
+              kind: 'consumable',
+              name: 'HP 58A toner',
+              categoryId: tonerCat.id,
+              modelId: hpToner.id,
+              manufacturerId: hpToner.manufacturer.id,
+              totalQuantity: 6,
+              minimumQuantity: 4,
+            },
+            -720,
+          );
+          await issue(toner, 'location', floor3, 2, -650);
+          await stockIn(toner, 6, texts.tonerTopUp, -600);
+          for (const day of [-470, -300, -150])
+            await issue(toner, 'location', floor3, 2, day);
+          await purchasedStock({
+            description: texts.tonerOrder,
+            itemType: 'consumable',
+            modelId: String(hpToner.id),
+            quantity: 12,
+            unitPrice: 280,
+            orderedDaysAgo: 25,
+            into: toner,
+          });
+          for (const day of [-20, -6])
+            await issue(toner, 'location', floor3, 2, day);
+          const cables = await boughtStock(
+            {
+              kind: 'consumable',
+              name: 'USB-C cable 1 m',
+              categoryId: cableCat.id,
+              modelId: usbCable.id,
+              totalQuantity: 40,
+              minimumQuantity: 10,
+            },
+            -500,
+            39,
+          );
+          for (const [day, quantity] of [
+            [-480, 6],
+            [-300, 4],
+            [-120, 5],
+            [-15, 3],
+          ] as const)
+            await issue(cables, 'location', floor3, quantity, day);
+          const batteries = await boughtStock(
+            {
+              kind: 'consumable',
+              name: 'Latitude 5440 battery',
+              categoryId: batteryCat.id,
+              modelId: laptopBattery.id,
+              manufacturerId: latitude.manufacturer.id,
+              totalQuantity: 4,
+              minimumQuantity: 2,
+            },
+            -1000,
+            499,
+          );
+          // For the Latitude the sales manager had then, and for IT support's.
+          await issue(batteries, 'person', wangFang, 1, -600);
+          await issue(batteries, 'person', chenJie, 1, -250);
+          // One more lately, and none reordered (2026-10-22): below its
+          // minimum, so 低于水位的耗材 has one to show.
+          await issue(batteries, 'person', zhangWei, 1, -40);
+          await on(-401);
+          const paperModel = await named('models', {
+            name: 'Office Paper A4 80 g',
+            categoryId: printSuppliesCat.id,
+            manufacturerId: hpToner.manufacturer.id,
+            code: 'CHP110',
+            specification: texts.paperSpec,
+          });
+          const paper = await boughtStock(
+            {
+              kind: 'consumable',
+              name: texts.paperItem,
+              categoryId: printSuppliesCat.id,
+              modelId: paperModel.id,
+              manufacturerId: hpToner.manufacturer.id,
+              totalQuantity: 40,
+              minimumQuantity: 10,
+            },
+            -400,
+            25,
+          );
+          for (const [day, quantity] of [
+            [-390, 8],
+            [-300, 8],
+            [-200, 6],
+          ] as const)
+            await issue(paper, 'location', floor3, quantity, day);
+          await stockIn(paper, 30, texts.paperDelivery, -190);
+          for (const [day, quantity] of [
+            [-120, 8],
+            [-45, 6],
+            [-10, 4],
+          ] as const)
+            await issue(paper, 'location', floor3, quantity, day);
+          await on(-601);
+          const duracell = await named('manufacturers', { name: 'Duracell' });
+          const aaModel = await named('models', {
+            name: 'Plus AA',
+            categoryId: batteryCat.id,
+            manufacturerId: duracell.id,
+            code: 'MN1500',
+            ...(await picture('duracell-aa.jpg')),
+            specification: texts.batterySpec,
+          });
+          const aaBatteries = await stockItem(
+            {
+              kind: 'consumable',
+              name: texts.batteryItem,
+              categoryId: batteryCat.id,
+              modelId: aaModel.id,
+              manufacturerId: duracell.id,
+              totalQuantity: 48,
+              minimumQuantity: 12,
+            },
+            -600,
+          );
+          await issue(aaBatteries, 'person', zhangWei, 4, -500);
+          await issue(aaBatteries, 'location', floor3, 12, -350);
+          await issue(aaBatteries, 'person', wangFang, 4, -200);
+          await issue(aaBatteries, 'location', floor3, 8, -60);
+          const ssd = await boughtStock(
+            {
+              kind: 'component',
+              name: '1 TB NVMe SSD',
+              categoryId: diskCat.id,
+              modelId: ssdModel.id,
+              manufacturerId: ssdModel.manufacturer.id,
+              totalQuantity: 5,
+              minimumQuantity: 2,
+            },
+            -600,
+            699,
+          );
+          await issue(ssd, 'device', laptops[1], 1, -300);
+          // A drive went into a laptop and came out again, so the component's
+          // log shows an install and an uninstall.
+          await issue(ssd, 'device', laptops[2], 1, -200);
+          await takeBack(ssd, 'device', laptops[2], -180);
+          // A component sits on the leaver's laptop. It is not theirs to give
+          // back — a component belongs to the device it is installed on, and
+          // goes wherever that goes — so the recovery lists the laptop and not
+          // this; what it shows is that recovering a device recovers what is in
+          // it.
+          await issue(ssd, 'device', airs[1], 1, -100);
+          // And two upgrades lately (2026-10-22): below its minimum, so
+          // 低于水位的组件 has one to show.
+          if (laptops[3]) await issue(ssd, 'device', laptops[3], 1, -30);
+          if (airs[0]) await issue(ssd, 'device', airs[0], 1, -20);
+          const ram = await boughtStock(
+            {
+              kind: 'component',
+              name: '32 GB DDR5 SO-DIMM',
+              categoryId: ramCat.id,
+              modelId: ramModel.id,
+              manufacturerId: ramModel.manufacturer.id,
+              totalQuantity: 6,
+              minimumQuantity: 2,
+            },
+            -1000,
+            899,
+          );
+          await issue(ram, 'device', expiredLaptop, 1, -900);
+          const supportLaptop = staffLaptops.get('support');
+          if (supportLaptop) await issue(ram, 'device', supportLaptop, 1, -290);
+          await on(-251);
+          const bigSsdModel = await named('models', {
+            name: '990 PRO 2 TB',
+            categoryId: diskCat.id,
+            manufacturerId: ssdModel.manufacturer.id,
+            code: 'MZ-V9P2T0BW',
+            ...(await picture('990-pro.jpg')),
+            specification: texts.ssdSpec,
+          });
+          const bigSsd = await stockItem(
+            {
+              kind: 'component',
+              name: '2 TB NVMe SSD',
+              categoryId: diskCat.id,
+              modelId: bigSsdModel.id,
+              manufacturerId: ssdModel.manufacturer.id,
+              totalQuantity: 4,
+              minimumQuantity: 1,
+            },
+            -250,
+          );
+          await issue(bigSsd, 'device', deskPc, 1, -240);
+          if (supportLaptop)
+            await issue(bigSsd, 'device', supportLaptop, 1, -150);
+          await issue(bigSsd, 'device', thinkpads[0], 1, -53);
+          await takeBack(bigSsd, 'device', thinkpads[0], -51);
+          await on(-351);
+          const smallRamModel = await named('models', {
+            name: 'DDR5-5600 16 GB SO-DIMM',
+            categoryId: ramCat.id,
+            manufacturerId: ramModel.manufacturer.id,
+            code: 'CT16G56C46S5',
+            specification: texts.ramSpec,
+          });
+          const smallRam = await stockItem(
+            {
+              kind: 'component',
+              name: '16 GB DDR5 SO-DIMM',
+              categoryId: ramCat.id,
+              modelId: smallRamModel.id,
+              manufacturerId: ramModel.manufacturer.id,
+              totalQuantity: 8,
+              minimumQuantity: 2,
+            },
+            -350,
+          );
+          await issue(smallRam, 'device', thinkpads[0], 1, -54);
+          await issue(smallRam, 'device', thinkpads[1], 1, -54);
+          await takeBack(smallRam, 'device', thinkpads[1], -20);
+          return {
+            headsets,
+            hubModel,
+            webcamCat,
+            webcamModel,
+            duracell,
+            supportLaptop,
+            bigSsdModel,
+          };
         };
-        const reclaimFrom = async (
-          entitlement: Row,
-          holder: Row,
-          day: number,
-        ) => {
-          await on(day);
-          const seat = (await entitlements.seats(String(entitlement.id))).find(
-            (row) =>
-              String(row.holderId) === String(holder.id) && !row.releasedAt,
-          );
-          if (seat)
-            await entitlements.reclaimSeats(
+        const {
+          headsets,
+          hubModel,
+          webcamCat,
+          webcamModel,
+          duracell,
+          supportLaptop,
+          bigSsdModel,
+        } = await seedStock();
+
+        const seedCatalogue = async () => {
+          // The rest of the catalogue (2026-10-20, `CATALOGUE_MODELS`), each
+          // on the day it was entered.
+          const catalogue: {
+            entry: (typeof CATALOGUE_MODELS)[number];
+            model: Row;
+          }[] = [];
+          for (const entry of CATALOGUE_MODELS) {
+            await seeded(entry.categoryId);
+            await seededIn('manufacturers', entry.manufacturerId);
+            await on(entry.day);
+            const model = await named('models', {
+              name: entry.name,
+              categoryId: entry.categoryId,
+              manufacturerId: entry.manufacturerId,
+              code: entry.code,
+              ...(entry.image ? await picture(entry.image) : {}),
+              warrantyMonths: entry.warrantyMonths,
+              specification: content.modelSpecs[entry.name] ?? null,
+            });
+            catalogue.push({ entry, model });
+          }
+          // Each catalogue model's assets (`CATALOGUE_ASSETS`), bought three
+          // weeks after it was entered — its stock through an order, received
+          // into a record of its own (2026-10-22: it was simply there, and the
+          // page showed no purchase).
+          const places = { floor3, floor5, meetingRoom, serverRoom, tokyo };
+          for (const item of catalogue) await stockModel(item);
+          async function stockModel({
+            entry,
+            model,
+          }: (typeof catalogue)[number]) {
+            const assets = CATALOGUE_ASSETS[entry.name];
+            if (!assets) return;
+            const bought = entry.day + 21;
+            if ('stock' in assets) {
+              const received = await purchasedStock({
+                description: texts.catalogueStockOrder.replace(
+                  '{name}',
+                  assets.stock.name,
+                ),
+                itemType: assets.stock.kind,
+                modelId: String(model.id),
+                quantity: assets.stock.quantity,
+                unitPrice: assets.stock.price,
+                // Received on the day it was bought, eight days after ordering.
+                orderedDaysAgo: 8 - bought,
+                name: assets.stock.name,
+                minimumQuantity: assets.stock.minimum,
+              });
+              const item =
+                (await database
+                  .query()
+                  .selectFrom('stockItems')
+                  .selectAll()
+                  .where('id', '=', String(received.id))
+                  .executeTakeFirst<Row>()) ?? received;
+              // Used since, as all stock is: two went out, one came back. A
+              // component goes into a desktop, an accessory to a person.
+              // An accessory to the first two without one of its kind
+              // (2026-10-22): always 李娜 and 张伟 until then, each holding two
+              // docks, keyboards and mice.
+              const free: Row[] = [];
+              if (assets.stock.kind !== 'component')
+                for (const person of [
+                  liNa,
+                  zhangWei,
+                  liuYang,
+                  wangFang,
+                  zhaoMin,
+                  ...crew.filter((_, index) => CREW[index]?.left === undefined),
+                ]) {
+                  if (free.length === 2) break;
+                  if (!(await holdsSameKind(item, person))) free.push(person);
+                }
+              const [holderType, firstHolder, secondHolder]: [
+                Holder,
+                Row,
+                Row,
+              ] =
+                assets.stock.kind === 'component'
+                  ? ['device', deskPc, expiredLaptop]
+                  : ['person', free[0] ?? liNa, free[1] ?? zhangWei];
+              await issue(item, holderType, firstHolder, 1, bought + 5);
+              await issue(item, holderType, secondHolder, 1, bought + 30);
+              await takeBack(item, holderType, firstHolder, bought + 60);
+              return;
+            }
+            for (const spec of assets.devices) {
+              const made = await device({
+                modelId: model.id,
+                serialNo: spec.serialNo,
+                name: spec.name,
+                locationId: spec.at ? places[spec.at].id : warehouse.id,
+                // Japan buys locally, the Macs come from the Apple reseller.
+                vendorId:
+                  spec.at === 'tokyo'
+                    ? more.japan.id
+                    : entry.manufacturerId === 'mfr-apple'
+                      ? more.apple.id
+                      : reseller.id,
+                purchaseDate: daysFromNow(bought),
+                purchasePrice: assets.price,
+                warrantyEndDate: daysFromNow(
+                  bought + Math.round(entry.warrantyMonths * 30.44),
+                ),
+                ...(spec.attributes ? { attributes: spec.attributes } : {}),
+                ...(spec.importerOwns && importerId
+                  ? { ownerId: importerId }
+                  : {}),
+              });
+              if (spec.at)
+                await assignTo(made.id, places[spec.at].id, bought + 2);
+            }
+          }
+          // The models and the maker the demo added have changed since too
+          // (2026-10-16): Duracell's site was filled in, the webcam's
+          // description now says what comes in the box, Samsung's five-year
+          // warranty went on the 2 TB drive and Dell announced the end of the
+          // hub. Only those the demo created (`revise`): one of the same name
+          // that was there before is left as it was.
+          await on(-590);
+          await revise('manufacturers', duracell, {
+            website: 'https://www.duracell.com',
+          });
+          // The webcam category the demo made gained a warranty and, once the
+          // meeting rooms lent them, a yearly count (2026-10-16).
+          await on(-660);
+          await revise('categories', webcamCat, { warrantyMonths: 24 });
+          await on(-649);
+          await revise('categories', webcamCat, { auditCycleDays: 365 });
+          await on(-300);
+          await revise('models', webcamModel, {
+            specification: texts.webcamSpecUpdated,
+          });
+          await on(-240);
+          await revise('models', bigSsdModel, { warrantyMonths: 60 });
+          await on(-90);
+          await revise('models', hubModel, { eolDate: daysFromNow(75) });
+        };
+        await seedCatalogue();
+
+        const seedLicenses = async () => {
+          // Seats, each on its day: given out when the licence came in or the
+          // person joined, and taken back when somebody stopped using one.
+          const seatsTo = async (
+            entitlement: Row,
+            seats: readonly Row[],
+            day: number,
+          ) => {
+            await on(day);
+            await entitlements.assignSeats(
               String(entitlement.id),
-              [String(seat.id)],
+              seats.map((holder) =>
+                holder.deviceNo !== undefined
+                  ? { holderType: 'device', holderId: String(holder.id) }
+                  : {
+                      holderType: 'person',
+                      holderId: String(holder.id),
+                      account: asText(holder.email) ?? null,
+                    },
+              ),
               desk,
               all('entitlements', 'assignSeat'),
             );
-        };
-        const subscription = async (input: Row, day: number) => {
-          await on(day);
-          return track(
+          };
+          const reclaimFrom = async (
+            entitlement: Row,
+            holder: Row,
+            day: number,
+          ) => {
+            await on(day);
+            const seat = (
+              await entitlements.seats(String(entitlement.id))
+            ).find(
+              (row) =>
+                String(row.holderId) === String(holder.id) && !row.releasedAt,
+            );
+            if (seat)
+              await entitlements.reclaimSeats(
+                String(entitlement.id),
+                [String(seat.id)],
+                desk,
+                all('entitlements', 'assignSeat'),
+              );
+          };
+          const subscription = async (input: Row, day: number) => {
+            await on(day);
+            return track(
+              'entitlements',
+              await entitlements.create(
+                {
+                  kind: 'subscription',
+                  ownerId: managerUserId ?? writerId,
+                  ...input,
+                },
+                context,
+                all('entitlements', 'create'),
+              ),
+            );
+          };
+
+          // Perpetual entitlements: one over-allocated. A subscription: seats
+          // nobody uses.
+          const officeLicense = await purchasedEntitlement({
+            description: texts.officeOrder,
+            softwareProductId: String(office.id),
+            quantity: 4,
+            unitPrice: 2450,
+            orderedDaysAgo: 500,
+            extra: {
+              name: texts.officeLicense,
+              licensingModel: 'perDevice',
+              // The licence never expires; its maintenance does, in six weeks.
+              // Inside the 30-day window, so 维保即将到期 has something to show.
+              maintenanceExpiryDate: daysFromNow(20),
+            },
+          });
+          await seatsTo(
+            officeLicense,
+            [laptops[0], laptops[1], laptops[2], laptops[3]],
+            -490,
+          );
+          // Over-allocated: the seat count is reduced below what is assigned.
+          await on(-120);
+          await entitlements.update(
+            String(officeLicense.id),
+            { seatCount: 3 },
+            context,
+            all('entitlements', 'update'),
+          );
+          // A per-user perpetual entitlement, so a person's page shows every kind
+          // of holding: devices, accessories, a seat and a subscription account.
+          const ideLicense = await purchasedEntitlement({
+            description: texts.ideOrder,
+            softwareProductId: String(intellij.id),
+            // None to spare beyond the engineers who have one (2026-10-22;
+            // two until then): the R&D joiner's seat is still to buy, the
+            // shortage 入职配备 shows.
+            quantity: 3 + crewCount(crewWants.intellij),
+            unitPrice: 700,
+            orderedDaysAgo: 200,
+            extra: {
+              name: texts.ideLicense,
+              licensingModel: 'perUser',
+            },
+          });
+          await seatsTo(ideLicense, [liNa, zhangWei, liuYang], -195);
+          // Seats for the crew their kits give one, on their first day or the
+          // day the licence came in; a former employee's taken back when they
+          // left.
+          const seatsToCrew = async (
+            entitlement: Row,
+            from: number,
+            wants: (spec: CrewSpec) => boolean,
+          ) => {
+            for (const [index, spec] of CREW.entries()) {
+              if (!wants(spec)) continue;
+              const day = Math.max(-spec.hired + 2, from);
+              if (spec.left !== undefined && day > -spec.left - 60) continue;
+              await seatsTo(entitlement, [crew[index]], day);
+              if (spec.left !== undefined)
+                await reclaimFrom(entitlement, crew[index], -spec.left);
+            }
+          };
+          await seatsToCrew(ideLicense, -195, crewWants.intellij);
+          // Two subscriptions whose dates fall inside the week: one that will
+          // charge (yearly auto-renew) and one that will stop (nothing renews
+          // it). They are opposite acts, and the workbench lists them apart.
+          // The yearly one is where the kits' Zoom seats come from (2026-10-16):
+          // one for everybody whose kit asks for one — but the backend
+          // engineer, who still holds one on the plan that ended — and two to
+          // spare for the joiners.
+          const zoomYearly = await subscription(
+            {
+              name: texts.zoomYearlyLicense,
+              softwareProductId: zoom.id,
+              licensingModel: 'perUser',
+              billingModel: 'perSeat',
+              seatCount: 9 + crewCount(crewWants.zoom),
+              billingCycle: 'year',
+              unitPrice: 150,
+              currency: 'USD',
+              expiryDate: daysFromNow(5),
+              autoRenew: true,
+            },
+            -360,
+          );
+          await seatsTo(
+            zoomYearly,
+            [liNa, wangFang, approver, writer, support],
+            -358,
+          );
+          await seatsTo(zoomYearly, [zhaoMin], -328);
+          await seatsTo(zoomYearly, [liuYang], -288);
+          await seatsToCrew(zoomYearly, -358, crewWants.zoom);
+          await subscription(
+            {
+              name: texts.figmaTrialLicense,
+              softwareProductId: figma.id,
+              licensingModel: 'perUser',
+              billingModel: 'flat',
+              billingCycle: 'year',
+              unitPrice: 900,
+              currency: 'USD',
+              expiryDate: daysFromNow(6),
+              autoRenew: false,
+            },
+            -24,
+          );
+          const figmaSub = await subscription(
+            {
+              name: 'Figma Organization',
+              softwareProductId: figma.id,
+              licensingModel: 'perUser',
+              billingModel: 'perSeat',
+              seatCount: 6 + crewCount(crewWants.figma),
+              billingCycle: 'month',
+              unitPrice: 45,
+              currency: 'USD',
+              expiryDate: daysFromNow(25),
+              autoRenew: true,
+            },
+            -400,
+          );
+          await seatsTo(figmaSub, [liNa, zhangWei], -398);
+          await seatsTo(figmaSub, [wangFang], -300);
+          await seatsTo(figmaSub, [chenJie], -250);
+          await seatsToCrew(figmaSub, -398, crewWants.figma);
+
+          // A subscription the team stopped: not renewing, past its date, and
+          // one seat never taken back — the "ended" reminder.
+          const zoomSub = await subscription(
+            {
+              name: 'Zoom Workplace Pro',
+              softwareProductId: zoom.id,
+              licensingModel: 'perUser',
+              billingModel: 'perSeat',
+              seatCount: 3,
+              billingCycle: 'year',
+              unitPrice: 150,
+              currency: 'USD',
+              expiryDate: daysFromNow(-10),
+              autoRenew: false,
+            },
+            -375,
+          );
+          await seatsTo(zoomSub, [zhangWei], -370);
+
+          // Microsoft 365 for two years: renewed by hand each year, a few days
+          // before it ran out, and grown by four seats at the last renewal.
+          const m365 = await subscription(
+            {
+              name: texts.m365License,
+              softwareProductId: (
+                await seededIn('softwareProducts', 'sp-microsoft-365')
+              ).id,
+              licensingModel: 'perUser',
+              billingModel: 'perSeat',
+              // Everybody has one (2026-10-16), five to spare once it grew.
+              seatCount: 9 + crewCount(() => true),
+              billingCycle: 'year',
+              unitPrice: 150,
+              currency: 'USD',
+              startDate: daysFromNow(-760),
+              expiryDate: daysFromNow(-395),
+              autoRenew: false,
+            },
+            -760,
+          );
+          await seatsTo(
+            m365,
+            [approver, writer, support, liNa, zhangWei, wangFang],
+            -755,
+          );
+          await seatsToCrew(m365, -755, () => true);
+          const renew = async (
+            entitlement: Row,
+            expiryDate: string,
+            day: number,
+          ) => {
+            await on(day);
+            await entitlements.update(
+              String(entitlement.id),
+              { expiryDate },
+              context,
+              all('entitlements', 'update'),
+            );
+          };
+          await renew(m365, daysFromNow(-30), -400);
+          await seatsTo(m365, [zhaoMin], -328);
+          await seatsTo(m365, [liuYang], -288);
+          await renew(m365, daysFromNow(335), -33);
+          await on(-33);
+          await entitlements.adjustSeats(
+            String(m365.id),
+            { quantity: 4, notes: texts.m365Growth },
+            context,
+            all('entitlements', 'update'),
+          );
+          // Adobe Creative Cloud: a seat that went unused was taken back and
+          // given to the presales consultant. None is free (2026-10-22): the
+          // designer joining next week has theirs from the seats on order, which
+          // 入职配备 shows as on its way.
+          const adobe = await subscription(
+            {
+              name: texts.adobeLicense,
+              softwareProductId: (
+                await seededIn('softwareProducts', 'sp-adobe-creative-cloud')
+              ).id,
+              licensingModel: 'perUser',
+              billingModel: 'perSeat',
+              seatCount: 2 + crewCount(crewWants.adobe),
+              billingCycle: 'year',
+              unitPrice: 1080,
+              currency: 'USD',
+              startDate: daysFromNow(-620),
+              expiryDate: daysFromNow(110),
+              autoRenew: true,
+            },
+            -620,
+          );
+          await seatsTo(adobe, [liNa, wangFang], -615);
+          await reclaimFrom(adobe, liNa, -210);
+          await seatsTo(adobe, [zhaoMin], -205);
+          await seatsToCrew(adobe, -615, crewWants.adobe);
+          // ChatGPT Team: the QA engineer's seat moved to presales.
+          const chatgpt = await subscription(
+            {
+              name: texts.chatgptLicense,
+              softwareProductId: (
+                await seededIn('softwareProducts', 'sp-chatgpt')
+              ).id,
+              licensingModel: 'perUser',
+              billingModel: 'perSeat',
+              seatCount: 5,
+              billingCycle: 'year',
+              unitPrice: 300,
+              currency: 'USD',
+              startDate: daysFromNow(-280),
+              expiryDate: daysFromNow(85),
+              autoRenew: true,
+            },
+            -280,
+          );
+          await seatsTo(chatgpt, [approver, zhangWei, liuYang], -278);
+          await reclaimFrom(chatgpt, liuYang, -90);
+          await seatsTo(chatgpt, [zhaoMin], -88);
+          // Windows 11 Pro upgrades, per device: the leaver's old Latitude gave
+          // its licence up to the new ThinkPad.
+          const windowsProduct = await seededIn(
+            'softwareProducts',
+            'sp-windows-11-pro',
+          );
+          await on(-520);
+          const windows = await track(
             'entitlements',
             await entitlements.create(
               {
-                kind: 'subscription',
+                kind: 'perpetual',
+                name: texts.windowsLicense,
+                softwareProductId: windowsProduct.id,
+                licensingModel: 'perDevice',
+                seatCount: 5,
                 ownerId: managerUserId ?? writerId,
-                ...input,
               },
               context,
               all('entitlements', 'create'),
             ),
           );
+          await seatsTo(windows, [expiredLaptop], -515);
+          await seatsTo(windows, [deskPc], -495);
+          if (supportLaptop) await seatsTo(windows, [supportLaptop], -294);
+          await reclaimFrom(windows, expiredLaptop, -58);
+          await seatsTo(windows, [thinkpads[0]], -55);
+
+          // The two who left long ago, once everything of theirs is back: a
+          // leave date in the past marks them left on that day, the way
+          // entering one does, with nothing left to hand over.
+          for (const [index, spec] of CREW.entries())
+            if (spec.left !== undefined) {
+              await on(-spec.left);
+              await masterData.update(
+                'people',
+                String(crew[index].id),
+                { leaveDate: daysFromNow(-spec.left) },
+                writerId,
+                all('people', 'update'),
+              );
+            }
         };
+        await seedLicenses();
 
-        // Perpetual entitlements: one over-allocated. A subscription: seats
-        // nobody uses.
-        const officeLicense = await purchasedEntitlement({
-          description: texts.officeOrder,
-          softwareProductId: String(office.id),
-          quantity: 4,
-          unitPrice: 2450,
-          orderedDaysAgo: 500,
-          extra: {
-            name: texts.officeLicense,
-            licensingModel: 'perDevice',
-            // The licence never expires; its maintenance does, in six weeks.
-            // Inside the 30-day window, so 维保即将到期 has something to show.
-            maintenanceExpiryDate: daysFromNow(20),
-          },
-        });
-        await seatsTo(
-          officeLicense,
-          [laptops[0], laptops[1], laptops[2], laptops[3]],
-          -490,
-        );
-        // Over-allocated: the seat count is reduced below what is assigned.
-        await on(-120);
-        await entitlements.update(
-          String(officeLicense.id),
-          { seatCount: 3 },
-          context,
-          all('entitlements', 'update'),
-        );
-        // A per-user perpetual entitlement, so a person's page shows every kind
-        // of holding: devices, accessories, a seat and a subscription account.
-        const ideLicense = await purchasedEntitlement({
-          description: texts.ideOrder,
-          softwareProductId: String(intellij.id),
-          // None to spare beyond the engineers who have one (2026-10-22;
-          // two until then): the R&D joiner's seat is still to buy, the
-          // shortage 入职配备 shows.
-          quantity: 3 + crewCount(crewWants.intellij),
-          unitPrice: 700,
-          orderedDaysAgo: 200,
-          extra: {
-            name: texts.ideLicense,
-            licensingModel: 'perUser',
-          },
-        });
-        await seatsTo(ideLicense, [liNa, zhangWei, liuYang], -195);
-        // Seats for the crew their kits give one, on their first day or the
-        // day the licence came in; a former employee's taken back when they
-        // left.
-        const seatsToCrew = async (
-          entitlement: Row,
-          from: number,
-          wants: (spec: CrewSpec) => boolean,
-        ) => {
-          for (const [index, spec] of CREW.entries()) {
-            if (!wants(spec)) continue;
-            const day = Math.max(-spec.hired + 2, from);
-            if (spec.left !== undefined && day > -spec.left - 60) continue;
-            await seatsTo(entitlement, [crew[index]], day);
-            if (spec.left !== undefined)
-              await reclaimFrom(entitlement, crew[index], -spec.left);
-          }
-        };
-        await seatsToCrew(ideLicense, -195, crewWants.intellij);
-        // Two subscriptions whose dates fall inside the week: one that will
-        // charge (yearly auto-renew) and one that will stop (nothing renews
-        // it). They are opposite acts, and the workbench lists them apart.
-        // The yearly one is where the kits' Zoom seats come from (2026-10-16):
-        // one for everybody whose kit asks for one — but the backend
-        // engineer, who still holds one on the plan that ended — and two to
-        // spare for the joiners.
-        const zoomYearly = await subscription(
-          {
-            name: texts.zoomYearlyLicense,
-            softwareProductId: zoom.id,
-            licensingModel: 'perUser',
-            billingModel: 'perSeat',
-            seatCount: 9 + crewCount(crewWants.zoom),
-            billingCycle: 'year',
-            unitPrice: 150,
-            currency: 'USD',
-            expiryDate: daysFromNow(5),
-            autoRenew: true,
-          },
-          -360,
-        );
-        await seatsTo(
-          zoomYearly,
-          [liNa, wangFang, approver, writer, support],
-          -358,
-        );
-        await seatsTo(zoomYearly, [zhaoMin], -328);
-        await seatsTo(zoomYearly, [liuYang], -288);
-        await seatsToCrew(zoomYearly, -358, crewWants.zoom);
-        await subscription(
-          {
-            name: texts.figmaTrialLicense,
-            softwareProductId: figma.id,
-            licensingModel: 'perUser',
-            billingModel: 'flat',
-            billingCycle: 'year',
-            unitPrice: 900,
-            currency: 'USD',
-            expiryDate: daysFromNow(6),
-            autoRenew: false,
-          },
-          -24,
-        );
-        const figmaSub = await subscription(
-          {
-            name: 'Figma Organization',
-            softwareProductId: figma.id,
-            licensingModel: 'perUser',
-            billingModel: 'perSeat',
-            seatCount: 6 + crewCount(crewWants.figma),
-            billingCycle: 'month',
-            unitPrice: 45,
-            currency: 'USD',
-            expiryDate: daysFromNow(25),
-            autoRenew: true,
-          },
-          -400,
-        );
-        await seatsTo(figmaSub, [liNa, zhangWei], -398);
-        await seatsTo(figmaSub, [wangFang], -300);
-        await seatsTo(figmaSub, [chenJie], -250);
-        await seatsToCrew(figmaSub, -398, crewWants.figma);
-
-        // A subscription the team stopped: not renewing, past its date, and
-        // one seat never taken back — the "ended" reminder.
-        const zoomSub = await subscription(
-          {
-            name: 'Zoom Workplace Pro',
-            softwareProductId: zoom.id,
-            licensingModel: 'perUser',
-            billingModel: 'perSeat',
-            seatCount: 3,
-            billingCycle: 'year',
-            unitPrice: 150,
-            currency: 'USD',
-            expiryDate: daysFromNow(-10),
-            autoRenew: false,
-          },
-          -375,
-        );
-        await seatsTo(zoomSub, [zhangWei], -370);
-
-        // Microsoft 365 for two years: renewed by hand each year, a few days
-        // before it ran out, and grown by four seats at the last renewal.
-        const m365 = await subscription(
-          {
-            name: texts.m365License,
-            softwareProductId: (
-              await seededIn('softwareProducts', 'sp-microsoft-365')
-            ).id,
-            licensingModel: 'perUser',
-            billingModel: 'perSeat',
-            // Everybody has one (2026-10-16), five to spare once it grew.
-            seatCount: 9 + crewCount(() => true),
-            billingCycle: 'year',
-            unitPrice: 150,
-            currency: 'USD',
-            startDate: daysFromNow(-760),
-            expiryDate: daysFromNow(-395),
-            autoRenew: false,
-          },
-          -760,
-        );
-        await seatsTo(
-          m365,
-          [approver, writer, support, liNa, zhangWei, wangFang],
-          -755,
-        );
-        await seatsToCrew(m365, -755, () => true);
-        const renew = async (
-          entitlement: Row,
-          expiryDate: string,
-          day: number,
-        ) => {
-          await on(day);
-          await entitlements.update(
-            String(entitlement.id),
-            { expiryDate },
-            context,
-            all('entitlements', 'update'),
-          );
-        };
-        await renew(m365, daysFromNow(-30), -400);
-        await seatsTo(m365, [zhaoMin], -328);
-        await seatsTo(m365, [liuYang], -288);
-        await renew(m365, daysFromNow(335), -33);
-        await on(-33);
-        await entitlements.adjustSeats(
-          String(m365.id),
-          { quantity: 4, notes: texts.m365Growth },
-          context,
-          all('entitlements', 'update'),
-        );
-        // Adobe Creative Cloud: a seat that went unused was taken back and
-        // given to the presales consultant. None is free (2026-10-22): the
-        // designer joining next week has theirs from the seats on order, which
-        // 入职配备 shows as on its way.
-        const adobe = await subscription(
-          {
-            name: texts.adobeLicense,
-            softwareProductId: (
-              await seededIn('softwareProducts', 'sp-adobe-creative-cloud')
-            ).id,
-            licensingModel: 'perUser',
-            billingModel: 'perSeat',
-            seatCount: 2 + crewCount(crewWants.adobe),
-            billingCycle: 'year',
-            unitPrice: 1080,
-            currency: 'USD',
-            startDate: daysFromNow(-620),
-            expiryDate: daysFromNow(110),
-            autoRenew: true,
-          },
-          -620,
-        );
-        await seatsTo(adobe, [liNa, wangFang], -615);
-        await reclaimFrom(adobe, liNa, -210);
-        await seatsTo(adobe, [zhaoMin], -205);
-        await seatsToCrew(adobe, -615, crewWants.adobe);
-        // ChatGPT Team: the QA engineer's seat moved to presales.
-        const chatgpt = await subscription(
-          {
-            name: texts.chatgptLicense,
-            softwareProductId: (
-              await seededIn('softwareProducts', 'sp-chatgpt')
-            ).id,
-            licensingModel: 'perUser',
-            billingModel: 'perSeat',
-            seatCount: 5,
-            billingCycle: 'year',
-            unitPrice: 300,
-            currency: 'USD',
-            startDate: daysFromNow(-280),
-            expiryDate: daysFromNow(85),
-            autoRenew: true,
-          },
-          -280,
-        );
-        await seatsTo(chatgpt, [approver, zhangWei, liuYang], -278);
-        await reclaimFrom(chatgpt, liuYang, -90);
-        await seatsTo(chatgpt, [zhaoMin], -88);
-        // Windows 11 Pro upgrades, per device: the leaver's old Latitude gave
-        // its licence up to the new ThinkPad.
-        const windowsProduct = await seededIn(
-          'softwareProducts',
-          'sp-windows-11-pro',
-        );
-        await on(-520);
-        const windows = await track(
-          'entitlements',
-          await entitlements.create(
-            {
-              kind: 'perpetual',
-              name: texts.windowsLicense,
-              softwareProductId: windowsProduct.id,
-              licensingModel: 'perDevice',
-              seatCount: 5,
-              ownerId: managerUserId ?? writerId,
-            },
-            context,
-            all('entitlements', 'create'),
-          ),
-        );
-        await seatsTo(windows, [expiredLaptop], -515);
-        await seatsTo(windows, [deskPc], -495);
-        if (supportLaptop) await seatsTo(windows, [supportLaptop], -294);
-        await reclaimFrom(windows, expiredLaptop, -58);
-        await seatsTo(windows, [thinkpads[0]], -55);
-
-        // The two who left long ago, once everything of theirs is back: a
-        // leave date in the past marks them left on that day, the way
-        // entering one does, with nothing left to hand over.
-        for (const [index, spec] of CREW.entries())
-          if (spec.left !== undefined) {
-            await on(-spec.left);
-            await masterData.update(
-              'people',
-              String(crew[index].id),
-              { leaveDate: daysFromNow(-spec.left) },
-              writerId,
-              all('people', 'update'),
-            );
-          }
-
-        // A purchase order that went through the chain and was received.
-        await on(-36);
-        const order = await track(
-          'purchaseOrders',
-          await procurement.create(
-            {
-              reason: 'newHire',
-              description: texts.onboardingBatch,
-              neededBy: daysFromNow(-10),
-              vendorId: reseller.id,
-              departmentId: rnd.id,
-            },
-            context,
-            all('purchaseOrders', 'create'),
-          ),
-        );
-        await procurement.setLines(
-          String(order.id),
-          [
-            {
-              itemType: 'device',
-              modelId: String(latitude.id),
-              quantity: 2,
-              unitPrice: 8999,
-            },
-          ],
-          context,
-          all('purchaseOrders', 'update'),
-        );
-        await procurement.submit(
-          String(order.id),
-          approverId,
-          context,
-          all('purchaseOrders', 'submit'),
-        );
-        await on(-35);
-        const orderAfterSubmit = await procurement.get(
-          String(order.id),
-          all('purchaseOrders', 'read'),
-        );
-        if (orderAfterSubmit?.status === 'pendingApproval') {
-          // A second actor approves: the demo generator raised the request, so
-          // it cannot decide it.
-          await procurement.decide(
-            String(order.id),
-            'approved',
-            texts.approval,
-            { actorId: approverId, sourceType: 'demo' },
-            all('purchaseOrders', 'approve'),
-          );
-        }
-        await on(-33);
-        await procurement.markOrdered(
-          String(order.id),
-          { orderedAt: daysFromNow(-20), expectedAt: daysFromNow(-5) },
-          context,
-          all('purchaseOrders', 'order'),
-        );
-        const lines = await procurement.lines(String(order.id));
-        await reached(50);
-        // Each device is its own record, so each is received on its own — the
-        // receiving dialog takes one serial, name and keeper at a time.
-        await on(-18);
-        for (const [index, serial] of ['7YQ2K81', '7YQ2K82'].entries())
-          await procurement.receive(
-            String(order.id),
-            {
-              lineId: String(lines[0].id),
-              quantity: 1,
-              serialNos: [serial],
-              locationId: String(warehouse.id),
-              extra: {
-                name: `SH-LT-03${index}`,
-                warrantyEndDate: daysFromNow(1075),
-                // The second goes out on loan below, and is the importer's.
-                ownerId: index === 1 ? (importerId ?? writerId) : writerId,
-              },
-            },
-            context,
-            all('purchaseOrders', 'receive'),
-          );
-        const generated = await procurement.generated(String(order.id));
-        for (const entry of generated)
-          if (entry.type === 'device') await track('devices', { id: entry.id });
-        // A loaner out past its date that answers to whoever imported the
-        // demo (2026-10-22), so 借出逾期 has a row under 待办 → 我的 too:
-        // the other overdue loan is the leaver's to hand over.
-        const loaner = await database
-          .query()
-          .selectFrom('devices')
-          .select(['id'])
-          .where(
-            'id',
-            'in',
-            generated
-              .filter((entry) => entry.type === 'device')
-              .map((entry) => String(entry.id)),
-          )
-          .where('name', '=', 'SH-LT-031')
-          .executeTakeFirst<Row>();
-        if (loaner) {
-          await on(-12);
-          await devices.loan(
-            String(loaner.id),
-            {
-              targetType: 'person',
-              targetId: String(liuYang.id),
-              expectedReturnDate: daysFromNow(3),
-            },
-            desk,
-            all('devices', 'loan'),
-          );
-          await dueOn(loaner.id, daysFromNow(-2));
-        }
-
-        // A repair in progress on the expired laptop, IT support's: a repair
-        // belongs to its 负责人, so the 维修中 card has something to show
-        // when you sign in as IT support (`zhouyu`, or `ryanm` in English). The
-        // finished ones below are theirs too.
-        await on(-3);
-        const batteryRepair = await track(
-          'repairs',
-          await repairs.create(
-            {
-              deviceId: String(expiredLaptop.id),
-              method: 'sendOut',
-              vendorId: String(repairShop.id),
-              faultDescription: texts.repairFault,
-              faultCategory: 'battery',
-              sentAt: daysFromNow(-3),
-              expectedReturnAt: daysFromNow(4),
-              ownerId: supportUserId ?? null,
-            },
-            context,
-            all('repairs', 'create'),
-          ),
-        );
-        // The shop's quote came back yesterday (2026-10-23): a new battery
-        // costs more than the old laptop is still worth, so Asset Steward
-        // advised replacing it and the decision waits on its 负责人 — 修还是换
-        // on the repair page has something to show.
-        await on(-1);
-        {
-          const laptop = await devices.get(
-            String(expiredLaptop.id),
-            all('devices', 'read'),
-          );
-          const quote = price(650);
-          const bookValue = Number(laptop?.bookValue ?? 0);
-          const currency = asText(laptop?.currency) ?? 'CNY';
-          const money = (value: number) =>
-            `${currency} ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-          await repairs.update(
-            String(batteryRepair.id),
-            {
-              quoteAmount: quote,
-              quoteNotes: texts.repairQuoteWork,
-              quotedAt: daysFromNow(-1),
-              quoteRecommendation: 'replace',
-              quoteReasons: texts.repairQuoteReasons
-                .replace('{quote}', money(quote))
-                .replace('{bookValue}', money(bookValue))
-                .replace(
-                  '{share}',
-                  String(
-                    bookValue > 0 ? Math.round((quote / bookValue) * 100) : 0,
-                  ),
-                ),
-            },
-            context,
-            all('repairs', 'update'),
-          );
-        }
-
-        // More repairs: two finished (one internal, one under warranty) and a
-        // second one out at the shop, so the 维修 list and the vendor tab have
-        // something to show.
-        const finishedRepairs: readonly {
-          readonly deviceId: string;
-          readonly method: 'internal' | 'vendorWarranty' | 'sendOut';
-          readonly vendorId?: string;
-          readonly fault: string;
-          readonly faultCategory: (typeof REPAIR_FAULT_CATEGORIES)[number];
-          readonly sentDays: number;
-          readonly returnDays: number;
-          readonly cost: number;
-          readonly notes?: string;
-          /** The shop's quote, advised on and decided (2026-10-23). */
-          readonly quote?: {
-            readonly amount: number;
-            readonly work: string;
-            readonly reasons: string;
-          };
-          /**
-           * The importing account's rather than IT support's (2026-10-23),
-           * so 我的 on the repairs list has some to show it.
-           */
-          readonly importers?: boolean;
-          /** How it ended; repaired unless said (2026-10-23). */
-          readonly result?:
-            'repaired' | 'unrepairable' | 'replaced' | 'cancelled';
-        }[] = [
-          {
-            deviceId: String(airs[1].id),
-            method: 'internal',
-            fault: texts.repairKeyboard,
-            faultCategory: 'keyboard',
-            sentDays: -25,
-            returnDays: -22,
-            cost: 380,
-          },
-          {
-            deviceId: String(monitors[0].id),
-            method: 'vendorWarranty',
-            vendorId: String(reseller.id),
-            fault: texts.repairPanel,
-            faultCategory: 'screen',
-            sentDays: -60,
-            returnDays: -46,
-            cost: 0,
-            notes: texts.repairNotes,
-          },
-          // The spare laptop the rule would hand a joiner: its keyboard has
-          // been back twice.
-          {
-            deviceId: String(repairedSpare.id),
-            method: 'internal',
-            fault: texts.repairKeyboard,
-            faultCategory: 'keyboard',
-            sentDays: -160,
-            returnDays: -157,
-            cost: 0,
-          },
-          {
-            deviceId: String(repairedSpare.id),
-            method: 'internal',
-            fault: texts.repairKeyboard,
-            faultCategory: 'keyboard',
-            sentDays: -40,
-            returnDays: -38,
-            cost: 380,
-          },
-          // Two more of the 2023-11 MacBook Pro batch, same swollen battery:
-          // a repair history with something in it, on devices that are still
-          // in use.
-          {
-            deviceId: String(laptops[0].id),
-            method: 'vendorWarranty',
-            vendorId: String(more.apple.id),
-            fault: texts.repairFault,
-            faultCategory: 'battery',
-            sentDays: -44,
-            returnDays: -37,
-            cost: 0,
-            notes: texts.repairNotes,
-          },
-          {
-            deviceId: String(laptops[2].id),
-            method: 'vendorWarranty',
-            vendorId: String(more.apple.id),
-            fault: texts.repairFault,
-            faultCategory: 'battery',
-            sentDays: -19,
-            returnDays: -12,
-            cost: 0,
-            notes: texts.repairNotes,
-          },
-          // Every way a repair ends (2026-10-23), each device back with its
-          // holder: a monitor the shop could not fix and that is still used,
-          // a MacBook Apple swapped under warranty, and an Air that never
-          // needed the shop — its charger was at fault.
-          {
-            deviceId: String(monitors[1].id),
-            method: 'sendOut',
-            vendorId: String(repairShop.id),
-            fault: texts.repairBacklight,
-            faultCategory: 'screen',
-            sentDays: -90,
-            returnDays: -83,
-            cost: 80,
-            notes: texts.repairUnrepairable,
-            result: 'unrepairable',
-            importers: true,
-            // Quoted and taken, then the part could not be had.
-            quote: {
-              amount: 1450,
-              work: texts.backlightQuoteWork,
-              reasons: texts.backlightQuoteReasons,
-            },
-          },
-          {
-            deviceId: String(laptops[4].id),
-            method: 'vendorWarranty',
-            vendorId: String(more.apple.id),
-            fault: texts.repairLogicBoard,
-            faultCategory: 'power',
-            sentDays: -120,
-            returnDays: -110,
-            cost: 0,
-            notes: texts.repairReplaced,
-            result: 'replaced',
-            importers: true,
-          },
-          {
-            deviceId: String(airs[0].id),
-            method: 'internal',
-            fault: texts.repairNoPower,
-            faultCategory: 'power',
-            sentDays: -8,
-            returnDays: -8,
-            cost: 0,
-            notes: texts.repairCancelled,
-            result: 'cancelled',
-            importers: true,
-          },
-        ];
-        await reached(55);
-        // Finished repairs are IT support's work: 周宇 is their 负责人, and only
-        // a repair's 负责人 may complete it, so he completes them too.
-        const supportContext: OperationContext = {
-          actorId: supportUserId ?? writerId,
-          sourceType: 'demo',
-        };
-        for (const entry of finishedRepairs) {
-          // Only a repair's 负责人 (or a supervisor) completes it, so whoever
-          // it belongs to completes it too.
-          const ownerId =
-            entry.importers && importerId
-              ? importerId
-              : (supportUserId ?? writerId);
-          const ownerContext: OperationContext = {
-            actorId: ownerId,
-            sourceType: 'demo',
-          };
-          await on(entry.sentDays);
-          const repair = await track(
-            'repairs',
-            await repairs.create(
-              {
-                deviceId: entry.deviceId,
-                method: entry.method,
-                vendorId: entry.vendorId ?? null,
-                faultDescription: entry.fault,
-                faultCategory: entry.faultCategory,
-                sentAt: daysFromNow(entry.sentDays),
-                expectedReturnAt: daysFromNow(entry.returnDays),
-                ownerId,
-              },
-              context,
-              all('repairs', 'create'),
-            ),
-          );
-          if (entry.quote) {
-            await on(entry.sentDays + 2);
-            await repairs.update(
-              String(repair.id),
-              {
-                quoteAmount: price(entry.quote.amount),
-                quoteNotes: entry.quote.work,
-                quotedAt: daysFromNow(entry.sentDays + 2),
-                quoteRecommendation: 'repair',
-                quoteReasons: entry.quote.reasons,
-                quoteDecision: 'repair',
-              },
-              context,
-              all('repairs', 'update'),
-            );
-          }
-          await on(entry.returnDays);
-          await repairs.complete(
-            String(repair.id),
-            {
-              result: entry.result ?? 'repaired',
-              disposition: 'return',
-              actualReturnAt: daysFromNow(entry.returnDays),
-              cost: entry.cost,
-              notes: entry.notes ?? null,
-            },
-            ownerContext,
-            all('repairs', 'complete'),
-          );
-        }
-        await on(-1);
-        const screenRepair = await track(
-          'repairs',
-          await repairs.create(
-            {
-              deviceId: String(laptops[3].id),
-              method: 'sendOut',
-              vendorId: String(repairShop.id),
-              faultDescription: texts.repairScreen,
-              faultCategory: 'screen',
-              sentAt: daysFromNow(-1),
-              expectedReturnAt: daysFromNow(6),
-              // Raised by the leaver and still out at the shop: finishing it
-              // is the owner's, so it has to change hands.
-              ownerId: leaverUserId,
-            },
-            context,
-            all('repairs', 'create'),
-          ),
-        );
-        // Its quote came in the same day (2026-10-23): a third-party panel,
-        // under what the laptop is still worth, advised to go ahead and
-        // waiting on whoever takes the repair over.
-        {
-          const laptop = await devices.get(
-            String(laptops[3].id),
-            all('devices', 'read'),
-          );
-          const quote = price(580);
-          const bookValue = Number(laptop?.bookValue ?? 0);
-          const currency = asText(laptop?.currency) ?? 'CNY';
-          const money = (value: number) =>
-            `${currency} ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-          await repairs.update(
-            String(screenRepair.id),
-            {
-              quoteAmount: quote,
-              quoteNotes: texts.panelQuoteWork,
-              quotedAt: daysFromNow(-1),
-              quoteRecommendation: 'repair',
-              quoteReasons: texts.panelQuoteReasons
-                .replace('{quote}', money(quote))
-                .replace('{bookValue}', money(bookValue))
-                .replace(
-                  '{share}',
-                  String(
-                    bookValue > 0 ? Math.round((quote / bookValue) * 100) : 0,
-                  ),
-                ),
-            },
-            context,
-            all('repairs', 'update'),
-          );
-        }
-        // The importer's repair: the spare ThinkPad back from a loan of RAM
-        // with a noisy fan, looked at in house.
-        if (importerId)
-          await track(
-            'repairs',
-            await repairs.create(
-              {
-                deviceId: String(thinkpads[1].id),
-                method: 'internal',
-                vendorId: null,
-                faultDescription: texts.repairFan,
-                faultCategory: 'other',
-                sentAt: daysFromNow(-1),
-                expectedReturnAt: daysFromNow(2),
-                ownerId: importerId,
-              },
-              context,
-              all('repairs', 'create'),
-            ),
-          );
-
-        await reached(60);
-        // More purchase orders, one per stage: a draft, one waiting for
-        // approval, and one ordered whose delivery is overdue.
-        await on(-6);
-        const draftOrder = await track(
-          'purchaseOrders',
-          await procurement.create(
-            {
-              reason: 'batchReplacement',
-              description: texts.replacementOrder,
-              neededBy: daysFromNow(30),
-              vendorId: reseller.id,
-              departmentId: rnd.id,
-              // The leaver raised it and never submitted it: a draft nobody
-              // owns is a request that quietly stops existing.
-              ownerId: leaverUserId,
-            },
-            context,
-            all('purchaseOrders', 'create'),
-          ),
-        );
-        await procurement.setLines(
-          String(draftOrder.id),
-          [
-            {
-              itemType: 'device',
-              modelId: String(mbp.id),
-              quantity: 2,
-              unitPrice: 15999,
-            },
-          ],
-          context,
-          all('purchaseOrders', 'update'),
-        );
-        await on(-5);
-        const monitorOrder = await track(
-          'purchaseOrders',
-          await procurement.create(
-            {
-              reason: 'project',
-              description: texts.monitorOrder,
-              neededBy: daysFromNow(21),
-              vendorId: reseller.id,
-              departmentId: sales.id,
-            },
-            context,
-            all('purchaseOrders', 'create'),
-          ),
-        );
-        await procurement.setLines(
-          String(monitorOrder.id),
-          [
-            {
-              itemType: 'device',
-              modelId: String(u2723.id),
-              quantity: 5,
-              unitPrice: 3299,
-            },
-          ],
-          context,
-          all('purchaseOrders', 'update'),
-        );
-        await procurement.submit(
-          String(monitorOrder.id),
-          importerId ?? approverId,
-          context,
-          all('purchaseOrders', 'submit'),
-        );
-        await on(-15);
-        const dockOrder = await track(
-          'purchaseOrders',
-          await procurement.create(
-            {
-              reason: 'stockReplenishment',
-              description: texts.dockOrder,
-              neededBy: daysFromNow(5),
-              vendorId: reseller.id,
-              departmentId: rnd.id,
-            },
-            context,
-            all('purchaseOrders', 'create'),
-          ),
-        );
-        await procurement.setLines(
-          String(dockOrder.id),
-          [
-            {
-              itemType: 'accessory',
-              modelId: String(dock.id),
-              quantity: 10,
-              unitPrice: 299,
-            },
-          ],
-          context,
-          all('purchaseOrders', 'update'),
-        );
-        await procurement.submit(
-          String(dockOrder.id),
-          approverId,
-          context,
-          all('purchaseOrders', 'submit'),
-        );
-        await on(-14);
-        if (
-          (
-            await procurement.get(
-              String(dockOrder.id),
-              all('purchaseOrders', 'read'),
-            )
-          )?.status === 'pendingApproval'
-        )
-          await procurement.decide(
-            String(dockOrder.id),
-            'approved',
-            texts.approval,
-            { actorId: approverId, sourceType: 'demo' },
-            all('purchaseOrders', 'approve'),
-          );
-        await on(-12);
-        await procurement.markOrdered(
-          String(dockOrder.id),
-          { orderedAt: daysFromNow(-12), expectedAt: daysFromNow(-2) },
-          context,
-          all('purchaseOrders', 'order'),
-        );
-
-        // Approved and waiting to be placed with the vendor.
-        await on(-7);
-        const memoryOrder = await track(
-          'purchaseOrders',
-          await procurement.create(
-            {
-              reason: 'stockReplenishment',
-              description: texts.memoryOrder,
-              neededBy: daysFromNow(18),
-              vendorId: reseller.id,
-              departmentId: rnd.id,
-            },
-            context,
-            all('purchaseOrders', 'create'),
-          ),
-        );
-        await procurement.setLines(
-          String(memoryOrder.id),
-          [
-            {
-              itemType: 'component',
-              modelId: String(ramModel.id),
-              quantity: 10,
-              unitPrice: 549,
-            },
-          ],
-          context,
-          all('purchaseOrders', 'update'),
-        );
-        await procurement.submit(
-          String(memoryOrder.id),
-          approverId,
-          context,
-          all('purchaseOrders', 'submit'),
-        );
-        await on(-6);
-        if (
-          (
-            await procurement.get(
-              String(memoryOrder.id),
-              all('purchaseOrders', 'read'),
-            )
-          )?.status === 'pendingApproval'
-        )
-          await procurement.decide(
-            String(memoryOrder.id),
-            'approved',
-            texts.approval,
-            { actorId: approverId, sourceType: 'demo' },
-            all('purchaseOrders', 'approve'),
-          );
-
-        // Half of it arrived: the rest is still outstanding on the line, and
-        // what came in joined the headsets already in stock.
-        await on(-11);
-        const headsetOrder = await track(
-          'purchaseOrders',
-          await procurement.create(
-            {
-              reason: 'stockReplenishment',
-              description: texts.headsetOrder,
-              neededBy: daysFromNow(9),
-              vendorId: reseller.id,
-              departmentId: sales.id,
-            },
-            context,
-            all('purchaseOrders', 'create'),
-          ),
-        );
-        await procurement.setLines(
-          String(headsetOrder.id),
-          [
-            {
-              itemType: 'accessory',
-              modelId: String(zoneVibe.id),
-              quantity: 10,
-              unitPrice: 699,
-            },
-          ],
-          context,
-          all('purchaseOrders', 'update'),
-        );
-        await procurement.submit(
-          String(headsetOrder.id),
-          approverId,
-          context,
-          all('purchaseOrders', 'submit'),
-        );
-        await on(-10);
-        if (
-          (
-            await procurement.get(
-              String(headsetOrder.id),
-              all('purchaseOrders', 'read'),
-            )
-          )?.status === 'pendingApproval'
-        )
-          await procurement.decide(
-            String(headsetOrder.id),
-            'approved',
-            texts.approval,
-            { actorId: approverId, sourceType: 'demo' },
-            all('purchaseOrders', 'approve'),
-          );
-        await on(-8);
-        await procurement.markOrdered(
-          String(headsetOrder.id),
-          { orderedAt: daysFromNow(-8), expectedAt: daysFromNow(6) },
-          context,
-          all('purchaseOrders', 'order'),
-        );
-        const headsetLines = await procurement.lines(String(headsetOrder.id));
-        await on(-2);
-        await procurement.receive(
-          String(headsetOrder.id),
-          {
-            lineId: String(headsetLines[0].id),
-            quantity: 4,
-            stockItemId: String(headsets.id),
-          },
-          context,
-          all('purchaseOrders', 'receive'),
-        );
-
-        // Asked for and refused: a rejected order is editable again, so the
-        // list shows what a request looks like after it comes back.
-        await on(-9);
-        const internOrder = await track(
-          'purchaseOrders',
-          await procurement.create(
-            {
-              reason: 'newHire',
-              description: texts.internOrder,
-              neededBy: daysFromNow(45),
-              vendorId: reseller.id,
-              departmentId: rnd.id,
-            },
-            context,
-            all('purchaseOrders', 'create'),
-          ),
-        );
-        await procurement.setLines(
-          String(internOrder.id),
-          [
-            {
-              itemType: 'device',
-              modelId: String(thinkpad.id),
-              quantity: 3,
-              unitPrice: 8499,
-            },
-          ],
-          context,
-          all('purchaseOrders', 'update'),
-        );
-        await procurement.submit(
-          String(internOrder.id),
-          approverId,
-          context,
-          all('purchaseOrders', 'submit'),
-        );
-        await on(-8);
-        if (
-          (
-            await procurement.get(
-              String(internOrder.id),
-              all('purchaseOrders', 'read'),
-            )
-          )?.status === 'pendingApproval'
-        )
-          await procurement.decide(
-            String(internOrder.id),
-            'rejected',
-            texts.internRejection,
-            { actorId: approverId, sourceType: 'demo' },
-            all('purchaseOrders', 'approve'),
-          );
-
-        // Approved, then called off before it was placed.
-        await on(-20);
-        const extraDocks = await track(
-          'purchaseOrders',
-          await procurement.create(
-            {
-              reason: 'stockReplenishment',
-              description: texts.extraDockOrder,
-              neededBy: daysFromNow(24),
-              vendorId: reseller.id,
-              departmentId: rnd.id,
-            },
-            context,
-            all('purchaseOrders', 'create'),
-          ),
-        );
-        await procurement.setLines(
-          String(extraDocks.id),
-          [
-            {
-              itemType: 'accessory',
-              modelId: String(dock.id),
-              quantity: 6,
-              unitPrice: 299,
-            },
-          ],
-          context,
-          all('purchaseOrders', 'update'),
-        );
-        await procurement.submit(
-          String(extraDocks.id),
-          approverId,
-          context,
-          all('purchaseOrders', 'submit'),
-        );
-        await on(-19);
-        if (
-          (
-            await procurement.get(
-              String(extraDocks.id),
-              all('purchaseOrders', 'read'),
-            )
-          )?.status === 'pendingApproval'
-        )
-          await procurement.decide(
-            String(extraDocks.id),
-            'approved',
-            texts.approval,
-            { actorId: approverId, sourceType: 'demo' },
-            all('purchaseOrders', 'approve'),
-          );
-        await on(-16);
-        await procurement.cancel(
-          String(extraDocks.id),
-          texts.extraDockCancel,
-          context,
-          all('purchaseOrders', 'cancel'),
-        );
-
-        await reached(70);
-        // More orders across the board (2026-10-05), so each column of the
-        // procurement board holds a few and reads as a working queue rather
-        // than a card per status. None is received: receiving creates devices
-        // and stock, which the rest of the demo accounts for one by one.
-        const queuedOrder = async (order: {
-          readonly description: string;
-          readonly reason: string;
-          readonly departmentId: unknown;
-          readonly neededInDays: number;
-          readonly lines: readonly LineInput[];
-          readonly stage:
-            | 'draft'
-            | 'pendingApproval'
-            | 'approved'
-            | 'ordered'
-            | 'rejected'
-            | 'cancelled';
-          /** The rejection's comment, or the cancellation's reason. */
-          readonly why?: string;
-          /** When it was raised; it was decided the next day. */
-          readonly raisedDaysAgo: number;
-          /** Raised for, and decided by, the importer rather than the staff. */
-          readonly ownerId?: string;
-          readonly approverId?: string;
-          /** Who it is ordered from; the IT reseller unless it says. */
-          readonly vendor?: Row;
-        }): Promise<string> => {
-          await on(-order.raisedDaysAgo);
-          const created = await track(
+        const receiveOrders = async () => {
+          // A purchase order that went through the chain and was received.
+          await on(-36);
+          const order = await track(
             'purchaseOrders',
             await procurement.create(
               {
-                reason: order.reason,
-                description: order.description,
-                neededBy: daysFromNow(order.neededInDays),
-                vendorId: (order.vendor ?? reseller).id,
-                departmentId: order.departmentId,
-                ...(order.ownerId ? { ownerId: order.ownerId } : {}),
+                reason: 'newHire',
+                description: texts.onboardingBatch,
+                neededBy: daysFromNow(-10),
+                vendorId: reseller.id,
+                departmentId: rnd.id,
               },
               context,
               all('purchaseOrders', 'create'),
             ),
           );
-          const id = String(created.id);
           await procurement.setLines(
-            id,
-            order.lines,
+            String(order.id),
+            [
+              {
+                itemType: 'device',
+                modelId: String(latitude.id),
+                quantity: 2,
+                unitPrice: 8999,
+              },
+            ],
             context,
             all('purchaseOrders', 'update'),
           );
-          if (order.stage === 'draft') return id;
-          const decider = order.approverId ?? approverId;
           await procurement.submit(
-            id,
-            decider,
+            String(order.id),
+            approverId,
             context,
             all('purchaseOrders', 'submit'),
           );
-          if (order.stage === 'pendingApproval') return id;
-          await on(-order.raisedDaysAgo + 1);
-          if (
-            (await procurement.get(id, all('purchaseOrders', 'read')))
-              ?.status === 'pendingApproval'
-          )
+          await on(-35);
+          const orderAfterSubmit = await procurement.get(
+            String(order.id),
+            all('purchaseOrders', 'read'),
+          );
+          if (orderAfterSubmit?.status === 'pendingApproval') {
+            // A second actor approves: the demo generator raised the request, so
+            // it cannot decide it.
             await procurement.decide(
-              id,
-              order.stage === 'rejected' ? 'rejected' : 'approved',
-              order.stage === 'rejected' ? (order.why ?? '') : texts.approval,
-              { actorId: decider, sourceType: 'demo' },
+              String(order.id),
+              'approved',
+              texts.approval,
+              { actorId: approverId, sourceType: 'demo' },
               all('purchaseOrders', 'approve'),
             );
-          if (order.stage === 'rejected' || order.stage === 'approved')
-            return id;
-          if (order.stage === 'cancelled') {
-            await procurement.cancel(
-              id,
-              order.why ?? '',
-              context,
-              all('purchaseOrders', 'cancel'),
-            );
-            return id;
           }
-          await on(-3);
+          await on(-33);
           await procurement.markOrdered(
-            id,
-            { orderedAt: daysFromNow(-3), expectedAt: daysFromNow(4) },
+            String(order.id),
+            { orderedAt: daysFromNow(-20), expectedAt: daysFromNow(-5) },
             context,
             all('purchaseOrders', 'order'),
           );
-          return id;
-        };
-        const line = (
-          itemType: LineItemType,
-          model: Row,
-          quantity: number,
-          unitPrice: number,
-        ): LineInput => ({
-          itemType,
-          modelId: String(model.id),
-          quantity,
-          unitPrice,
-        });
-        // The two drafts are the importer's (2026-10-16), so 解析单据 —
-        // offered only to a draft's 负责人 or writer — is there to try.
-        await queuedOrder({
-          description: texts.itSpareOrder,
-          reason: 'batchReplacement',
-          departmentId: itDept.id,
-          neededInDays: 45,
-          // Most orders carry what goes with the device (2026-10-30).
-          lines: [
-            line('device', thinkpad, 2, 9999),
-            line('accessory', dock, 2, 299),
-            line('consumable', usbCable, 4, 39),
-          ],
-          stage: 'draft',
-          raisedDaysAgo: 3,
-          ownerId: importerId,
-        });
-        await queuedOrder({
-          description: texts.salesPhoneOrder,
-          vendor: more.apple,
-          reason: 'newHire',
-          departmentId: sales.id,
-          neededInDays: 20,
-          lines: [line('device', iphone, 3, 5999)],
-          stage: 'draft',
-          raisedDaysAgo: 2,
-          ownerId: importerId,
-        });
-        const airOrderId = await queuedOrder({
-          description: texts.airOrder,
-          vendor: more.apple,
-          reason: 'newHire',
-          departmentId: rnd.id,
-          neededInDays: 14,
-          lines: [line('device', air, 4, 8999)],
-          stage: 'pendingApproval',
-          raisedDaysAgo: 5,
-          approverId: importerId,
-        });
-        const switchOrderId = await queuedOrder({
-          description: texts.switchOrder,
-          vendor: more.network,
-          reason: 'project',
-          departmentId: itDept.id,
-          neededInDays: 30,
-          lines: [line('device', catalyst, 1, 23000)],
-          stage: 'pendingApproval',
-          raisedDaysAgo: 4,
-        });
-        await queuedOrder({
-          description: texts.printerReplaceOrder,
-          reason: 'faultReplacement',
-          departmentId: itDept.id,
-          neededInDays: 7,
-          lines: [
-            line('device', laserjet, 1, 2899),
-            line('consumable', hpToner, 2, 629),
-          ],
-          stage: 'approved',
-          raisedDaysAgo: 9,
-          ownerId: importerId,
-        });
-        await queuedOrder({
-          description: texts.mouseOrder,
-          vendor: more.office,
-          reason: 'stockReplenishment',
-          departmentId: rnd.id,
-          neededInDays: 10,
-          lines: [
-            line('accessory', mxMaster, 20, 599),
-            line('accessory', mxKeys, 10, 799),
-            line('consumable', usbCable, 20, 39),
-          ],
-          stage: 'approved',
-          raisedDaysAgo: 7,
-        });
-        await queuedOrder({
-          description: texts.ssdOrder,
-          reason: 'stockReplenishment',
-          departmentId: itDept.id,
-          neededInDays: 5,
-          lines: [
-            line('component', ssdModel, 10, 899),
-            line('component', ramModel, 6, 899),
-          ],
-          stage: 'ordered',
-          raisedDaysAgo: 10,
-          ownerId: importerId,
-        });
-        // Placed and waiting for delivery, with one line of every kind an
-        // order can carry — a device, an accessory, a consumable, a
-        // component, a perpetual licence and a subscription — so receiving it
-        // (by hand or from a delivery note) shows every way goods arrive.
-        const software = (
-          itemType: 'perpetual' | 'subscription',
-          product: Row,
-          quantity: number,
-          unitPrice: number,
-        ): LineInput => ({
-          itemType,
-          softwareProductId: String(product.id),
-          quantity,
-          unitPrice,
-        });
-        await queuedOrder({
-          description: texts.desktopOrder,
-          reason: 'newHire',
-          departmentId: sales.id,
-          neededInDays: 12,
-          lines: [
-            line('device', optiplex, 3, 5299),
-            line('accessory', mxKeys, 3, 799),
-            line('consumable', hpToner, 4, 629),
-            line('component', ramModel, 2, 899),
-            software('perpetual', office, 3, 2450),
-            software('subscription', zoom, 3, 1080),
-          ],
-          stage: 'ordered',
-          raisedDaysAgo: 11,
-        });
-        await queuedOrder({
-          description: texts.serverOrder,
-          vendor: more.network,
-          reason: 'project',
-          departmentId: itDept.id,
-          neededInDays: 60,
-          lines: [line('device', poweredge, 2, 68000)],
-          stage: 'rejected',
-          raisedDaysAgo: 14,
-          why: texts.serverRejection,
-        });
-        await queuedOrder({
-          description: texts.headsetRestockOrder,
-          vendor: more.office,
-          reason: 'stockReplenishment',
-          departmentId: sales.id,
-          neededInDays: 15,
-          lines: [line('accessory', zoneVibe, 15, 399)],
-          stage: 'cancelled',
-          raisedDaysAgo: 18,
-          why: texts.headsetCancel,
-        });
-        // The software reseller and the lessor have business too
-        // (2026-10-21): the design team's seats, placed, and the leasing
-        // trial that was turned down.
-        await queuedOrder({
-          description: texts.softwareRenewalOrder,
-          vendor: more.software,
-          reason: 'project',
-          departmentId: rnd.id,
-          neededInDays: 20,
-          lines: [
-            software(
-              'subscription',
-              await seededIn('softwareProducts', 'sp-adobe-creative-cloud'),
-              3,
-              4200,
-            ),
-            software('subscription', figma, 5, 1440),
-          ],
-          // Placed, and due before the designer starts (2026-10-22).
-          stage: 'ordered',
-          raisedDaysAgo: 9,
-        });
-        await queuedOrder({
-          description: texts.leaseOrder,
-          vendor: more.lessor,
-          reason: 'batchReplacement',
-          departmentId: itDept.id,
-          neededInDays: 45,
-          lines: [line('device', thinkpad, 20, 3600)],
-          stage: 'rejected',
-          raisedDaysAgo: 30,
-          why: texts.leaseRejection,
-        });
-
-        await reached(78);
-        // An audit in progress over the third floor.
-        await on(-5);
-        const audit = await track(
-          'auditTasks',
-          await audits.create(
-            {
-              name: texts.auditName,
-              scope: { locationIds: [String(floor3.id)] },
-              plannedStart: daysFromNow(-3),
-              plannedEnd: daysFromNow(10),
-              executorIds: [
-                supportUserId ?? writerId,
-                ...(importerId ? [importerId] : []),
-              ],
-              notes: texts.auditNotes,
-            },
-            context,
-            all('auditTasks', 'create'),
-          ),
-        );
-        await on(-3);
-        await audits.start(
-          String(audit.id),
-          context,
-          all('auditTasks', 'start'),
-        );
-        const items = await audits.items(String(audit.id));
-        await on(-2);
-        const first = items.find((item) => item.deviceId === laptops[0].id);
-        if (first)
-          await audits.count(
-            String(audit.id),
-            [{ itemId: String(first.id), result: 'matched' }],
-            context,
-            all('auditTasks', 'count'),
-          );
-
-        // A stocktake the leaver is running, and a disposal they raised.
-        // Offboarding is not only equipment: a count named to somebody who has
-        // gone is stalled until another name is on it, and so is a scrapping
-        // nobody can submit. The demo gives the handover half one of each
-        // beside the laptops they answer for.
-        await on(-4);
-        const leaverAudit = await track(
-          'auditTasks',
-          await audits.create(
-            {
-              name: texts.leaverAuditName,
-              scope: { locationIds: [String(warehouse.id)] },
-              plannedStart: daysFromNow(-2),
-              plannedEnd: daysFromNow(12),
-              executorIds: [leaverUserId],
-              // And answers for it, so leaving hands it over like any other
-              // record that still names them.
-              ownerId: leaverUserId,
-              notes: texts.leaverAuditNotes,
-            },
-            context,
-            all('auditTasks', 'create'),
-          ),
-        );
-        await on(-2);
-        await audits.start(
-          String(leaverAudit.id),
-          context,
-          all('auditTasks', 'start'),
-        );
-
-        // Audits in every other state (2026-10-05), so each column of the
-        // audits board holds one. Their scopes keep off the laptops, whose
-        // last count the demo dates 400 days back for the reminder: counting a
-        // device matched stamps it audited today.
-        const auditTask = async (task: {
-          readonly name: string;
-          readonly notes?: string;
-          readonly scope: Row;
-          readonly startIn: number;
-          readonly endIn: number;
-          /** When it was planned. */
-          readonly createdIn: number;
-        }): Promise<string> => {
-          await on(task.createdIn);
-          return String(
-            (
-              await track(
-                'auditTasks',
-                await audits.create(
-                  {
-                    name: task.name,
-                    scope: task.scope,
-                    plannedStart: daysFromNow(task.startIn),
-                    plannedEnd: daysFromNow(task.endIn),
-                    executorIds: [supportUserId ?? writerId],
-                    notes: task.notes ?? null,
-                  },
-                  context,
-                  all('auditTasks', 'create'),
-                ),
-              )
-            ).id,
-          );
-        };
-        const itemOf = async (taskId: string, deviceId: unknown) =>
-          String(
-            (await audits.items(taskId)).find(
-              (item) => item.deviceId === String(deviceId),
-            )?.id,
-          );
-        const countIn = (taskId: string, entries: readonly CountInput[]) =>
-          audits.count(taskId, entries, context, all('auditTasks', 'count'));
-        // Two planned for later.
-        await auditTask({
-          name: texts.q4AuditName,
-          notes: texts.q4AuditNotes,
-          scope: { locationIds: [String(floor3.id)] },
-          startIn: 20,
-          endIn: 30,
-          createdIn: -8,
-        });
-        await auditTask({
-          name: texts.japanAuditName,
-          notes: texts.japanAuditNotes,
-          scope: { locationIds: [String(japan.id)] },
-          startIn: 40,
-          endIn: 55,
-          createdIn: -12,
-        });
-        // One finished with differences to settle: a phone found elsewhere,
-        // and the printer nobody counted, which finishing marks not found.
-        const diffAudit = await auditTask({
-          name: texts.diffAuditName,
-          scope: {
-            deviceIds: [deskPc.id, mobile.id, officePrinter.id].map(String),
-          },
-          startIn: -6,
-          endIn: -1,
-          createdIn: -8,
-        });
-        await on(-6);
-        await audits.start(diffAudit, context, all('auditTasks', 'start'));
-        await on(-2);
-        await countIn(diffAudit, [
-          { itemId: await itemOf(diffAudit, deskPc.id), result: 'matched' },
-          {
-            itemId: await itemOf(diffAudit, mobile.id),
-            result: 'mismatch',
-            actualLocationId: String(serverRoom.id),
-          },
-        ]);
-        await on(-1);
-        await audits.finish(diffAudit, context, all('auditTasks', 'finish'));
-        // Two completed last quarter: one all matched, one whose difference
-        // was looked at and left as it was.
-        const roomAudit = await auditTask({
-          name: texts.serverRoomAuditName,
-          scope: { locationIds: [String(serverRoom.id)] },
-          startIn: -100,
-          endIn: -90,
-          createdIn: -105,
-        });
-        await on(-99);
-        await audits.start(roomAudit, context, all('auditTasks', 'start'));
-        await on(-95);
-        await countIn(
-          roomAudit,
-          (await audits.items(roomAudit)).map((item) => ({
-            itemId: String(item.id),
-            result: 'matched',
-          })),
-        );
-        await on(-92);
-        await audits.finish(roomAudit, context, all('auditTasks', 'finish'));
-        const monitorAudit = await auditTask({
-          name: texts.monitorAuditName,
-          scope: { deviceIds: monitors.map((row) => String(row.id)) },
-          startIn: -95,
-          endIn: -88,
-          createdIn: -100,
-        });
-        await on(-94);
-        await audits.start(monitorAudit, context, all('auditTasks', 'start'));
-        const monitorItems = await audits.items(monitorAudit);
-        await on(-90);
-        await countIn(
-          monitorAudit,
-          monitorItems.map((item, index) =>
-            index === 0
-              ? {
-                  itemId: String(item.id),
-                  result: 'mismatch',
-                  actualLocationId: String(serverRoom.id),
-                }
-              : { itemId: String(item.id), result: 'matched' },
-          ),
-        );
-        await on(-89);
-        await audits.finish(monitorAudit, context, all('auditTasks', 'finish'));
-        await on(-88);
-        await audits.resolve(
-          monitorAudit,
-          [{ itemId: String(monitorItems[0]?.id), resolution: 'markVerified' }],
-          context,
-          all('auditTasks', 'resolve'),
-        );
-        // The service stamps the start and the completion today; these two
-        // ran last quarter, so their dates are moved back to it.
-        for (const [taskId, startedDaysAgo, completedDaysAgo] of [
-          [roomAudit, 99, 92],
-          [monitorAudit, 94, 89],
-        ] as const)
-          await database
+          const lines = await procurement.lines(String(order.id));
+          await reached(50);
+          // Each device is its own record, so each is received on its own — the
+          // receiving dialog takes one serial, name and keeper at a time.
+          await on(-18);
+          for (const [index, serial] of ['7YQ2K81', '7YQ2K82'].entries())
+            await procurement.receive(
+              String(order.id),
+              {
+                lineId: String(lines[0].id),
+                quantity: 1,
+                serialNos: [serial],
+                locationId: String(warehouse.id),
+                extra: {
+                  name: `SH-LT-03${index}`,
+                  warrantyEndDate: daysFromNow(1075),
+                  // The second goes out on loan below, and is the importer's.
+                  ownerId: index === 1 ? (importerId ?? writerId) : writerId,
+                },
+              },
+              context,
+              all('purchaseOrders', 'receive'),
+            );
+          const generated = await procurement.generated(String(order.id));
+          for (const entry of generated)
+            if (entry.type === 'device')
+              await track('devices', { id: entry.id });
+          // A loaner out past its date that answers to whoever imported the
+          // demo (2026-10-22), so 借出逾期 has a row under 待办 → 我的 too:
+          // the other overdue loan is the leaver's to hand over.
+          const loaner = await database
             .query()
-            .updateTable('auditTasks')
-            .set({
-              startedAt: new Date(Date.now() - startedDaysAgo * DAY),
-              completedAt: new Date(Date.now() - completedDaysAgo * DAY),
-            })
-            .where('id', '=', taskId)
-            .execute();
-        // And one called off part way: a task not yet started is deleted
-        // rather than cancelled, so this one was started first.
-        const spotAudit = await auditTask({
-          name: texts.spotAuditName,
-          scope: { locationIds: [String(warehouse.id)] },
-          startIn: -4,
-          endIn: -3,
-          createdIn: -6,
-        });
-        await on(-4);
-        await audits.start(spotAudit, context, all('auditTasks', 'start'));
-        await on(-3);
-        await audits.cancel(
-          spotAudit,
-          texts.spotAuditCancel,
-          context,
-          all('auditTasks', 'cancel'),
-        );
-        const swollenLaptop = await device({
-          modelId: latitude.id,
-          serialNo: '7YQ2K75',
-          name: 'SH-LT-009',
-          locationId: warehouse.id,
-          departmentId: sales.id,
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-1480),
-          purchasePrice: 8999,
-          warrantyEndDate: daysFromNow(-120),
-          attributes: {
-            os: 'Windows 11 23H2',
-            cpu: 'Intel Core i5-1335U',
-            memory: '16 GB',
-            storage: '512 GB',
-            macAddress: 'b0:4f:13:20:03:03',
-            hostname: 'SH-LT-009',
-            screenSize: '14',
-          },
-        });
-        // The sales manager's laptop until her desktop came, then a spare.
-        await assign(swollenLaptop.id, wangFang.id, -1475);
-        await giveBack(swollenLaptop.id, -500);
-        // Sent out with its swollen battery, quoted at more than it is
-        // worth, and turned into a disposal (2026-10-23): the demo's 改为报废,
-        // and how the device came to the draft below.
-        await on(-12);
-        const swollenRepair = await track(
-          'repairs',
-          await repairs.create(
-            {
-              deviceId: String(swollenLaptop.id),
-              method: 'sendOut',
-              vendorId: String(repairShop.id),
-              faultDescription: texts.repairFault,
-              faultCategory: 'battery',
-              sentAt: daysFromNow(-12),
-              expectedReturnAt: daysFromNow(-5),
-              // The importing account's (2026-10-23), as are three of the
-              // finished ones above.
-              ownerId: importerId ?? supportUserId ?? writerId,
-            },
-            context,
-            all('repairs', 'create'),
-          ),
-        );
-        await on(-10);
-        await repairs.update(
-          String(swollenRepair.id),
-          {
-            quoteAmount: price(1280),
-            quoteNotes: texts.swollenQuoteWork,
-            quotedAt: daysFromNow(-10),
-            quoteRecommendation: 'replace',
-            quoteReasons: texts.swollenQuoteReasons,
-            quoteDecision: 'replace',
-          },
-          context,
-          all('repairs', 'update'),
-        );
-        await repairs.complete(
-          String(swollenRepair.id),
-          {
-            result: 'scrapped',
-            disposition: 'dispose',
-            actualReturnAt: daysFromNow(-10),
-            // In the register's own currency, as the quote was.
-            notes: texts.swollenScrapped.replace(
-              '{quote}',
-              `${asText(swollenLaptop.currency) ?? 'CNY'} ${price(1280).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
-            ),
-          },
-          {
-            actorId: importerId ?? supportUserId ?? writerId,
-            sourceType: 'demo',
-          },
-          all('repairs', 'complete'),
-        );
-        await on(-5);
-        await track(
-          'disposals',
-          await disposals.create(
-            {
-              method: 'scrap',
-              reason: 'damaged',
-              requestedAt: daysFromNow(-5),
-              description: texts.leaverDisposal,
-              deviceIds: [String(swollenLaptop.id)],
-              recipientVendorId: String(recycler.id),
-              dataWipe: 'wiped',
-              wipeMethod: 'erase',
-              // Raised by the leaver and never submitted: a request nobody
-              // else may file or withdraw until it is handed over.
-              ownerId: leaverUserId,
-            },
-            context,
-            all('disposals', 'create'),
-          ),
-        );
-
-        await reached(85);
-        // A disposal draft for the last monitor.
-        await on(-2);
-        await track(
-          'disposals',
-          await disposals.create(
-            {
-              method: 'scrap',
-              reason: 'damaged',
-              requestedAt: daysFromNow(-2),
-              description: texts.disposalDescription,
-              deviceIds: [String(monitors[2].id)],
-              recipientVendorId: String(recycler.id),
-              // A monitor holds nothing to wipe.
-              dataWipe: 'notRequired',
-              // The importer's (2026-10-23), so its own 报废 has a draft to
-              // carry on with.
-              ...(importerId ? { ownerId: importerId } : {}),
-            },
-            context,
-            all('disposals', 'create'),
-          ),
-        );
-
-        // A disposal waiting for a decision, so the 待我审批 view has
-        // something in it: the old printer, past its warranty.
-        await on(-4);
-        const printerDisposal = await track(
-          'disposals',
-          await disposals.create(
-            {
-              method: 'scrap',
-              reason: 'endOfLife',
-              requestedAt: daysFromNow(-4),
-              description: texts.disposalPrinter,
-              deviceIds: [String(officePrinter.id)],
-              recipientVendorId: String(recycler.id),
-              dataWipe: 'notRequired',
-            },
-            context,
-            all('disposals', 'create'),
-          ),
-        );
-        await on(-3);
-        await disposals.submit(
-          String(printerDisposal.id),
-          importerId ?? approverId,
-          context,
-          all('disposals', 'submit'),
-        );
-
-        // Approved and waiting to be carried out, which is the state the
-        // 待执行报废 card reads. Without one the card is always empty and
-        // the demo shows only half of the disposal's life.
-        const brokenMonitor = await device({
-          modelId: u2723.id,
-          serialNo: 'CN0F5K7Y3009',
-          name: 'SH-MON-009',
-          locationId: warehouse.id,
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-1400),
-          purchasePrice: 4299,
-          warrantyEndDate: daysFromNow(-305),
-          attributes: {
-            screenSize: '27',
-            resolution: '3840×2160',
-            inputs: 'HDMI, DisplayPort, USB-C',
-          },
-        });
-        // On the R&D engineer's desk until her current monitor came.
-        await assign(brokenMonitor.id, liNa.id, -1140);
-        await giveBack(brokenMonitor.id, -296);
-        await on(-9);
-        const monitorDisposal = await track(
-          'disposals',
-          await disposals.create(
-            {
-              method: 'scrap',
-              reason: 'damaged',
-              requestedAt: daysFromNow(-9),
-              description: texts.disposalDescription,
-              deviceIds: [String(brokenMonitor.id)],
-              recipientVendorId: String(recycler.id),
-              dataWipe: 'notRequired',
-              ...(importerId ? { ownerId: importerId } : {}),
-            },
-            context,
-            all('disposals', 'create'),
-          ),
-        );
-        await disposals.submit(
-          String(monitorDisposal.id),
-          approverId,
-          context,
-          all('disposals', 'submit'),
-        );
-        await on(-8);
-        if (
-          (
-            await disposals.get(
-              String(monitorDisposal.id),
-              all('disposals', 'read'),
+            .selectFrom('devices')
+            .select(['id'])
+            .where(
+              'id',
+              'in',
+              generated
+                .filter((entry) => entry.type === 'device')
+                .map((entry) => String(entry.id)),
             )
-          )?.status === 'pendingApproval'
-        )
-          await disposals.decide(
-            String(monitorDisposal.id),
-            'approved',
-            texts.disposalApproval,
-            { actorId: approverId, sourceType: 'demo' },
-            all('disposals', 'approve'),
-          );
+            .where('name', '=', 'SH-LT-031')
+            .executeTakeFirst<Row>();
+          if (loaner) {
+            await on(-12);
+            await devices.loan(
+              String(loaner.id),
+              {
+                targetType: 'person',
+                targetId: String(liuYang.id),
+                expectedReturnDate: daysFromNow(3),
+              },
+              desk,
+              all('devices', 'loan'),
+            );
+            await dueOn(loaner.id, daysFromNow(-2));
+          }
 
-        // A laptop whose life is over: sold to the recycler through a
-        // disposal that went all the way — submitted, approved, executed —
-        // so the register holds a device in its final state with the paper
-        // trail behind it.
-        const retiredLaptop = await device({
-          modelId: latitude.id,
-          serialNo: '7YQ2K60',
-          name: 'SH-LT-008',
-          locationId: warehouse.id,
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-1900),
-          purchasePrice: 7999,
-          warrantyEndDate: daysFromNow(-805),
-          attributes: {
-            os: 'Windows 10 22H2',
-            cpu: 'Intel Core i5-8265U',
-            memory: '8 GB',
-            storage: '256 GB',
-            macAddress: 'b0:4f:13:20:01:08',
-            hostname: 'SH-LT-008',
-            screenSize: '14',
-          },
-        });
-        // Bought before the register, as the others of its day.
-        await enterHistoricalOrders([String(retiredLaptop.id)]);
-        // The second asset manager's laptop for four years, until her
-        // MacBook Pro came.
-        await assign(retiredLaptop.id, writer.id, -1395);
-        // Repaired three times while she had it (2026-10-22), each dearer
-        // than the last: why it was sold rather than mended again.
-        for (const entry of [
-          {
-            method: 'internal' as const,
-            fault: texts.repairKeyboard,
-            faultCategory: 'keyboard' as const,
-            sentDays: -1100,
-            returnDays: -1097,
-            cost: 380,
-          },
-          {
-            method: 'sendOut' as const,
-            vendorId: String(repairShop.id),
-            fault: texts.repairFault,
-            faultCategory: 'battery' as const,
-            sentDays: -760,
-            returnDays: -752,
-            cost: 680,
-            // The shop's quotes, weighed and taken (2026-10-23).
-            quote: {
-              amount: 680,
-              work: texts.batteryQuoteWork,
-              reasons: texts.batteryQuoteReasons,
-            },
-          },
-          {
-            method: 'sendOut' as const,
-            vendorId: String(repairShop.id),
-            fault: texts.repairScreen,
-            faultCategory: 'screen' as const,
-            sentDays: -560,
-            returnDays: -548,
-            cost: 1200,
-            quote: {
-              amount: 1200,
-              work: texts.screenQuoteWork,
-              reasons: texts.screenQuoteReasons,
-            },
-          },
-        ]) {
-          await on(entry.sentDays);
-          const repair = await track(
+          // A repair in progress on the expired laptop, IT support's: a repair
+          // belongs to its 负责人, so the 维修中 card has something to show
+          // when you sign in as IT support (`zhouyu`, or `ryanm` in English). The
+          // finished ones below are theirs too.
+          await on(-3);
+          const batteryRepair = await track(
             'repairs',
             await repairs.create(
               {
-                deviceId: String(retiredLaptop.id),
-                method: entry.method,
-                vendorId: 'vendorId' in entry ? entry.vendorId : null,
-                faultDescription: entry.fault,
-                faultCategory: entry.faultCategory,
-                sentAt: daysFromNow(entry.sentDays),
-                expectedReturnAt: daysFromNow(entry.returnDays),
-                ownerId: supportUserId ?? writerId,
+                deviceId: String(expiredLaptop.id),
+                method: 'sendOut',
+                vendorId: String(repairShop.id),
+                faultDescription: texts.repairFault,
+                faultCategory: 'battery',
+                sentAt: daysFromNow(-3),
+                expectedReturnAt: daysFromNow(4),
+                ownerId: supportUserId ?? null,
               },
               context,
               all('repairs', 'create'),
             ),
           );
-          // Quoted two days in, advised and decided on before the work.
-          const quote = 'quote' in entry ? entry.quote : undefined;
-          if (quote) {
-            await on(entry.sentDays + 2);
+          // The shop's quote came back yesterday (2026-10-23): a new battery
+          // costs more than the old laptop is still worth, so Asset Steward
+          // advised replacing it and the decision waits on its 负责人 — 修还是换
+          // on the repair page has something to show.
+          await on(-1);
+          {
+            const laptop = await devices.get(
+              String(expiredLaptop.id),
+              all('devices', 'read'),
+            );
+            const quote = price(650);
+            const bookValue = Number(laptop?.bookValue ?? 0);
+            const currency = asText(laptop?.currency) ?? 'CNY';
+            const money = (value: number) =>
+              `${currency} ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             await repairs.update(
-              String(repair.id),
+              String(batteryRepair.id),
               {
-                quoteAmount: price(quote.amount),
-                quoteNotes: quote.work,
-                quotedAt: daysFromNow(entry.sentDays + 2),
-                quoteRecommendation: 'repair',
-                quoteReasons: quote.reasons,
-                quoteDecision: 'repair',
+                quoteAmount: quote,
+                quoteNotes: texts.repairQuoteWork,
+                quotedAt: daysFromNow(-1),
+                quoteRecommendation: 'replace',
+                quoteReasons: texts.repairQuoteReasons
+                  .replace('{quote}', money(quote))
+                  .replace('{bookValue}', money(bookValue))
+                  .replace(
+                    '{share}',
+                    String(
+                      bookValue > 0 ? Math.round((quote / bookValue) * 100) : 0,
+                    ),
+                  ),
               },
               context,
               all('repairs', 'update'),
             );
           }
-          await on(entry.returnDays);
-          await repairs.complete(
-            String(repair.id),
+
+          // More repairs: two finished (one internal, one under warranty) and a
+          // second one out at the shop, so the 维修 list and the vendor tab have
+          // something to show.
+          const finishedRepairs: readonly {
+            readonly deviceId: string;
+            readonly method: 'internal' | 'vendorWarranty' | 'sendOut';
+            readonly vendorId?: string;
+            readonly fault: string;
+            readonly faultCategory: (typeof REPAIR_FAULT_CATEGORIES)[number];
+            readonly sentDays: number;
+            readonly returnDays: number;
+            readonly cost: number;
+            readonly notes?: string;
+            /** The shop's quote, advised on and decided (2026-10-23). */
+            readonly quote?: {
+              readonly amount: number;
+              readonly work: string;
+              readonly reasons: string;
+            };
+            /**
+             * The importing account's rather than IT support's (2026-10-23),
+             * so 我的 on the repairs list has some to show it.
+             */
+            readonly importers?: boolean;
+            /** How it ended; repaired unless said (2026-10-23). */
+            readonly result?:
+              'repaired' | 'unrepairable' | 'replaced' | 'cancelled';
+          }[] = [
             {
-              result: 'repaired',
-              disposition: 'return',
-              actualReturnAt: daysFromNow(entry.returnDays),
-              cost: entry.cost,
-              notes: null,
+              deviceId: String(airs[1].id),
+              method: 'internal',
+              fault: texts.repairKeyboard,
+              faultCategory: 'keyboard',
+              sentDays: -25,
+              returnDays: -22,
+              cost: 380,
             },
-            supportContext,
-            all('repairs', 'complete'),
-          );
-        }
-        await giveBack(retiredLaptop.id, -421);
-        await on(-35);
-        const sale = await track(
-          'disposals',
-          await disposals.create(
             {
-              method: 'sale',
-              reason: 'endOfLife',
-              // Requested well before it was carried out, so the card reads
-              // request → execution in order.
-              requestedAt: daysFromNow(-35),
-              description: texts.disposalEndOfLife,
-              deviceIds: [String(retiredLaptop.id)],
-              recipientVendorId: String(recycler.id),
+              deviceId: String(monitors[0].id),
+              method: 'vendorWarranty',
+              vendorId: String(reseller.id),
+              fault: texts.repairPanel,
+              faultCategory: 'screen',
+              sentDays: -60,
+              returnDays: -46,
+              cost: 0,
+              notes: texts.repairNotes,
+            },
+            // The spare laptop the rule would hand a joiner: its keyboard has
+            // been back twice.
+            {
+              deviceId: String(repairedSpare.id),
+              method: 'internal',
+              fault: texts.repairKeyboard,
+              faultCategory: 'keyboard',
+              sentDays: -160,
+              returnDays: -157,
+              cost: 0,
+            },
+            {
+              deviceId: String(repairedSpare.id),
+              method: 'internal',
+              fault: texts.repairKeyboard,
+              faultCategory: 'keyboard',
+              sentDays: -40,
+              returnDays: -38,
+              cost: 380,
+            },
+            // Two more of the 2023-11 MacBook Pro batch, same swollen battery:
+            // a repair history with something in it, on devices that are still
+            // in use.
+            {
+              deviceId: String(laptops[0].id),
+              method: 'vendorWarranty',
+              vendorId: String(more.apple.id),
+              fault: texts.repairFault,
+              faultCategory: 'battery',
+              sentDays: -44,
+              returnDays: -37,
+              cost: 0,
+              notes: texts.repairNotes,
+            },
+            {
+              deviceId: String(laptops[2].id),
+              method: 'vendorWarranty',
+              vendorId: String(more.apple.id),
+              fault: texts.repairFault,
+              faultCategory: 'battery',
+              sentDays: -19,
+              returnDays: -12,
+              cost: 0,
+              notes: texts.repairNotes,
+            },
+            // Every way a repair ends (2026-10-23), each device back with its
+            // holder: a monitor the shop could not fix and that is still used,
+            // a MacBook Apple swapped under warranty, and an Air that never
+            // needed the shop — its charger was at fault.
+            {
+              deviceId: String(monitors[1].id),
+              method: 'sendOut',
+              vendorId: String(repairShop.id),
+              fault: texts.repairBacklight,
+              faultCategory: 'screen',
+              sentDays: -90,
+              returnDays: -83,
+              cost: 80,
+              notes: texts.repairUnrepairable,
+              result: 'unrepairable',
+              importers: true,
+              // Quoted and taken, then the part could not be had.
+              quote: {
+                amount: 1450,
+                work: texts.backlightQuoteWork,
+                reasons: texts.backlightQuoteReasons,
+              },
+            },
+            {
+              deviceId: String(laptops[4].id),
+              method: 'vendorWarranty',
+              vendorId: String(more.apple.id),
+              fault: texts.repairLogicBoard,
+              faultCategory: 'power',
+              sentDays: -120,
+              returnDays: -110,
+              cost: 0,
+              notes: texts.repairReplaced,
+              result: 'replaced',
+              importers: true,
+            },
+            {
+              deviceId: String(airs[0].id),
+              method: 'internal',
+              fault: texts.repairNoPower,
+              faultCategory: 'power',
+              sentDays: -8,
+              returnDays: -8,
+              cost: 0,
+              notes: texts.repairCancelled,
+              result: 'cancelled',
+              importers: true,
+            },
+          ];
+          return { finishedRepairs };
+        };
+        const { finishedRepairs } = await receiveOrders();
+
+        const seedRepairs = async () => {
+          await reached(55);
+          // Finished repairs are IT support's work: 周宇 is their 负责人, and only
+          // a repair's 负责人 may complete it, so he completes them too.
+          const supportContext: OperationContext = {
+            actorId: supportUserId ?? writerId,
+            sourceType: 'demo',
+          };
+          for (const entry of finishedRepairs) {
+            // Only a repair's 负责人 (or a supervisor) completes it, so whoever
+            // it belongs to completes it too.
+            const ownerId =
+              entry.importers && importerId
+                ? importerId
+                : (supportUserId ?? writerId);
+            const ownerContext: OperationContext = {
+              actorId: ownerId,
+              sourceType: 'demo',
+            };
+            await on(entry.sentDays);
+            const repair = await track(
+              'repairs',
+              await repairs.create(
+                {
+                  deviceId: entry.deviceId,
+                  method: entry.method,
+                  vendorId: entry.vendorId ?? null,
+                  faultDescription: entry.fault,
+                  faultCategory: entry.faultCategory,
+                  sentAt: daysFromNow(entry.sentDays),
+                  expectedReturnAt: daysFromNow(entry.returnDays),
+                  ownerId,
+                },
+                context,
+                all('repairs', 'create'),
+              ),
+            );
+            if (entry.quote) {
+              await on(entry.sentDays + 2);
+              await repairs.update(
+                String(repair.id),
+                {
+                  quoteAmount: price(entry.quote.amount),
+                  quoteNotes: entry.quote.work,
+                  quotedAt: daysFromNow(entry.sentDays + 2),
+                  quoteRecommendation: 'repair',
+                  quoteReasons: entry.quote.reasons,
+                  quoteDecision: 'repair',
+                },
+                context,
+                all('repairs', 'update'),
+              );
+            }
+            await on(entry.returnDays);
+            await repairs.complete(
+              String(repair.id),
+              {
+                result: entry.result ?? 'repaired',
+                disposition: 'return',
+                actualReturnAt: daysFromNow(entry.returnDays),
+                cost: entry.cost,
+                notes: entry.notes ?? null,
+              },
+              ownerContext,
+              all('repairs', 'complete'),
+            );
+          }
+          await on(-1);
+          const screenRepair = await track(
+            'repairs',
+            await repairs.create(
+              {
+                deviceId: String(laptops[3].id),
+                method: 'sendOut',
+                vendorId: String(repairShop.id),
+                faultDescription: texts.repairScreen,
+                faultCategory: 'screen',
+                sentAt: daysFromNow(-1),
+                expectedReturnAt: daysFromNow(6),
+                // Raised by the leaver and still out at the shop: finishing it
+                // is the owner's, so it has to change hands.
+                ownerId: leaverUserId,
+              },
+              context,
+              all('repairs', 'create'),
+            ),
+          );
+          // Its quote came in the same day (2026-10-23): a third-party panel,
+          // under what the laptop is still worth, advised to go ahead and
+          // waiting on whoever takes the repair over.
+          {
+            const laptop = await devices.get(
+              String(laptops[3].id),
+              all('devices', 'read'),
+            );
+            const quote = price(580);
+            const bookValue = Number(laptop?.bookValue ?? 0);
+            const currency = asText(laptop?.currency) ?? 'CNY';
+            const money = (value: number) =>
+              `${currency} ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            await repairs.update(
+              String(screenRepair.id),
+              {
+                quoteAmount: quote,
+                quoteNotes: texts.panelQuoteWork,
+                quotedAt: daysFromNow(-1),
+                quoteRecommendation: 'repair',
+                quoteReasons: texts.panelQuoteReasons
+                  .replace('{quote}', money(quote))
+                  .replace('{bookValue}', money(bookValue))
+                  .replace(
+                    '{share}',
+                    String(
+                      bookValue > 0 ? Math.round((quote / bookValue) * 100) : 0,
+                    ),
+                  ),
+              },
+              context,
+              all('repairs', 'update'),
+            );
+          }
+          // The importer's repair: the spare ThinkPad back from a loan of RAM
+          // with a noisy fan, looked at in house.
+          if (importerId)
+            await track(
+              'repairs',
+              await repairs.create(
+                {
+                  deviceId: String(thinkpads[1].id),
+                  method: 'internal',
+                  vendorId: null,
+                  faultDescription: texts.repairFan,
+                  faultCategory: 'other',
+                  sentAt: daysFromNow(-1),
+                  expectedReturnAt: daysFromNow(2),
+                  ownerId: importerId,
+                },
+                context,
+                all('repairs', 'create'),
+              ),
+            );
+
+          await reached(60);
+          // More purchase orders, one per stage: a draft, one waiting for
+          // approval, and one ordered whose delivery is overdue.
+          await on(-6);
+          return { supportContext };
+        };
+        const { supportContext } = await seedRepairs();
+
+        const seedOpenOrders = async () => {
+          const draftOrder = await track(
+            'purchaseOrders',
+            await procurement.create(
+              {
+                reason: 'batchReplacement',
+                description: texts.replacementOrder,
+                neededBy: daysFromNow(30),
+                vendorId: reseller.id,
+                departmentId: rnd.id,
+                // The leaver raised it and never submitted it: a draft nobody
+                // owns is a request that quietly stops existing.
+                ownerId: leaverUserId,
+              },
+              context,
+              all('purchaseOrders', 'create'),
+            ),
+          );
+          await procurement.setLines(
+            String(draftOrder.id),
+            [
+              {
+                itemType: 'device',
+                modelId: String(mbp.id),
+                quantity: 2,
+                unitPrice: 15999,
+              },
+            ],
+            context,
+            all('purchaseOrders', 'update'),
+          );
+          await on(-5);
+          const monitorOrder = await track(
+            'purchaseOrders',
+            await procurement.create(
+              {
+                reason: 'project',
+                description: texts.monitorOrder,
+                neededBy: daysFromNow(21),
+                vendorId: reseller.id,
+                departmentId: sales.id,
+              },
+              context,
+              all('purchaseOrders', 'create'),
+            ),
+          );
+          await procurement.setLines(
+            String(monitorOrder.id),
+            [
+              {
+                itemType: 'device',
+                modelId: String(u2723.id),
+                quantity: 5,
+                unitPrice: 3299,
+              },
+            ],
+            context,
+            all('purchaseOrders', 'update'),
+          );
+          await procurement.submit(
+            String(monitorOrder.id),
+            importerId ?? approverId,
+            context,
+            all('purchaseOrders', 'submit'),
+          );
+          await on(-15);
+          const dockOrder = await track(
+            'purchaseOrders',
+            await procurement.create(
+              {
+                reason: 'stockReplenishment',
+                description: texts.dockOrder,
+                neededBy: daysFromNow(5),
+                vendorId: reseller.id,
+                departmentId: rnd.id,
+              },
+              context,
+              all('purchaseOrders', 'create'),
+            ),
+          );
+          await procurement.setLines(
+            String(dockOrder.id),
+            [
+              {
+                itemType: 'accessory',
+                modelId: String(dock.id),
+                quantity: 10,
+                unitPrice: 299,
+              },
+            ],
+            context,
+            all('purchaseOrders', 'update'),
+          );
+          await procurement.submit(
+            String(dockOrder.id),
+            approverId,
+            context,
+            all('purchaseOrders', 'submit'),
+          );
+          await on(-14);
+          if (
+            (
+              await procurement.get(
+                String(dockOrder.id),
+                all('purchaseOrders', 'read'),
+              )
+            )?.status === 'pendingApproval'
+          )
+            await procurement.decide(
+              String(dockOrder.id),
+              'approved',
+              texts.approval,
+              { actorId: approverId, sourceType: 'demo' },
+              all('purchaseOrders', 'approve'),
+            );
+          await on(-12);
+          await procurement.markOrdered(
+            String(dockOrder.id),
+            { orderedAt: daysFromNow(-12), expectedAt: daysFromNow(-2) },
+            context,
+            all('purchaseOrders', 'order'),
+          );
+
+          // Approved and waiting to be placed with the vendor.
+          await on(-7);
+          const memoryOrder = await track(
+            'purchaseOrders',
+            await procurement.create(
+              {
+                reason: 'stockReplenishment',
+                description: texts.memoryOrder,
+                neededBy: daysFromNow(18),
+                vendorId: reseller.id,
+                departmentId: rnd.id,
+              },
+              context,
+              all('purchaseOrders', 'create'),
+            ),
+          );
+          await procurement.setLines(
+            String(memoryOrder.id),
+            [
+              {
+                itemType: 'component',
+                modelId: String(ramModel.id),
+                quantity: 10,
+                unitPrice: 549,
+              },
+            ],
+            context,
+            all('purchaseOrders', 'update'),
+          );
+          await procurement.submit(
+            String(memoryOrder.id),
+            approverId,
+            context,
+            all('purchaseOrders', 'submit'),
+          );
+          await on(-6);
+          if (
+            (
+              await procurement.get(
+                String(memoryOrder.id),
+                all('purchaseOrders', 'read'),
+              )
+            )?.status === 'pendingApproval'
+          )
+            await procurement.decide(
+              String(memoryOrder.id),
+              'approved',
+              texts.approval,
+              { actorId: approverId, sourceType: 'demo' },
+              all('purchaseOrders', 'approve'),
+            );
+
+          // Half of it arrived: the rest is still outstanding on the line, and
+          // what came in joined the headsets already in stock.
+          await on(-11);
+          const headsetOrder = await track(
+            'purchaseOrders',
+            await procurement.create(
+              {
+                reason: 'stockReplenishment',
+                description: texts.headsetOrder,
+                neededBy: daysFromNow(9),
+                vendorId: reseller.id,
+                departmentId: sales.id,
+              },
+              context,
+              all('purchaseOrders', 'create'),
+            ),
+          );
+          await procurement.setLines(
+            String(headsetOrder.id),
+            [
+              {
+                itemType: 'accessory',
+                modelId: String(zoneVibe.id),
+                quantity: 10,
+                unitPrice: 699,
+              },
+            ],
+            context,
+            all('purchaseOrders', 'update'),
+          );
+          await procurement.submit(
+            String(headsetOrder.id),
+            approverId,
+            context,
+            all('purchaseOrders', 'submit'),
+          );
+          await on(-10);
+          if (
+            (
+              await procurement.get(
+                String(headsetOrder.id),
+                all('purchaseOrders', 'read'),
+              )
+            )?.status === 'pendingApproval'
+          )
+            await procurement.decide(
+              String(headsetOrder.id),
+              'approved',
+              texts.approval,
+              { actorId: approverId, sourceType: 'demo' },
+              all('purchaseOrders', 'approve'),
+            );
+          await on(-8);
+          await procurement.markOrdered(
+            String(headsetOrder.id),
+            { orderedAt: daysFromNow(-8), expectedAt: daysFromNow(6) },
+            context,
+            all('purchaseOrders', 'order'),
+          );
+          const headsetLines = await procurement.lines(String(headsetOrder.id));
+          await on(-2);
+          await procurement.receive(
+            String(headsetOrder.id),
+            {
+              lineId: String(headsetLines[0].id),
+              quantity: 4,
+              stockItemId: String(headsets.id),
             },
             context,
-            all('disposals', 'create'),
-          ),
-        );
-        const saleId = String(sale.id);
-        await disposals.submit(
-          saleId,
-          approverId,
-          context,
-          all('disposals', 'submit'),
-        );
-        await on(-30);
-        if (
-          (await disposals.get(saleId, all('disposals', 'read')))?.status ===
-          'pendingApproval'
-        )
-          await disposals.decide(
-            saleId,
-            'approved',
-            texts.disposalApproval,
-            { actorId: approverId, sourceType: 'demo' },
-            all('disposals', 'approve'),
+            all('purchaseOrders', 'receive'),
           );
-        await on(-20);
-        await disposals.execute(
-          saleId,
-          {
-            disposedAt: daysFromNow(-20),
-            proceeds: 800,
-            recipientVendorId: String(recycler.id),
-            dataWipe: 'wiped',
-            wipeMethod: 'erase',
-          },
-          context,
-          all('disposals', 'execute'),
-        );
 
-        // More disposals (2026-10-23), so the list has every outcome and
-        // more than one way out: a batch of old laptops scrapped with their
-        // disks destroyed, two old monitors given to a school, and a young
-        // laptop the approver turned down.
-        const oldLaptops: Row[] = [];
-        for (let index = 0; index < 3; index += 1) {
-          oldLaptops.push(
-            await device({
-              modelId: latitude.id,
-              serialNo: `5HX2K7${index}`,
-              name: `SH-LT-07${index}`,
-              locationId: warehouse.id,
-              departmentId: sales.id,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-1900 + index * 10),
-              purchasePrice: 7499,
-              warrantyEndDate: daysFromNow(-800),
-            }),
+          // Asked for and refused: a rejected order is editable again, so the
+          // list shows what a request looks like after it comes back.
+          await on(-9);
+          const internOrder = await track(
+            'purchaseOrders',
+            await procurement.create(
+              {
+                reason: 'newHire',
+                description: texts.internOrder,
+                neededBy: daysFromNow(45),
+                vendorId: reseller.id,
+                departmentId: rnd.id,
+              },
+              context,
+              all('purchaseOrders', 'create'),
+            ),
           );
-        }
-        const oldMonitors: Row[] = [];
-        for (let index = 0; index < 2; index += 1) {
-          oldMonitors.push(
-            await device({
-              modelId: u2723.id,
-              serialNo: `CN0F5K7Y${3900 + index}`,
-              name: `SH-MON-02${index + 1}`,
-              locationId: warehouse.id,
-              vendorId: reseller.id,
-              purchaseDate: daysFromNow(-2100),
-              purchasePrice: 2899,
-              warrantyEndDate: daysFromNow(-1000),
-            }),
+          await procurement.setLines(
+            String(internOrder.id),
+            [
+              {
+                itemType: 'device',
+                modelId: String(thinkpad.id),
+                quantity: 3,
+                unitPrice: 8499,
+              },
+            ],
+            context,
+            all('purchaseOrders', 'update'),
           );
-        }
-        const youngLaptop = await device({
-          modelId: latitude.id,
-          serialNo: '5HX2K79',
-          name: 'SH-LT-079',
-          locationId: warehouse.id,
-          departmentId: rnd.id,
-          vendorId: reseller.id,
-          purchaseDate: daysFromNow(-560),
-          purchasePrice: 8999,
-          warrantyEndDate: daysFromNow(535),
-        });
-        // Bought before the register, as the others of their day.
-        await enterHistoricalOrders([
-          ...oldLaptops.map((row) => String(row.id)),
-          ...oldMonitors.map((row) => String(row.id)),
-          String(youngLaptop.id),
-        ]);
-        /** A disposal carried from request to its end. */
-        const disposalStory = async (story: {
-          readonly input: DisposalInput;
-          readonly days: readonly [number, number, number?];
-          readonly decision: 'approved' | 'rejected';
-          readonly comment: string;
-          readonly execution?: ExecuteDisposalInput;
-        }) => {
-          const [requested, decided, executed] = story.days;
-          await on(requested);
-          const created = await track(
+          await procurement.submit(
+            String(internOrder.id),
+            approverId,
+            context,
+            all('purchaseOrders', 'submit'),
+          );
+          await on(-8);
+          if (
+            (
+              await procurement.get(
+                String(internOrder.id),
+                all('purchaseOrders', 'read'),
+              )
+            )?.status === 'pendingApproval'
+          )
+            await procurement.decide(
+              String(internOrder.id),
+              'rejected',
+              texts.internRejection,
+              { actorId: approverId, sourceType: 'demo' },
+              all('purchaseOrders', 'approve'),
+            );
+
+          // Approved, then called off before it was placed.
+          await on(-20);
+          const extraDocks = await track(
+            'purchaseOrders',
+            await procurement.create(
+              {
+                reason: 'stockReplenishment',
+                description: texts.extraDockOrder,
+                neededBy: daysFromNow(24),
+                vendorId: reseller.id,
+                departmentId: rnd.id,
+              },
+              context,
+              all('purchaseOrders', 'create'),
+            ),
+          );
+          await procurement.setLines(
+            String(extraDocks.id),
+            [
+              {
+                itemType: 'accessory',
+                modelId: String(dock.id),
+                quantity: 6,
+                unitPrice: 299,
+              },
+            ],
+            context,
+            all('purchaseOrders', 'update'),
+          );
+          await procurement.submit(
+            String(extraDocks.id),
+            approverId,
+            context,
+            all('purchaseOrders', 'submit'),
+          );
+          await on(-19);
+          if (
+            (
+              await procurement.get(
+                String(extraDocks.id),
+                all('purchaseOrders', 'read'),
+              )
+            )?.status === 'pendingApproval'
+          )
+            await procurement.decide(
+              String(extraDocks.id),
+              'approved',
+              texts.approval,
+              { actorId: approverId, sourceType: 'demo' },
+              all('purchaseOrders', 'approve'),
+            );
+          await on(-16);
+          await procurement.cancel(
+            String(extraDocks.id),
+            texts.extraDockCancel,
+            context,
+            all('purchaseOrders', 'cancel'),
+          );
+
+          await reached(70);
+          return { monitorOrder, internOrder };
+        };
+        const { monitorOrder, internOrder } = await seedOpenOrders();
+
+        const seedQueuedOrders = async () => {
+          // More orders across the board (2026-10-05), so each column of the
+          // procurement board holds a few and reads as a working queue rather
+          // than a card per status. None is received: receiving creates devices
+          // and stock, which the rest of the demo accounts for one by one.
+          const queuedOrder = async (order: {
+            readonly description: string;
+            readonly reason: string;
+            readonly departmentId: unknown;
+            readonly neededInDays: number;
+            readonly lines: readonly LineInput[];
+            readonly stage:
+              | 'draft'
+              | 'pendingApproval'
+              | 'approved'
+              | 'ordered'
+              | 'rejected'
+              | 'cancelled';
+            /** The rejection's comment, or the cancellation's reason. */
+            readonly why?: string;
+            /** When it was raised; it was decided the next day. */
+            readonly raisedDaysAgo: number;
+            /** Raised for, and decided by, the importer rather than the staff. */
+            readonly ownerId?: string;
+            readonly approverId?: string;
+            /** Who it is ordered from; the IT reseller unless it says. */
+            readonly vendor?: Row;
+          }): Promise<string> => {
+            await on(-order.raisedDaysAgo);
+            const created = await track(
+              'purchaseOrders',
+              await procurement.create(
+                {
+                  reason: order.reason,
+                  description: order.description,
+                  neededBy: daysFromNow(order.neededInDays),
+                  vendorId: (order.vendor ?? reseller).id,
+                  departmentId: order.departmentId,
+                  ...(order.ownerId ? { ownerId: order.ownerId } : {}),
+                },
+                context,
+                all('purchaseOrders', 'create'),
+              ),
+            );
+            const id = String(created.id);
+            await procurement.setLines(
+              id,
+              order.lines,
+              context,
+              all('purchaseOrders', 'update'),
+            );
+            if (order.stage === 'draft') return id;
+            const decider = order.approverId ?? approverId;
+            await procurement.submit(
+              id,
+              decider,
+              context,
+              all('purchaseOrders', 'submit'),
+            );
+            if (order.stage === 'pendingApproval') return id;
+            await on(-order.raisedDaysAgo + 1);
+            if (
+              (await procurement.get(id, all('purchaseOrders', 'read')))
+                ?.status === 'pendingApproval'
+            )
+              await procurement.decide(
+                id,
+                order.stage === 'rejected' ? 'rejected' : 'approved',
+                order.stage === 'rejected' ? (order.why ?? '') : texts.approval,
+                { actorId: decider, sourceType: 'demo' },
+                all('purchaseOrders', 'approve'),
+              );
+            if (order.stage === 'rejected' || order.stage === 'approved')
+              return id;
+            if (order.stage === 'cancelled') {
+              await procurement.cancel(
+                id,
+                order.why ?? '',
+                context,
+                all('purchaseOrders', 'cancel'),
+              );
+              return id;
+            }
+            await on(-3);
+            await procurement.markOrdered(
+              id,
+              { orderedAt: daysFromNow(-3), expectedAt: daysFromNow(4) },
+              context,
+              all('purchaseOrders', 'order'),
+            );
+            return id;
+          };
+          const line = (
+            itemType: LineItemType,
+            model: Row,
+            quantity: number,
+            unitPrice: number,
+          ): LineInput => ({
+            itemType,
+            modelId: String(model.id),
+            quantity,
+            unitPrice,
+          });
+          // The two drafts are the importer's (2026-10-16), so 解析单据 —
+          // offered only to a draft's 负责人 or writer — is there to try.
+          await queuedOrder({
+            description: texts.itSpareOrder,
+            reason: 'batchReplacement',
+            departmentId: itDept.id,
+            neededInDays: 45,
+            // Most orders carry what goes with the device (2026-10-30).
+            lines: [
+              line('device', thinkpad, 2, 9999),
+              line('accessory', dock, 2, 299),
+              line('consumable', usbCable, 4, 39),
+            ],
+            stage: 'draft',
+            raisedDaysAgo: 3,
+            ownerId: importerId,
+          });
+          await queuedOrder({
+            description: texts.salesPhoneOrder,
+            vendor: more.apple,
+            reason: 'newHire',
+            departmentId: sales.id,
+            neededInDays: 20,
+            lines: [line('device', iphone, 3, 5999)],
+            stage: 'draft',
+            raisedDaysAgo: 2,
+            ownerId: importerId,
+          });
+          const airOrderId = await queuedOrder({
+            description: texts.airOrder,
+            vendor: more.apple,
+            reason: 'newHire',
+            departmentId: rnd.id,
+            neededInDays: 14,
+            lines: [line('device', air, 4, 8999)],
+            stage: 'pendingApproval',
+            raisedDaysAgo: 5,
+            approverId: importerId,
+          });
+          const switchOrderId = await queuedOrder({
+            description: texts.switchOrder,
+            vendor: more.network,
+            reason: 'project',
+            departmentId: itDept.id,
+            neededInDays: 30,
+            lines: [line('device', catalyst, 1, 23000)],
+            stage: 'pendingApproval',
+            raisedDaysAgo: 4,
+          });
+          await queuedOrder({
+            description: texts.printerReplaceOrder,
+            reason: 'faultReplacement',
+            departmentId: itDept.id,
+            neededInDays: 7,
+            lines: [
+              line('device', laserjet, 1, 2899),
+              line('consumable', hpToner, 2, 629),
+            ],
+            stage: 'approved',
+            raisedDaysAgo: 9,
+            ownerId: importerId,
+          });
+          await queuedOrder({
+            description: texts.mouseOrder,
+            vendor: more.office,
+            reason: 'stockReplenishment',
+            departmentId: rnd.id,
+            neededInDays: 10,
+            lines: [
+              line('accessory', mxMaster, 20, 599),
+              line('accessory', mxKeys, 10, 799),
+              line('consumable', usbCable, 20, 39),
+            ],
+            stage: 'approved',
+            raisedDaysAgo: 7,
+          });
+          await queuedOrder({
+            description: texts.ssdOrder,
+            reason: 'stockReplenishment',
+            departmentId: itDept.id,
+            neededInDays: 5,
+            lines: [
+              line('component', ssdModel, 10, 899),
+              line('component', ramModel, 6, 899),
+            ],
+            stage: 'ordered',
+            raisedDaysAgo: 10,
+            ownerId: importerId,
+          });
+          // Placed and waiting for delivery, with one line of every kind an
+          // order can carry — a device, an accessory, a consumable, a
+          // component, a perpetual licence and a subscription — so receiving it
+          // (by hand or from a delivery note) shows every way goods arrive.
+          const software = (
+            itemType: 'perpetual' | 'subscription',
+            product: Row,
+            quantity: number,
+            unitPrice: number,
+          ): LineInput => ({
+            itemType,
+            softwareProductId: String(product.id),
+            quantity,
+            unitPrice,
+          });
+          await queuedOrder({
+            description: texts.desktopOrder,
+            reason: 'newHire',
+            departmentId: sales.id,
+            neededInDays: 12,
+            lines: [
+              line('device', optiplex, 3, 5299),
+              line('accessory', mxKeys, 3, 799),
+              line('consumable', hpToner, 4, 629),
+              line('component', ramModel, 2, 899),
+              software('perpetual', office, 3, 2450),
+              software('subscription', zoom, 3, 1080),
+            ],
+            stage: 'ordered',
+            raisedDaysAgo: 11,
+          });
+          await queuedOrder({
+            description: texts.serverOrder,
+            vendor: more.network,
+            reason: 'project',
+            departmentId: itDept.id,
+            neededInDays: 60,
+            lines: [line('device', poweredge, 2, 68000)],
+            stage: 'rejected',
+            raisedDaysAgo: 14,
+            why: texts.serverRejection,
+          });
+          await queuedOrder({
+            description: texts.headsetRestockOrder,
+            vendor: more.office,
+            reason: 'stockReplenishment',
+            departmentId: sales.id,
+            neededInDays: 15,
+            lines: [line('accessory', zoneVibe, 15, 399)],
+            stage: 'cancelled',
+            raisedDaysAgo: 18,
+            why: texts.headsetCancel,
+          });
+          // The software reseller and the lessor have business too
+          // (2026-10-21): the design team's seats, placed, and the leasing
+          // trial that was turned down.
+          await queuedOrder({
+            description: texts.softwareRenewalOrder,
+            vendor: more.software,
+            reason: 'project',
+            departmentId: rnd.id,
+            neededInDays: 20,
+            lines: [
+              software(
+                'subscription',
+                await seededIn('softwareProducts', 'sp-adobe-creative-cloud'),
+                3,
+                4200,
+              ),
+              software('subscription', figma, 5, 1440),
+            ],
+            // Placed, and due before the designer starts (2026-10-22).
+            stage: 'ordered',
+            raisedDaysAgo: 9,
+          });
+          await queuedOrder({
+            description: texts.leaseOrder,
+            vendor: more.lessor,
+            reason: 'batchReplacement',
+            departmentId: itDept.id,
+            neededInDays: 45,
+            lines: [line('device', thinkpad, 20, 3600)],
+            stage: 'rejected',
+            raisedDaysAgo: 30,
+            why: texts.leaseRejection,
+          });
+
+          await reached(78);
+          // An audit in progress over the third floor.
+          await on(-5);
+          return { airOrderId, switchOrderId };
+        };
+        const { airOrderId, switchOrderId } = await seedQueuedOrders();
+
+        const seedAudits = async () => {
+          const audit = await track(
+            'auditTasks',
+            await audits.create(
+              {
+                name: texts.auditName,
+                scope: { locationIds: [String(floor3.id)] },
+                plannedStart: daysFromNow(-3),
+                plannedEnd: daysFromNow(10),
+                executorIds: [
+                  supportUserId ?? writerId,
+                  ...(importerId ? [importerId] : []),
+                ],
+                notes: texts.auditNotes,
+              },
+              context,
+              all('auditTasks', 'create'),
+            ),
+          );
+          await on(-3);
+          await audits.start(
+            String(audit.id),
+            context,
+            all('auditTasks', 'start'),
+          );
+          const items = await audits.items(String(audit.id));
+          await on(-2);
+          const first = items.find((item) => item.deviceId === laptops[0].id);
+          if (first)
+            await audits.count(
+              String(audit.id),
+              [{ itemId: String(first.id), result: 'matched' }],
+              context,
+              all('auditTasks', 'count'),
+            );
+
+          // A stocktake the leaver is running, and a disposal they raised.
+          // Offboarding is not only equipment: a count named to somebody who has
+          // gone is stalled until another name is on it, and so is a scrapping
+          // nobody can submit. The demo gives the handover half one of each
+          // beside the laptops they answer for.
+          await on(-4);
+          const leaverAudit = await track(
+            'auditTasks',
+            await audits.create(
+              {
+                name: texts.leaverAuditName,
+                scope: { locationIds: [String(warehouse.id)] },
+                plannedStart: daysFromNow(-2),
+                plannedEnd: daysFromNow(12),
+                executorIds: [leaverUserId],
+                // And answers for it, so leaving hands it over like any other
+                // record that still names them.
+                ownerId: leaverUserId,
+                notes: texts.leaverAuditNotes,
+              },
+              context,
+              all('auditTasks', 'create'),
+            ),
+          );
+          await on(-2);
+          await audits.start(
+            String(leaverAudit.id),
+            context,
+            all('auditTasks', 'start'),
+          );
+
+          // Audits in every other state (2026-10-05), so each column of the
+          // audits board holds one. Their scopes keep off the laptops, whose
+          // last count the demo dates 400 days back for the reminder: counting a
+          // device matched stamps it audited today.
+          const auditTask = async (task: {
+            readonly name: string;
+            readonly notes?: string;
+            readonly scope: Row;
+            readonly startIn: number;
+            readonly endIn: number;
+            /** When it was planned. */
+            readonly createdIn: number;
+          }): Promise<string> => {
+            await on(task.createdIn);
+            return String(
+              (
+                await track(
+                  'auditTasks',
+                  await audits.create(
+                    {
+                      name: task.name,
+                      scope: task.scope,
+                      plannedStart: daysFromNow(task.startIn),
+                      plannedEnd: daysFromNow(task.endIn),
+                      executorIds: [supportUserId ?? writerId],
+                      notes: task.notes ?? null,
+                    },
+                    context,
+                    all('auditTasks', 'create'),
+                  ),
+                )
+              ).id,
+            );
+          };
+          const itemOf = async (taskId: string, deviceId: unknown) =>
+            String(
+              (await audits.items(taskId)).find(
+                (item) => item.deviceId === String(deviceId),
+              )?.id,
+            );
+          const countIn = (taskId: string, entries: readonly CountInput[]) =>
+            audits.count(taskId, entries, context, all('auditTasks', 'count'));
+          // Two planned for later.
+          await auditTask({
+            name: texts.q4AuditName,
+            notes: texts.q4AuditNotes,
+            scope: { locationIds: [String(floor3.id)] },
+            startIn: 20,
+            endIn: 30,
+            createdIn: -8,
+          });
+          await auditTask({
+            name: texts.japanAuditName,
+            notes: texts.japanAuditNotes,
+            scope: { locationIds: [String(japan.id)] },
+            startIn: 40,
+            endIn: 55,
+            createdIn: -12,
+          });
+          // One finished with differences to settle: a phone found elsewhere,
+          // and the printer nobody counted, which finishing marks not found.
+          const diffAudit = await auditTask({
+            name: texts.diffAuditName,
+            scope: {
+              deviceIds: [deskPc.id, mobile.id, officePrinter.id].map(String),
+            },
+            startIn: -6,
+            endIn: -1,
+            createdIn: -8,
+          });
+          await on(-6);
+          await audits.start(diffAudit, context, all('auditTasks', 'start'));
+          await on(-2);
+          await countIn(diffAudit, [
+            { itemId: await itemOf(diffAudit, deskPc.id), result: 'matched' },
+            {
+              itemId: await itemOf(diffAudit, mobile.id),
+              result: 'mismatch',
+              actualLocationId: String(serverRoom.id),
+            },
+          ]);
+          await on(-1);
+          await audits.finish(diffAudit, context, all('auditTasks', 'finish'));
+          // Two completed last quarter: one all matched, one whose difference
+          // was looked at and left as it was.
+          const roomAudit = await auditTask({
+            name: texts.serverRoomAuditName,
+            scope: { locationIds: [String(serverRoom.id)] },
+            startIn: -100,
+            endIn: -90,
+            createdIn: -105,
+          });
+          await on(-99);
+          await audits.start(roomAudit, context, all('auditTasks', 'start'));
+          await on(-95);
+          await countIn(
+            roomAudit,
+            (await audits.items(roomAudit)).map((item) => ({
+              itemId: String(item.id),
+              result: 'matched',
+            })),
+          );
+          await on(-92);
+          await audits.finish(roomAudit, context, all('auditTasks', 'finish'));
+          const monitorAudit = await auditTask({
+            name: texts.monitorAuditName,
+            scope: { deviceIds: monitors.map((row) => String(row.id)) },
+            startIn: -95,
+            endIn: -88,
+            createdIn: -100,
+          });
+          await on(-94);
+          await audits.start(monitorAudit, context, all('auditTasks', 'start'));
+          const monitorItems = await audits.items(monitorAudit);
+          await on(-90);
+          await countIn(
+            monitorAudit,
+            monitorItems.map((item, index) =>
+              index === 0
+                ? {
+                    itemId: String(item.id),
+                    result: 'mismatch',
+                    actualLocationId: String(serverRoom.id),
+                  }
+                : { itemId: String(item.id), result: 'matched' },
+            ),
+          );
+          await on(-89);
+          await audits.finish(
+            monitorAudit,
+            context,
+            all('auditTasks', 'finish'),
+          );
+          await on(-88);
+          await audits.resolve(
+            monitorAudit,
+            [
+              {
+                itemId: String(monitorItems[0]?.id),
+                resolution: 'markVerified',
+              },
+            ],
+            context,
+            all('auditTasks', 'resolve'),
+          );
+          // The service stamps the start and the completion today; these two
+          // ran last quarter, so their dates are moved back to it.
+          for (const [taskId, startedDaysAgo, completedDaysAgo] of [
+            [roomAudit, 99, 92],
+            [monitorAudit, 94, 89],
+          ] as const)
+            await database
+              .query()
+              .updateTable('auditTasks')
+              .set({
+                startedAt: new Date(Date.now() - startedDaysAgo * DAY),
+                completedAt: new Date(Date.now() - completedDaysAgo * DAY),
+              })
+              .where('id', '=', taskId)
+              .execute();
+          // And one called off part way: a task not yet started is deleted
+          // rather than cancelled, so this one was started first.
+          const spotAudit = await auditTask({
+            name: texts.spotAuditName,
+            scope: { locationIds: [String(warehouse.id)] },
+            startIn: -4,
+            endIn: -3,
+            createdIn: -6,
+          });
+          await on(-4);
+          await audits.start(spotAudit, context, all('auditTasks', 'start'));
+          await on(-3);
+          await audits.cancel(
+            spotAudit,
+            texts.spotAuditCancel,
+            context,
+            all('auditTasks', 'cancel'),
+          );
+          const swollenLaptop = await device({
+            modelId: latitude.id,
+            serialNo: '7YQ2K75',
+            name: 'SH-LT-009',
+            locationId: warehouse.id,
+            departmentId: sales.id,
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-1480),
+            purchasePrice: 8999,
+            warrantyEndDate: daysFromNow(-120),
+            attributes: {
+              os: 'Windows 11 23H2',
+              cpu: 'Intel Core i5-1335U',
+              memory: '16 GB',
+              storage: '512 GB',
+              macAddress: 'b0:4f:13:20:03:03',
+              hostname: 'SH-LT-009',
+              screenSize: '14',
+            },
+          });
+          // The sales manager's laptop until her desktop came, then a spare.
+          await assign(swollenLaptop.id, wangFang.id, -1475);
+          await giveBack(swollenLaptop.id, -500);
+          // Sent out with its swollen battery, quoted at more than it is
+          // worth, and turned into a disposal (2026-10-23): the demo's 改为报废,
+          // and how the device came to the draft below.
+          await on(-12);
+          return { audit, swollenLaptop };
+        };
+        const { audit, swollenLaptop } = await seedAudits();
+
+        const seedRepairHistory = async () => {
+          const swollenRepair = await track(
+            'repairs',
+            await repairs.create(
+              {
+                deviceId: String(swollenLaptop.id),
+                method: 'sendOut',
+                vendorId: String(repairShop.id),
+                faultDescription: texts.repairFault,
+                faultCategory: 'battery',
+                sentAt: daysFromNow(-12),
+                expectedReturnAt: daysFromNow(-5),
+                // The importing account's (2026-10-23), as are three of the
+                // finished ones above.
+                ownerId: importerId ?? supportUserId ?? writerId,
+              },
+              context,
+              all('repairs', 'create'),
+            ),
+          );
+          await on(-10);
+          await repairs.update(
+            String(swollenRepair.id),
+            {
+              quoteAmount: price(1280),
+              quoteNotes: texts.swollenQuoteWork,
+              quotedAt: daysFromNow(-10),
+              quoteRecommendation: 'replace',
+              quoteReasons: texts.swollenQuoteReasons,
+              quoteDecision: 'replace',
+            },
+            context,
+            all('repairs', 'update'),
+          );
+          await repairs.complete(
+            String(swollenRepair.id),
+            {
+              result: 'scrapped',
+              disposition: 'dispose',
+              actualReturnAt: daysFromNow(-10),
+              // In the register's own currency, as the quote was.
+              notes: texts.swollenScrapped.replace(
+                '{quote}',
+                `${asText(swollenLaptop.currency) ?? 'CNY'} ${price(1280).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+              ),
+            },
+            {
+              actorId: importerId ?? supportUserId ?? writerId,
+              sourceType: 'demo',
+            },
+            all('repairs', 'complete'),
+          );
+          await on(-5);
+          await track(
             'disposals',
             await disposals.create(
-              { ...story.input, requestedAt: daysFromNow(requested) },
+              {
+                method: 'scrap',
+                reason: 'damaged',
+                requestedAt: daysFromNow(-5),
+                description: texts.leaverDisposal,
+                deviceIds: [String(swollenLaptop.id)],
+                recipientVendorId: String(recycler.id),
+                dataWipe: 'wiped',
+                wipeMethod: 'erase',
+                // Raised by the leaver and never submitted: a request nobody
+                // else may file or withdraw until it is handed over.
+                ownerId: leaverUserId,
+              },
               context,
               all('disposals', 'create'),
             ),
           );
-          const id = String(created.id);
+
+          await reached(85);
+          // A disposal draft for the last monitor.
+          await on(-2);
+          await track(
+            'disposals',
+            await disposals.create(
+              {
+                method: 'scrap',
+                reason: 'damaged',
+                requestedAt: daysFromNow(-2),
+                description: texts.disposalDescription,
+                deviceIds: [String(monitors[2].id)],
+                recipientVendorId: String(recycler.id),
+                // A monitor holds nothing to wipe.
+                dataWipe: 'notRequired',
+                // The importer's (2026-10-23), so its own 报废 has a draft to
+                // carry on with.
+                ...(importerId ? { ownerId: importerId } : {}),
+              },
+              context,
+              all('disposals', 'create'),
+            ),
+          );
+
+          // A disposal waiting for a decision, so the 待我审批 view has
+          // something in it: the old printer, past its warranty.
+          await on(-4);
+          const printerDisposal = await track(
+            'disposals',
+            await disposals.create(
+              {
+                method: 'scrap',
+                reason: 'endOfLife',
+                requestedAt: daysFromNow(-4),
+                description: texts.disposalPrinter,
+                deviceIds: [String(officePrinter.id)],
+                recipientVendorId: String(recycler.id),
+                dataWipe: 'notRequired',
+              },
+              context,
+              all('disposals', 'create'),
+            ),
+          );
+          await on(-3);
           await disposals.submit(
-            id,
+            String(printerDisposal.id),
+            importerId ?? approverId,
+            context,
+            all('disposals', 'submit'),
+          );
+
+          // Approved and waiting to be carried out, which is the state the
+          // 待执行报废 card reads. Without one the card is always empty and
+          // the demo shows only half of the disposal's life.
+          const brokenMonitor = await device({
+            modelId: u2723.id,
+            serialNo: 'CN0F5K7Y3009',
+            name: 'SH-MON-009',
+            locationId: warehouse.id,
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-1400),
+            purchasePrice: 4299,
+            warrantyEndDate: daysFromNow(-305),
+            attributes: {
+              screenSize: '27',
+              resolution: '3840×2160',
+              inputs: 'HDMI, DisplayPort, USB-C',
+            },
+          });
+          // On the R&D engineer's desk until her current monitor came.
+          await assign(brokenMonitor.id, liNa.id, -1140);
+          await giveBack(brokenMonitor.id, -296);
+          await on(-9);
+          const monitorDisposal = await track(
+            'disposals',
+            await disposals.create(
+              {
+                method: 'scrap',
+                reason: 'damaged',
+                requestedAt: daysFromNow(-9),
+                description: texts.disposalDescription,
+                deviceIds: [String(brokenMonitor.id)],
+                recipientVendorId: String(recycler.id),
+                dataWipe: 'notRequired',
+                ...(importerId ? { ownerId: importerId } : {}),
+              },
+              context,
+              all('disposals', 'create'),
+            ),
+          );
+          await disposals.submit(
+            String(monitorDisposal.id),
             approverId,
             context,
             all('disposals', 'submit'),
           );
-          await on(decided);
+          await on(-8);
           if (
-            (await disposals.get(id, all('disposals', 'read')))?.status ===
-            'pendingApproval'
+            (
+              await disposals.get(
+                String(monitorDisposal.id),
+                all('disposals', 'read'),
+              )
+            )?.status === 'pendingApproval'
           )
             await disposals.decide(
-              id,
-              story.decision,
-              story.comment,
+              String(monitorDisposal.id),
+              'approved',
+              texts.disposalApproval,
               { actorId: approverId, sourceType: 'demo' },
               all('disposals', 'approve'),
             );
-          if (story.execution && executed !== undefined) {
-            await on(executed);
-            await disposals.execute(
-              id,
-              { ...story.execution, disposedAt: daysFromNow(executed) },
-              context,
-              all('disposals', 'execute'),
+
+          // A laptop whose life is over: sold to the recycler through a
+          // disposal that went all the way — submitted, approved, executed —
+          // so the register holds a device in its final state with the paper
+          // trail behind it.
+          const retiredLaptop = await device({
+            modelId: latitude.id,
+            serialNo: '7YQ2K60',
+            name: 'SH-LT-008',
+            locationId: warehouse.id,
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-1900),
+            purchasePrice: 7999,
+            warrantyEndDate: daysFromNow(-805),
+            attributes: {
+              os: 'Windows 10 22H2',
+              cpu: 'Intel Core i5-8265U',
+              memory: '8 GB',
+              storage: '256 GB',
+              macAddress: 'b0:4f:13:20:01:08',
+              hostname: 'SH-LT-008',
+              screenSize: '14',
+            },
+          });
+          // Bought before the register, as the others of its day.
+          await enterHistoricalOrders([String(retiredLaptop.id)]);
+          // The second asset manager's laptop for four years, until her
+          // MacBook Pro came.
+          await assign(retiredLaptop.id, writer.id, -1395);
+          // Repaired three times while she had it (2026-10-22), each dearer
+          // than the last: why it was sold rather than mended again.
+          for (const entry of [
+            {
+              method: 'internal' as const,
+              fault: texts.repairKeyboard,
+              faultCategory: 'keyboard' as const,
+              sentDays: -1100,
+              returnDays: -1097,
+              cost: 380,
+            },
+            {
+              method: 'sendOut' as const,
+              vendorId: String(repairShop.id),
+              fault: texts.repairFault,
+              faultCategory: 'battery' as const,
+              sentDays: -760,
+              returnDays: -752,
+              cost: 680,
+              // The shop's quotes, weighed and taken (2026-10-23).
+              quote: {
+                amount: 680,
+                work: texts.batteryQuoteWork,
+                reasons: texts.batteryQuoteReasons,
+              },
+            },
+            {
+              method: 'sendOut' as const,
+              vendorId: String(repairShop.id),
+              fault: texts.repairScreen,
+              faultCategory: 'screen' as const,
+              sentDays: -560,
+              returnDays: -548,
+              cost: 1200,
+              quote: {
+                amount: 1200,
+                work: texts.screenQuoteWork,
+                reasons: texts.screenQuoteReasons,
+              },
+            },
+          ]) {
+            await on(entry.sentDays);
+            const repair = await track(
+              'repairs',
+              await repairs.create(
+                {
+                  deviceId: String(retiredLaptop.id),
+                  method: entry.method,
+                  vendorId: 'vendorId' in entry ? entry.vendorId : null,
+                  faultDescription: entry.fault,
+                  faultCategory: entry.faultCategory,
+                  sentAt: daysFromNow(entry.sentDays),
+                  expectedReturnAt: daysFromNow(entry.returnDays),
+                  ownerId: supportUserId ?? writerId,
+                },
+                context,
+                all('repairs', 'create'),
+              ),
             );
+            // Quoted two days in, advised and decided on before the work.
+            const quote = 'quote' in entry ? entry.quote : undefined;
+            if (quote) {
+              await on(entry.sentDays + 2);
+              await repairs.update(
+                String(repair.id),
+                {
+                  quoteAmount: price(quote.amount),
+                  quoteNotes: quote.work,
+                  quotedAt: daysFromNow(entry.sentDays + 2),
+                  quoteRecommendation: 'repair',
+                  quoteReasons: quote.reasons,
+                  quoteDecision: 'repair',
+                },
+                context,
+                all('repairs', 'update'),
+              );
+            }
+            await on(entry.returnDays);
+            await repairs.complete(
+              String(repair.id),
+              {
+                result: 'repaired',
+                disposition: 'return',
+                actualReturnAt: daysFromNow(entry.returnDays),
+                cost: entry.cost,
+                notes: null,
+              },
+              supportContext,
+              all('repairs', 'complete'),
+            );
+          }
+          await giveBack(retiredLaptop.id, -421);
+          await on(-35);
+          return { printerDisposal, retiredLaptop };
+        };
+        const { printerDisposal, retiredLaptop } = await seedRepairHistory();
+
+        const seedDisposals = async () => {
+          const sale = await track(
+            'disposals',
+            await disposals.create(
+              {
+                method: 'sale',
+                reason: 'endOfLife',
+                // Requested well before it was carried out, so the card reads
+                // request → execution in order.
+                requestedAt: daysFromNow(-35),
+                description: texts.disposalEndOfLife,
+                deviceIds: [String(retiredLaptop.id)],
+                recipientVendorId: String(recycler.id),
+              },
+              context,
+              all('disposals', 'create'),
+            ),
+          );
+          const saleId = String(sale.id);
+          await disposals.submit(
+            saleId,
+            approverId,
+            context,
+            all('disposals', 'submit'),
+          );
+          await on(-30);
+          if (
+            (await disposals.get(saleId, all('disposals', 'read')))?.status ===
+            'pendingApproval'
+          )
+            await disposals.decide(
+              saleId,
+              'approved',
+              texts.disposalApproval,
+              { actorId: approverId, sourceType: 'demo' },
+              all('disposals', 'approve'),
+            );
+          await on(-20);
+          await disposals.execute(
+            saleId,
+            {
+              disposedAt: daysFromNow(-20),
+              proceeds: 800,
+              recipientVendorId: String(recycler.id),
+              dataWipe: 'wiped',
+              wipeMethod: 'erase',
+            },
+            context,
+            all('disposals', 'execute'),
+          );
+
+          // More disposals (2026-10-23), so the list has every outcome and
+          // more than one way out: a batch of old laptops scrapped with their
+          // disks destroyed, two old monitors given to a school, and a young
+          // laptop the approver turned down.
+          const oldLaptops: Row[] = [];
+          for (let index = 0; index < 3; index += 1) {
+            oldLaptops.push(
+              await device({
+                modelId: latitude.id,
+                serialNo: `5HX2K7${index}`,
+                name: `SH-LT-07${index}`,
+                locationId: warehouse.id,
+                departmentId: sales.id,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-1900 + index * 10),
+                purchasePrice: 7499,
+                warrantyEndDate: daysFromNow(-800),
+              }),
+            );
+          }
+          const oldMonitors: Row[] = [];
+          for (let index = 0; index < 2; index += 1) {
+            oldMonitors.push(
+              await device({
+                modelId: u2723.id,
+                serialNo: `CN0F5K7Y${3900 + index}`,
+                name: `SH-MON-02${index + 1}`,
+                locationId: warehouse.id,
+                vendorId: reseller.id,
+                purchaseDate: daysFromNow(-2100),
+                purchasePrice: 2899,
+                warrantyEndDate: daysFromNow(-1000),
+              }),
+            );
+          }
+          const youngLaptop = await device({
+            modelId: latitude.id,
+            serialNo: '5HX2K79',
+            name: 'SH-LT-079',
+            locationId: warehouse.id,
+            departmentId: rnd.id,
+            vendorId: reseller.id,
+            purchaseDate: daysFromNow(-560),
+            purchasePrice: 8999,
+            warrantyEndDate: daysFromNow(535),
+          });
+          // Bought before the register, as the others of their day.
+          await enterHistoricalOrders([
+            ...oldLaptops.map((row) => String(row.id)),
+            ...oldMonitors.map((row) => String(row.id)),
+            String(youngLaptop.id),
+          ]);
+          /** A disposal carried from request to its end. */
+          const disposalStory = async (story: {
+            readonly input: DisposalInput;
+            readonly days: readonly [number, number, number?];
+            readonly decision: 'approved' | 'rejected';
+            readonly comment: string;
+            readonly execution?: ExecuteDisposalInput;
+          }) => {
+            const [requested, decided, executed] = story.days;
+            await on(requested);
+            const created = await track(
+              'disposals',
+              await disposals.create(
+                { ...story.input, requestedAt: daysFromNow(requested) },
+                context,
+                all('disposals', 'create'),
+              ),
+            );
+            const id = String(created.id);
+            await disposals.submit(
+              id,
+              approverId,
+              context,
+              all('disposals', 'submit'),
+            );
+            await on(decided);
+            if (
+              (await disposals.get(id, all('disposals', 'read')))?.status ===
+              'pendingApproval'
+            )
+              await disposals.decide(
+                id,
+                story.decision,
+                story.comment,
+                { actorId: approverId, sourceType: 'demo' },
+                all('disposals', 'approve'),
+              );
+            if (story.execution && executed !== undefined) {
+              await on(executed);
+              await disposals.execute(
+                id,
+                { ...story.execution, disposedAt: daysFromNow(executed) },
+                context,
+                all('disposals', 'execute'),
+              );
+            }
+          };
+          await disposalStory({
+            input: {
+              method: 'scrap',
+              reason: 'endOfLife',
+              description: texts.batchScrap,
+              deviceIds: oldLaptops.map((row) => String(row.id)),
+              recipientVendorId: String(recycler.id),
+              dataWipe: 'notWiped',
+            },
+            days: [-90, -86, -75],
+            decision: 'approved',
+            comment: texts.disposalApproval,
+            execution: {
+              expenses: 150,
+              recipientVendorId: String(recycler.id),
+              dataWipe: 'wiped',
+              wipeMethod: 'physicalDestruction',
+            },
+          });
+          await disposalStory({
+            input: {
+              method: 'donation',
+              reason: 'insufficientPerformance',
+              description: texts.monitorDonation,
+              deviceIds: oldMonitors.map((row) => String(row.id)),
+              recipientName: texts.donationRecipient,
+              dataWipe: 'notRequired',
+            },
+            days: [-60, -58, -50],
+            decision: 'approved',
+            comment: texts.donationApproval,
+            execution: {
+              expenses: 120,
+              recipientName: texts.donationRecipient,
+              dataWipe: 'notRequired',
+            },
+          });
+          await disposalStory({
+            input: {
+              method: 'sale',
+              reason: 'insufficientPerformance',
+              description: texts.youngDisposal,
+              deviceIds: [String(youngLaptop.id)],
+              recipientVendorId: String(recycler.id),
+              dataWipe: 'notWiped',
+            },
+            days: [-15, -13],
+            decision: 'rejected',
+            comment: texts.youngRejection,
+          });
+        };
+        await seedDisposals();
+
+        const seedComments = async () => {
+          // A few comment threads (2026-10-16), so the 动态 of the records
+          // being worked on reads as a team talking, and the importer is
+          // @-mentioned on two of them — which lands in its 通知 — and answers
+          // one itself. Needs the sign-ins: a comment is written by an account.
+          if (dependencies.comments && importerId) {
+            const comments = dependencies.comments;
+            const importerName =
+              (await dependencies.accounts?.describe(actorId))?.name ??
+              'nocobase';
+            const say = (template: string): string =>
+              template
+                .replace('{importer}', importerName)
+                .replace('{leaver}', asText(chenJie.name) ?? '');
+            const comment = async (
+              day: number,
+              author: string | undefined,
+              subjectType: string,
+              subject: Row,
+              body: string,
+              options: { mention?: boolean; replyTo?: string } = {},
+            ): Promise<string> => {
+              await on(day);
+              const written = await comments.add(author ?? writerId, {
+                subjectType,
+                subjectId: String(subject.id),
+                body: say(body),
+                ...(options.mention ? { mentions: [actorId] } : {}),
+                ...(options.replyTo ? { replyToId: options.replyTo } : {}),
+              });
+              return String(written.id);
+            };
+            const monitorAsk = await comment(
+              -14,
+              writerId,
+              'purchaseOrders',
+              monitorOrder,
+              texts.commentMonitorAsk,
+              { mention: true },
+            );
+            await comment(
+              -13,
+              managerUserId,
+              'purchaseOrders',
+              monitorOrder,
+              texts.commentMonitorBudget,
+              { replyTo: monitorAsk },
+            );
+            const auditAsk = await comment(
+              -2,
+              supportUserId,
+              'auditTasks',
+              audit,
+              texts.commentAuditProgress,
+              { mention: true },
+            );
+            await comment(
+              -2,
+              actorId,
+              'auditTasks',
+              audit,
+              texts.commentAuditReply,
+              { replyTo: auditAsk },
+            );
+            await comment(
+              -4,
+              supportUserId,
+              'disposals',
+              printerDisposal,
+              texts.commentPrinter,
+            );
+            const swollen = await comment(
+              -6,
+              supportUserId,
+              'devices',
+              swollenLaptop,
+              texts.commentSwollen,
+            );
+            await comment(
+              -5,
+              writerId,
+              'devices',
+              swollenLaptop,
+              texts.commentSwollenReply,
+              { replyTo: swollen },
+            );
+            await comment(
+              -3,
+              writerId,
+              'devices',
+              expiredLaptop,
+              texts.commentExpired,
+            );
+            await comment(
+              -9,
+              writerId,
+              'people',
+              chenJie,
+              texts.commentLeaver,
+              {
+                mention: true,
+              },
+            );
+            // And on the master data the demo made (2026-10-16): the reseller's
+            // new account manager, the recycler's certificate, the end of the
+            // hub and a tip for the webcam.
+            const handover = await comment(
+              -611,
+              managerUserId,
+              'vendors',
+              reseller,
+              texts.commentResellerContact
+                .replace('{contact}', vendorNames.reseller.contact)
+                .replace('{newContact}', texts.resellerContact),
+            );
+            await comment(
+              -611,
+              writerId,
+              'vendors',
+              reseller,
+              texts.commentResellerReply,
+              { replyTo: handover },
+            );
+            await comment(
+              -18,
+              supportUserId,
+              'vendors',
+              recycler,
+              texts.commentRecycler,
+            );
+            if (demoMade.has(String(hubModel.id)))
+              await comment(
+                -89,
+                writerId,
+                'models',
+                hubModel,
+                texts.commentHubEnd,
+              );
+            if (demoMade.has(String(webcamModel.id)))
+              await comment(
+                -280,
+                supportUserId,
+                'models',
+                webcamModel,
+                texts.commentWebcam,
+              );
+            // On the categories (2026-10-16). The seeded ones are not the
+            // demo's, so their comments are tracked one by one and go when the
+            // demo is cleared; none mentions or answers anybody, which would
+            // send a notification the clearing could not tell from others on
+            // the same category. The webcam category, when the demo made it,
+            // carries a thread like any record of its own.
+            const onSeeded = async (day: number, id: string, body: string) =>
+              track('historyEvents', {
+                id: await comment(
+                  day,
+                  supportUserId,
+                  'categories',
+                  await seeded(id),
+                  body,
+                ),
+              });
+            await onSeeded(-210, 'cat-laptop', texts.commentLaptopCycle);
+            await onSeeded(-400, 'cat-monitor', texts.commentMonitorRule);
+            await onSeeded(-820, 'cat-phone', texts.commentPhoneRule);
+            if (demoMade.has(String(webcamCat.id))) {
+              const lending = await comment(
+                -650,
+                managerUserId,
+                'categories',
+                webcamCat,
+                texts.commentWebcamCategory,
+              );
+              await comment(
+                -649,
+                writerId,
+                'categories',
+                webcamCat,
+                texts.commentWebcamCategoryReply,
+                { replyTo: lending },
+              );
+            }
           }
         };
-        await disposalStory({
-          input: {
-            method: 'scrap',
-            reason: 'endOfLife',
-            description: texts.batchScrap,
-            deviceIds: oldLaptops.map((row) => String(row.id)),
-            recipientVendorId: String(recycler.id),
-            dataWipe: 'notWiped',
-          },
-          days: [-90, -86, -75],
-          decision: 'approved',
-          comment: texts.disposalApproval,
-          execution: {
-            expenses: 150,
-            recipientVendorId: String(recycler.id),
-            dataWipe: 'wiped',
-            wipeMethod: 'physicalDestruction',
-          },
-        });
-        await disposalStory({
-          input: {
-            method: 'donation',
-            reason: 'insufficientPerformance',
-            description: texts.monitorDonation,
-            deviceIds: oldMonitors.map((row) => String(row.id)),
-            recipientName: texts.donationRecipient,
-            dataWipe: 'notRequired',
-          },
-          days: [-60, -58, -50],
-          decision: 'approved',
-          comment: texts.donationApproval,
-          execution: {
-            expenses: 120,
-            recipientName: texts.donationRecipient,
-            dataWipe: 'notRequired',
-          },
-        });
-        await disposalStory({
-          input: {
-            method: 'sale',
-            reason: 'insufficientPerformance',
-            description: texts.youngDisposal,
-            deviceIds: [String(youngLaptop.id)],
-            recipientVendorId: String(recycler.id),
-            dataWipe: 'notWiped',
-          },
-          days: [-15, -13],
-          decision: 'rejected',
-          comment: texts.youngRejection,
-        });
+        await seedComments();
 
-        // A few comment threads (2026-10-16), so the 动态 of the records
-        // being worked on reads as a team talking, and the importer is
-        // @-mentioned on two of them — which lands in its 通知 — and answers
-        // one itself. Needs the sign-ins: a comment is written by an account.
-        if (dependencies.comments && importerId) {
-          const comments = dependencies.comments;
-          const importerName =
-            (await dependencies.accounts?.describe(actorId))?.name ??
-            'nocobase';
-          const say = (template: string): string =>
-            template
-              .replace('{importer}', importerName)
-              .replace('{leaver}', asText(chenJie.name) ?? '');
-          const comment = async (
-            day: number,
-            author: string | undefined,
-            subjectType: string,
-            subject: Row,
-            body: string,
-            options: { mention?: boolean; replyTo?: string } = {},
-          ): Promise<string> => {
-            await on(day);
-            const written = await comments.add(author ?? writerId, {
-              subjectType,
-              subjectId: String(subject.id),
-              body: say(body),
-              ...(options.mention ? { mentions: [actorId] } : {}),
-              ...(options.replyTo ? { replyToId: options.replyTo } : {}),
-            });
-            return String(written.id);
-          };
-          const monitorAsk = await comment(
-            -14,
-            writerId,
-            'purchaseOrders',
-            monitorOrder,
-            texts.commentMonitorAsk,
-            { mention: true },
-          );
-          await comment(
-            -13,
-            managerUserId,
-            'purchaseOrders',
-            monitorOrder,
-            texts.commentMonitorBudget,
-            { replyTo: monitorAsk },
-          );
-          const auditAsk = await comment(
-            -2,
-            supportUserId,
-            'auditTasks',
-            audit,
-            texts.commentAuditProgress,
-            { mention: true },
-          );
-          await comment(
-            -2,
-            actorId,
-            'auditTasks',
-            audit,
-            texts.commentAuditReply,
-            { replyTo: auditAsk },
-          );
-          await comment(
-            -4,
-            supportUserId,
-            'disposals',
-            printerDisposal,
-            texts.commentPrinter,
-          );
-          const swollen = await comment(
-            -6,
-            supportUserId,
-            'devices',
-            swollenLaptop,
-            texts.commentSwollen,
-          );
-          await comment(
-            -5,
-            writerId,
-            'devices',
-            swollenLaptop,
-            texts.commentSwollenReply,
-            { replyTo: swollen },
-          );
-          await comment(
-            -3,
-            writerId,
-            'devices',
-            expiredLaptop,
-            texts.commentExpired,
-          );
-          await comment(-9, writerId, 'people', chenJie, texts.commentLeaver, {
-            mention: true,
-          });
-          // And on the master data the demo made (2026-10-16): the reseller's
-          // new account manager, the recycler's certificate, the end of the
-          // hub and a tip for the webcam.
-          const handover = await comment(
-            -611,
-            managerUserId,
-            'vendors',
-            reseller,
-            texts.commentResellerContact
-              .replace('{contact}', vendorNames.reseller.contact)
-              .replace('{newContact}', texts.resellerContact),
-          );
-          await comment(
-            -611,
-            writerId,
-            'vendors',
-            reseller,
-            texts.commentResellerReply,
-            { replyTo: handover },
-          );
-          await comment(
-            -18,
-            supportUserId,
-            'vendors',
-            recycler,
-            texts.commentRecycler,
-          );
-          if (demoMade.has(String(hubModel.id)))
-            await comment(
-              -89,
-              writerId,
-              'models',
-              hubModel,
-              texts.commentHubEnd,
-            );
-          if (demoMade.has(String(webcamModel.id)))
-            await comment(
-              -280,
-              supportUserId,
-              'models',
-              webcamModel,
-              texts.commentWebcam,
-            );
-          // On the categories (2026-10-16). The seeded ones are not the
-          // demo's, so their comments are tracked one by one and go when the
-          // demo is cleared; none mentions or answers anybody, which would
-          // send a notification the clearing could not tell from others on
-          // the same category. The webcam category, when the demo made it,
-          // carries a thread like any record of its own.
-          const onSeeded = async (day: number, id: string, body: string) =>
-            track('historyEvents', {
-              id: await comment(
-                day,
-                supportUserId,
-                'categories',
-                await seeded(id),
-                body,
-              ),
-            });
-          await onSeeded(-210, 'cat-laptop', texts.commentLaptopCycle);
-          await onSeeded(-400, 'cat-monitor', texts.commentMonitorRule);
-          await onSeeded(-820, 'cat-phone', texts.commentPhoneRule);
-          if (demoMade.has(String(webcamCat.id))) {
-            const lending = await comment(
-              -650,
-              managerUserId,
-              'categories',
-              webcamCat,
-              texts.commentWebcamCategory,
-            );
-            await comment(
-              -649,
-              writerId,
-              'categories',
-              webcamCat,
-              texts.commentWebcamCategoryReply,
-              { replyTo: lending },
-            );
-          }
-        }
+        const dateReceipts = async () => {
+          await reached(90);
+          // What follows happens today: the leaver leaves, the joiners are
+          // entered, Intune and Jamf report.
+          await off();
+          // The one who is about to leave is **not** marked left here. Everything
+          // that makes offboarding worth seeing is already in place — they hold
+          // a device in repair that answers to somebody else, a device the
+          // reader answers for, an accessory and a seat, and they are named on
+          // four records — so pressing 标记离职 is what shows the whole of it
+          // happening: the snapshot written, the owners notified, the to-do
+          // appearing, the progress counting down. Generating it already left
+          // would show the aftermath and never the act.
+          //
+          // The cost is that a fresh demo has no 离职资产回收 to-do until
+          // somebody presses the button.
 
-        await reached(90);
-        // What follows happens today: the leaver leaves, the joiners are
-        // entered, Intune and Jamf report.
-        await off();
-        // The one who is about to leave is **not** marked left here. Everything
-        // that makes offboarding worth seeing is already in place — they hold
-        // a device in repair that answers to somebody else, a device the
-        // reader answers for, an accessory and a seat, and they are named on
-        // four records — so pressing 标记离职 is what shows the whole of it
-        // happening: the snapshot written, the owners notified, the to-do
-        // appearing, the progress counting down. Generating it already left
-        // would show the aftermath and never the act.
-        //
-        // The cost is that a fresh demo has no 离职资产回收 to-do until
-        // somebody presses the button.
-
-        // Receiving stamps the arrival date itself — `receivedAt` is a
-        // lifecycle field no operation edits — so every demo order would
-        // otherwise arrive today, including one placed in 2025. The dates are
-        // corrected here instead: an order arrives the day after it was due,
-        // and its receipts are stamped that morning.
-        const receivedOrders = await database
-          .query()
-          .selectFrom('purchaseOrders')
-          .select(['id', 'expectedAt'])
-          .where('receivedAt', 'is not', null)
-          .where(
-            'id',
-            'in',
-            (
-              await database
-                .query()
-                .selectFrom('demoRecords')
-                .select(['recordId'])
-                .where('collection', '=', 'purchaseOrders')
-                .execute<{ recordId: string }>()
-            ).map((row) => row.recordId),
-          )
-          .execute<Row>();
-        // Every received order arrives the day after it was due. The three
-        // most recent get dates of their own as well: their definitions
-        // promise delivery days from now, which for an order already received
-        // would stamp an arrival in the future.
-        // What a receipt wrote — the movement into stock, the new device or
-        // entitlement and its first history line, the order's own lines for
-        // the arrival — moves with the receipt, in the order it was written.
-        // Most arrivals were dated as they were received; these are the ones
-        // whose date is decided only here.
-        const arrivedOn = async (orderId: string, at: string) => {
-          const base = instant(at);
-          const sourced = await database
+          // Receiving stamps the arrival date itself — `receivedAt` is a
+          // lifecycle field no operation edits — so every demo order would
+          // otherwise arrive today, including one placed in 2025. The dates are
+          // corrected here instead: an order arrives the day after it was due,
+          // and its receipts are stamped that morning.
+          const receivedOrders = await database
             .query()
-            .selectFrom('historyEvents')
-            .select(['operationId'])
-            .where('sourceType', '=', 'purchaseOrder')
-            .where('sourceId', '=', orderId)
-            .execute<{ operationId: string | null }>();
-          const operations = [
-            ...new Set(sourced.map((row) => row.operationId).filter(Boolean)),
-          ] as string[];
-          const moved: { table: string; id: string; at: number }[] = [];
-          for (const table of ['historyEvents', 'changeLogs']) {
-            if (operations.length === 0) break;
+            .selectFrom('purchaseOrders')
+            .select(['id', 'expectedAt'])
+            .where('receivedAt', 'is not', null)
+            .where(
+              'id',
+              'in',
+              (
+                await database
+                  .query()
+                  .selectFrom('demoRecords')
+                  .select(['recordId'])
+                  .where('collection', '=', 'purchaseOrders')
+                  .execute<{ recordId: string }>()
+              ).map((row) => row.recordId),
+            )
+            .execute<Row>();
+          // Every received order arrives the day after it was due. The three
+          // most recent get dates of their own as well: their definitions
+          // promise delivery days from now, which for an order already received
+          // would stamp an arrival in the future.
+          // What a receipt wrote — the movement into stock, the new device or
+          // entitlement and its first history line, the order's own lines for
+          // the arrival — moves with the receipt, in the order it was written.
+          // Most arrivals were dated as they were received; these are the ones
+          // whose date is decided only here.
+          const arrivedOn = async (orderId: string, at: string) => {
+            const base = instant(at);
+            const sourced = await database
+              .query()
+              .selectFrom('historyEvents')
+              .select(['operationId'])
+              .where('sourceType', '=', 'purchaseOrder')
+              .where('sourceId', '=', orderId)
+              .execute<{ operationId: string | null }>();
+            const operations = [
+              ...new Set(sourced.map((row) => row.operationId).filter(Boolean)),
+            ] as string[];
+            const moved: { table: string; id: string; at: number }[] = [];
+            for (const table of ['historyEvents', 'changeLogs']) {
+              if (operations.length === 0) break;
+              for (const row of await database
+                .query()
+                .selectFrom(table)
+                .select(['id', 'createdAt'])
+                .where('operationId', 'in', operations)
+                .execute<Row>())
+                moved.push({
+                  table,
+                  id: String(row.id),
+                  at: instant(row.createdAt),
+                });
+            }
             for (const row of await database
               .query()
-              .selectFrom(table)
+              .selectFrom('stockMovements')
               .select(['id', 'createdAt'])
-              .where('operationId', 'in', operations)
+              .where('sourceType', '=', 'purchaseOrder')
+              .where('sourceId', '=', orderId)
               .execute<Row>())
               moved.push({
-                table,
+                table: 'stockMovements',
                 id: String(row.id),
                 at: instant(row.createdAt),
               });
-          }
-          for (const row of await database
-            .query()
-            .selectFrom('stockMovements')
-            .select(['id', 'createdAt'])
-            .where('sourceType', '=', 'purchaseOrder')
-            .where('sourceId', '=', orderId)
-            .execute<Row>())
-            moved.push({
-              table: 'stockMovements',
-              id: String(row.id),
-              at: instant(row.createdAt),
-            });
-          // An order entered with the register wrote nothing of its own.
-          if (moved.length === 0) return;
-          const first = Math.min(...moved.map((row) => row.at));
-          for (const row of moved)
-            await database
-              .query()
-              .updateTable(row.table)
-              .set({ createdAt: new Date(base + (row.at - first) * 1000) })
-              .where('id', '=', row.id)
-              .execute();
-          // A device or entitlement the receipt created was created then.
-          for (const receipt of await database
-            .query()
-            .selectFrom('purchaseReceipts')
-            .select(['generatedType', 'generatedId'])
-            .where('purchaseOrderId', '=', orderId)
-            .execute<Row>()) {
-            const table =
-              receipt.generatedType === 'device'
-                ? 'devices'
-                : receipt.generatedType === 'entitlement'
-                  ? 'entitlements'
-                  : undefined;
-            const generatedId = asText(receipt.generatedId);
-            if (table && generatedId)
+            // An order entered with the register wrote nothing of its own.
+            if (moved.length === 0) return;
+            const first = Math.min(...moved.map((row) => row.at));
+            for (const row of moved)
               await database
                 .query()
-                .updateTable(table)
-                .set({ createdAt: new Date(base) })
-                .where('id', '=', generatedId)
+                .updateTable(row.table)
+                .set({ createdAt: new Date(base + (row.at - first) * 1000) })
+                .where('id', '=', row.id)
                 .execute();
+            // A device or entitlement the receipt created was created then.
+            for (const receipt of await database
+              .query()
+              .selectFrom('purchaseReceipts')
+              .select(['generatedType', 'generatedId'])
+              .where('purchaseOrderId', '=', orderId)
+              .execute<Row>()) {
+              const table =
+                receipt.generatedType === 'device'
+                  ? 'devices'
+                  : receipt.generatedType === 'entitlement'
+                    ? 'entitlements'
+                    : undefined;
+              const generatedId = asText(receipt.generatedId);
+              if (table && generatedId)
+                await database
+                  .query()
+                  .updateTable(table)
+                  .set({ createdAt: new Date(base) })
+                  .where('id', '=', generatedId)
+                  .execute();
+            }
+          };
+          const RECENT_ARRIVALS = [
+            { expectedDaysAgo: 19 },
+            { expectedDaysAgo: 26 },
+            { expectedDaysAgo: 34 },
+          ] as const;
+          const newestFirst = [...receivedOrders].sort((a: Row, b: Row) =>
+            (asText(b.expectedAt) ?? '').localeCompare(
+              asText(a.expectedAt) ?? '',
+            ),
+          );
+          for (const [index, row] of newestFirst
+            .filter((order) => !historicalOrderIds.has(String(order.id)))
+            .entries()) {
+            const late = RECENT_ARRIVALS[index];
+            const expected = late
+              ? daysFromNow(-late.expectedDaysAgo)
+              : asText(row.expectedAt);
+            if (!expected) continue;
+            const arrived = addDays(expected, 1);
+            await database
+              .query()
+              .updateTable('purchaseOrders')
+              .set(
+                late
+                  ? {
+                      orderedAt: addDays(expected, -14),
+                      expectedAt: expected,
+                      receivedAt: arrived,
+                    }
+                  : { receivedAt: arrived },
+              )
+              .where('id', '=', String(row.id))
+              .execute();
+            await database
+              .query()
+              .updateTable('purchaseReceipts')
+              .set({ createdAt: `${arrived}T10:00:00.000` })
+              .where('purchaseOrderId', '=', String(row.id))
+              .execute();
+            await arrivedOn(String(row.id), `${arrived}T10:00:00.000`);
           }
+
+          // 陈杰 left two days ago (2026-10-22; it was today), entered last,
+          // once everything they hold and answer for is in place: a leave date
+          // in the past marks them left the way 标记离职 does — the snapshot
+          // their handover is measured against, their sign-in disabled — so
+          // the 离职交接 to-do opens on a whole handover with nothing done.
+          // Two days back so their laptop's syncs since count as 离职后仍在线
+          // (a sync counts on a later day than the leave date).
+          await on(-2);
+          await masterData.update(
+            'people',
+            String(chenJie.id),
+            { leaveDate: daysFromNow(-2) },
+            writerId,
+            unrestricted('people', 'update'),
+          );
+          await off();
         };
-        const RECENT_ARRIVALS = [
-          { expectedDaysAgo: 19 },
-          { expectedDaysAgo: 26 },
-          { expectedDaysAgo: 34 },
-        ] as const;
-        const newestFirst = [...receivedOrders].sort((a: Row, b: Row) =>
-          (asText(b.expectedAt) ?? '').localeCompare(
-            asText(a.expectedAt) ?? '',
-          ),
-        );
-        for (const [index, row] of newestFirst
-          .filter((order) => !historicalOrderIds.has(String(order.id)))
-          .entries()) {
-          const late = RECENT_ARRIVALS[index];
-          const expected = late
-            ? daysFromNow(-late.expectedDaysAgo)
-            : asText(row.expectedAt);
-          if (!expected) continue;
-          const arrived = addDays(expected, 1);
-          await database
+        await dateReceipts();
+
+        const seedKits = async () => {
+          // Every department has a default 入职配置 (2026-10-06): the seeds give
+          // one to each department but 技术部, and one deleted while trying the
+          // department page stays deleted, since a seed never runs twice. A
+          // department without one gets one here — engineering's for the
+          // engineering departments, else its nearest parent's, else a plain
+          // office kit — tracked like the rest of the demo, so clearing it takes
+          // these with it.
+          const seat = (id: string) => ({ softwareProductId: id, quantity: 1 });
+          const one = (id: string) => ({ modelId: id, quantity: 1 });
+          await seededIn('softwareProducts', 'sp-microsoft-365');
+          const kitItems = {
+            engineering: [
+              one(String(mbp.id)),
+              one(String(u2723.id)),
+              one(String(wd22.id)),
+              one(String(mxKeys.id)),
+              one(String(mxMaster.id)),
+              seat(String(intellij.id)),
+              seat('sp-microsoft-365'),
+              seat(String(zoom.id)),
+            ],
+            office: [
+              one(String(thinkpad.id)),
+              one(String(mxKeys.id)),
+              one(String(mxMaster.id)),
+              seat('sp-microsoft-365'),
+            ],
+          };
+          const ENGINEERING = new Set(['dept-tech', 'dept-rd', 'dept-qa']);
+          // A kit's change is told on its department's history (2026-10-28),
+          // and the departments are seeded, not the demo's: the events its
+          // kits write are marked as the demo's below, so a clear takes them
+          // too instead of leaving 已删除的用户 设置 … 的配置 import after import.
+          const kitEventsBefore = new Set(
+            (
+              await database
+                .query()
+                .selectFrom('historyEvents')
+                .select(['id'])
+                .where('type', '=', 'onboardingKitChanged')
+                .execute<{ id: string }>()
+            ).map((row) => row.id),
+          );
+          const departments = await database
             .query()
-            .updateTable('purchaseOrders')
-            .set(
-              late
-                ? {
-                    orderedAt: addDays(expected, -14),
-                    expectedAt: expected,
-                    receivedAt: arrived,
-                  }
-                : { receivedAt: arrived },
+            .selectFrom('departments')
+            .select(['id', 'name', 'parentId', 'path'])
+            .orderBy('path', 'asc')
+            .execute<Row>();
+          // A default with nothing in it counts as none — 设置本部门默认配置 on
+          // a department with nothing above it to copy starts one empty — and is
+          // filled rather than doubled. That kit is the user's, not the demo's,
+          // so it is not tracked and stays when the demo is cleared.
+          const filled = (items: unknown) =>
+            Array.isArray(items) && items.length > 0;
+          const defaults = new Map<string, unknown>();
+          const emptyDefaults = new Map<string, string>();
+          for (const kit of await database
+            .query()
+            .selectFrom('onboardingKits')
+            .select(['id', 'departmentId', 'position', 'items'])
+            .execute<Row>())
+            if (!asText(kit.position)) {
+              const items = decodeRow(kit).items;
+              if (filled(items)) defaults.set(String(kit.departmentId), items);
+              else emptyDefaults.set(String(kit.departmentId), String(kit.id));
+            }
+          for (const department of departments) {
+            const id = String(department.id);
+            if (defaults.has(id)) continue;
+            let items: unknown = ENGINEERING.has(id)
+              ? kitItems.engineering
+              : undefined;
+            for (
+              let parent = asText(department.parentId);
+              items === undefined && parent;
+              parent = asText(
+                departments.find((row) => String(row.id) === parent)?.parentId,
+              )
             )
-            .where('id', '=', String(row.id))
-            .execute();
-          await database
-            .query()
-            .updateTable('purchaseReceipts')
-            .set({ createdAt: `${arrived}T10:00:00.000` })
-            .where('purchaseOrderId', '=', String(row.id))
-            .execute();
-          await arrivedOn(String(row.id), `${arrived}T10:00:00.000`);
-        }
+              items = defaults.get(parent);
+            items ??= kitItems.office;
+            const empty = emptyDefaults.get(id);
+            if (empty)
+              await masterData.update(
+                'onboardingKits',
+                empty,
+                { items },
+                writerId,
+                all('onboardingKits', 'update'),
+              );
+            else
+              await md('onboardingKits', {
+                name: texts.defaultKit.replace(
+                  '{name}',
+                  String(department.name),
+                ),
+                departmentId: id,
+                items,
+              });
+            defaults.set(id, items);
+          }
+          // Two positions work on something other than their department's kit
+          // (2026-10-16): IT's asset managers on a MacBook Pro rather than IT's
+          // ThinkPad, and without a dock, and the sales manager on a MacBook
+          // Pro rather than an Air. Each position has a kit of its own saying
+          // so, the way Product's designers do, rather than the laptop marked
+          // 不需要 for each of them — so everybody in the demo holds what their
+          // kit asks. A kit the position has already is kept.
+          const positionKit = async (
+            departmentId: unknown,
+            position: string | undefined,
+            name: string,
+            items: unknown[],
+          ) => {
+            if (!position) return;
+            const kits = await database
+              .query()
+              .selectFrom('onboardingKits')
+              .select(['position'])
+              .where('departmentId', '=', String(departmentId))
+              .execute<Row>();
+            const same = (value: unknown) =>
+              (asText(value) ?? '').trim().toLowerCase() ===
+              position.trim().toLowerCase();
+            if (kits.some((kit) => same(kit.position))) return;
+            await md('onboardingKits', { name, departmentId, position, items });
+          };
+          await positionKit(
+            itDept.id,
+            staffSpecs.find((spec) => spec.key === 'approver')?.position,
+            texts.itManagerKit,
+            [
+              one(String(mbp.id)),
+              one(String(u2723.id)),
+              seat('sp-microsoft-365'),
+              seat(String(zoom.id)),
+            ],
+          );
+          await positionKit(
+            sales.id,
+            personNames[2]?.position,
+            texts.salesManagerKit,
+            [
+              one(String(mbp.id)),
+              one(String(iphone.id)),
+              one(String(zoneVibe.id)),
+              seat('sp-microsoft-365'),
+              seat(String(zoom.id)),
+            ],
+          );
 
-        // 陈杰 left two days ago (2026-10-22; it was today), entered last,
-        // once everything they hold and answer for is in place: a leave date
-        // in the past marks them left the way 标记离职 does — the snapshot
-        // their handover is measured against, their sign-in disabled — so
-        // the 离职交接 to-do opens on a whole handover with nothing done.
-        // Two days back so their laptop's syncs since count as 离职后仍在线
-        // (a sync counts on a later day than the leave date).
-        await on(-2);
-        await masterData.update(
-          'people',
-          String(chenJie.id),
-          { leaveDate: daysFromNow(-2) },
-          writerId,
-          unrestricted('people', 'update'),
-        );
-        await off();
-
-        // Every department has a default 入职配置 (2026-10-06): the seeds give
-        // one to each department but 技术部, and one deleted while trying the
-        // department page stays deleted, since a seed never runs twice. A
-        // department without one gets one here — engineering's for the
-        // engineering departments, else its nearest parent's, else a plain
-        // office kit — tracked like the rest of the demo, so clearing it takes
-        // these with it.
-        const seat = (id: string) => ({ softwareProductId: id, quantity: 1 });
-        const one = (id: string) => ({ modelId: id, quantity: 1 });
-        await seededIn('softwareProducts', 'sp-microsoft-365');
-        const kitItems = {
-          engineering: [
-            one(String(mbp.id)),
-            one(String(u2723.id)),
-            one(String(wd22.id)),
-            one(String(mxKeys.id)),
-            one(String(mxMaster.id)),
-            seat(String(intellij.id)),
-            seat('sp-microsoft-365'),
-            seat(String(zoom.id)),
-          ],
-          office: [
-            one(String(thinkpad.id)),
-            one(String(mxKeys.id)),
-            one(String(mxMaster.id)),
-            seat('sp-microsoft-365'),
-          ],
-        };
-        const ENGINEERING = new Set(['dept-tech', 'dept-rd', 'dept-qa']);
-        // A kit's change is told on its department's history (2026-10-28),
-        // and the departments are seeded, not the demo's: the events its
-        // kits write are marked as the demo's below, so a clear takes them
-        // too instead of leaving 已删除的用户 设置 … 的配置 import after import.
-        const kitEventsBefore = new Set(
-          (
+          await reached(95);
+          // 入职准备: joining in five and twelve days (twelve since 2026-10-22,
+          // so the designer's test iPhone still has a day or two to be
+          // ordered), nothing reserved yet. Entered last, once the spare
+          // laptops, monitors, stock and seats exist:
+          // saving a joiner is what sets Asset Steward choosing their equipment
+          // (`onboarding-advisor.ts`), and entered first it found nothing in
+          // stock to choose from, or half of it.
+          const productDept = await seededIn('departments', 'dept-product');
+          // The second joiner is an interaction designer (2026-10-22), a
+          // position of the demo's own: a designer's kit and a test iPhone,
+          // of which none is in stock and none on order — the device
+          // 入职配备 says to buy, beside the seat on its way.
+          const designer = (JOINER_NAMES[locale] ??
+            JOINER_NAMES['en-US'] ??
+            [])[1];
+          await positionKit(
+            productDept.id,
+            designer?.position,
+            texts.interactionDesignerKit,
+            [
+              one(String(mbp.id)),
+              one(String(u2723.id)),
+              one(String(mxMaster.id)),
+              one(String(iphone.id)),
+              seat(String(figma.id)),
+              seat('sp-adobe-creative-cloud'),
+              seat('sp-microsoft-365'),
+              seat(String(zoom.id)),
+            ],
+          );
+          const kitEvents = (
             await database
               .query()
               .selectFrom('historyEvents')
               .select(['id'])
               .where('type', '=', 'onboardingKitChanged')
               .execute<{ id: string }>()
-          ).map((row) => row.id),
-        );
-        const departments = await database
-          .query()
-          .selectFrom('departments')
-          .select(['id', 'name', 'parentId', 'path'])
-          .orderBy('path', 'asc')
-          .execute<Row>();
-        // A default with nothing in it counts as none — 设置本部门默认配置 on
-        // a department with nothing above it to copy starts one empty — and is
-        // filled rather than doubled. That kit is the user's, not the demo's,
-        // so it is not tracked and stays when the demo is cleared.
-        const filled = (items: unknown) =>
-          Array.isArray(items) && items.length > 0;
-        const defaults = new Map<string, unknown>();
-        const emptyDefaults = new Map<string, string>();
-        for (const kit of await database
-          .query()
-          .selectFrom('onboardingKits')
-          .select(['id', 'departmentId', 'position', 'items'])
-          .execute<Row>())
-          if (!asText(kit.position)) {
-            const items = decodeRow(kit).items;
-            if (filled(items)) defaults.set(String(kit.departmentId), items);
-            else emptyDefaults.set(String(kit.departmentId), String(kit.id));
-          }
-        for (const department of departments) {
-          const id = String(department.id);
-          if (defaults.has(id)) continue;
-          let items: unknown = ENGINEERING.has(id)
-            ? kitItems.engineering
-            : undefined;
-          for (
-            let parent = asText(department.parentId);
-            items === undefined && parent;
-            parent = asText(
-              departments.find((row) => String(row.id) === parent)?.parentId,
-            )
           )
-            items = defaults.get(parent);
-          items ??= kitItems.office;
-          const empty = emptyDefaults.get(id);
-          if (empty)
-            await masterData.update(
-              'onboardingKits',
-              empty,
-              { items },
-              writerId,
-              all('onboardingKits', 'update'),
-            );
-          else
-            await md('onboardingKits', {
-              name: texts.defaultKit.replace('{name}', String(department.name)),
-              departmentId: id,
-              items,
-            });
-          defaults.set(id, items);
-        }
-        // Two positions work on something other than their department's kit
-        // (2026-10-16): IT's asset managers on a MacBook Pro rather than IT's
-        // ThinkPad, and without a dock, and the sales manager on a MacBook
-        // Pro rather than an Air. Each position has a kit of its own saying
-        // so, the way Product's designers do, rather than the laptop marked
-        // 不需要 for each of them — so everybody in the demo holds what their
-        // kit asks. A kit the position has already is kept.
-        const positionKit = async (
-          departmentId: unknown,
-          position: string | undefined,
-          name: string,
-          items: unknown[],
-        ) => {
-          if (!position) return;
-          const kits = await database
-            .query()
-            .selectFrom('onboardingKits')
-            .select(['position'])
-            .where('departmentId', '=', String(departmentId))
-            .execute<Row>();
-          const same = (value: unknown) =>
-            (asText(value) ?? '').trim().toLowerCase() ===
-            position.trim().toLowerCase();
-          if (kits.some((kit) => same(kit.position))) return;
-          await md('onboardingKits', { name, departmentId, position, items });
-        };
-        await positionKit(
-          itDept.id,
-          staffSpecs.find((spec) => spec.key === 'approver')?.position,
-          texts.itManagerKit,
-          [
-            one(String(mbp.id)),
-            one(String(u2723.id)),
-            seat('sp-microsoft-365'),
-            seat(String(zoom.id)),
-          ],
-        );
-        await positionKit(
-          sales.id,
-          personNames[2]?.position,
-          texts.salesManagerKit,
-          [
-            one(String(mbp.id)),
-            one(String(iphone.id)),
-            one(String(zoneVibe.id)),
-            seat('sp-microsoft-365'),
-            seat(String(zoom.id)),
-          ],
-        );
-
-        await reached(95);
-        // 入职准备: joining in five and twelve days (twelve since 2026-10-22,
-        // so the designer's test iPhone still has a day or two to be
-        // ordered), nothing reserved yet. Entered last, once the spare
-        // laptops, monitors, stock and seats exist:
-        // saving a joiner is what sets Asset Steward choosing their equipment
-        // (`onboarding-advisor.ts`), and entered first it found nothing in
-        // stock to choose from, or half of it.
-        const productDept = await seededIn('departments', 'dept-product');
-        // The second joiner is an interaction designer (2026-10-22), a
-        // position of the demo's own: a designer's kit and a test iPhone,
-        // of which none is in stock and none on order — the device
-        // 入职配备 says to buy, beside the seat on its way.
-        const designer = (JOINER_NAMES[locale] ??
-          JOINER_NAMES['en-US'] ??
-          [])[1];
-        await positionKit(
-          productDept.id,
-          designer?.position,
-          texts.interactionDesignerKit,
-          [
-            one(String(mbp.id)),
-            one(String(u2723.id)),
-            one(String(mxMaster.id)),
-            one(String(iphone.id)),
-            seat(String(figma.id)),
-            seat('sp-adobe-creative-cloud'),
-            seat('sp-microsoft-365'),
-            seat(String(zoom.id)),
-          ],
-        );
-        const kitEvents = (
-          await database
-            .query()
-            .selectFrom('historyEvents')
-            .select(['id'])
-            .where('type', '=', 'onboardingKitChanged')
-            .execute<{ id: string }>()
-        )
-          .map((row) => row.id)
-          .filter((id) => !kitEventsBefore.has(id));
-        if (kitEvents.length > 0)
-          await database
-            .query()
-            .updateTable('historyEvents')
-            .set({ sourceType: 'demo' })
-            .where('id', 'in', kitEvents)
-            .execute();
-        const joinerIds: string[] = [];
-        for (const [index, entry] of (
-          JOINER_NAMES[locale] ??
-          JOINER_NAMES['en-US'] ??
-          []
-        ).entries()) {
-          const joiner = await md('people', {
-            name: entry.name,
-            employeeNo: `EMP-${String(index + 301).padStart(3, '0')}`,
-            email: `${entry.mail}@northbridge.example`,
-            position: entry.position,
-            departmentId: index === 0 ? rnd.id : productDept.id,
-            locationId: floor3.id,
-            hireDate: daysFromNow(index === 0 ? 5 : 12),
-            // The first is the importer's to equip (2026-10-22), so 入职准备
-            // has a joiner under 待办 → 我的; the other stays with 吴静.
-            ...(index === 0 && importerId
-              ? { onboardingOwnerId: importerId }
-              : {}),
-          });
-          joinerIds.push(String(joiner.id));
-        }
-
-        // What the demo's Intune reports (device sync, 2026-10-14), read in
-        // through the same matching as a real pull, so the devices' pages show
-        // their management platform and the settings page has something to
-        // count without a tenant; 设置 → MDM shows it as connected and pulls
-        // from the demo itself (`device-demo-source.ts`). Most of the laptops
-        // and desktops in use sync daily under their holder. Every situation
-        // MDM 核对 knows is there once (2026-10-15):
-        // - 信息不一致: one silent for seven weeks, one in another person's
-        //   hands, one on the shelf yet online (and one under a person),
-        //   one marked lost yet online again, a disposed one still online
-        //   (critical), and one Intune stopped reporting (a second pull
-        //   leaves it out); one more syncs but is non-compliant and
-        //   unencrypted, which its page shows;
-        // - 只在 MDM: a new laptop of a model on the books, a contractor's
-        //   laptop of a model that is not, a serial two register devices
-        //   share, and a virtual machine with a placeholder serial;
-        // - 已忽略: an employee's own phone (忽略个人设备) and a meeting room
-        //   computer a person kept off the register.
-        if (dependencies.deviceSync) {
-          const demoDeviceIds = (
+            .map((row) => row.id)
+            .filter((id) => !kitEventsBefore.has(id));
+          if (kitEvents.length > 0)
             await database
               .query()
-              .selectFrom('demoRecords')
-              .select(['recordId'])
-              .where('collection', '=', 'devices')
-              .execute<{ recordId: string }>()
-          ).map((row) => row.recordId);
-          const register = await database
-            .query()
-            .selectFrom('devices')
-            .innerJoin('models', 'models.id', 'devices.modelId')
-            .innerJoin('categories', 'categories.id', 'models.categoryId')
-            .leftJoin(
-              'manufacturers',
-              'manufacturers.id',
-              'models.manufacturerId',
-            )
-            .leftJoin('people', 'people.id', 'devices.assigneeId')
-            .select([
-              'devices.id as id',
-              'devices.serialNo as serialNo',
-              'devices.name as name',
-              'devices.status as status',
-              'devices.updatedAt as updatedAt',
-              'devices.assigneeType as assigneeType',
-              'devices.modelId as modelId',
-              'people.email as email',
-              'people.name as personName',
-              'models.name as model',
-              'manufacturers.name as manufacturer',
-              'categories.id as categoryId',
-            ])
-            .where(
-              'devices.id',
-              'in',
-              demoDeviceIds.length ? demoDeviceIds : ['__none__'],
-            )
-            .orderBy('devices.serialNo')
-            .execute();
-          const computers = register.filter(
-            (row) =>
-              ['cat-laptop', 'cat-desktop'].includes(String(row.categoryId)) &&
-              typeof row.serialNo === 'string' &&
-              row.serialNo,
-          );
-          const inUse = computers.filter(
-            (row) => row.status === 'inUse' && row.assigneeType === 'person',
-          );
-          const onShelf = computers.filter((row) => row.status === 'inStock');
-          // A nightly sync at a UTC hour that has not come round yet today
-          // happened the day before; without the step back, a demo imported
-          // in the daytime in China showed syncs dated tomorrow.
-          const syncedAgo = (days: number, hour = 22) => {
-            const at = `${daysFromNow(-days)}T${String(hour).padStart(2, '0')}:10:00.000Z`;
-            return Date.parse(at) <= Date.now()
-              ? at
-              : new Date(Date.parse(at) - DAY).toISOString();
-          };
-          const osOf = (manufacturer: unknown) =>
-            manufacturer === 'Apple'
-              ? { osName: 'macOS', osVersion: '15.6.1' }
-              : { osName: 'Windows', osVersion: '10.0.26100.4946' };
-          const observation = (
-            row: Row,
-            index: number,
-            overrides: Partial<ObservedDevice> = {},
-          ): ObservedDevice => {
-            const externalId = `demo-${String(row.id).slice(0, 8)}-${index}`;
-            return {
+              .updateTable('historyEvents')
+              .set({ sourceType: 'demo' })
+              .where('id', 'in', kitEvents)
+              .execute();
+          const joinerIds: string[] = [];
+          for (const [index, entry] of (
+            JOINER_NAMES[locale] ??
+            JOINER_NAMES['en-US'] ??
+            []
+          ).entries()) {
+            const joiner = await md('people', {
+              name: entry.name,
+              employeeNo: `EMP-${String(index + 301).padStart(3, '0')}`,
+              email: `${entry.mail}@northbridge.example`,
+              position: entry.position,
+              departmentId: index === 0 ? rnd.id : productDept.id,
+              locationId: floor3.id,
+              hireDate: daysFromNow(index === 0 ? 5 : 12),
+              // The first is the importer's to equip (2026-10-22), so 入职准备
+              // has a joiner under 待办 → 我的; the other stays with 吴静.
+              ...(index === 0 && importerId
+                ? { onboardingOwnerId: importerId }
+                : {}),
+            });
+            joinerIds.push(String(joiner.id));
+          }
+          return { joinerIds };
+        };
+        const { joinerIds } = await seedKits();
+
+        const seedDeviceSync = async () => {
+          // What the demo's Intune reports (device sync, 2026-10-14), read in
+          // through the same matching as a real pull, so the devices' pages show
+          // their management platform and the settings page has something to
+          // count without a tenant; 设置 → MDM shows it as connected and pulls
+          // from the demo itself (`device-demo-source.ts`). Most of the laptops
+          // and desktops in use sync daily under their holder. Every situation
+          // MDM 核对 knows is there once (2026-10-15):
+          // - 信息不一致: one silent for seven weeks, one in another person's
+          //   hands, one on the shelf yet online (and one under a person),
+          //   one marked lost yet online again, a disposed one still online
+          //   (critical), and one Intune stopped reporting (a second pull
+          //   leaves it out); one more syncs but is non-compliant and
+          //   unencrypted, which its page shows;
+          // - 只在 MDM: a new laptop of a model on the books, a contractor's
+          //   laptop of a model that is not, a serial two register devices
+          //   share, and a virtual machine with a placeholder serial;
+          // - 已忽略: an employee's own phone (忽略个人设备) and a meeting room
+          //   computer a person kept off the register.
+          if (dependencies.deviceSync) {
+            const demoDeviceIds = (
+              await database
+                .query()
+                .selectFrom('demoRecords')
+                .select(['recordId'])
+                .where('collection', '=', 'devices')
+                .execute<{ recordId: string }>()
+            ).map((row) => row.recordId);
+            const register = await database
+              .query()
+              .selectFrom('devices')
+              .innerJoin('models', 'models.id', 'devices.modelId')
+              .innerJoin('categories', 'categories.id', 'models.categoryId')
+              .leftJoin(
+                'manufacturers',
+                'manufacturers.id',
+                'models.manufacturerId',
+              )
+              .leftJoin('people', 'people.id', 'devices.assigneeId')
+              .select([
+                'devices.id as id',
+                'devices.serialNo as serialNo',
+                'devices.name as name',
+                'devices.status as status',
+                'devices.updatedAt as updatedAt',
+                'devices.assigneeType as assigneeType',
+                'devices.modelId as modelId',
+                'people.email as email',
+                'people.name as personName',
+                'models.name as model',
+                'manufacturers.name as manufacturer',
+                'categories.id as categoryId',
+              ])
+              .where(
+                'devices.id',
+                'in',
+                demoDeviceIds.length ? demoDeviceIds : ['__none__'],
+              )
+              .orderBy('devices.serialNo')
+              .execute();
+            const computers = register.filter(
+              (row) =>
+                ['cat-laptop', 'cat-desktop'].includes(
+                  String(row.categoryId),
+                ) &&
+                typeof row.serialNo === 'string' &&
+                row.serialNo,
+            );
+            const inUse = computers.filter(
+              (row) => row.status === 'inUse' && row.assigneeType === 'person',
+            );
+            const onShelf = computers.filter((row) => row.status === 'inStock');
+            // A nightly sync at a UTC hour that has not come round yet today
+            // happened the day before; without the step back, a demo imported
+            // in the daytime in China showed syncs dated tomorrow.
+            const syncedAgo = (days: number, hour = 22) => {
+              const at = `${daysFromNow(-days)}T${String(hour).padStart(2, '0')}:10:00.000Z`;
+              return Date.parse(at) <= Date.now()
+                ? at
+                : new Date(Date.parse(at) - DAY).toISOString();
+            };
+            const osOf = (manufacturer: unknown) =>
+              manufacturer === 'Apple'
+                ? { osName: 'macOS', osVersion: '15.6.1' }
+                : { osName: 'Windows', osVersion: '10.0.26100.4946' };
+            const observation = (
+              row: Row,
+              index: number,
+              overrides: Partial<ObservedDevice> = {},
+            ): ObservedDevice => {
+              const externalId = `demo-${String(row.id).slice(0, 8)}-${index}`;
+              return {
+                externalId,
+                serialNo: String(row.serialNo),
+                deviceName: String(row.name ?? row.serialNo).slice(0, 60),
+                manufacturer: (row.manufacturer as string | null) ?? null,
+                model: (row.model as string | null) ?? null,
+                ...osOf(row.manufacturer),
+                userPrincipal: (row.email as string | null) ?? null,
+                userName: (row.personName as string | null) ?? null,
+                ownership: 'company',
+                compliance: 'compliant',
+                encrypted: true,
+                wifiMac: null,
+                enrolledAt: `${daysFromNow(-200 - index * 3)}T09:00:00.000Z`,
+                lastSyncAt: syncedAgo(index % 3, 20 + (index % 3)),
+                raw: { id: externalId, demo: true },
+                ...overrides,
+              };
+            };
+            const observed: ObservedDevice[] = inUse.map((row, index) =>
+              observation(row, index),
+            );
+            // Silent for seven weeks: lost, or left in a drawer.
+            if (observed[1])
+              observed[1] = { ...observed[1], lastSyncAt: syncedAgo(49) };
+            // In someone else's hands than the register says.
+            const other = inUse.find(
+              (row, index) => index > 2 && row.email !== inUse[2]?.email,
+            );
+            if (observed[2] && other)
+              observed[2] = {
+                ...observed[2],
+                userPrincipal: (other.email as string | null) ?? null,
+                userName: (other.personName as string | null) ?? null,
+              };
+            // On the shelf, yet syncing every day.
+            if (onShelf[0])
+              observed.push(
+                observation(onShelf[0], observed.length, {
+                  userPrincipal: null,
+                  userName: null,
+                  lastSyncAt: syncedAgo(0),
+                }),
+              );
+            // On the shelf, yet syncing every day under a person (2026-10-22):
+            // handed out without the register knowing, so 分配给 that person.
+            const handedOut = onShelf[1];
+            const holder = inUse[5] ?? inUse[0];
+            if (handedOut && holder)
+              observed.push(
+                observation(handedOut, observed.length, {
+                  userPrincipal: (holder.email as string | null) ?? null,
+                  userName: (holder.personName as string | null) ?? null,
+                  lastSyncAt: syncedAgo(0),
+                }),
+              );
+            // Missing at a stocktake six weeks ago and marked lost, online
+            // again yesterday under a person (2026-10-22): found, in their
+            // hands, so 恢复为库存中 and then 分配给 them. The stock laptop most
+            // recently touched, so the one idle on the shelf (保养提醒's 闲置)
+            // stays.
+            const found = onShelf
+              .slice(2, -2)
+              .sort((a, b) =>
+                String(b.updatedAt).localeCompare(String(a.updatedAt)),
+              )[0];
+            // Someone with one computer and in no other case, so the row
+            // reads as nobody else's (2026-10-22).
+            const taken = new Set(
+              [
+                inUse[1],
+                inUse[2],
+                other,
+                inUse[4],
+                holder,
+                // The non-compliant laptop and the one Intune drops, below.
+                ...inUse
+                  .filter(
+                    (row, index) => index > 2 && row.manufacturer !== 'Apple',
+                  )
+                  .slice(0, 2),
+              ].map((row) => row?.email),
+            );
+            const finder =
+              inUse.find(
+                (row, index) =>
+                  index > 5 &&
+                  !taken.has(row.email) &&
+                  computers.filter((each) => each.email === row.email)
+                    .length === 1,
+              ) ?? inUse[0];
+            if (found) {
+              await on(-42);
+              await devices.markLost(
+                String(found.id),
+                texts.syncLost,
+                context,
+                all('devices', 'markLost'),
+              );
+              await off();
+              observed.push(
+                observation(found, observed.length, {
+                  userPrincipal: (finder?.email as string | null) ?? null,
+                  userName: (finder?.personName as string | null) ?? null,
+                  lastSyncAt: syncedAgo(1),
+                }),
+              );
+            }
+            // Disposed, yet online two days ago: a data risk, raised as critical.
+            const disposed = computers.find((row) => row.status === 'disposed');
+            if (disposed)
+              observed.push(
+                observation(disposed, observed.length, {
+                  userPrincipal: null,
+                  userName: null,
+                  lastSyncAt: syncedAgo(2),
+                }),
+              );
+            // Of the laptops in use that only Intune manages (Jamf takes the
+            // Macs past the third), one is non-compliant and unencrypted, and
+            // one is left out of the second pull below: Intune no longer
+            // reports it.
+            const intuneOnly = inUse
+              .map((row, index) => ({ row, index }))
+              .filter(
+                ({ row, index }) => index > 2 && row.manufacturer !== 'Apple',
+              );
+            const unsafe = intuneOnly[0];
+            if (unsafe)
+              observed[unsafe.index] = {
+                ...observed[unsafe.index],
+                compliance: 'noncompliant',
+                encrypted: false,
+              };
+            const dropped = intuneOnly[1];
+            // The devices behind 信息不一致 answer to different people
+            // (2026-10-17), so its 负责人 column and each person's MDM 跟进
+            // are not all 吴静's: IT support keeps the silent laptop and the
+            // one Intune dropped, the account that imported the demo the one
+            // on the shelf and the disposed one, so its own MDM 核对 has
+            // something to follow up; the laptop in someone else's hands
+            // stays with 吴静. Not the leaver, who is handing things over.
+            const answering: readonly [Row | undefined, string][] = [
+              [inUse[1], supportUserId ?? writerId],
+              [onShelf[0], importerId ?? managerUserId ?? writerId],
+              [disposed, importerId ?? managerUserId ?? writerId],
+              [dropped?.row, supportUserId ?? writerId],
+            ];
+            for (const [row, ownerId] of answering)
+              if (row)
+                await database
+                  .query()
+                  .updateTable('devices')
+                  .set({ ownerId })
+                  .where('id', '=', String(row.id))
+                  .execute();
+            const extra = (
+              externalId: string,
+              values: Partial<ObservedDevice>,
+            ): ObservedDevice => ({
               externalId,
-              serialNo: String(row.serialNo),
-              deviceName: String(row.name ?? row.serialNo).slice(0, 60),
-              manufacturer: (row.manufacturer as string | null) ?? null,
-              model: (row.model as string | null) ?? null,
-              ...osOf(row.manufacturer),
-              userPrincipal: (row.email as string | null) ?? null,
-              userName: (row.personName as string | null) ?? null,
+              serialNo: null,
+              deviceName: null,
+              manufacturer: null,
+              model: null,
+              osName: 'Windows',
+              osVersion: '10.0.26100.4946',
+              userPrincipal: null,
+              userName: null,
               ownership: 'company',
               compliance: 'compliant',
               encrypted: true,
               wifiMac: null,
-              enrolledAt: `${daysFromNow(-200 - index * 3)}T09:00:00.000Z`,
-              lastSyncAt: syncedAgo(index % 3, 20 + (index % 3)),
+              enrolledAt: `${daysFromNow(-12)}T09:00:00.000Z`,
+              lastSyncAt: syncedAgo(0),
               raw: { id: externalId, demo: true },
-              ...overrides,
-            };
-          };
-          const observed: ObservedDevice[] = inUse.map((row, index) =>
-            observation(row, index),
-          );
-          // Silent for seven weeks: lost, or left in a drawer.
-          if (observed[1])
-            observed[1] = { ...observed[1], lastSyncAt: syncedAgo(49) };
-          // In someone else's hands than the register says.
-          const other = inUse.find(
-            (row, index) => index > 2 && row.email !== inUse[2]?.email,
-          );
-          if (observed[2] && other)
-            observed[2] = {
-              ...observed[2],
-              userPrincipal: (other.email as string | null) ?? null,
-              userName: (other.personName as string | null) ?? null,
-            };
-          // On the shelf, yet syncing every day.
-          if (onShelf[0])
+              ...values,
+            });
+            const someone = inUse[4] ?? inUse[0];
             observed.push(
-              observation(onShelf[0], observed.length, {
-                userPrincipal: null,
-                userName: null,
-                lastSyncAt: syncedAgo(0),
+              extra('demo-unregistered-laptop', {
+                serialNo: 'PF5DEMO01',
+                deviceName: 'LAPTOP-PF5DEMO01',
+                manufacturer: 'Lenovo',
+                model: 'ThinkPad T14 Gen 5',
+                userPrincipal: (someone?.email as string | null) ?? null,
+                userName: (someone?.personName as string | null) ?? null,
               }),
-            );
-          // On the shelf, yet syncing every day under a person (2026-10-22):
-          // handed out without the register knowing, so 分配给 that person.
-          const handedOut = onShelf[1];
-          const holder = inUse[5] ?? inUse[0];
-          if (handedOut && holder)
-            observed.push(
-              observation(handedOut, observed.length, {
-                userPrincipal: (holder.email as string | null) ?? null,
-                userName: (holder.personName as string | null) ?? null,
-                lastSyncAt: syncedAgo(0),
-              }),
-            );
-          // Missing at a stocktake six weeks ago and marked lost, online
-          // again yesterday under a person (2026-10-22): found, in their
-          // hands, so 恢复为库存中 and then 分配给 them. The stock laptop most
-          // recently touched, so the one idle on the shelf (保养提醒's 闲置)
-          // stays.
-          const found = onShelf
-            .slice(2, -2)
-            .sort((a, b) =>
-              String(b.updatedAt).localeCompare(String(a.updatedAt)),
-            )[0];
-          // Someone with one computer and in no other case, so the row
-          // reads as nobody else's (2026-10-22).
-          const taken = new Set(
-            [
-              inUse[1],
-              inUse[2],
-              other,
-              inUse[4],
-              holder,
-              // The non-compliant laptop and the one Intune drops, below.
-              ...inUse
-                .filter(
-                  (row, index) => index > 2 && row.manufacturer !== 'Apple',
-                )
-                .slice(0, 2),
-            ].map((row) => row?.email),
-          );
-          const finder =
-            inUse.find(
-              (row, index) =>
-                index > 5 &&
-                !taken.has(row.email) &&
-                computers.filter((each) => each.email === row.email).length ===
-                  1,
-            ) ?? inUse[0];
-          if (found) {
-            await on(-42);
-            await devices.markLost(
-              String(found.id),
-              texts.syncLost,
-              context,
-              all('devices', 'markLost'),
-            );
-            await off();
-            observed.push(
-              observation(found, observed.length, {
-                userPrincipal: (finder?.email as string | null) ?? null,
-                userName: (finder?.personName as string | null) ?? null,
-                lastSyncAt: syncedAgo(1),
-              }),
-            );
-          }
-          // Disposed, yet online two days ago: a data risk, raised as critical.
-          const disposed = computers.find((row) => row.status === 'disposed');
-          if (disposed)
-            observed.push(
-              observation(disposed, observed.length, {
-                userPrincipal: null,
-                userName: null,
-                lastSyncAt: syncedAgo(2),
-              }),
-            );
-          // Of the laptops in use that only Intune manages (Jamf takes the
-          // Macs past the third), one is non-compliant and unencrypted, and
-          // one is left out of the second pull below: Intune no longer
-          // reports it.
-          const intuneOnly = inUse
-            .map((row, index) => ({ row, index }))
-            .filter(
-              ({ row, index }) => index > 2 && row.manufacturer !== 'Apple',
-            );
-          const unsafe = intuneOnly[0];
-          if (unsafe)
-            observed[unsafe.index] = {
-              ...observed[unsafe.index],
-              compliance: 'noncompliant',
-              encrypted: false,
-            };
-          const dropped = intuneOnly[1];
-          // The devices behind 信息不一致 answer to different people
-          // (2026-10-17), so its 负责人 column and each person's MDM 跟进
-          // are not all 吴静's: IT support keeps the silent laptop and the
-          // one Intune dropped, the account that imported the demo the one
-          // on the shelf and the disposed one, so its own MDM 核对 has
-          // something to follow up; the laptop in someone else's hands
-          // stays with 吴静. Not the leaver, who is handing things over.
-          const answering: readonly [Row | undefined, string][] = [
-            [inUse[1], supportUserId ?? writerId],
-            [onShelf[0], importerId ?? managerUserId ?? writerId],
-            [disposed, importerId ?? managerUserId ?? writerId],
-            [dropped?.row, supportUserId ?? writerId],
-          ];
-          for (const [row, ownerId] of answering)
-            if (row)
-              await database
-                .query()
-                .updateTable('devices')
-                .set({ ownerId })
-                .where('id', '=', String(row.id))
-                .execute();
-          const extra = (
-            externalId: string,
-            values: Partial<ObservedDevice>,
-          ): ObservedDevice => ({
-            externalId,
-            serialNo: null,
-            deviceName: null,
-            manufacturer: null,
-            model: null,
-            osName: 'Windows',
-            osVersion: '10.0.26100.4946',
-            userPrincipal: null,
-            userName: null,
-            ownership: 'company',
-            compliance: 'compliant',
-            encrypted: true,
-            wifiMac: null,
-            enrolledAt: `${daysFromNow(-12)}T09:00:00.000Z`,
-            lastSyncAt: syncedAgo(0),
-            raw: { id: externalId, demo: true },
-            ...values,
-          });
-          const someone = inUse[4] ?? inUse[0];
-          observed.push(
-            extra('demo-unregistered-laptop', {
-              serialNo: 'PF5DEMO01',
-              deviceName: 'LAPTOP-PF5DEMO01',
-              manufacturer: 'Lenovo',
-              model: 'ThinkPad T14 Gen 5',
-              userPrincipal: (someone?.email as string | null) ?? null,
-              userName: (someone?.personName as string | null) ?? null,
-            }),
-            extra('demo-personal-phone', {
-              serialNo: 'F2LDEMO02',
-              deviceName: 'iPhone',
-              manufacturer: 'Apple',
-              model: 'iPhone 15',
-              osName: 'iOS',
-              osVersion: '18.6.2',
-              ownership: 'personal',
-              userPrincipal: (someone?.email as string | null) ?? null,
-              userName: (someone?.personName as string | null) ?? null,
-            }),
-            extra('demo-build-vm', {
-              serialNo: 'To be filled by O.E.M.',
-              deviceName: 'BUILD-VM-07',
-              manufacturer: 'Microsoft Corporation',
-              model: 'Virtual Machine',
-              compliance: 'noncompliant',
-              encrypted: false,
-            }),
-            // A model the register does not have, under someone who is not a
-            // person on it: 补登记 can only bring the maker.
-            extra('demo-contractor-laptop', {
-              serialNo: 'DLDEMO03',
-              deviceName: 'LAPTOP-DLDEMO03',
-              manufacturer: 'Dell',
-              model: 'Dell Latitude 7450',
-              userPrincipal: 'li.gong@partner.example',
-              userName: texts.syncContractor,
-            }),
-            // A company laptop of a model the register has, under a company
-            // account that is no person on it (2026-10-21): somebody HR has
-            // not entered yet, so 补登记 cannot hand it to anyone.
-            extra('demo-newcomer-laptop', {
-              serialNo: 'FHDEMO05',
-              deviceName: 'LAPTOP-FHDEMO05',
-              manufacturer: 'Lenovo',
-              model: 'ThinkPad T14 Gen 5',
-              userPrincipal: 'feng.hao@northbridge.example',
-              userName: texts.syncNewcomer,
-            }),
-            // A register device under another serial (2026-10-21): SH-DT-202
-            // had its board replaced and reports the new one, so it is both
-            // only in MDM and only on the register until a person links the
-            // two (关联到已有设备); matching never goes by name.
-            extra('demo-board-swap', {
-              serialNo: 'MJ0K90Q4B7',
-              deviceName: 'SH-DT-202',
-              manufacturer: 'Lenovo',
-              model: 'ThinkCentre M90q Gen 4',
-            }),
-            // Kept off the register by a person, below.
-            extra('demo-meeting-room', {
-              serialNo: 'MRDEMO04',
-              deviceName: 'MEETING-ROOM-01',
-              manufacturer: 'Dell',
-              model: 'OptiPlex 7020 Micro',
-            }),
-          );
-          // The computers on the shelf or at the repairer are on Intune too
-          // (2026-10-16), as a returned laptop stays enrolled, with no user and
-          // a sync weeks back — long enough not to read as 状态不符. Not the
-          // three the cases above use, nor the last two on the shelf: new,
-          // and not set up yet. (A serial two devices share went on 2026-10-16:
-          // the register no longer takes the same serial twice.)
-          const resting = [
-            ...onShelf.slice(2, -2).filter((row) => row !== found),
-            ...computers.filter((row) => row.status === 'inRepair'),
-          ];
-          resting.forEach((row, index) =>
-            observed.push(
-              observation(row, observed.length, {
-                userPrincipal: null,
-                userName: null,
-                lastSyncAt: syncedAgo(21 + index * 6),
-              }),
-            ),
-          );
-          // After leaving (2026-10-22): 陈杰's laptop still syncs, one device
-          // 离职后仍在线 on their card.
-          const leaverMail = asText(chenJie.email);
-          const afterLeaving = (device: ObservedDevice): ObservedDevice =>
-            leaverMail && device.userPrincipal === leaverMail
-              ? { ...device, lastSyncAt: syncedAgo(0) }
-              : device;
-          observed.splice(0, observed.length, ...observed.map(afterLeaving));
-          // Two pulls: the first with every device, the second without the
-          // one Intune stopped reporting, which the second marks gone.
-          for (const batch of [
-            observed,
-            observed.filter((_, index) => index !== dropped?.index),
-          ]) {
-            const run = await dependencies.deviceSync.ingest(
-              'intune',
-              (async function* () {
-                yield batch;
-              })(),
-              'demo',
-              actorId,
-            );
-            await track('deviceSyncRuns', run);
-            if (!dropped) break;
-          }
-          await database
-            .query()
-            .updateTable('managedDevices')
-            .set({
-              matchState: 'ignored',
-              ignoredById: actorId,
-              ignoredAt: new Date(),
-              ignoreReason: texts.syncMeetingRoom,
-            })
-            .where('source', '=', 'intune')
-            .where('externalId', '=', 'demo-meeting-room')
-            .execute();
-          const pulled = await database
-            .query()
-            .selectFrom('managedDevices')
-            .select(['id'])
-            .where('source', '=', 'intune')
-            .where(
-              'externalId',
-              'in',
-              observed.map((device) => device.externalId),
-            )
-            .execute<{ id: string }>();
-          for (const row of pulled) await track('managedDevices', row);
-
-          // The demo's Jamf (step 3, 2026-10-15): the Macs in use, managed by
-          // Jamf as well as Intune — kept off the three Intune shows wrong on
-          // purpose, so Jamf's later word does not put them right — and the
-          // phones in use but one, a test phone on no platform and marked
-          // 不需要纳管 (2026-10-15); the laptops on none stay 只在台账.
-          const jamfMacs = inUse.filter(
-            (row, index) => index > 2 && row.manufacturer === 'Apple',
-          );
-          const phones = register.filter(
-            (row) =>
-              row.categoryId === 'cat-phone' &&
-              row.status === 'inUse' &&
-              typeof row.serialNo === 'string' &&
-              row.serialNo,
-          );
-          const jamfObserved: ObservedDevice[] = [
-            ...jamfMacs.map((row, index) => ({
-              ...observation(row, index),
-              externalId: `computer:demo-${String(row.id).slice(0, 8)}`,
-              compliance: null,
-              lastSyncAt: syncedAgo(index % 2, 23),
-              raw: { id: `demo-${String(row.id).slice(0, 8)}`, demo: true },
-            })),
-            ...phones.slice(1).map((row, index) =>
-              extra(`mobile:demo-${String(row.id).slice(0, 8)}`, {
-                serialNo: String(row.serialNo),
-                deviceName: String(row.name ?? row.serialNo),
+              extra('demo-personal-phone', {
+                serialNo: 'F2LDEMO02',
+                deviceName: 'iPhone',
                 manufacturer: 'Apple',
-                model: (row.model as string | null) ?? null,
+                model: 'iPhone 15',
                 osName: 'iOS',
                 osVersion: '18.6.2',
-                userPrincipal: (row.email as string | null) ?? null,
-                userName: (row.personName as string | null) ?? null,
-                compliance: null,
-                lastSyncAt: syncedAgo(index % 2, 21),
+                ownership: 'personal',
+                userPrincipal: (someone?.email as string | null) ?? null,
+                userName: (someone?.personName as string | null) ?? null,
               }),
-            ),
-          ];
-          if (jamfObserved.length > 0) {
-            // Jamf leaves 陈杰's laptop to Intune, so it is the one device.
-            const jamfBatch = jamfObserved
-              .filter(
-                (device) => !leaverMail || device.userPrincipal !== leaverMail,
-              )
-              .map(afterLeaving);
-            const jamfRun = await dependencies.deviceSync.ingest(
-              'jamf',
-              (async function* () {
-                yield jamfBatch;
-              })(),
-              'demo',
-              actorId,
+              extra('demo-build-vm', {
+                serialNo: 'To be filled by O.E.M.',
+                deviceName: 'BUILD-VM-07',
+                manufacturer: 'Microsoft Corporation',
+                model: 'Virtual Machine',
+                compliance: 'noncompliant',
+                encrypted: false,
+              }),
+              // A model the register does not have, under someone who is not a
+              // person on it: 补登记 can only bring the maker.
+              extra('demo-contractor-laptop', {
+                serialNo: 'DLDEMO03',
+                deviceName: 'LAPTOP-DLDEMO03',
+                manufacturer: 'Dell',
+                model: 'Dell Latitude 7450',
+                userPrincipal: 'li.gong@partner.example',
+                userName: texts.syncContractor,
+              }),
+              // A company laptop of a model the register has, under a company
+              // account that is no person on it (2026-10-21): somebody HR has
+              // not entered yet, so 补登记 cannot hand it to anyone.
+              extra('demo-newcomer-laptop', {
+                serialNo: 'FHDEMO05',
+                deviceName: 'LAPTOP-FHDEMO05',
+                manufacturer: 'Lenovo',
+                model: 'ThinkPad T14 Gen 5',
+                userPrincipal: 'feng.hao@northbridge.example',
+                userName: texts.syncNewcomer,
+              }),
+              // A register device under another serial (2026-10-21): SH-DT-202
+              // had its board replaced and reports the new one, so it is both
+              // only in MDM and only on the register until a person links the
+              // two (关联到已有设备); matching never goes by name.
+              extra('demo-board-swap', {
+                serialNo: 'MJ0K90Q4B7',
+                deviceName: 'SH-DT-202',
+                manufacturer: 'Lenovo',
+                model: 'ThinkCentre M90q Gen 4',
+              }),
+              // Kept off the register by a person, below.
+              extra('demo-meeting-room', {
+                serialNo: 'MRDEMO04',
+                deviceName: 'MEETING-ROOM-01',
+                manufacturer: 'Dell',
+                model: 'OptiPlex 7020 Micro',
+              }),
             );
-            await track('deviceSyncRuns', jamfRun);
-            const jamfPulled = await database
+            // The computers on the shelf or at the repairer are on Intune too
+            // (2026-10-16), as a returned laptop stays enrolled, with no user and
+            // a sync weeks back — long enough not to read as 状态不符. Not the
+            // three the cases above use, nor the last two on the shelf: new,
+            // and not set up yet. (A serial two devices share went on 2026-10-16:
+            // the register no longer takes the same serial twice.)
+            const resting = [
+              ...onShelf.slice(2, -2).filter((row) => row !== found),
+              ...computers.filter((row) => row.status === 'inRepair'),
+            ];
+            resting.forEach((row, index) =>
+              observed.push(
+                observation(row, observed.length, {
+                  userPrincipal: null,
+                  userName: null,
+                  lastSyncAt: syncedAgo(21 + index * 6),
+                }),
+              ),
+            );
+            // After leaving (2026-10-22): 陈杰's laptop still syncs, one device
+            // 离职后仍在线 on their card.
+            const leaverMail = asText(chenJie.email);
+            const afterLeaving = (device: ObservedDevice): ObservedDevice =>
+              leaverMail && device.userPrincipal === leaverMail
+                ? { ...device, lastSyncAt: syncedAgo(0) }
+                : device;
+            observed.splice(0, observed.length, ...observed.map(afterLeaving));
+            // Two pulls: the first with every device, the second without the
+            // one Intune stopped reporting, which the second marks gone.
+            for (const batch of [
+              observed,
+              observed.filter((_, index) => index !== dropped?.index),
+            ]) {
+              const run = await dependencies.deviceSync.ingest(
+                'intune',
+                (async function* () {
+                  yield batch;
+                })(),
+                'demo',
+                actorId,
+              );
+              await track('deviceSyncRuns', run);
+              if (!dropped) break;
+            }
+            await database
+              .query()
+              .updateTable('managedDevices')
+              .set({
+                matchState: 'ignored',
+                ignoredById: actorId,
+                ignoredAt: new Date(),
+                ignoreReason: texts.syncMeetingRoom,
+              })
+              .where('source', '=', 'intune')
+              .where('externalId', '=', 'demo-meeting-room')
+              .execute();
+            const pulled = await database
               .query()
               .selectFrom('managedDevices')
               .select(['id'])
-              .where('source', '=', 'jamf')
+              .where('source', '=', 'intune')
               .where(
                 'externalId',
                 'in',
-                jamfObserved.map((device) => device.externalId),
+                observed.map((device) => device.externalId),
               )
               .execute<{ id: string }>();
-            for (const row of jamfPulled) await track('managedDevices', row);
+            for (const row of pulled) await track('managedDevices', row);
+
+            // The demo's Jamf (step 3, 2026-10-15): the Macs in use, managed by
+            // Jamf as well as Intune — kept off the three Intune shows wrong on
+            // purpose, so Jamf's later word does not put them right — and the
+            // phones in use but one, a test phone on no platform and marked
+            // 不需要纳管 (2026-10-15); the laptops on none stay 只在台账.
+            const jamfMacs = inUse.filter(
+              (row, index) => index > 2 && row.manufacturer === 'Apple',
+            );
+            const phones = register.filter(
+              (row) =>
+                row.categoryId === 'cat-phone' &&
+                row.status === 'inUse' &&
+                typeof row.serialNo === 'string' &&
+                row.serialNo,
+            );
+            const jamfObserved: ObservedDevice[] = [
+              ...jamfMacs.map((row, index) => ({
+                ...observation(row, index),
+                externalId: `computer:demo-${String(row.id).slice(0, 8)}`,
+                compliance: null,
+                lastSyncAt: syncedAgo(index % 2, 23),
+                raw: { id: `demo-${String(row.id).slice(0, 8)}`, demo: true },
+              })),
+              ...phones.slice(1).map((row, index) =>
+                extra(`mobile:demo-${String(row.id).slice(0, 8)}`, {
+                  serialNo: String(row.serialNo),
+                  deviceName: String(row.name ?? row.serialNo),
+                  manufacturer: 'Apple',
+                  model: (row.model as string | null) ?? null,
+                  osName: 'iOS',
+                  osVersion: '18.6.2',
+                  userPrincipal: (row.email as string | null) ?? null,
+                  userName: (row.personName as string | null) ?? null,
+                  compliance: null,
+                  lastSyncAt: syncedAgo(index % 2, 21),
+                }),
+              ),
+            ];
+            if (jamfObserved.length > 0) {
+              // Jamf leaves 陈杰's laptop to Intune, so it is the one device.
+              const jamfBatch = jamfObserved
+                .filter(
+                  (device) =>
+                    !leaverMail || device.userPrincipal !== leaverMail,
+                )
+                .map(afterLeaving);
+              const jamfRun = await dependencies.deviceSync.ingest(
+                'jamf',
+                (async function* () {
+                  yield jamfBatch;
+                })(),
+                'demo',
+                actorId,
+              );
+              await track('deviceSyncRuns', jamfRun);
+              const jamfPulled = await database
+                .query()
+                .selectFrom('managedDevices')
+                .select(['id'])
+                .where('source', '=', 'jamf')
+                .where(
+                  'externalId',
+                  'in',
+                  jamfObserved.map((device) => device.externalId),
+                )
+                .execute<{ id: string }>();
+              for (const row of jamfPulled) await track('managedDevices', row);
+            }
+            const testPhone = phones[0];
+            if (testPhone)
+              await database
+                .query()
+                .insertInto('deviceSyncExemptions')
+                .values({
+                  id: crypto.randomUUID(),
+                  deviceId: String(testPhone.id),
+                  reason: texts.syncTestPhone,
+                  exemptedById: actorId,
+                  createdAt: new Date(),
+                })
+                .execute();
           }
-          const testPhone = phones[0];
-          if (testPhone)
-            await database
-              .query()
-              .insertInto('deviceSyncExemptions')
-              .values({
-                id: crypto.randomUUID(),
-                deviceId: String(testPhone.id),
-                reason: texts.syncTestPhone,
-                exemptedById: actorId,
-                createdAt: new Date(),
-              })
-              .execute();
-        }
+        };
+        await seedDeviceSync();
 
-        // The first joiner's laptop already reserved (2026-10-22), by whoever
-        // equips them: the card opens part-way, one item held and Asset
-        // Steward's picks for the rest.
-        const [firstJoiner] = joinerIds;
-        if (firstJoiner)
-          await devices.reserve(
-            String(cleanSpare.id),
-            {
-              reservedForType: 'person',
-              reservedForId: firstJoiner,
-              reservedUntil: daysFromNow(5),
-            },
-            { actorId: importerId ?? writerId, sourceType: 'demo' },
-            all('devices', 'reserve'),
-          );
+        const seedConversations = async () => {
+          // The first joiner's laptop already reserved (2026-10-22), by whoever
+          // equips them: the card opens part-way, one item held and Asset
+          // Steward's picks for the rest.
+          const [firstJoiner] = joinerIds;
+          if (firstJoiner)
+            await devices.reserve(
+              String(cleanSpare.id),
+              {
+                reservedForType: 'person',
+                reservedForId: firstJoiner,
+                reservedUntil: daysFromNow(5),
+              },
+              { actorId: importerId ?? writerId, sourceType: 'demo' },
+              all('devices', 'reserve'),
+            );
 
-        // What the work agents would have left (2026-10-16), written rather
-        // than asked of a model: reviews of the requests still waiting, the
-        // MDM follow-up on the pulls above, and the joiners' picks.
-        if (dependencies.agents)
-          await writeDemoSuggestions({
-            database,
-            agents: dependencies.agents,
-            locale,
-            actorId,
-            track,
-            requests: {
-              monitorOrder: String(monitorOrder.id),
-              airOrder: airOrderId,
-              switchOrder: switchOrderId,
-              internOrder: String(internOrder.id),
-              printerDisposal: String(printerDisposal.id),
-            },
-            joiners: joinerIds,
-          });
+          // What the work agents would have left (2026-10-16), written rather
+          // than asked of a model: reviews of the requests still waiting, the
+          // MDM follow-up on the pulls above, and the joiners' picks.
+          if (dependencies.agents)
+            await writeDemoSuggestions({
+              database,
+              agents: dependencies.agents,
+              locale,
+              actorId,
+              track,
+              requests: {
+                monitorOrder: String(monitorOrder.id),
+                airOrder: airOrderId,
+                switchOrder: switchOrderId,
+                internOrder: String(internOrder.id),
+                printerDisposal: String(printerDisposal.id),
+              },
+              joiners: joinerIds,
+            });
 
-        // Conversations with Asset Steward about the demo (2026-10-25), so
-        // the chat opens on something to read and the importer on two plans
-        // to confirm, where no model is set up as well (cn and global). The
-        // staff each get the ones their role would have asked.
-        if (dependencies.conversations)
-          await seedDemoConversations({
-            database,
-            conversations: dependencies.conversations,
-            set: DEMO_CONVERSATIONS[locale] ?? EN_US_CONVERSATIONS,
-            currency: settings.currency ?? 'CNY',
-            owners: {
-              importer: actorId,
-              ...(managerUserId ? { approver: managerUserId } : {}),
-              ...(deskManagerUserId ? { writer: deskManagerUserId } : {}),
-              ...(supportUserId ? { support: supportUserId } : {}),
-            },
-            today: isoDate(new Date()),
-            track: async (collection, id) => {
-              await track(collection, { id });
-            },
-          });
+          // Conversations with Asset Steward about the demo (2026-10-25), so
+          // the chat opens on something to read and the importer on two plans
+          // to confirm, where no model is set up as well (cn and global). The
+          // staff each get the ones their role would have asked.
+          if (dependencies.conversations)
+            await seedDemoConversations({
+              database,
+              conversations: dependencies.conversations,
+              set: DEMO_CONVERSATIONS[locale] ?? EN_US_CONVERSATIONS,
+              currency: settings.currency ?? 'CNY',
+              owners: {
+                importer: actorId,
+                ...(managerUserId ? { approver: managerUserId } : {}),
+                ...(deskManagerUserId ? { writer: deskManagerUserId } : {}),
+                ...(supportUserId ? { support: supportUserId } : {}),
+              },
+              today: isoDate(new Date()),
+              track: async (collection, id) => {
+                await track(collection, { id });
+              },
+            });
+        };
+        await seedConversations();
 
         return await this.status();
       } catch (error) {

@@ -594,7 +594,7 @@ function TimelineRow({
     event && named
       ? describeEventParts(event, t, statusEnum, named.slot)
       : undefined;
-  const target = summaryParts?.linked ? named : undefined;
+  const targetRecord = summaryParts?.linked ? named : undefined;
   const linkedDetail = event ? quickActionLinkedDetail(event, t) : '';
   const fieldLabel = (change: ChangeLogEntry) =>
     change.field
@@ -646,6 +646,128 @@ function TimelineRow({
     );
   // Done by a job or a sync rather than a person: quieter still.
   const automatic = item.origin === 'schedule' || item.origin === 'sync';
+  const renderTitle = () => (
+    <span className={cn('text-muted-foreground', compact && 'shrink-0')}>
+      {event
+        ? t(`history.types.${event.type}`, {
+            defaultValue: event.type,
+          })
+        : single
+          ? // A verb before the field (2026-10-22): one entry of a
+            // list added or removed says which, 新增 职位 计数总监;
+            // anything else 修改 扩展字段, its entries following.
+            single.field
+            ? t('history.updatedField', {
+                verb: t(`history.entry.${soleKind ?? 'changed'}`),
+                field: fieldLabel(single),
+              })
+            : fieldLabel(single)
+          : t('history.fieldsChanged', {
+              count: item.changes.length,
+            })}
+    </span>
+  );
+
+  const renderLinkedSummary = (target: NonNullable<typeof targetRecord>) => (
+    // The record the summary names opens where it is named. What
+    // follows the name may be typed — a return's condition — so
+    // it folds like any other summary (2026-10-16).
+    <>
+      {summaryParts?.before}
+      {/* A holder with its kind's icon, as the lists show
+                            one (2026-10-22). */}
+      {holderTypeOf(target.to) ? (
+        <span className='mr-1 inline-flex align-[-2px]'>
+          <HolderIcon type={holderTypeOf(target.to) ?? ''} />
+        </span>
+      ) : null}
+      {/* A place by its whole path (2026-10-22), as the
+                            pickers show it: 上海总部 › 3 楼 › 大会议室. */}
+      {target.to.startsWith('/locations/') ? (
+        <TreePath
+          collection='locations'
+          nodeId={target.to.slice('/locations/'.length)}
+          fallback={
+            <RecordLink to={target.to} className='text-link'>
+              {target.label}
+            </RecordLink>
+          }
+        />
+      ) : (
+        <TargetName to={target.to} label={target.label} />
+      )}
+      {summaryParts?.after ? (
+        <CollapsibleText text={summaryParts.after} />
+      ) : null}
+    </>
+  );
+  const renderEventDetail = () =>
+    event ? (
+      <span className='text-foreground/80'>
+        {event.type === 'quickAction' ? '' : ' '}
+        {targetRecord ? (
+          renderLinkedSummary(targetRecord)
+        ) : (
+          // A note, a cancellation reason, an approver's comment: any
+          // summary may carry what someone typed, so all of them fold.
+          <CollapsibleText text={describeEvent(event, t, statusEnum)} />
+        )}
+        {link ? (
+          <>
+            {' '}
+            <RecordLink to={link.to} className='text-link'>
+              {link.label}
+            </RecordLink>
+            {linkedDetail
+              ? t('history.quick.detailWrap', {
+                  detail: linkedDetail,
+                })
+              : ''}
+          </>
+        ) : null}
+      </span>
+    ) : null;
+
+  const renderFieldChange = () =>
+    single?.field ? (
+      <span className={cn('text-foreground/80', compact && 'flex min-w-0')}>
+        {compact ? null : ' '}
+        <ChangeValue
+          field={fieldByKey.get(single.field)}
+          fieldKey={single.field}
+          oldValue={single.oldValue}
+          newValue={single.newValue}
+          names={names}
+          keyLabels={keyLabels}
+          t={t}
+          compact={compact}
+          kindSaid={Boolean(soleKind)}
+        />
+      </span>
+    ) : null;
+
+  const renderFoldedChanges = () =>
+    folded.length > 0 ? (
+      // Right after the sentence that counts them, the chevron
+      // the folded edits around it use (2026-10-20).
+      <>
+        {' '}
+        <button
+          type='button'
+          aria-expanded={open}
+          aria-label={t(open ? 'history.hideFields' : 'history.showFields')}
+          title={t(open ? 'history.hideFields' : 'history.showFields')}
+          className='inline-flex size-5 items-center justify-center rounded align-middle text-muted-foreground hover:bg-accent hover:text-foreground'
+          onClick={() => setOpen((current) => !current)}
+        >
+          <ChevronDown
+            className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+            aria-hidden='true'
+          />
+        </button>
+      </>
+    ) : null;
+
   return (
     <li className={cn('flex gap-3', nested ? 'py-0.5' : 'py-1.5')}>
       {/* Each line's icon, on no rail: the day headings carry the order. */}
@@ -677,129 +799,10 @@ function TimelineRow({
                     {actor}{' '}
                   </span>
                 ) : null}
-                <span
-                  className={cn('text-muted-foreground', compact && 'shrink-0')}
-                >
-                  {event
-                    ? t(`history.types.${event.type}`, {
-                        defaultValue: event.type,
-                      })
-                    : single
-                      ? // A verb before the field (2026-10-22): one entry of a
-                        // list added or removed says which, 新增 职位 计数总监;
-                        // anything else 修改 扩展字段, its entries following.
-                        single.field
-                        ? t('history.updatedField', {
-                            verb: t(`history.entry.${soleKind ?? 'changed'}`),
-                            field: fieldLabel(single),
-                          })
-                        : fieldLabel(single)
-                      : t('history.fieldsChanged', {
-                          count: item.changes.length,
-                        })}
-                </span>
-                {event ? (
-                  <span className='text-foreground/80'>
-                    {event.type === 'quickAction' ? '' : ' '}
-                    {target ? (
-                      // The record the summary names opens where it is named. What
-                      // follows the name may be typed — a return's condition — so
-                      // it folds like any other summary (2026-10-16).
-                      <>
-                        {summaryParts?.before}
-                        {/* A holder with its kind's icon, as the lists show
-                            one (2026-10-22). */}
-                        {holderTypeOf(target.to) ? (
-                          <span className='mr-1 inline-flex align-[-2px]'>
-                            <HolderIcon type={holderTypeOf(target.to) ?? ''} />
-                          </span>
-                        ) : null}
-                        {/* A place by its whole path (2026-10-22), as the
-                            pickers show it: 上海总部 › 3 楼 › 大会议室. */}
-                        {target.to.startsWith('/locations/') ? (
-                          <TreePath
-                            collection='locations'
-                            nodeId={target.to.slice('/locations/'.length)}
-                            fallback={
-                              <RecordLink to={target.to} className='text-link'>
-                                {target.label}
-                              </RecordLink>
-                            }
-                          />
-                        ) : (
-                          <TargetName to={target.to} label={target.label} />
-                        )}
-                        {summaryParts?.after ? (
-                          <CollapsibleText text={summaryParts.after} />
-                        ) : null}
-                      </>
-                    ) : (
-                      // A note, a cancellation reason, an approver's comment: any
-                      // summary may carry what someone typed, so all of them fold.
-                      <CollapsibleText
-                        text={describeEvent(event, t, statusEnum)}
-                      />
-                    )}
-                    {link ? (
-                      <>
-                        {' '}
-                        <RecordLink to={link.to} className='text-link'>
-                          {link.label}
-                        </RecordLink>
-                        {linkedDetail
-                          ? t('history.quick.detailWrap', {
-                              detail: linkedDetail,
-                            })
-                          : ''}
-                      </>
-                    ) : null}
-                  </span>
-                ) : null}
-                {single?.field ? (
-                  <span
-                    className={cn(
-                      'text-foreground/80',
-                      compact && 'flex min-w-0',
-                    )}
-                  >
-                    {compact ? null : ' '}
-                    <ChangeValue
-                      field={fieldByKey.get(single.field)}
-                      fieldKey={single.field}
-                      oldValue={single.oldValue}
-                      newValue={single.newValue}
-                      names={names}
-                      keyLabels={keyLabels}
-                      t={t}
-                      compact={compact}
-                      kindSaid={Boolean(soleKind)}
-                    />
-                  </span>
-                ) : null}
-                {folded.length > 0 ? (
-                  // Right after the sentence that counts them, the chevron
-                  // the folded edits around it use (2026-10-20).
-                  <>
-                    {' '}
-                    <button
-                      type='button'
-                      aria-expanded={open}
-                      aria-label={t(
-                        open ? 'history.hideFields' : 'history.showFields',
-                      )}
-                      title={t(
-                        open ? 'history.hideFields' : 'history.showFields',
-                      )}
-                      className='inline-flex size-5 items-center justify-center rounded align-middle text-muted-foreground hover:bg-accent hover:text-foreground'
-                      onClick={() => setOpen((current) => !current)}
-                    >
-                      <ChevronDown
-                        className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
-                        aria-hidden='true'
-                      />
-                    </button>
-                  </>
-                ) : null}
+                {renderTitle()}
+                {renderEventDetail()}
+                {renderFieldChange()}
+                {renderFoldedChanges()}
                 {item.origin === 'ai' || item.origin === 'agent' ? (
                   // A tag for what AI wrote (2026-10-20): AI 整理 / 完善, or
                   // a plan Asset Steward proposed, saved by the person named.

@@ -1460,15 +1460,16 @@ export function createOnboardingService(
     });
 
     const lines: OnboardingPlanLine[] = [];
-    for (const item of items) {
+    async function planItem(item: (typeof items)[number]) {
       const modelId = asText(item.modelId);
       const categoryId = asText(item.categoryId);
       const productId = asText(item.softwareProductId);
-      const itemKey = productId
-        ? `softwareProduct:${productId}`
-        : modelId
-          ? `model:${modelId}`
-          : `category:${String(categoryId)}`;
+      const itemKey = kitItemKey();
+      function kitItemKey() {
+        if (productId) return `softwareProduct:${productId}`;
+        if (modelId) return `model:${modelId}`;
+        return `category:${String(categoryId)}`;
+      }
       // What the kit asks, less what is 不需要 of it; never below one,
       // the whole item being `waived`.
       const asks = Math.max(1, Number(item.quantity) || 1);
@@ -1476,9 +1477,13 @@ export function createOnboardingService(
       const required = asks - fewer;
 
       if (productId) {
+        planEntitlement(productId);
+        return;
+      }
+      function planEntitlement(productId: string) {
         const product = facts.products.get(productId);
         // A product since deleted leaves nothing to plan.
-        if (!product) continue;
+        if (!product) return;
         const prepared: PlanThing[] = [];
         seats.forEach((seat, index) => {
           if (prepared.length >= required || usedSeats.has(index)) return;
@@ -1548,35 +1553,36 @@ export function createOnboardingService(
               ...(required > 1 ? { slot: slot++ } : {}),
             };
           };
-          for (const entry of preferred(
-            open,
-            (entry) => String(entry.row.id),
-            picks,
-          )) {
-            if (missing <= 0) break;
-            const byDevice = asText(entry.row.licensingModel) === 'perDevice';
-            // One person holds one seat of a product; a per-device licence
-            // gives one to each of their devices the kit asks it for.
-            do {
-              if (entry.free <= 0) break;
-              entry.free -= 1;
-              proposals.push({
-                type: 'seat',
-                id: String(entry.row.id),
-                label: String(entry.row.name),
-                ...(byDevice
-                  ? perDevice()
-                  : asText(entry.row.kind) === 'subscription'
-                    ? {
-                        needsAccount: true,
-                        ...(email ? { account: email } : {}),
-                      }
-                    : {}),
-                ...advised(picks, String(entry.row.id)),
-              });
-              missing -= 1;
-            } while (byDevice && missing > 0);
+          function seatHolder(byDevice: boolean, row: Row) {
+            if (byDevice) return perDevice();
+            if (asText(row.kind) !== 'subscription') return {};
+            return { needsAccount: true, ...(email ? { account: email } : {}) };
           }
+          function allocateAvailableSeats() {
+            for (const entry of preferred(
+              open,
+              (entry) => String(entry.row.id),
+              picks,
+            )) {
+              if (missing <= 0) break;
+              const byDevice = asText(entry.row.licensingModel) === 'perDevice';
+              // One person holds one seat of a product; a per-device licence
+              // gives one to each of their devices the kit asks it for.
+              do {
+                if (entry.free <= 0) break;
+                entry.free -= 1;
+                proposals.push({
+                  type: 'seat',
+                  id: String(entry.row.id),
+                  label: String(entry.row.name),
+                  ...seatHolder(byDevice, entry.row),
+                  ...advised(picks, String(entry.row.id)),
+                });
+                missing -= 1;
+              } while (byDevice && missing > 0);
+            }
+          }
+          allocateAvailableSeats();
           // Then seats being bought, then those somebody leaving frees.
           const ordered = fromOrders(
             (line) => line.productId === productId,
@@ -1586,24 +1592,27 @@ export function createOnboardingService(
           );
           planned.push(...ordered);
           missing -= plannedCount(ordered);
-          for (const seat of pools.leaverSeats) {
-            if (missing <= 0) break;
-            if (seat.used || seat.productId !== productId) continue;
-            if (seat.availableOn > due) continue;
-            seat.used = true;
-            planned.push({
-              type: 'seat',
-              id: seat.entitlementId,
-              label: seat.name,
-              supply: {
-                kind: 'return',
-                availableOn: seat.availableOn,
-                fromId: seat.fromId,
-                fromName: seat.fromName,
-              },
-            });
-            missing -= 1;
+          function allocateReturningSeats() {
+            for (const seat of pools.leaverSeats) {
+              if (missing <= 0) break;
+              if (seat.used || seat.productId !== productId) continue;
+              if (seat.availableOn > due) continue;
+              seat.used = true;
+              planned.push({
+                type: 'seat',
+                id: seat.entitlementId,
+                label: seat.name,
+                supply: {
+                  kind: 'return',
+                  availableOn: seat.availableOn,
+                  fromId: seat.fromId,
+                  fromName: seat.fromName,
+                },
+              });
+              missing -= 1;
+            }
           }
+          allocateReturningSeats();
         }
         const existing = pools.entitlements.find(
           (entry) => asText(entry.row.softwareProductId) === productId,
@@ -1630,7 +1639,6 @@ export function createOnboardingService(
             ...(withCandidates ? { candidates } : {}),
           }),
         );
-        continue;
       }
 
       // A model, or a category: what kind of thing it is follows its
@@ -1640,7 +1648,7 @@ export function createOnboardingService(
         : categoryId
           ? pools.categories.find((row) => String(row.id) === categoryId)
           : undefined;
-      if (!target) continue;
+      if (!target) return;
       const category = pools.categories.find(
         (row) =>
           String(row.id) === String(modelId ? target.categoryId : target.id),
@@ -1681,8 +1689,10 @@ export function createOnboardingService(
       const planned: PlanThing[] = [];
       const candidates: PlanCandidate[] = [];
       let missing = required;
-      let asked: number;
-      if (kind === 'device') {
+      let asked = 0;
+      if (kind === 'device') await planDevice();
+      else await planStock();
+      async function planDevice() {
         for (const { row, state } of devices) {
           if (missing <= 0) break;
           if (usedDevices.has(String(row.id)) || !fits(row)) continue;
@@ -1696,79 +1706,80 @@ export function createOnboardingService(
           missing -= 1;
         }
         asked = missing;
-        if (missing > 0 && !waived) {
-          const free = (row: Row) =>
-            fits(row) &&
-            !pools.takenDevices.has(String(row.id)) &&
-            mine(String(row.id));
-          const nearest = (a: Row, b: Row) =>
-            Number(asText(b.locationId) === locationId) -
-              Number(asText(a.locationId) === locationId) ||
-            (asText(b.warrantyEndDate) ?? '').localeCompare(
-              asText(a.warrantyEndDate) ?? '',
-            );
-          // Nearest first, then the longest warranty left.
-          const inStock = pools.stockDevices.filter(free).sort(nearest);
-          // Back from somebody leaving in time, the soonest first.
-          const back = pools.returns
-            .filter((entry) => entry.availableOn <= due && free(entry.row))
-            .sort(
-              (a, b) =>
-                a.availableOn.localeCompare(b.availableOn) ||
-                nearest(a.row, b.row),
-            );
-          if (withCandidates) {
-            candidates.push(
-              ...(await deviceCandidates(
-                inStock.slice(0, CANDIDATE_LIMIT),
-                locationId,
-              )),
-            );
-            const returning = await deviceCandidates(
-              back.slice(0, CANDIDATE_LIMIT).map((entry) => entry.row),
+        if (missing <= 0 || waived) return;
+        const free = (row: Row) =>
+          fits(row) &&
+          !pools.takenDevices.has(String(row.id)) &&
+          mine(String(row.id));
+        const nearest = (a: Row, b: Row) =>
+          Number(asText(b.locationId) === locationId) -
+            Number(asText(a.locationId) === locationId) ||
+          (asText(b.warrantyEndDate) ?? '').localeCompare(
+            asText(a.warrantyEndDate) ?? '',
+          );
+        // Nearest first, then the longest warranty left.
+        const inStock = pools.stockDevices.filter(free).sort(nearest);
+        // Back from somebody leaving in time, the soonest first.
+        const back = pools.returns
+          .filter((entry) => entry.availableOn <= due && free(entry.row))
+          .sort(
+            (a, b) =>
+              a.availableOn.localeCompare(b.availableOn) ||
+              nearest(a.row, b.row),
+          );
+        if (withCandidates) {
+          candidates.push(
+            ...(await deviceCandidates(
+              inStock.slice(0, CANDIDATE_LIMIT),
               locationId,
-            );
-            candidates.push(
-              ...returning.map((candidate, index) => ({
-                ...candidate,
-                facts: {
-                  ...candidate.facts,
-                  returnedBy: back[index]?.fromName ?? null,
-                  availableOn: back[index]?.availableOn ?? null,
-                },
-              })),
-            );
-          }
-          const proposeStock = (row: Row) => {
-            pools.takenDevices.add(String(row.id));
-            proposals.push({
-              type: 'device',
-              id: String(row.id),
-              label: `${String(row.deviceNo)} / ${String(row.name)}`,
-              ...advised(picks, String(row.id)),
-            });
-            missing -= 1;
-          };
-          const planReturn = (entry: ReturnDevice) => {
-            pools.takenDevices.add(String(entry.row.id));
-            planned.push({
-              type: 'device',
-              id: String(entry.row.id),
-              label: `${String(entry.row.deviceNo)} / ${String(entry.row.name)}`,
-              supply: {
-                kind: 'return',
-                availableOn: entry.availableOn,
-                fromId: entry.fromId,
-                fromName: entry.fromName,
+            )),
+          );
+          const returning = await deviceCandidates(
+            back.slice(0, CANDIDATE_LIMIT).map((entry) => entry.row),
+            locationId,
+          );
+          candidates.push(
+            ...returning.map((candidate, index) => ({
+              ...candidate,
+              facts: {
+                ...candidate.facts,
+                returnedBy: back[index]?.fromName ?? null,
+                availableOn: back[index]?.availableOn ?? null,
               },
-              ...advised(picks, String(entry.row.id)),
-            });
-            missing -= 1;
-          };
-          // What the rule alone would propose from stock, before any pick.
-          const ruleChoice = inStock.slice(0, missing);
-          // Asset Steward's picks first, from stock or from what comes back; then
-          // stock; then what is being bought; then what comes back.
+            })),
+          );
+        }
+        const proposeStock = (row: Row) => {
+          pools.takenDevices.add(String(row.id));
+          proposals.push({
+            type: 'device',
+            id: String(row.id),
+            label: `${String(row.deviceNo)} / ${String(row.name)}`,
+            ...advised(picks, String(row.id)),
+          });
+          missing -= 1;
+        };
+        const planReturn = (entry: ReturnDevice) => {
+          pools.takenDevices.add(String(entry.row.id));
+          planned.push({
+            type: 'device',
+            id: String(entry.row.id),
+            label: `${String(entry.row.deviceNo)} / ${String(entry.row.name)}`,
+            supply: {
+              kind: 'return',
+              availableOn: entry.availableOn,
+              fromId: entry.fromId,
+              fromName: entry.fromName,
+            },
+            ...advised(picks, String(entry.row.id)),
+          });
+          missing -= 1;
+        };
+        // What the rule alone would propose from stock, before any pick.
+        const ruleChoice = inStock.slice(0, missing);
+        // Asset Steward's picks first, from stock or from what comes back; then
+        // stock; then what is being bought; then what comes back.
+        function allocatePreferredDevices() {
           for (const pick of picks?.keys() ?? []) {
             if (missing <= 0) break;
             const stocked = inStock.find((row) => String(row.id) === pick);
@@ -1784,55 +1795,57 @@ export function createOnboardingService(
             if (missing <= 0) break;
             if (!pools.takenDevices.has(String(row.id))) proposeStock(row);
           }
-          // Each pick the rule would not have made names the one it displaced.
-          const proposedIds = new Set(proposals.map((thing) => thing.id));
-          const ruleIds = new Set(ruleChoice.map((row) => String(row.id)));
-          const displaced = ruleChoice.filter(
-            (row) => !proposedIds.has(String(row.id)),
-          );
-          const label = (row: Row) =>
-            `${String(row.deviceNo)} / ${String(row.name)}`;
-          // Several asked for: the rule's whole choice, once, when a pick
-          // differs from it.
-          const several = ruleChoice.length > 1;
-          ruleChoiceShown =
-            several &&
-            proposals.some(
-              (thing) => thing.source === 'noco' && !ruleIds.has(thing.id),
-            )
-              ? ruleChoice.map((row) => ({
-                  id: String(row.id),
-                  label: label(row),
-                }))
-              : undefined;
-          proposals.forEach((thing, index) => {
-            if (several) return;
-            if (thing.source !== 'noco' || ruleIds.has(thing.id)) return;
-            const row = displaced.shift();
-            if (row)
-              proposals[index] = {
-                ...thing,
-                instead: {
-                  id: String(row.id),
-                  label: `${String(row.deviceNo)} / ${String(row.name)}`,
-                },
-              };
-          });
-          const ordered = fromOrders(
-            lineFits,
-            missing,
-            pools.prepDays,
-            orderedThing,
-          );
-          planned.push(...ordered);
-          missing -= plannedCount(ordered);
-          for (const entry of back) {
-            if (missing <= 0) break;
-            if (!pools.takenDevices.has(String(entry.row.id)))
-              planReturn(entry);
-          }
         }
-      } else {
+        allocatePreferredDevices();
+
+        // Each pick the rule would not have made names the one it displaced.
+        const proposedIds = new Set(proposals.map((thing) => thing.id));
+        const ruleIds = new Set(ruleChoice.map((row) => String(row.id)));
+        const displaced = ruleChoice.filter(
+          (row) => !proposedIds.has(String(row.id)),
+        );
+        const label = (row: Row) =>
+          `${String(row.deviceNo)} / ${String(row.name)}`;
+        // Several asked for: the rule's whole choice, once, when a pick
+        // differs from it.
+        const several = ruleChoice.length > 1;
+        ruleChoiceShown =
+          several &&
+          proposals.some(
+            (thing) => thing.source === 'noco' && !ruleIds.has(thing.id),
+          )
+            ? ruleChoice.map((row) => ({
+                id: String(row.id),
+                label: label(row),
+              }))
+            : undefined;
+        proposals.forEach((thing, index) => {
+          if (several) return;
+          if (thing.source !== 'noco' || ruleIds.has(thing.id)) return;
+          const row = displaced.shift();
+          if (row)
+            proposals[index] = {
+              ...thing,
+              instead: {
+                id: String(row.id),
+                label: `${String(row.deviceNo)} / ${String(row.name)}`,
+              },
+            };
+        });
+        const ordered = fromOrders(
+          lineFits,
+          missing,
+          pools.prepDays,
+          orderedThing,
+        );
+        planned.push(...ordered);
+        missing -= plannedCount(ordered);
+        for (const entry of back) {
+          if (missing <= 0) break;
+          if (!pools.takenDevices.has(String(entry.row.id))) planReturn(entry);
+        }
+      }
+      async function planStock() {
         for (const held of heldStock) {
           if (missing <= 0) break;
           if (held.left <= 0 || !fits(held.row)) continue;
@@ -1847,55 +1860,53 @@ export function createOnboardingService(
           });
         }
         asked = missing;
-        if (missing > 0 && !waived) {
-          const rows = pools.stockItems
-            .filter((entry) => entry.available > 0 && fits(entry.row))
-            .sort(
-              (a, b) =>
-                Number(asText(b.row.locationId) === locationId) -
-                  Number(asText(a.row.locationId) === locationId) ||
-                b.available - a.available,
-            );
-          if (withCandidates) {
-            const places = await namesOf(
-              'locations',
-              rows.map((entry) => asText(entry.row.locationId)),
-            );
-            for (const { row, available } of rows.slice(0, CANDIDATE_LIMIT))
-              candidates.push({
-                id: String(row.id),
-                label: String(row.name),
-                facts: {
-                  available,
-                  location:
-                    places.get(String(asText(row.locationId) ?? '')) ?? null,
-                  sameLocationAsJoiner:
-                    locationId !== null &&
-                    asText(row.locationId) === locationId,
-                },
-              });
-          }
-          for (const entry of preferred(
-            rows,
-            (entry) => String(entry.row.id),
-            picks,
-          )) {
-            if (missing <= 0) break;
-            const take = Math.min(entry.available, missing);
-            entry.available -= take;
-            proposals.push({
-              type: 'stock',
-              id: String(entry.row.id),
-              label: String(entry.row.name),
-              quantity: take,
-              ...advised(picks, String(entry.row.id)),
+        if (missing <= 0 || waived) return;
+        const rows = pools.stockItems
+          .filter((entry) => entry.available > 0 && fits(entry.row))
+          .sort(
+            (a, b) =>
+              Number(asText(b.row.locationId) === locationId) -
+                Number(asText(a.row.locationId) === locationId) ||
+              b.available - a.available,
+          );
+        if (withCandidates) {
+          const places = await namesOf(
+            'locations',
+            rows.map((entry) => asText(entry.row.locationId)),
+          );
+          for (const { row, available } of rows.slice(0, CANDIDATE_LIMIT))
+            candidates.push({
+              id: String(row.id),
+              label: String(row.name),
+              facts: {
+                available,
+                location:
+                  places.get(String(asText(row.locationId) ?? '')) ?? null,
+                sameLocationAsJoiner:
+                  locationId !== null && asText(row.locationId) === locationId,
+              },
             });
-            missing -= take;
-          }
-          const ordered = fromOrders(lineFits, missing, 0, orderedThing);
-          planned.push(...ordered);
-          missing -= plannedCount(ordered);
         }
+        for (const entry of preferred(
+          rows,
+          (entry) => String(entry.row.id),
+          picks,
+        )) {
+          if (missing <= 0) break;
+          const take = Math.min(entry.available, missing);
+          entry.available -= take;
+          proposals.push({
+            type: 'stock',
+            id: String(entry.row.id),
+            label: String(entry.row.name),
+            quantity: take,
+            ...advised(picks, String(entry.row.id)),
+          });
+          missing -= take;
+        }
+        const ordered = fromOrders(lineFits, missing, 0, orderedThing);
+        planned.push(...ordered);
+        missing -= plannedCount(ordered);
       }
       lines.push(
         finishLine({
@@ -1921,6 +1932,7 @@ export function createOnboardingService(
         }),
       );
     }
+    for (const item of items) await planItem(item);
 
     return {
       personId,
