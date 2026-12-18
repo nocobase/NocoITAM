@@ -10,6 +10,15 @@ it('groups a number of 1000 or more in the interface language', () => {
   expect(formatNumber(999, 'en-US')).toBe('999');
 });
 
+// Spanish leaves four digits ungrouped by default; lists group from 1000 up.
+it('groups four digits in Spanish too', () => {
+  expect(formatNumber(999, 'es-ES')).toBe('999');
+  expect(formatNumber(1000, 'es-ES')).toBe('1.000');
+  expect(formatNumber(9999, 'es-ES')).toBe('9.999');
+  expect(formatMoney(1250.5, 'EUR', 'es-ES')).toBe('EUR 1.250,50');
+  expect(formatMoney(999.5, 'EUR', 'es-ES')).toBe('EUR 999,50');
+});
+
 it('keeps what is not a number as it was stored', () => {
   expect(formatNumber('', 'en-US')).toBe('');
   expect(formatNumber(null, 'en-US')).toBe('');
