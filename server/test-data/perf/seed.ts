@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { DEFAULT_APPROVER_RANGE } from '../../lifecycles/approver-range.js';
 import { PICTURE_FILE_IDS } from '../../../database/main/seeds/202609150001_seed_itam_manufacturers_models.js';
 import type { Application } from '@nocobase/app-server/application';
 import { apiDocsToken } from '@nocobase/app-server/router';
@@ -100,6 +102,38 @@ function accounts(admin: string, deviceId: string) {
   };
 }
 
+// Bulk inserts bypass lifecycle creation. Freeze the same default approvers
+// with the identity used by 202611230002_lifecycle_parameter_snapshots.
+function snapshots(data: ReturnType<typeof baseline>) {
+  return (['purchaseOrders', 'disposals'] as const).flatMap((lifecycle) => {
+    const group =
+      lifecycle === 'purchaseOrders'
+        ? 'purchaseOrderApprovers'
+        : 'disposalApprovers';
+    return data[lifecycle].map(({ id: recordId, createdAt }) => ({
+      id: createHash('sha256')
+        .update(JSON.stringify(['itam', lifecycle, recordId]))
+        .digest('hex'),
+      payload: {
+        scope: 'itam',
+        lifecycle,
+        recordId,
+        at: createdAt.toISOString(),
+        revision: 0,
+        values: { approverRange: DEFAULT_APPROVER_RANGE },
+        sources: {
+          approverRange: {
+            group,
+            schemaVersion: 1,
+            revision: 0,
+            origin: 'default',
+          },
+        },
+      },
+    }));
+  });
+}
+
 // Only installation master records are allowed alongside the baseline.
 const masters = [
   'models',
@@ -124,6 +158,10 @@ const kits = [
 ];
 
 const emptyTables = [
+  'lifecycleTransitions',
+  'lifecycleEffectRuns',
+  'lifecycleParameterUsages',
+  'mutationReceipts',
   'purchaseReceipts',
   'attachmentLinks',
   'reminders',
@@ -324,14 +362,18 @@ export async function seedPerformanceData(app: Application) {
       version: String(skill.currentVersion),
       ...(schedule ? { scheduleId: String(schedule.id) } : {}),
     },
-    Object.keys(document.paths ?? {}),
+    document.paths ?? {},
   );
+  const lifecycleParameterSnapshots = snapshots(business);
   await database.transaction(async (db) =>
-    install(db, admin, { ...keys, ...business }),
+    install(db, admin, { ...keys, ...business, lifecycleParameterSnapshots }),
   );
   const entities: Record<string, Row[]> = {};
   for (const [table, records] of Object.entries(business))
     entities[table] = relationships(records);
+  entities.lifecycleParameterSnapshots = lifecycleParameterSnapshots.map(
+    ({ id, payload: { lifecycle, recordId } }) => ({ id, lifecycle, recordId }),
+  );
   entities.people.push(
     await query
       .selectFrom('people')

@@ -39,6 +39,7 @@ Seed 8301 keeps the same device-to-document ratios as the small test sample at 5
 | Repairs, including 500 in progress                  |      1,500 |
 | Disposals and linked devices                        | 1,000 each |
 | Approvals, including 1,000 pending                  |      2,000 |
+| Order and disposal lifecycle snapshots              |      3,000 |
 | Stocktakes, including 375 in progress               |        750 |
 | Stocktake items                                     |      3,750 |
 | Device history events                               |    100,000 |
@@ -47,4 +48,5 @@ Seed 8301 keeps the same device-to-document ratios as the small test sample at 5
 - `server/test-data/perf/baseline.ts` fixes synthetic IDs, dates and distributions. Keep these ranges stable when adding coverage. Administrator and skill IDs come from the installation.
 - `server/test-data/perf/seed.ts` verifies the installation catalogue, business tables and marker before writing. A second start with the same baseline IDs regenerates the files without adding rows. Use a fresh database after changing the data.
 - `performance/manifest.json` contains the entities and relationships. Set the collector's `paramsFile` to `performance/params.json` in application storage and copy that file's `routeBindings` into the collector configuration. The flat `params.id` opens a device. The overrides select the right record for each other detail page and tab. The role and default-access rule share a key so both editors resolve. `missing` explains unavailable parameters, including invitation tokens and conversations.
+- For each parameterized OpenAPI GET, look up the exact path template (including `/api`) in `params.json` under `apiBindings`. Copy its `pathParams` and `query` into the API inventory decision. If there is no binding, check `missing` by path first, then by parameter name. Page defaults can refer to a different entity.
 - Keep `server/test-data/perf/parameters.ts` aligned with the registered client routes and API document. Verify with `tests/client/performance-parameters.test.ts` and `tests/server/performance-test-data.test.ts`.

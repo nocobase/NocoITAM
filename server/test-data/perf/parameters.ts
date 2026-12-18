@@ -9,7 +9,7 @@ export function parameters(
     version: string;
     scheduleId?: string;
   },
-  paths: string[],
+  paths: Record<string, { get?: unknown } | undefined>,
 ) {
   const id = data.devices[0].id;
   const personId = data.people[0].id;
@@ -53,18 +53,26 @@ export function parameters(
     logId: 'The generator dispatches no notifications.',
     messageId: 'No inbox, mail or conversation messages are sent.',
     accountId: 'No mailbox is connected to this installation.',
+    group: 'The API key scope catalogue exposes no groups.',
+    business:
+      'No record picker is registered for API keys. ITAM composite resource IDs contain dots, which the API collector rejects.',
+    kindId:
+      'All registered notification kind IDs contain dots, which the API collector rejects.',
+    scopeKind: 'No agent variable or skill attachment scope is configured.',
+    scopeId: 'There is no agent scope to attach skills or variables to.',
+    product: 'The offline baseline does not install runner distributions.',
+    target: 'No runner distribution target is installed.',
+    file: 'No runner distribution file is installed.',
+    attachmentId: 'No chat or mail attachments are sent.',
+    jobId: 'The baseline starts no runner jobs.',
+    requestId: 'No agent run or diagnostic request is submitted.',
+    syncRunId: 'No mailbox sync runs are started.',
+    '/api/apiKeys/scopeRecords':
+      'The ITAM device scope references main.devices, which the API key record picker cannot resolve.',
+    '/api/agents/skills/{skillId}/versions/{version}/file':
+      'The installed onboarding skill contains only its instructions and no additional files.',
     serviceName: 'No model service credentials are installed.',
   };
-  for (const path of paths)
-    for (const [, name] of path.matchAll(/\{(\w+)\}/g)) {
-      if (name && !(name in params) && !(name in missing))
-        missing[name] =
-          'No ' +
-          name +
-          ' fixture for ' +
-          path +
-          ' in the offline ITAM baseline.';
-    }
   // The inventory accepts per-route overrides for overloaded names. Copy
   // routeBindings into its configuration alongside paramsFile.
   const routeBindings: Record<string, { id: string }> = {};
@@ -118,5 +126,74 @@ export function parameters(
     'onboarding',
   ]);
   bind('people', personId, ['holdings']);
-  return { params, missing, routeBindings };
+  // The API collector takes pathParams and query per OpenAPI operation.
+  // Keep these separate from page route IDs, even for identical field names.
+  const ids: Record<string, string> = {
+    devices: id,
+    stock: data.stockItems[0].id,
+    entitlements: data.entitlements[0].id,
+    'purchase-orders': data.purchaseOrders[0].id,
+    repairs: data.repairs[0].id,
+    disposals: data.disposals[0].id,
+    audits: data.auditTasks[0].id,
+    users: refs.userId,
+    master: personId,
+  };
+  const queries: Record<string, Record<string, string>> = {
+    '/api/itam/devices/counts': { by: 'status' },
+    '/api/itam/settings/permissions': {
+      collection: 'devices',
+      actions: 'read',
+    },
+    '/api/agents/runAgents': { subjectKind: 'user', subjectId: refs.userId },
+    '/api/assistant/models/match': { text: 'MacBook' },
+    '/api/authorization/inspector/configuredAccess': {
+      subjectType: 'user',
+      subjectId: refs.userId,
+    },
+    '/api/globalSearch/records': { q: 'PERF' },
+  };
+  const apiBindings: Record<
+    string,
+    {
+      pathParams: Record<string, string>;
+      query: Record<string, string>;
+    }
+  > = {};
+  for (const [path, operation] of Object.entries(paths)) {
+    const names = Array.from(path.matchAll(/\{(\w+)\}/g), (match) => match[1]);
+    for (const name of names)
+      if (!(name in params) && !(name in missing))
+        missing[name] =
+          'No ' +
+          name +
+          ' fixture for ' +
+          path +
+          ' in the offline ITAM baseline.';
+    if (!operation?.get || missing[path] || (!names.length && !queries[path]))
+      continue;
+    if (
+      path.startsWith('/api/authorization/') &&
+      path.endsWith('/records/{collection}')
+    ) {
+      missing[path] =
+        'ITAM exposes composite resources but no selectable collection in the rule record picker.';
+      continue;
+    }
+    const values: Record<string, string> = { ...params };
+    if (path.startsWith('/api/itam/')) {
+      const domain = path.split('/')[3];
+      values.agent = 'approvalReview';
+      values.collection = 'people';
+      values.id = path.startsWith('/api/itam/master/departments/')
+        ? 'dept-rd'
+        : ids[domain];
+    }
+    if (names.some((name) => !values[name])) continue;
+    apiBindings[path] = {
+      pathParams: Object.fromEntries(names.map((name) => [name, values[name]])),
+      query: queries[path] ?? {},
+    };
+  }
+  return { params, missing, routeBindings, apiBindings };
 }

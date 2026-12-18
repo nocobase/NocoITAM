@@ -15,7 +15,7 @@ it('binds dynamic pages by registered route ID and explains unavailable paramete
       skillId: 'skill',
       version: '1',
     },
-    [],
+    {},
   );
   const unbound: string[] = [];
   const visit = (route: AppClientRegisteredRoute) => {
