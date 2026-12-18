@@ -46,6 +46,21 @@ export interface ApprovalRequest {
   readonly approverId?: string | null;
 }
 
+export function awaitsApproval(row: Row, userId: string) {
+  const approvers = Array.isArray(row.approverIds)
+    ? (row.approverIds as string[])
+    : [];
+  // An addressed approval is waiting on whoever it names, even when
+  // that is the requester: naming yourself has been allowed since
+  // 2026-09-27, and hiding it here left the lone Asset Manager's own
+  // request decidable only from the record page, with 待我审批
+  // reporting nothing waiting. An approval that names nobody is
+  // anybody's but its own requester's.
+  return approvers.length === 0
+    ? row.requestedById !== userId
+    : approvers.includes(userId);
+}
+
 export interface ApprovalService {
   list(
     options: ListOptions,
@@ -55,6 +70,7 @@ export interface ApprovalService {
   pendingFor(
     userId: string | null,
     conditions: DatabaseAuthorizationConditions,
+    projection?: 'workbench',
   ): Promise<readonly Row[]>;
   forSubject(
     subjectType: ApprovalSubject,
@@ -183,32 +199,25 @@ export function createApprovalService(
         jsonFields: JSON_FIELDS,
       }),
 
-    async pendingFor(userId, conditions) {
-      const rows = await database
-        .query()
-        .selectFrom('approvals')
-        .selectAll()
+    async pendingFor(userId, conditions, projection) {
+      const pending = database.query().selectFrom('approvals');
+      const rows = await (
+        projection === 'workbench'
+          ? pending.select([
+              'subjectType',
+              'subjectId',
+              'requestedById',
+              'approverIds',
+            ])
+          : pending.selectAll()
+      )
         .where((eb) => compileAuthzScope(eb, conditions.scope))
         .where('status', '=', 'pending')
         .orderBy('requestedAt', 'asc')
         .execute<Row>();
-      return rows.map(decode).filter((row) => {
-        const approvers = Array.isArray(row.approverIds)
-          ? (row.approverIds as string[])
-          : [];
-        // An addressed approval is waiting on whoever it names, even when
-        // that is the requester: naming yourself has been allowed since
-        // 2026-09-27, and hiding it here left the lone Asset Manager's own
-        // request decidable only from the record page, with 待我审批
-        // reporting nothing waiting. An approval that names nobody is
-        // anybody's but its own requester's.
-        // Without a reader, every pending approval (the administrator's
-        // view of everybody's queue).
-        if (userId === null) return true;
-        return approvers.length === 0
-          ? row.requestedById !== userId
-          : approvers.includes(userId);
-      });
+      return rows
+        .map(decode)
+        .filter((row) => userId === null || awaitsApproval(row, userId));
     },
 
     async forSubject(subjectType, subjectId, connection) {

@@ -2,6 +2,7 @@ import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server
 import type { Application } from '@nocobase/app-server/application';
 import {
   defineApiRoutes,
+  apiValidator,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
 import { Hono } from 'hono';
@@ -61,22 +62,33 @@ export const workbenchRoutes: AppApiRouteContribution<Application> =
             in: 'query',
             schema: { type: 'string', enum: ['all', 'mine'] },
           },
+          {
+            name: 'countsOnly',
+            in: 'query',
+            schema: { type: 'boolean' },
+            description:
+              'Omit record previews and progress for navigation counts.',
+          },
         ],
         optOut: WORKBENCH_OPT_OUT,
       }),
+      apiValidator(
+        'query',
+        z.object({
+          scope: z.string().optional(),
+          countsOnly: z.enum(['true', 'false']).optional(),
+        }),
+      ),
       async (context) => {
         try {
-          // `?scope=mine` narrows the team's queue to the reader's part.
-          const scope =
-            new URL(context.req.url).searchParams.get('scope') === 'mine'
-              ? 'mine'
-              : 'all';
+          const { scope, countsOnly } = context.req.valid('query');
           return context.json({
             data: await workbench.myWork(
               principalId(context),
               decider(context),
               {
-                scope,
+                scope: scope === 'mine' ? 'mine' : 'all',
+                countsOnly: countsOnly === 'true',
               },
             ),
           });

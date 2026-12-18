@@ -780,6 +780,19 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect(theirs?.records.map((row) => row.id)).toEqual([leaver.id]);
     expect(theirs?.records[0]?.count).toBeUndefined();
 
+    for (const who of [manager, colleague]) {
+      const read = async (suffix: string) =>
+        data<{ key: string; count: number; records: unknown[] }[]>(
+          await get('workbench/my-work?scope=mine' + suffix, who),
+        );
+      const board = await read('');
+      const badge = await read('&countsOnly=true');
+      expect(badge).toEqual(board.map((item) => ({ ...item, records: [] })));
+      expect(badge.find((item) => item.key === 'leaverRecovery')?.count).toBe(
+        who === manager ? 1 : 0,
+      );
+    }
+
     // And it is a to-do rather than a reminder: the same people must not be
     // on one screen as both work and risk.
     const reminders = (await app.container

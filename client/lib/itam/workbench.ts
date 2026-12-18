@@ -225,6 +225,7 @@ export interface ReportResult {
 
 export function useMyWork(
   fixed?: WorkScope,
+  { countsOnly = false }: { countsOnly?: boolean } = {},
 ): UseQueryResult<readonly MyWorkItem[]> {
   const api = useApi();
   // The team's queue, or the reader's part of it (`work-scope.ts`), unless
@@ -232,12 +233,12 @@ export function useMyWork(
   const chosen = useWorkScope();
   const scope = fixed ?? chosen;
   return useQuery({
-    queryKey: ['itam', WORKBENCH_PATH, 'my-work', scope],
+    queryKey: ['itam', WORKBENCH_PATH, 'my-work', scope, countsOnly],
     queryFn: async () =>
       (
         await api.request<{ data: MyWorkItem[] }>({
           path: `${WORKBENCH_PATH}/my-work`,
-          query: { scope },
+          query: countsOnly ? { scope, countsOnly: 'true' } : { scope },
         })
       ).data,
   });

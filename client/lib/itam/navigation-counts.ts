@@ -30,7 +30,7 @@ export function useNavigationCounts(): {
   const api = useApiClient();
   const realtime = useService(realtimeClientToken);
   const queryClient = useQueryClient();
-  const cards = useWorkCards('mine');
+  const cards = useWorkCards('mine', { countsOnly: true });
   const decisions = useInboxCount().data ?? 0;
   // The same query, and the same live refresh, as the header's bell.
   const unread = useQuery({
