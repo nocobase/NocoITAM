@@ -1518,26 +1518,21 @@ export async function leaverSeatCounts(
   entitlementIds: readonly string[],
 ): Promise<ReadonlyMap<string, number>> {
   if (!entitlementIds.length) return new Map();
-  const seats = await database
+  const counts = await database
     .query()
     .selectFrom('entitlementSeats')
-    .select(['entitlementId', 'holderId'])
-    .where('entitlementId', 'in', [...entitlementIds])
-    .where('holderType', '=', 'person')
-    .where('releasedAt', 'is', null)
-    .execute<{ entitlementId: unknown; holderId: unknown }>();
-  const left = await leftAmong(
-    database,
-    seats.map((seat) => asText(seat.holderId) ?? ''),
+    .innerJoin('people', 'people.id', 'entitlementSeats.holderId')
+    .where('entitlementSeats.entitlementId', 'in', [...entitlementIds])
+    .where('entitlementSeats.holderType', '=', 'person')
+    .where('entitlementSeats.releasedAt', 'is', null)
+    .where('people.employmentStatus', '=', 'left')
+    .select('entitlementSeats.entitlementId as entitlementId')
+    .select((eb) => [eb.fn.countAll().as('count')])
+    .groupBy('entitlementSeats.entitlementId')
+    .execute<Row>();
+  return new Map(
+    counts.map((row) => [String(row.entitlementId), Number(row.count)]),
   );
-  const counts = new Map<string, number>();
-  for (const seat of seats)
-    if (left.has(String(seat.holderId)))
-      counts.set(
-        String(seat.entitlementId),
-        (counts.get(String(seat.entitlementId)) ?? 0) + 1,
-      );
-  return counts;
 }
 
 /**
