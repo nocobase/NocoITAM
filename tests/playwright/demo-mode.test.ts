@@ -70,7 +70,11 @@ test('demo browsing and mutation refusal', async ({ page }) => {
   for (const path of paths) {
     await test.step(path, async () => {
       await page.goto(new URL(path.replace(/^\//, ''), base).href);
-      await expect(page.locator('h1').first()).toBeVisible({ timeout: 30_000 });
+      const pageMarker =
+        path === '/settings/demo'
+          ? page.getByText(/^(Ready|已就绪)$/)
+          : page.locator('h1').first();
+      await expect(pageMarker).toBeVisible({ timeout: 30_000 });
       await page.waitForLoadState('networkidle');
       expect(errors, path).toEqual([]);
       expect(failures, path).toEqual([]);
