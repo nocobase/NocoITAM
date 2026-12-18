@@ -41,7 +41,7 @@ export const documentReaderToken: ServiceToken<ReadDocument> =
 export type ReadBytes = (disk: string, key: string) => Promise<Uint8Array>;
 
 /** What a run keeps of a document: delivery notes are short. */
-export const MAX_DOCUMENT_TEXT = 60_000;
+const MAX_DOCUMENT_TEXT = 60_000;
 
 const PLAIN = new Set(['csv', 'tsv', 'txt', 'md', 'json']);
 const LOADED = new Set(['xlsx', 'xlsm', 'docx', 'pdf']);

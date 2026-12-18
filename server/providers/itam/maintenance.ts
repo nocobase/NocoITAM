@@ -52,13 +52,13 @@ export const REMINDER_KINDS = [
   // 2026-10-15 they are counts on 待办's MDM 核对 column, beside the
   // differences, so MDM is one place on the board rather than two.
 ] as const;
-export type ReminderKind = (typeof REMINDER_KINDS)[number];
+type ReminderKind = (typeof REMINDER_KINDS)[number];
 
 /**
  * One record a rule found, as 需要关注's card names it: the record and the
  * figure that says why — the date it turns on, or used against total.
  */
-export interface ReminderPreview {
+interface ReminderPreview {
   readonly subjectType: string;
   readonly subjectId: string;
   readonly label: string;
@@ -71,7 +71,7 @@ export interface ReminderPreview {
   readonly leavers?: number;
 }
 
-export interface ReminderSummary {
+interface ReminderSummary {
   readonly kind: ReminderKind;
   readonly count: number;
   /**

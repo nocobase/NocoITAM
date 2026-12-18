@@ -61,15 +61,15 @@ const ASSET_MANAGER_SET = 'itam-asset-manager';
 const HANDLED_DAYS = 90;
 const TURN_MS = 8 * 60_000;
 
-export type FollowUpKind =
+type FollowUpKind =
   'stale' | 'userMismatch' | 'statusMismatch' | 'unmanaged' | 'unregistered';
 
 /** MDM 核对's tabs, which a follow-up is split by (2026-10-22). */
 export const FOLLOW_UP_TABS = ['checks', 'unregistered', 'unmanaged'] as const;
-export type FollowUpTab = (typeof FOLLOW_UP_TABS)[number];
+type FollowUpTab = (typeof FOLLOW_UP_TABS)[number];
 
 /** The tab an item is listed under. */
-export const tabOf = (kind: FollowUpKind): FollowUpTab =>
+const tabOf = (kind: FollowUpKind): FollowUpTab =>
   kind === 'unregistered'
     ? 'unregistered'
     : kind === 'unmanaged'
@@ -81,13 +81,13 @@ export const tabOf = (kind: FollowUpKind): FollowUpTab =>
  * (`owner`) or the asset managers' (`shared`) — whose, and which tab of MDM
  * 核对 it is for. Runs from before carry no tab and stand for every tab.
  */
-export const followUpSubject = (
+const followUpSubject = (
   part: 'owner' | 'shared',
   userId: string,
   tab: FollowUpTab,
 ): string => `${part}:${userId}:${tab}`;
 
-export function parseFollowUpSubject(subjectId: string): {
+function parseFollowUpSubject(subjectId: string): {
   readonly part: 'owner' | 'shared';
   readonly userId: string;
   readonly tab: FollowUpTab | null;
@@ -114,7 +114,7 @@ const byTab = (
       ],
   ).filter(([, of]) => of.length > 0);
 
-export interface FollowUpItem {
+interface FollowUpItem {
   /** The difference: device, kind and the value seen, or a platform record. */
   readonly key: string;
   readonly kind: FollowUpKind;
@@ -189,7 +189,7 @@ export type FollowUpAnswerer = (
  * its row: the action, why, the person or device it names, and whether the
  * plan carries it out or it is left to the reader.
  */
-export interface FollowUpAdvice {
+interface FollowUpAdvice {
   readonly subject: string;
   readonly kind: FollowUpKind;
   readonly action: (typeof ACTIONS)[number];
@@ -200,7 +200,7 @@ export interface FollowUpAdvice {
   readonly steps?: readonly number[];
 }
 
-export interface FollowUpResult {
+interface FollowUpResult {
   readonly items: readonly FollowUpItem[];
   readonly planId: string | null;
   /** What is not a plan step: register it, verify first, ask the admin. */
@@ -212,7 +212,7 @@ export interface FollowUpResult {
 }
 
 /** Another person's open suggestion, as an asset manager reads it. */
-export interface OtherFollowUp {
+interface OtherFollowUp {
   readonly id: string;
   readonly deciderId: string;
   readonly status: string;

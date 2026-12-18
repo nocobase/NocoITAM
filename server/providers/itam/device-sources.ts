@@ -108,7 +108,7 @@ export function normalizeSerial(
   return serial;
 }
 
-export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface HttpOptions {
   readonly fetch?: Fetch;
@@ -126,7 +126,7 @@ const wait = (milliseconds: number) =>
  * honouring `Retry-After` (capped at a minute). Never forward credentials
  * to a redirect target.
  */
-export async function requestWithRetry(
+async function requestWithRetry(
   url: string,
   init: RequestInit,
   options: HttpOptions = {},
@@ -206,7 +206,7 @@ const INTUNE_FIELDS = [
 ] as const;
 
 /** A Graph `managedDevice` as ITAM reads it. */
-export function intuneDevice(record: Record<string, unknown>): ObservedDevice {
+function intuneDevice(record: Record<string, unknown>): ObservedDevice {
   const owner = record.managedDeviceOwnerType;
   return {
     externalId: String(record.id),
@@ -334,7 +334,7 @@ const JAMF_MOBILE = 'mobile:';
  * Jamf Pro; the record is the same but for v4's `lastContact`) as ITAM
  * reads it.
  */
-export function jamfComputer(record: Record<string, unknown>): ObservedDevice {
+function jamfComputer(record: Record<string, unknown>): ObservedDevice {
   const general = (record.general ?? {}) as Record<string, unknown>;
   const hardware = (record.hardware ?? {}) as Record<string, unknown>;
   const system = (record.operatingSystem ?? {}) as Record<string, unknown>;
@@ -371,7 +371,7 @@ export function jamfComputer(record: Record<string, unknown>): ObservedDevice {
 }
 
 /** A Jamf Pro iPhone or iPad (`/api/v2/mobile-devices/detail`). */
-export function jamfMobile(record: Record<string, unknown>): ObservedDevice {
+function jamfMobile(record: Record<string, unknown>): ObservedDevice {
   const general = (record.general ?? {}) as Record<string, unknown>;
   const hardware = (record.hardware ?? {}) as Record<string, unknown>;
   const user = (record.userAndLocation ?? {}) as Record<string, unknown>;

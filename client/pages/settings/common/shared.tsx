@@ -1,9 +1,5 @@
-// What ITAM's own administration pages (the additions to the prepared Users
-// page in ../accounts/, API keys, Scheduled tasks) share as components: how a
-// failed load reads, the table skeleton, a confirmation that runs its
-// action, a field that copies a secret, a form in a route dialog, a text
-// field and truncated cells. The prepared Users and Roles pages have their
-// own in ../shared.tsx. Functions and hooks are in ./hooks.ts.
+// Shared controls for ITAM's administration pages. The prepared settings
+// pages use ../shared.tsx. Functions and hooks are in ./hooks.ts.
 import { copyText, useToaster } from '@nocobase/app-client';
 import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { AlertCircleIcon, CheckIcon, CopyIcon } from 'lucide-react';
@@ -108,38 +104,6 @@ export function LoadFailure({
       </AlertDescription>
       {action ? <AlertAction>{action}</AlertAction> : null}
     </Alert>
-  );
-}
-
-/** Skeleton rows shaped like a table, named "Loading" (guideline S1). */
-export function TableSkeleton({
-  columns = 4,
-  rows = 5,
-}: {
-  readonly columns?: number;
-  readonly rows?: number;
-}): ReactElement {
-  const { text } = useAdminText();
-  return (
-    <div
-      role='status'
-      aria-label={text('common.loading')}
-      className='overflow-hidden rounded-lg border border-border bg-card'
-    >
-      {Array.from({ length: rows }, (_, row) => (
-        <div
-          key={row}
-          className='flex items-center gap-4 border-b px-4 py-3 last:border-b-0'
-        >
-          {Array.from({ length: columns }, (_, column) => (
-            <Skeleton
-              key={column}
-              className={column === 0 ? 'h-4 w-40' : 'h-4 w-24'}
-            />
-          ))}
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -299,33 +263,6 @@ export function CopyField({
         </InputGroupButton>
       </InputGroupAddon>
     </InputGroup>
-  );
-}
-
-/**
- * Text cut with an ellipsis where its cell ends, showing the whole of it on hover only when it was cut (guideline
- * T1.11). The cell sets the width; this fills it.
- */
-export function TruncatedText({
-  children,
-  className = '',
-}: {
-  readonly children: string;
-  readonly className?: string;
-}): ReactElement {
-  const [cut, setCut] = useState(false);
-  return (
-    <span
-      className={`block truncate ${className}`}
-      title={cut ? children : undefined}
-      onPointerEnter={(event) =>
-        setCut(
-          event.currentTarget.scrollWidth > event.currentTarget.clientWidth,
-        )
-      }
-    >
-      {children}
-    </span>
   );
 }
 

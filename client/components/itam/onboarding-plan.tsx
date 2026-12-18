@@ -916,7 +916,7 @@ function PlanLine({
  * press, since it is not here yet — and what is still short, with the last
  * day to order it.
  */
-export function LineOutlook({
+function LineOutlook({
   line,
 }: {
   readonly line: OnboardingPlanLine;

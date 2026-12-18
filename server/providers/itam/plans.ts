@@ -69,14 +69,14 @@ const toolOf = (op: string): string => `itam_${op}`;
 const isRecordTool = (tool: string): tool is AiRecordTool =>
   (RECORD_TOOLS as readonly string[]).includes(tool);
 
-export interface PlanStepInput {
+interface PlanStepInput {
   readonly op: string;
   /** How a later step names the record this one creates; `$<n>` works too. */
   readonly ref?: string;
   readonly params: Row;
 }
 
-export interface PlanInput {
+interface PlanInput {
   readonly title: string;
   readonly summary?: string;
   readonly steps: readonly PlanStepInput[];
@@ -98,10 +98,10 @@ export const PLAN_STATUSES = [
   'voided',
   'expired',
 ] as const;
-export type PlanStatus = (typeof PLAN_STATUSES)[number];
+type PlanStatus = (typeof PLAN_STATUSES)[number];
 
 /** What a step says it does, as the card shows it. */
-export interface StepCheck {
+interface StepCheck {
   /** The step's own one-line description. */
   readonly title: string;
   /** Each parameter, with the name of the record an id stands for. */
@@ -109,7 +109,7 @@ export interface StepCheck {
 }
 
 /** One parameter of a step, with the name of the record an id stands for. */
-export interface StepField {
+interface StepField {
   readonly field: string;
   readonly value: unknown;
   readonly name?: string;
@@ -120,7 +120,7 @@ export interface StepField {
   readonly items?: readonly (readonly StepField[])[];
 }
 
-export interface PlanStepView {
+interface PlanStepView {
   readonly id: string;
   readonly position: number;
   readonly op: string;
@@ -131,7 +131,7 @@ export interface PlanStepView {
   readonly result: Row | null;
 }
 
-export interface PlanFailure extends AiWriteFailure {
+interface PlanFailure extends AiWriteFailure {
   readonly position: number;
 }
 

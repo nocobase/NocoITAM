@@ -28,7 +28,7 @@ const SEARCH_MS = 60_000;
 type ModelRef = { modelService: string; model: string };
 
 /** A page a search found. */
-export interface WebPage {
+interface WebPage {
   readonly title: string;
   readonly url: string;
   readonly site: string;

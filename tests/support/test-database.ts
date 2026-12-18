@@ -9,7 +9,7 @@ import {
 
 // Resolved from the application root: the React vitest environment does not
 // give modules a file:// URL to resolve against.
-export const migrationsDirectory: string = path.resolve(
+const migrationsDirectory: string = path.resolve(
   process.cwd(),
   'database/main/migrations',
 );

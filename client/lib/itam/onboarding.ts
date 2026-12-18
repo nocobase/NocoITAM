@@ -40,7 +40,7 @@ export interface PlanThing {
 }
 
 /** An open purchase order, or somebody leaving who hands it back. */
-export interface PlanSupply {
+interface PlanSupply {
   readonly kind: 'order' | 'return';
   /** The first day it can be handed over; null for an order not placed. */
   readonly availableOn: string | null;
@@ -52,7 +52,7 @@ export interface PlanSupply {
 }
 
 /** Asset Steward's latest background run for the joiner. */
-export interface PlanAdvice {
+interface PlanAdvice {
   readonly runId: string;
   readonly status: 'running' | 'ready' | 'failed';
   readonly summary: string | null;

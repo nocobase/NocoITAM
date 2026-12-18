@@ -66,7 +66,7 @@ import { DEVICE_LIFECYCLE } from '../../lifecycles/devices.js';
  * page shows. Every operation runs in one transaction that also records the
  * allocation event and the history entry.
  */
-export interface DeviceInput extends Row {
+interface DeviceInput extends Row {
   readonly modelId?: string;
   readonly deviceNo?: string | null;
   readonly serialNo?: string | null;
@@ -76,18 +76,18 @@ export interface DeviceInput extends Row {
   readonly status?: string;
 }
 
-export interface AssignInput {
+interface AssignInput {
   readonly targetType: AssigneeType;
   readonly targetId: string;
   /** Where the device will be; derived from the target when omitted. */
   readonly locationId?: string | null;
 }
 
-export interface LoanInput extends AssignInput {
+interface LoanInput extends AssignInput {
   readonly expectedReturnDate: string;
 }
 
-export interface ReturnInput {
+interface ReturnInput {
   readonly nextStatus?: DeviceStatus;
   /** Where the returned device is put; unchanged when omitted. */
   readonly locationId?: string;
@@ -95,18 +95,18 @@ export interface ReturnInput {
   readonly condition?: string;
 }
 
-export interface ReserveInput {
+interface ReserveInput {
   readonly reservedForType: ReservationType;
   readonly reservedForId: string;
   readonly reservedUntil: string;
 }
 
-export interface CorrectStatusInput {
+interface CorrectStatusInput {
   readonly status: DeviceStatus;
   readonly reason: string;
 }
 
-export interface BatchCreateInput {
+interface BatchCreateInput {
   readonly modelId: string;
   readonly locationId: string;
   readonly quantity: number;
@@ -124,7 +124,7 @@ export const COUNT_FIELDS = [
 ] as const;
 export type CountField = (typeof COUNT_FIELDS)[number];
 
-export interface DeviceStats {
+interface DeviceStats {
   readonly total: number;
   readonly available: number;
   readonly availableIdle: number;
@@ -316,7 +316,7 @@ export const deviceServiceToken: ServiceToken<DeviceService> =
  * whoever still holds it (in use / on loan) or to stock; `markPendingDisposal`
  * ends any holding; `dispose` is the terminal, read-only state.
  */
-export type LifecycleTransition =
+type LifecycleTransition =
   'sendToRepair' | 'repairDone' | 'markPendingDisposal' | 'dispose';
 
 const JSON_FIELDS = ['attributes'] as const;

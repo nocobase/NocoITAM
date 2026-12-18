@@ -43,7 +43,7 @@ export interface ReferenceTarget {
 }
 
 /** The follow-up choice of a cascading field; see `dependent` below. */
-export interface DependentField {
+interface DependentField {
   readonly key: string;
   readonly label: string;
   readonly options: readonly { value: string; label: string }[];

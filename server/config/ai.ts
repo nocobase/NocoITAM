@@ -13,7 +13,7 @@ export interface ItamModelService {
   enabledModels?: { value: string; label?: string }[];
 }
 
-export interface ItamAiConfig {
+interface ItamAiConfig {
   llmServices: Record<string, ItamModelService>;
 }
 

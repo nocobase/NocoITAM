@@ -71,7 +71,7 @@ export interface HistorySource {
   readonly operationId?: string;
 }
 
-export interface HistoryEventInput extends HistorySource {
+interface HistoryEventInput extends HistorySource {
   readonly subjectType: string;
   readonly subjectId: string;
   readonly type: string;
@@ -79,7 +79,7 @@ export interface HistoryEventInput extends HistorySource {
   readonly payload?: Readonly<Record<string, unknown>>;
 }
 
-export interface ChangeLogInput extends HistorySource {
+interface ChangeLogInput extends HistorySource {
   readonly subjectType: string;
   readonly subjectId: string;
   readonly action: 'create' | 'update' | 'statusChange' | 'view' | 'delete';
@@ -104,7 +104,7 @@ export interface HistoryEventRecord {
   readonly createdAt: Date | string;
 }
 
-export interface ChangeLogRecord {
+interface ChangeLogRecord {
   /** Null on rows written before it was recorded; read as `human`. */
   readonly origin: HistoryOrigin | null;
   readonly id: string;
@@ -122,7 +122,7 @@ export interface ChangeLogRecord {
 }
 
 /** One line of the merged timeline. */
-export interface TimelineItem {
+interface TimelineItem {
   /** Null on rows written before it was recorded; read as `human`. */
   readonly origin: HistoryOrigin | null;
   readonly id: string;
@@ -136,7 +136,7 @@ export interface TimelineItem {
   readonly replies?: readonly HistoryEventRecord[];
 }
 
-export interface HistoryPage<T> {
+interface HistoryPage<T> {
   readonly data: readonly T[];
   readonly total: number;
 }

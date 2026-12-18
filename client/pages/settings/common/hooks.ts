@@ -3,7 +3,6 @@
 // small form state validated by zod on submit, dates in the reader's
 // language, and the query keys scoped by user.
 import { ApiClientError } from '@nocobase/app-client';
-import type { LocalizedText } from '@nocobase/app-plugin-authorization/client';
 import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,25 +20,6 @@ export function useAdminText(): {
     [t],
   );
   return { text: adminText, language: i18n.language };
-}
-
-/** A title the server sends as text or as an i18n key in a namespace. */
-export function useLocalized(): (
-  value: LocalizedText | undefined,
-  fallback?: string,
-) => string {
-  const { t } = useTranslation();
-  return useCallback(
-    (value, fallback = '') => {
-      if (value === undefined) return fallback;
-      if (typeof value === 'string') return value;
-      return t(value.key, {
-        ns: value.ns,
-        defaultValue: value.defaultValue ?? fallback ?? value.key,
-      });
-    },
-    [t],
-  );
 }
 
 /** The reason of a standard error body, or undefined for anything else. */

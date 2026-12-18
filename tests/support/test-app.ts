@@ -26,7 +26,7 @@ import { createTestDatabase, type TestDatabase } from './test-database.js';
  * role so route tests cover the 401 / 403 / 200 boundary without the plugin's
  * own permission tables.
  */
-export type TestRole = 'employee' | 'support' | 'manager' | 'noCost' | 'root';
+type TestRole = 'employee' | 'support' | 'manager' | 'noCost' | 'root';
 
 // Employees hold no collection grants of their own in this double; their
 // pages read through the programmatic scope instead.
@@ -62,14 +62,14 @@ const readOutput = (role: TestRole, resourceId: string): '*' | string[] => {
 };
 
 /** Users the programmatic authorization scope treats as managers. */
-export const MANAGER_USERS: Set<string> = new Set(['mia', 'ann']);
+const MANAGER_USERS: Set<string> = new Set(['mia', 'ann']);
 
 /**
  * One notification as the services sent it, flattened to what the assertions
  * care about. The plugin takes a message per channel since template beta.43;
  * ITAM sends the in-app one, so the recipient and text are read from there.
  */
-export interface SentNotification {
+interface SentNotification {
   readonly idempotencyKey: string;
   readonly to: { readonly type: string; readonly id: string };
   readonly content: { readonly title?: string; readonly body: string };

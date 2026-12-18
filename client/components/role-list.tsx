@@ -9,7 +9,7 @@ import {
 } from '#components/data-table';
 import { Badge } from '#components/ui/badge';
 
-export interface RoleListRole {
+interface RoleListRole {
   readonly key: string;
   readonly title: string;
   readonly to: To;

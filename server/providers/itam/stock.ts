@@ -46,9 +46,9 @@ export const STOCK_KINDS = ['accessory', 'consumable', 'component'] as const;
 export type StockKind = (typeof STOCK_KINDS)[number];
 
 export const HOLDER_TYPES = ['person', 'location', 'device'] as const;
-export type HolderType = (typeof HOLDER_TYPES)[number];
+type HolderType = (typeof HOLDER_TYPES)[number];
 
-export interface StockInInput {
+interface StockInInput {
   readonly quantity: number;
   readonly notes?: string | null;
   readonly purchaseOrderId?: string | null;
@@ -58,7 +58,7 @@ export interface StockInInput {
  * A quantity counted wrong, lost, broken or written off: a signed change
  * to the total, with the reason it is recorded under.
  */
-export interface AdjustInput {
+interface AdjustInput {
   readonly quantity: number;
   readonly reason: StockAdjustReason;
   /** Required for `other`, optional beside any other reason. */
@@ -66,9 +66,9 @@ export interface AdjustInput {
 }
 
 /** Why a quantity went up … */
-export const STOCK_GAIN_REASONS = ['countSurplus', 'found', 'other'] as const;
+const STOCK_GAIN_REASONS = ['countSurplus', 'found', 'other'] as const;
 /** … or down. */
-export const STOCK_LOSS_REASONS = [
+const STOCK_LOSS_REASONS = [
   'lost',
   'damaged',
   'scrapped',
@@ -84,16 +84,16 @@ export const STOCK_ADJUST_REASONS = [
   'countShortage',
   'other',
 ] as const;
-export type StockAdjustReason = (typeof STOCK_ADJUST_REASONS)[number];
+type StockAdjustReason = (typeof STOCK_ADJUST_REASONS)[number];
 
-export interface IssueInput {
+interface IssueInput {
   readonly holderType: HolderType;
   readonly holderId: string;
   readonly quantity: number;
   readonly notes?: string | null;
 }
 
-export interface StockStats {
+interface StockStats {
   readonly total: number;
   readonly belowMinimum: number;
   readonly outOfStock: number;

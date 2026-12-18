@@ -186,7 +186,6 @@ export interface QualitySeedResult {
 const username = (key: string) =>
   `quality_${key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
 const emailOf = (name: string) => `${name}@example.test`;
-export { qualityMarker };
 
 /**
  * Refuses a database that holds business data the generator did not write:

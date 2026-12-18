@@ -8,7 +8,7 @@ export const PURCHASE_ORDERS_PATH = 'itam/purchase-orders';
 const options = (group: string, values: readonly string[]): FieldOption[] =>
   values.map((value) => ({ value, label: `enums.${group}.${value}` }));
 
-export const PO_REASONS = [
+const PO_REASONS = [
   'newHire',
   'batchReplacement',
   'stockReplenishment',
@@ -16,7 +16,7 @@ export const PO_REASONS = [
   'faultReplacement',
   'other',
 ] as const;
-export const PO_STATUSES = [
+const PO_STATUSES = [
   'draft',
   'pendingApproval',
   'approved',

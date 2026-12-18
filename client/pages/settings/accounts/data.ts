@@ -25,11 +25,6 @@ export function useUsersKey(): readonly string[] {
   return useMemo(() => [...base, 'users'], [base]);
 }
 
-export interface UsersOutletContext {
-  /** Refetches the list (and the invitations) behind the overlay. */
-  readonly reload: () => void;
-}
-
 export function useUsersClient(): UsersClient {
   const api = useApiClient();
   return useMemo(() => new UsersClient(api), [api]);

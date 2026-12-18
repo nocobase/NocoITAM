@@ -18,7 +18,7 @@ import { DEVICE_SYNC_EVALS } from './evals/device-sync.js';
  */
 
 /** What may be decided about one item. */
-export const EVAL_ACTIONS = [
+const EVAL_ACTIONS = [
   // A plan step on the register.
   'transfer',
   'assign',
@@ -32,7 +32,7 @@ export const EVAL_ACTIONS = [
   // Outside the register: the platform's administrator must act.
   'escalate',
 ] as const;
-export type EvalAction = (typeof EVAL_ACTIONS)[number];
+type EvalAction = (typeof EVAL_ACTIONS)[number];
 
 export interface EvalDecision {
   /** The id of the item in the case's data the decision is about. */
@@ -73,7 +73,7 @@ export interface EvalReport {
   readonly ranAt: string;
 }
 
-export const SKILL_EVALS: Readonly<Record<string, readonly EvalCase[]>> = {
+const SKILL_EVALS: Readonly<Record<string, readonly EvalCase[]>> = {
   'device-sync': DEVICE_SYNC_EVALS,
 };
 
@@ -127,7 +127,7 @@ export function scoreCase(
 }
 
 /** The question one case puts to the model. */
-export function evalPrompt(item: EvalCase): string {
+function evalPrompt(item: EvalCase): string {
   return [
     `The person asks: ${item.question}`,
     `This is what the itam commands show:\n${JSON.stringify(item.data, null, 2)}`,

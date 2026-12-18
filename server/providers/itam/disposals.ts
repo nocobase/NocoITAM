@@ -70,8 +70,10 @@ export const DISPOSAL_METHODS = [
  * device goes to nobody, and 其他 may not either. The form's
  * `RECIPIENT_OPTIONAL` (`client/lib/itam/operations.ts`) must agree.
  */
-export const RECIPIENT_OPTIONAL: readonly (typeof DISPOSAL_METHODS)[number][] =
-  ['lossWriteOff', 'other'];
+const RECIPIENT_OPTIONAL: readonly (typeof DISPOSAL_METHODS)[number][] = [
+  'lossWriteOff',
+  'other',
+];
 export const DISPOSAL_REASONS = [
   'endOfLife',
   'damaged',

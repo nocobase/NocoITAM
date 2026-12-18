@@ -41,7 +41,7 @@ import type { HistoryService } from './history.js';
  */
 
 /** What the sealed secret is bound to; a copy in another row does not open. */
-export const CLIENT_SECRET_PURPOSE = 'itam/device-sync-client-secret';
+const CLIENT_SECRET_PURPOSE = 'itam/device-sync-client-secret';
 const aad = (source: string): string[] => [source];
 
 /** The sealed column, for `secrets status` and `secrets rotate`. */
@@ -67,10 +67,10 @@ export function createDeviceConnectionsSecretsStore(
  * `demo`: no connection, but the demo's records — shown as connected and
  * pulled from the demo itself (`device-demo-source.ts`, 2026-10-15).
  */
-export type ConnectionOrigin = 'config' | 'settings' | 'demo';
+type ConnectionOrigin = 'config' | 'settings' | 'demo';
 
 /** A platform's connection as the page shows it: never the secret. */
-export interface ConnectionView {
+interface ConnectionView {
   readonly source: DeviceSourceKey;
   /** Where the connection comes from; null when the platform has none. */
   readonly origin: ConnectionOrigin | null;
@@ -82,7 +82,7 @@ export interface ConnectionView {
   readonly updatedById: string | null;
 }
 
-export interface ConnectionInput {
+interface ConnectionInput {
   readonly tenantId?: string;
   readonly url?: string;
   readonly clientId?: string;
@@ -90,7 +90,7 @@ export interface ConnectionInput {
   readonly clientSecret?: string;
 }
 
-export interface ConnectionTestResult {
+interface ConnectionTestResult {
   /** The devices on the first page read, the most a test reads. */
   readonly devices: number;
 }

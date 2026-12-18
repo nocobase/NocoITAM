@@ -28,7 +28,7 @@ export interface ItamNotice {
 }
 
 /** How many ids one request may ask about: an inbox page's worth and more. */
-export const NOTICE_LIMIT = 200;
+const NOTICE_LIMIT = 200;
 
 /** `/route/id`, then at most a tab, then the query. */
 const RECORD_PATH =

@@ -4,7 +4,7 @@
  * and `receipt-runs.ts`) and the few rules the form needs to agree with it.
  */
 
-export type ReceiptIssueCode =
+type ReceiptIssueCode =
   | 'unmatched'
   | 'matchConflict'
   | 'codeNameConflict'
@@ -29,12 +29,12 @@ export interface ReceiptIssue {
   readonly orderNo?: string;
 }
 
-export interface PlannedUnit {
+interface PlannedUnit {
   readonly serialNo: string;
   readonly source?: string;
 }
 
-export interface PlannedLine {
+interface PlannedLine {
   readonly lineId: string;
   readonly quantity: number;
   readonly units: readonly PlannedUnit[];
@@ -62,7 +62,7 @@ export interface FieldStats {
   readonly added: number;
 }
 
-export interface ReceiptStats {
+interface ReceiptStats {
   readonly quantity: FieldStats;
   readonly serialNo: FieldStats;
 }
@@ -70,7 +70,7 @@ export interface ReceiptStats {
 export type ReceiptRunStatus =
   'reading' | 'drafted' | 'saved' | 'discarded' | 'failed';
 
-export interface ReceiptRunRow {
+interface ReceiptRunRow {
   readonly id: string;
   readonly purchaseOrderId: string;
   readonly orderNo: string | null;

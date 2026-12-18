@@ -34,7 +34,7 @@ export const RUN_STATUSES = [
   'failed',
   'superseded',
 ] as const;
-export type RunStatus = (typeof RUN_STATUSES)[number];
+type RunStatus = (typeof RUN_STATUSES)[number];
 
 /** Why a run gave no result, as the decider reads it. */
 export type RunFailure =
@@ -44,7 +44,7 @@ export type RunFailure =
  * How long a run may be at work before it reads as failed (`timedOut`): a
  * process cut short leaves it running, and nobody should wait on it.
  */
-export const RUN_LIMIT_MS = 10 * 60_000;
+const RUN_LIMIT_MS = 10 * 60_000;
 /** How long a run may wait for its turn in the queue. */
 const QUEUE_LIMIT_MS = 24 * 60 * 60_000;
 
@@ -73,7 +73,7 @@ export interface AgentRun {
   readonly finishedAt: string | null;
 }
 
-export interface StartRun {
+interface StartRun {
   readonly agent: AgentName;
   readonly trigger: string;
   readonly startedById: string | null;
@@ -85,7 +85,7 @@ export interface StartRun {
   readonly instruction?: string | null;
 }
 
-export interface RunCounts {
+interface RunCounts {
   readonly runs: number;
   readonly accepted: number;
   readonly dismissed: number;
@@ -202,7 +202,7 @@ const json = (value: unknown): Record<string, unknown> | null => {
   }
 };
 
-export function decodeRun(row: Record<string, unknown>): AgentRun {
+function decodeRun(row: Record<string, unknown>): AgentRun {
   return {
     id: asText(row.id) ?? '',
     agent: asText(row.agent) as AgentName,

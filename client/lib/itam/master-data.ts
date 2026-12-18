@@ -80,7 +80,7 @@ const notes: FieldDefinition = {
   group: 'groups.basic',
 };
 
-export const VENDOR_TYPES = [
+const VENDOR_TYPES = [
   'equipment',
   'softwareReseller',
   'serviceProvider',
@@ -96,7 +96,7 @@ export const CATEGORY_APPLIES_TO = [
   'component',
   'entitlement',
 ] as const;
-export const LOCATION_TYPES = [
+const LOCATION_TYPES = [
   'company',
   'campus',
   'building',

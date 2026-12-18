@@ -28,7 +28,7 @@ import {
  * Each item is computed only when the caller may read the collection it
  * comes from, under that collection's record filter.
  */
-export interface Decider {
+interface Decider {
   (
     collection: string,
     action: string,
@@ -36,7 +36,7 @@ export interface Decider {
 }
 
 /** One record behind a to-do, for the workbench's expanded row. */
-export interface MyWorkRecord {
+interface MyWorkRecord {
   readonly id: string;
   /** How the record names itself: its number, or its number and name. */
   readonly title: string;
@@ -106,7 +106,7 @@ function shortOf(
   };
 }
 
-export interface MyWorkItem {
+interface MyWorkItem {
   readonly key:
     | 'pendingPurchaseApprovals'
     | 'pendingDisposalApprovals'
@@ -170,7 +170,7 @@ export interface WorkbenchService {
  * How many records a to-do column lists before it says "see all": a
  * board column lists its work rather than a preview of it (2026-10-05).
  */
-export const MY_WORK_PREVIEW = 50;
+const MY_WORK_PREVIEW = 50;
 
 export const workbenchServiceToken: ServiceToken<WorkbenchService> =
   createServiceToken<WorkbenchService>('itam/workbench-service');

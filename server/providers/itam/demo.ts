@@ -100,7 +100,7 @@ export interface DemoAccountSummary {
   readonly password: string;
 }
 
-export interface DemoSummary {
+interface DemoSummary {
   readonly generated: boolean;
   readonly counts: Readonly<Record<string, number>>;
   /** Records the demo created, accounts included. */
@@ -134,14 +134,14 @@ export interface DemoService {
 }
 
 /** The plugin owns identities and progress; the business story stays shared. */
-export interface DemoGenerationIntegration {
+interface DemoGenerationIntegration {
   createAccount(spec: DemoAccountSpec): Promise<string>;
   progress(fraction: number): Promise<void>;
   track(collection: string, id: string): Promise<void>;
 }
 
 /** One sign-in the demo creates, with the Permission Set it is given. */
-export interface DemoAccountSpec {
+interface DemoAccountSpec {
   readonly username: string;
   readonly name: string;
   readonly email: string;

@@ -145,10 +145,3 @@ export const STOCK_CREATE_FIELDS: readonly string[] = [
   'ownerId',
   'notes',
 ];
-
-export interface StockStats {
-  readonly total: number;
-  readonly belowMinimum: number;
-  readonly outOfStock: number;
-  readonly issuedThisMonth: number;
-}

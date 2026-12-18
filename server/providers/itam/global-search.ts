@@ -17,7 +17,7 @@ import { nameOf, referenceNames } from './reference-names.js';
  * `SEARCH_PAGES` (`client/lib/itam/search.ts`) keys the same groups to
  * their pages.
  */
-export const SEARCH_GROUPS: readonly {
+const SEARCH_GROUPS: readonly {
   readonly key: string;
   readonly collection: string;
   readonly filter?: Readonly<Record<string, string>>;

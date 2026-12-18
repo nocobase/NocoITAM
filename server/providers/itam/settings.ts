@@ -87,7 +87,7 @@ export interface ItamSettings {
 
 export type NumberingKind = 'device' | 'purchaseOrder' | 'disposal' | 'repair';
 
-export interface NumberingRule {
+interface NumberingRule {
   readonly prefix: string;
   readonly width: number;
   readonly start: number;

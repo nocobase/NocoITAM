@@ -26,7 +26,7 @@ import type { ItamSettings, SettingsService } from './settings.js';
 /** A difference about one register device. */
 export type CheckKind = 'stale' | 'userMismatch' | 'statusMismatch';
 
-export interface DeviceCheck {
+interface DeviceCheck {
   readonly kind: CheckKind;
   /** Lost or disposed, yet online: a device that should not be anywhere. */
   readonly critical: boolean;
@@ -53,7 +53,7 @@ export interface DeviceCheck {
 }
 
 /** A platform record no register device answers to. */
-export interface UnregisteredDevice {
+interface UnregisteredDevice {
   readonly id: string;
   readonly source: string;
   readonly externalId: string;
@@ -121,7 +121,7 @@ export interface UnregisteredDevice {
 }
 
 /** A register device in use that no platform reports. */
-export interface UnmanagedDevice {
+interface UnmanagedDevice {
   readonly id: string;
   readonly deviceNo: string | null;
   readonly name: string | null;
@@ -139,7 +139,7 @@ export interface UnmanagedDevice {
  * person decided is rightly on no platform, with the reason. It is no
  * longer 只在台账.
  */
-export interface ExemptDevice extends UnmanagedDevice {
+interface ExemptDevice extends UnmanagedDevice {
   readonly reason: string;
   readonly exemptedById: string | null;
   readonly exemptedAt: string | null;
@@ -150,7 +150,7 @@ export interface ExemptDevice extends UnmanagedDevice {
  * device by hand, or registered from — a device made after the platform
  * reported it, linked by its serial — and that device.
  */
-export interface LinkedRecord extends UnregisteredDevice {
+interface LinkedRecord extends UnregisteredDevice {
   readonly how: 'linked' | 'registered';
   readonly linkedDevice: {
     readonly id: string;
@@ -278,8 +278,8 @@ export interface DeviceReviewService {
   >;
 }
 
-export const SYNC_STATES = ['linked', 'unmanaged', 'stale'] as const;
-export type SyncState = (typeof SYNC_STATES)[number];
+const SYNC_STATES = ['linked', 'unmanaged', 'stale'] as const;
+type SyncState = (typeof SYNC_STATES)[number];
 
 /**
  * A list's options narrowed by `filter.syncState`, which no collection

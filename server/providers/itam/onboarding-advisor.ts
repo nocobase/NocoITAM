@@ -43,7 +43,7 @@ import type { SettingsService } from './settings.js';
  * happens while no model is usable.
  */
 
-export type ConsiderResult =
+type ConsiderResult =
   | { readonly started: true; readonly runId: string }
   | {
       readonly started: false;
@@ -74,7 +74,7 @@ export const onboardingAdvisorToken: ServiceToken<OnboardingAdvisor> =
   createServiceToken<OnboardingAdvisor>('itam/onboarding-advisor');
 
 /** What Asset Steward answers: its picks per item, and a line about the whole. */
-export const ADVICE_SCHEMA = z.object({
+const ADVICE_SCHEMA = z.object({
   items: z
     .array(
       z.object({
@@ -115,7 +115,7 @@ export interface AgentRunner {
 }
 
 /** A run that did not finish, with what to show for it. */
-export class AdviceFailure extends Error {}
+class AdviceFailure extends Error {}
 
 /** How long one run may take before it is called off. */
 const RUN_TIMEOUT_MS = 5 * 60_000;
@@ -216,7 +216,7 @@ const choices = (plan: OnboardingPlan) =>
  * none taken twice, no more than the item needs. Whatever else it said is
  * dropped rather than trusted.
  */
-export function validAdvice(
+function validAdvice(
   plan: OnboardingPlan,
   answer: AdviceAnswer,
 ): AdvisedLine[] {

@@ -12,7 +12,7 @@ export const CATEGORY_DEFAULT_KEYS = [
   'replacementMonths',
   'auditCycleDays',
 ] as const;
-export type CategoryDefaultKey = (typeof CATEGORY_DEFAULT_KEYS)[number];
+type CategoryDefaultKey = (typeof CATEGORY_DEFAULT_KEYS)[number];
 export type CategoryDefaults = Partial<
   Record<CategoryDefaultKey, string | number | boolean>
 >;

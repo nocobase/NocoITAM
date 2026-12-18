@@ -76,7 +76,7 @@ export function searchWords(q: string | undefined): string[] {
  * stands: SQLite and MySQL, a word with no letters that have a case, or one
  * so common it matches more than `CASELESS_LIMIT` rows.
  */
-export type CaselessMatches = ReadonlyMap<
+type CaselessMatches = ReadonlyMap<
   string,
   {
     readonly own?: readonly string[];

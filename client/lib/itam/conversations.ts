@@ -13,7 +13,7 @@ import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
  */
 
 /** The conversations a list shows: every page's, the global search's included. */
-export function listedConversations(
+function listedConversations(
   pages:
     readonly { readonly items: readonly ConversationSummary[] }[] | undefined,
 ): ConversationSummary[] {

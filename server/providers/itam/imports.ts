@@ -27,7 +27,7 @@ import type { StockService } from './stock.js';
  * reports the file; `registerItamImportExport` in `import-export.ts` registers
  * these with it.
  */
-export type ImportField = RecordImportField;
+type ImportField = RecordImportField;
 
 export interface ImportSpec {
   readonly fields: readonly ImportField[];

@@ -13,25 +13,15 @@ import {
  */
 export const ENTITLEMENTS_PATH = 'itam/entitlements';
 
-export const ENTITLEMENT_KINDS = ['perpetual', 'subscription'] as const;
-export type EntitlementKind = (typeof ENTITLEMENT_KINDS)[number];
+const ENTITLEMENT_KINDS = ['perpetual', 'subscription'] as const;
 
 const options = (group: string, values: readonly string[]): FieldOption[] =>
   values.map((value) => ({ value, label: `enums.${group}.${value}` }));
 
-export const LICENSING_MODELS = [
-  'perUser',
-  'perDevice',
-  'site',
-  'free',
-] as const;
-export const COMPLIANCE_STATUSES = [
-  'compliant',
-  'overAllocated',
-  'idle',
-] as const;
-export const BILLING_MODELS = ['perSeat', 'flat'] as const;
-export const BILLING_CYCLES = ['month', 'quarter', 'year'] as const;
+const LICENSING_MODELS = ['perUser', 'perDevice', 'site', 'free'] as const;
+const COMPLIANCE_STATUSES = ['compliant', 'overAllocated', 'idle'] as const;
+const BILLING_MODELS = ['perSeat', 'flat'] as const;
+const BILLING_CYCLES = ['month', 'quarter', 'year'] as const;
 
 const perpetual = (values: Readonly<Record<string, unknown>>): boolean =>
   values.kind === 'perpetual';
@@ -301,16 +291,3 @@ export const ENTITLEMENT_CREATE_FIELDS: readonly string[] = [
   'ownerId',
   'notes',
 ];
-
-export interface EntitlementStats {
-  readonly total: number;
-  readonly perpetual: number;
-  readonly subscription: number;
-  readonly overAllocated: number;
-  readonly overAllocatedSeats: number;
-  readonly idle: number;
-  readonly idleSeats: number;
-  readonly expiring: number;
-  readonly spendThisYear: number | null;
-  readonly annualSpend: number | null;
-}

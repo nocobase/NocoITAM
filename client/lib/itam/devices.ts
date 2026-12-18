@@ -24,12 +24,7 @@ export const DEVICE_STATUSES = [
 ] as const;
 export type DeviceStatus = (typeof DEVICE_STATUSES)[number];
 
-export const DEVICE_OWNERSHIPS = [
-  'owned',
-  'leased',
-  'borrowed',
-  'byod',
-] as const;
+const DEVICE_OWNERSHIPS = ['owned', 'leased', 'borrowed', 'byod'] as const;
 export const ASSIGNEE_TYPES = ['person', 'location', 'device'] as const;
 export type AssigneeType = (typeof ASSIGNEE_TYPES)[number];
 export const RETURN_TARGETS = [
@@ -98,11 +93,6 @@ export const DEVICE_STATUS_OPTIONS: readonly FieldOption[] = options(
   'deviceStatus',
   DEVICE_STATUSES,
 );
-export const DEVICE_COST_FIELDS = [
-  'purchasePrice',
-  'bookValue',
-  'depreciatedAmount',
-] as const;
 
 /** Purchase details are the order's once a device came in through one. */
 const whenOrdered = (values: Readonly<Record<string, unknown>>): boolean =>

@@ -38,7 +38,7 @@ import {
 
 export const DEVICE_LIFECYCLE = 'devices';
 
-export interface DeviceRecord extends LifecycleRecord {
+interface DeviceRecord extends LifecycleRecord {
   readonly status: DeviceStatus;
   readonly assigneeId?: unknown;
   readonly expectedReturnDate?: unknown;

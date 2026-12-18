@@ -26,10 +26,8 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   whether ITAM can ask is decided by `itamChatAgent()` (the reader's
   default Chat Agent, else the team's, else the first), never by looking
   for the id `online` — which hid every AI entry point from template
-  2.0.0-beta.13 until 2026-12-11. The
-  chat shows that agent as 资产管家 / Asset Steward (`useAgentText` in
-  `client/lib/itam/agent-text.ts`, used by the chat block in place of the
-  plugin's, which names it "Online agent" with no setting to change it).
+  2.0.0-beta.13 until 2026-12-11. Since then the Agents plugin owns the
+  chat panel and names the Chat Agent shown there.
   `server/providers/itam-agents/` (`ItamAgentsProvider`) also gives the
   plugin ITAM's two business actions — `itam.records/view` and
   `itam.plans/create` (`actions.ts`) — and the gate (`gate.ts`), the

@@ -324,7 +324,7 @@ export async function workInstructionsFor(
 }
 
 /** The skills a work ships with, by slug. */
-export function defaultSkillSlugs(work: Work): readonly string[] {
+function defaultSkillSlugs(work: Work): readonly string[] {
   return WORK_AGENTS[work].skills;
 }
 

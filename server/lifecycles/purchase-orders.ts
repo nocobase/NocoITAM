@@ -52,7 +52,7 @@ export type PurchaseOrderState =
   | 'completed'
   | 'cancelled';
 
-export interface PurchaseOrderRecord extends LifecycleRecord {
+interface PurchaseOrderRecord extends LifecycleRecord {
   readonly status: PurchaseOrderState;
   readonly orderNo?: unknown;
   readonly description?: unknown;
@@ -60,7 +60,7 @@ export interface PurchaseOrderRecord extends LifecycleRecord {
   readonly createdById?: unknown;
 }
 
-export interface PurchaseOrderLifecycleServices {
+interface PurchaseOrderLifecycleServices {
   /**
    * The order's approval requests, newest first, read through the
    * transition's own transaction while one is decided.

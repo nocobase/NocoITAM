@@ -19,7 +19,7 @@ import {
  * user by id. Each selection is a group of its own, so the range is their
  * union, always narrowed to the people who hold the approval.
  */
-export const APPROVER_SELECTOR_TYPES = ['anyone', 'role', 'user'] as const;
+const APPROVER_SELECTOR_TYPES = ['anyone', 'role', 'user'] as const;
 
 /** Before an administrator narrows it: whoever may approve, as always. */
 export const DEFAULT_APPROVER_RANGE: readonly ReviewerSelection[] = [

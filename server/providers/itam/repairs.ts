@@ -63,7 +63,7 @@ export const REPAIR_RESULTS = [
   // repairing at its quote (2026-10-23, 改为报废).
   'scrapped',
 ] as const;
-export type RepairResult = (typeof REPAIR_RESULTS)[number];
+type RepairResult = (typeof REPAIR_RESULTS)[number];
 /** The kinds of fault a repair is filed under (2026-10-17). */
 export const REPAIR_FAULT_CATEGORIES = [
   'screen',
@@ -78,7 +78,7 @@ export const REPAIR_FAULT_CATEGORIES = [
   'other',
 ] as const;
 
-export interface RepairInput extends Row {
+interface RepairInput extends Row {
   readonly deviceId: string;
   /** Who is responsible for it; defaults to whoever files it. */
   readonly ownerId?: string | null;
@@ -95,9 +95,9 @@ export interface RepairInput extends Row {
 
 /** Where the device goes when the repair ends: back to where it came from, or to disposal. */
 export const REPAIR_DISPOSITIONS = ['return', 'dispose'] as const;
-export type RepairDisposition = (typeof REPAIR_DISPOSITIONS)[number];
+type RepairDisposition = (typeof REPAIR_DISPOSITIONS)[number];
 
-export interface CompleteRepairInput {
+interface CompleteRepairInput {
   readonly result: Exclude<RepairResult, 'inProgress'>;
   /**
    * The result says what the repair achieved; the disposition says where the

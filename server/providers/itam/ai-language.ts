@@ -6,8 +6,7 @@ import {
 import type { SettingsService } from './settings.js';
 
 /** What 设置 → 通用 → 基本设置 may name; `auto` follows the deployment's locale. */
-export const AI_LANGUAGES = ['auto', 'zh-CN', 'en-US'] as const;
-export type AiLanguage = (typeof AI_LANGUAGES)[number];
+const AI_LANGUAGES = ['auto', 'zh-CN', 'en-US'] as const;
 
 /**
  * The language everything the models write is in (2026-10-20): the form

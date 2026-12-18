@@ -299,8 +299,7 @@ export function RepairCompleteDialog({
  * and offers to finish it. Renders nothing without an open record or the
  * permission.
  */
-// eslint-disable-next-line react-refresh/only-export-components -- the hook and the button it renders belong together
-export function useRepairComplete(
+function useRepairComplete(
   deviceId: string | undefined,
   variant: 'default' | 'outline' = 'default',
   size?: 'sm' | 'default',

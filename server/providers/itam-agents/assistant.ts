@@ -59,7 +59,7 @@ import { ITAM_WORK_GUIDE, METHOD_SKILLS, WEB_GUIDE } from './skill.js';
  * and `itam_web_fetch` (DeepSeek's Search and Fetch APIs) went with it.
  */
 
-export const ASSISTANT_NAME = 'Asset Steward';
+const ASSISTANT_NAME = 'Asset Steward';
 
 /** The tools, by name; the plan card is drawn for `itam_plan_create`. */
 export const ITAM_TOOLS = {

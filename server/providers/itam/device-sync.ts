@@ -27,18 +27,12 @@ import type { HistoryService } from './history.js';
  */
 
 /** What started a pull. */
-export type SyncTrigger = 'schedule' | 'manual' | 'demo';
+type SyncTrigger = 'schedule' | 'manual' | 'demo';
 
-/**
- * How a pull stands or ended. `partial` stopped after some pages, so it
- * updated what it read and marked nothing gone.
- */
-export type SyncRunStatus = 'running' | 'succeeded' | 'partial' | 'failed';
-
-export type MatchState = 'linked' | 'unlinked' | 'ambiguous' | 'ignored';
+type MatchState = 'linked' | 'unlinked' | 'ambiguous' | 'ignored';
 
 /** One source on the settings page. */
-export interface SourceStatus {
+interface SourceStatus {
   readonly key: DeviceSourceKey;
   /** Whether `config.yml` connects it. */
   readonly configured: boolean;
@@ -60,7 +54,7 @@ export interface SourceStatus {
 }
 
 /** What a device's page shows about one platform's record of it. */
-export interface ManagedDeviceView {
+interface ManagedDeviceView {
   readonly id: string;
   readonly source: DeviceSourceKey;
   readonly externalId: string;

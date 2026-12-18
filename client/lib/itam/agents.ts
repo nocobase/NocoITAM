@@ -18,7 +18,7 @@ import type { Plan } from './plans.js';
  * asked for, redone, decided or set aside.
  */
 
-export const AGENTS_PATH = 'itam/agents';
+const AGENTS_PATH = 'itam/agents';
 export const INBOX_PATH = 'itam/inbox';
 export const AGENT_RUNS_PATH = 'itam/agentRuns';
 

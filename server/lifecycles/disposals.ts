@@ -41,7 +41,7 @@ export const DISPOSAL_LIFECYCLE = 'disposals';
 export type DisposalState =
   'draft' | 'pendingApproval' | 'approved' | 'rejected' | 'executed';
 
-export interface DisposalRecord extends LifecycleRecord {
+interface DisposalRecord extends LifecycleRecord {
   readonly status: DisposalState;
   readonly disposalNo?: unknown;
   readonly description?: unknown;
@@ -50,7 +50,7 @@ export interface DisposalRecord extends LifecycleRecord {
   readonly deviceCount?: unknown;
 }
 
-export interface DisposalLifecycleServices {
+interface DisposalLifecycleServices {
   /**
    * The disposal's approval requests, newest first, read through the
    * transition's own transaction while one is decided (a guard reading
@@ -207,7 +207,7 @@ const notifyDecision = defineEffect<DisposalTypes>({
 });
 
 /** What carrying it out writes onto the disposal with its state. */
-export const EXECUTION_FIELDS = [
+const EXECUTION_FIELDS = [
   'disposedAt',
   'proceeds',
   'expenses',

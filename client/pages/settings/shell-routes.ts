@@ -23,8 +23,3 @@ const settingsShellRoutes: AppClientRouteContribution =
   ]);
 
 export default settingsShellRoutes;
-
-export {
-  SETTINGS_SHELL_GROUP,
-  withSettingsShell,
-} from '../../routing/settings-shell.js';

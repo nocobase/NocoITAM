@@ -18,14 +18,14 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
  * One piece of a card: a field key, shown as its value alone (the card has
  * no labels), or a function for a value made of several fields.
  */
-export type CardPart =
+type CardPart =
   string | ((record: ItamRecord, t: Translate) => ReactNode | null | undefined);
 
 /**
  * A line under a card's heading: a part, or a part with the icon that says
  * what it is (an amount, a vendor) where the value alone would not.
  */
-export type CardLine =
+type CardLine =
   | CardPart
   | {
       readonly part: CardPart;

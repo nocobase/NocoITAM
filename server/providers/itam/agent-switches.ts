@@ -36,7 +36,7 @@ export const AGENT_TRIGGERS: Readonly<
   formCapture: FORM_GROUP_KEYS,
 };
 
-export interface AgentSwitch {
+interface AgentSwitch {
   readonly enabled: boolean;
   readonly triggers: Readonly<Record<string, boolean>>;
 }

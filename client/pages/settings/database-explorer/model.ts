@@ -61,7 +61,7 @@ export async function readTables(
 }
 
 /** Case-insensitive match of every whitespace-separated term against any of the values. */
-export function matches(
+function matches(
   query: string,
   values: readonly (string | undefined)[],
 ): boolean {
@@ -78,7 +78,7 @@ export function tableMatches(query: string, table: CollectionEntry): boolean {
 type Definition = CollectionDetail['collection']['collection'];
 type FieldDefinition = NonNullable<Definition['fields']>[number];
 
-export interface FieldReference {
+interface FieldReference {
   readonly collection: string;
   readonly fields?: readonly string[];
   /** The relation type for a relation field; absent for a foreign key constraint. */

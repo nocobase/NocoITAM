@@ -42,7 +42,7 @@ import {
  * to a record, or detaching it, requires the record's `update` grant; reading
  * its attachments requires `read`.
  */
-export const ATTACHMENT_RESOURCE = 'itamAttachments';
+const ATTACHMENT_RESOURCE = 'itamAttachments';
 const ACCESS_PATH = '/uploads/itam';
 
 /**

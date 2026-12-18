@@ -18,7 +18,7 @@
 import { addMonths } from './dates.js';
 
 /** One item row as the assistant read it from the document. */
-export interface DocumentRow {
+interface DocumentRow {
   /** The order line the assistant matched it to, or null when it could not. */
   readonly lineId: string | null;
   /** The row's own wording, as printed. */
@@ -62,13 +62,13 @@ export interface PlanLine {
   readonly requiresSerial: boolean;
 }
 
-export interface PlannedUnit {
+interface PlannedUnit {
   readonly serialNo: string;
   /** Where in the document it came from; absent for one typed by hand. */
   readonly source?: string;
 }
 
-export interface PlannedLine {
+interface PlannedLine {
   readonly lineId: string;
   readonly quantity: number;
   /** Devices: one entry per unit, its serial possibly empty. */
@@ -81,7 +81,7 @@ export interface PlannedLine {
   readonly warrantySource?: string;
 }
 
-export type ReceiptIssueCode =
+type ReceiptIssueCode =
   | 'unmatched'
   | 'matchConflict'
   | 'codeNameConflict'

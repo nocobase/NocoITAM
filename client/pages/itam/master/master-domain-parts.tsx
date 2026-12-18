@@ -405,7 +405,7 @@ export function CategoryKindValue({
 }
 
 /** 创建子分类 / 子位置 / 子部门: a child starts from its parent's rules. */
-export function NewChildAction({
+function NewChildAction({
   collection,
   record,
 }: {

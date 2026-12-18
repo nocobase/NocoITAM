@@ -319,7 +319,7 @@ export interface AiWriteFailure {
   readonly field?: string;
 }
 
-export function describeFailure(error: unknown): AiWriteFailure {
+function describeFailure(error: unknown): AiWriteFailure {
   if (error instanceof z.ZodError) {
     const issue = error.issues[0];
     return {
