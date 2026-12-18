@@ -52,6 +52,7 @@ const jaJP: AppResource = {
   inbox: {
     views: { todo: 'AI の提案', all: '通知' },
     tabs: { info: '通知' },
+    description: '資産や申請に関する通知と、確認が必要な AI の提案です。',
   },
   navigation: {
     ...systemJaJP.navigation,
@@ -136,6 +137,8 @@ const jaJP: AppResource = {
     rowManufacturer: 'メーカー',
     assigneeHeader: '割り当て先',
     assigneeDevice: 'デバイス (ラック、予備品ボックスなど)',
+    overviewDescription:
+      '資産を支えるマスタデータ：資産の種類、保有者、保管場所。',
   },
   common: {
     colon: '：',
@@ -987,6 +990,7 @@ const jaJP: AppResource = {
     new: 'メーカーを作成',
     edit: 'メーカーを編集',
     empty: 'メーカーはまだありません',
+    description: 'デバイス、部品、ソフトウェアを製造するブランドです。',
   },
   onboarding: {
     title: '入社準備',
@@ -1119,6 +1123,7 @@ const jaJP: AppResource = {
       category: 'カテゴリを選択',
       softwareProduct: 'ソフトウェア製品を選択',
     },
+    description: '新入社員に渡すデバイスとアクセサリの標準セットです。',
   },
   vendors: {
     title: '仕入先',
@@ -1126,6 +1131,7 @@ const jaJP: AppResource = {
     new: '仕入先を作成',
     edit: '仕入先を編集',
     empty: '仕入先はまだありません',
+    description: '資産やサービスを購入する仕入先です。',
   },
   categories: {
     title: 'カテゴリ',
@@ -1149,6 +1155,8 @@ const jaJP: AppResource = {
     },
     edit: 'カテゴリを編集',
     empty: 'カテゴリはまだありません',
+    description:
+      '資産の種類ごとにまとめるカテゴリと、それぞれが記録する拡張項目です。',
   },
   models: {
     title: 'モデル',
@@ -1157,6 +1165,8 @@ const jaJP: AppResource = {
     edit: 'モデルを編集',
     empty: 'モデルはまだありません',
     capture: { context: 'モデルを作成', enrichContext: 'モデル情報の補完' },
+    description:
+      '資産を登録するための製品モデルと、そのメーカーとカテゴリです。',
   },
   softwareProducts: {
     title: 'ソフトウェア製品',
@@ -1168,6 +1178,8 @@ const jaJP: AppResource = {
       context: 'ソフトウェア製品を作成',
       enrichContext: 'ソフトウェア製品情報の補完',
     },
+    description:
+      'ライセンスやサブスクリプションを購入する対象のソフトウェア製品です。',
   },
   capture: { adjustPlaceholder: 'AI に変更してほしい内容を入力' },
   documentReading: {
@@ -1244,6 +1256,7 @@ const jaJP: AppResource = {
     newChild: '下位の場所を作成',
     edit: '場所を編集',
     empty: '場所はまだありません',
+    description: '資産を保管し、従業員が働くオフィス、部屋、倉庫です。',
   },
   departments: {
     title: '部署',
@@ -1252,6 +1265,7 @@ const jaJP: AppResource = {
     newChild: '下位部署を作成',
     edit: '部署を編集',
     empty: '部署はまだありません',
+    description: '組織の部署、所属する従業員、新入社員に渡すキットです。',
   },
   people: {
     followsLeaveDate:
@@ -1360,6 +1374,8 @@ const jaJP: AppResource = {
     },
     stockHeld: 'アクセサリ',
     seats: '利用権のシート',
+    description:
+      '資産を保有できるすべての従業員と、その部署、場所、在籍状況です。',
   },
   accessories: {
     title: 'アクセサリ',
@@ -1367,6 +1383,8 @@ const jaJP: AppResource = {
     new: 'アクセサリを作成',
     edit: 'アクセサリを編集',
     empty: 'アクセサリはまだありません',
+    description:
+      '在庫のマウス、キーボード、アダプタなどのアクセサリと、その貸与先です。',
   },
   consumables: {
     title: '消耗品',
@@ -1374,6 +1392,7 @@ const jaJP: AppResource = {
     new: '消耗品を作成',
     edit: '消耗品を編集',
     empty: '消耗品はまだありません',
+    description: 'トナーや電池など使えばなくなる物品と、その在庫数です。',
   },
   components: {
     title: '部品',
@@ -1381,6 +1400,8 @@ const jaJP: AppResource = {
     new: '部品を作成',
     edit: '部品を編集',
     empty: '部品はまだありません',
+    description:
+      'デバイスに取り付けられた、または在庫にあるメモリやドライブなどの部品です。',
   },
   stock: {
     empty: '在庫品目はまだありません',
@@ -1485,6 +1506,8 @@ const jaJP: AppResource = {
     followsProduct: 'ソフトウェア製品に従う',
     annualCostHint:
       '自動計算：シート単位の場合は 単価 × 総シート数 × 年間期数、定額の場合は 1 期あたりの料金 × 年間期数。割り当て数ではなく購入したシート数で計算します',
+    description:
+      'ソフトウェアのライセンスとサブスクリプション、そのシート、保有者、更新日です。',
   },
   devices: {
     cardAssignedTo: '{{name}} に割り当て',
@@ -1568,6 +1591,8 @@ const jaJP: AppResource = {
       createdThisMonth: '今月の追加',
       createdCaption: '今月の廃棄 {{disposed}} 台',
     },
+    description:
+      '組織が所有するノート PC や携帯電話などすべてのデバイスと、その保有者と状態です。',
   },
   deviceActions: {
     requestDisposal: '廃棄を申請',
@@ -1842,6 +1867,7 @@ const jaJP: AppResource = {
     nothingGenerated: 'まだ入荷記録はありません',
     readingDocument: '「{{file}}」を読み取っています…',
     readDocumentFailed: '読み取れませんでした。クリックして再試行',
+    description: '購買申請と発注、承認から入荷までです。',
   },
   image: {
     dropHint: 'または画像をここにドロップ',
@@ -1960,7 +1986,8 @@ const jaJP: AppResource = {
       all_other: 'すべて {{count}} 件',
     },
     title: 'ToDo',
-    description: '何があり、どこにあり、何に注意が必要か',
+    description:
+      '承認から棚卸まで、チームが対応を待っている事項を段階ごとに表示します。',
     myWork: 'ToDo',
     scope: { label: '表示する ToDo', all: 'すべて', mine: '自分' },
     seeAll: 'すべて表示',
@@ -3025,6 +3052,7 @@ const jaJP: AppResource = {
         '廃棄待ちにすると、廃棄されるまでデバイスは割り当てできなくなります',
       dispose: '廃棄待ちにする',
     },
+    description: '修理に出したデバイスと、その見積、進捗、返却予定日です。',
   },
   audits: {
     transitions: {
@@ -3074,6 +3102,7 @@ const jaJP: AppResource = {
     addUnregistered: '台帳外のデバイスを登録',
     addUnregisteredDescription:
       '現場で見つかったが資産レコードのないデバイスを記録します。',
+    description: '実際の在庫を記録と照合する棚卸です。',
   },
   disposals: {
     keepOneDevice: '廃棄には少なくとも 1 台のデバイスが必要です',
@@ -3139,6 +3168,7 @@ const jaJP: AppResource = {
       reject: '却下',
       execute: '廃棄を実行',
     },
+    description: '退役、売却、寄付、リサイクルする資産と、廃棄ごとの記録です。',
   },
   lifecycle: {
     diagram: 'フローチャート',

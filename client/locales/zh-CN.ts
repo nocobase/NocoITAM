@@ -53,6 +53,7 @@ const zhCN: AppResource = {
   inbox: {
     views: { todo: 'AI 建议', all: '通知' },
     tabs: { info: '通知' },
+    description: '与你的资产和申请相关的通知，以及待你确认的 AI 建议。',
   },
   navigation: {
     ...systemZhCN.navigation,
@@ -138,6 +139,7 @@ const zhCN: AppResource = {
     rowManufacturer: '制造商',
     assigneeHeader: '分配对象',
     assigneeDevice: '设备 (机柜、备件箱等)',
+    overviewDescription: '资产背后的主数据：资产是什么、归谁持有、存放在哪里。',
   },
   common: {
     colon: '：',
@@ -984,6 +986,7 @@ const zhCN: AppResource = {
     new: '创建制造商',
     edit: '编辑制造商',
     empty: '暂无制造商',
+    description: '生产设备、组件和软件的品牌。',
   },
   onboarding: {
     title: '入职配备',
@@ -1107,6 +1110,7 @@ const zhCN: AppResource = {
       category: '选择分类',
       softwareProduct: '选择软件产品',
     },
+    description: '发给新入职员工的标准设备和配件组合。',
   },
   vendors: {
     title: '供应商',
@@ -1114,6 +1118,7 @@ const zhCN: AppResource = {
     new: '创建供应商',
     edit: '编辑供应商',
     empty: '暂无供应商',
+    description: '购买资产和服务的供应商。',
   },
   categories: {
     title: '分类',
@@ -1137,6 +1142,7 @@ const zhCN: AppResource = {
     },
     edit: '编辑分类',
     empty: '暂无分类',
+    description: '给各类资产分组的分类，并设定每类资产要记录的扩展字段。',
   },
   models: {
     title: '型号',
@@ -1145,6 +1151,7 @@ const zhCN: AppResource = {
     edit: '编辑型号',
     empty: '暂无型号',
     capture: { context: '创建型号', enrichContext: '补充型号资料' },
+    description: '资产登记所用的产品型号，以及所属制造商和分类。',
   },
   softwareProducts: {
     title: '软件产品',
@@ -1153,6 +1160,7 @@ const zhCN: AppResource = {
     edit: '编辑软件产品',
     empty: '暂无软件产品',
     capture: { context: '创建软件产品', enrichContext: '补充软件产品资料' },
+    description: '购买许可和订阅所对应的软件产品。',
   },
   // Shared by the AI 整理 of every create dialog.
   capture: { adjustPlaceholder: '告诉 AI 要改什么' },
@@ -1227,6 +1235,7 @@ const zhCN: AppResource = {
     newChild: '创建子位置',
     edit: '编辑位置',
     empty: '暂无位置',
+    description: '存放资产和人员办公的办公室、房间和库房。',
   },
   departments: {
     title: '部门',
@@ -1235,6 +1244,7 @@ const zhCN: AppResource = {
     newChild: '创建子部门',
     edit: '编辑部门',
     empty: '暂无部门',
+    description: '组织的部门、成员，以及新员工入职时领取的配置。',
   },
   people: {
     followsLeaveDate:
@@ -1334,6 +1344,7 @@ const zhCN: AppResource = {
     },
     stockHeld: '配件',
     seats: '授权席位',
+    description: '可以持有资产的所有人，以及部门、位置和在职状态。',
   },
   accessories: {
     title: '配件',
@@ -1341,6 +1352,7 @@ const zhCN: AppResource = {
     new: '创建配件',
     edit: '编辑配件',
     empty: '暂无配件',
+    description: '库存中的鼠标、键盘、转接头等配件，以及领用人。',
   },
   consumables: {
     title: '耗材',
@@ -1348,6 +1360,7 @@ const zhCN: AppResource = {
     new: '创建耗材',
     edit: '编辑耗材',
     empty: '暂无耗材',
+    description: '硒鼓、电池等会消耗掉的物品，以及各自的库存量。',
   },
   components: {
     title: '组件',
@@ -1355,6 +1368,7 @@ const zhCN: AppResource = {
     new: '创建组件',
     edit: '编辑组件',
     empty: '暂无组件',
+    description: '装在设备中或留在库存里的内存、硬盘等组件。',
   },
   stock: {
     empty: '还没有库存物品',
@@ -1458,6 +1472,7 @@ const zhCN: AppResource = {
     followsProduct: '随软件产品',
     annualCostHint:
       '系统计算：按席位为 单价 × 总席位 × 每年期数；固定费用为 每期费用 × 每年期数。按购买的席位算，不按已分配',
+    description: '软件许可和订阅，以及席位、持有人和续费日期。',
   },
   devices: {
     // Who has a device, on its board card (2026-10-22).
@@ -1543,6 +1558,7 @@ const zhCN: AppResource = {
       createdThisMonth: '本月新增',
       createdCaption: '本月报废 {{disposed}} 台',
     },
+    description: '组织拥有的笔记本、手机等全部设备，以及各自的持有人和状态。',
   },
   deviceActions: {
     requestDisposal: '创建报废',
@@ -1796,6 +1812,7 @@ const zhCN: AppResource = {
     nothingGenerated: '尚无入库记录',
     readingDocument: '正在读取「{{file}}」…',
     readDocumentFailed: '读取失败，点此重试',
+    description: '采购申请和订单，从审批到收货。',
   },
   image: {
     dropHint: '或把图片拖到这里',
@@ -1904,7 +1921,7 @@ const zhCN: AppResource = {
       all_other: '全部 {{count}} 项',
     },
     title: '待办',
-    description: '有什么、在谁那里、需要关注什么',
+    description: '团队待处理的事项，从审批到盘点，按阶段分列。',
     myWork: '待办',
     scope: { label: '显示谁的待办', all: '全部', mine: '我的' },
     seeAll: '查看全部',
@@ -2869,6 +2886,7 @@ const zhCN: AppResource = {
       disposeHint: '转待报废后设备不再可分配，等待报废',
       dispose: '转待报废',
     },
+    description: '送修的设备，以及报价、进度和预计返回日期。',
   },
   audits: {
     // The moves on 设置 → 流程 → 盘点, by the lifecycle's transition names.
@@ -2916,6 +2934,7 @@ const zhCN: AppResource = {
     resolve: '处理',
     addUnregistered: '登记账外设备',
     addUnregisteredDescription: '记录现场发现但没有资产档案的设备',
+    description: '核对实际在库与账面记录的盘点。',
   },
   disposals: {
     keepOneDevice: '报废单至少要有一台设备',
@@ -2978,6 +2997,7 @@ const zhCN: AppResource = {
       reject: '拒绝',
       execute: '执行报废',
     },
+    description: '正在退役、出售、捐赠或回收的资产，以及每次报废的记录。',
   },
   // A record's 流程 tab (2026-10-18).
   lifecycle: {

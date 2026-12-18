@@ -51,6 +51,8 @@ const ptBR: AppResource = {
   inbox: {
     views: { todo: 'Sugestões da IA', all: 'Notificações' },
     tabs: { info: 'Notificações' },
+    description:
+      'Notificações sobre seus ativos e solicitações, e sugestões da IA para revisar.',
   },
   navigation: {
     ...systemPtBR.navigation,
@@ -136,6 +138,8 @@ const ptBR: AppResource = {
     rowManufacturer: 'Fabricante',
     assigneeHeader: 'Atribuído a',
     assigneeDevice: 'Dispositivo (rack, caixa de peças, …)',
+    overviewDescription:
+      'Os dados de referência de cada ativo: o que é, quem o tem e onde é guardado.',
   },
   common: {
     colon: ': ',
@@ -987,6 +991,7 @@ const ptBR: AppResource = {
     new: 'Novo fabricante',
     edit: 'Editar fabricante',
     empty: 'Nenhum fabricante ainda',
+    description: 'As marcas que fabricam seus dispositivos, peças e software.',
   },
   onboarding: {
     title: 'Admissão',
@@ -1126,6 +1131,8 @@ const ptBR: AppResource = {
       category: 'Escolha uma categoria',
       softwareProduct: 'Escolha um produto de software',
     },
+    description:
+      'Conjuntos padrão de dispositivos e acessórios entregues aos novos contratados.',
   },
   vendors: {
     title: 'Fornecedores',
@@ -1133,6 +1140,7 @@ const ptBR: AppResource = {
     new: 'Novo fornecedor',
     edit: 'Editar fornecedor',
     empty: 'Nenhum fornecedor ainda',
+    description: 'Os fornecedores de quem você compra ativos e serviços.',
   },
   categories: {
     title: 'Categorias',
@@ -1156,6 +1164,8 @@ const ptBR: AppResource = {
     },
     edit: 'Editar categoria',
     empty: 'Nenhuma categoria ainda',
+    description:
+      'As categorias que agrupam cada tipo de ativo e definem os campos adicionais que ele registra.',
   },
   models: {
     title: 'Modelos',
@@ -1167,6 +1177,8 @@ const ptBR: AppResource = {
       context: 'Novo modelo',
       enrichContext: 'Busca de detalhes do modelo',
     },
+    description:
+      'Os modelos de produto com que os ativos são registrados, com seu fabricante e categoria.',
   },
   softwareProducts: {
     title: 'Produtos de software',
@@ -1178,6 +1190,8 @@ const ptBR: AppResource = {
       context: 'Novo produto de software',
       enrichContext: 'Busca de detalhes do produto de software',
     },
+    description:
+      'Os produtos de software para os quais licenças e assinaturas são compradas.',
   },
   capture: { adjustPlaceholder: 'Diga à IA o que alterar' },
   documentReading: {
@@ -1254,6 +1268,8 @@ const ptBR: AppResource = {
     newChild: 'Novo sublocal',
     edit: 'Editar local',
     empty: 'Nenhum local ainda',
+    description:
+      'Escritórios, salas e almoxarifados onde os ativos ficam e as pessoas trabalham.',
   },
   departments: {
     title: 'Departamentos',
@@ -1262,6 +1278,8 @@ const ptBR: AppResource = {
     newChild: 'Novo subdepartamento',
     edit: 'Editar departamento',
     empty: 'Nenhum departamento ainda',
+    description:
+      'Os departamentos da organização, seus membros e os kits que os novos contratados recebem.',
   },
   people: {
     followsLeaveDate:
@@ -1367,6 +1385,8 @@ const ptBR: AppResource = {
     },
     stockHeld: 'Acessórios',
     seats: 'Assentos de direitos de uso',
+    description:
+      'Todas as pessoas que podem ter ativos, com seu departamento, local e situação de vínculo.',
   },
   accessories: {
     title: 'Acessórios',
@@ -1374,6 +1394,8 @@ const ptBR: AppResource = {
     new: 'Novo acessório',
     edit: 'Editar acessório',
     empty: 'Nenhum acessório ainda',
+    description:
+      'Mouses, teclados, adaptadores e outros acessórios em estoque, e quem os recebeu.',
   },
   consumables: {
     title: 'Consumíveis',
@@ -1381,6 +1403,8 @@ const ptBR: AppResource = {
     new: 'Novo consumível',
     edit: 'Editar consumível',
     empty: 'Nenhum consumível ainda',
+    description:
+      'Toner, pilhas e outros suprimentos que se esgotam, com seu nível de estoque.',
   },
   components: {
     title: 'Componentes',
@@ -1388,6 +1412,8 @@ const ptBR: AppResource = {
     new: 'Novo componente',
     edit: 'Editar componente',
     empty: 'Nenhum componente ainda',
+    description:
+      'Memória, discos e outras peças instaladas em dispositivos ou guardadas em estoque.',
   },
   stock: {
     empty: 'Nenhum item de estoque ainda',
@@ -1493,6 +1519,8 @@ const ptBR: AppResource = {
     followsProduct: 'Segue o produto de software',
     annualCostHint:
       'Calculado: por assento, preço unitário × total de assentos × ciclos por ano; valor fixo, preço por ciclo × ciclos por ano. Conta os assentos comprados, não os atribuídos',
+    description:
+      'Licenças de software e assinaturas, com suas vagas, titulares e datas de renovação.',
   },
   devices: {
     cardAssignedTo: 'Atribuído a {{name}}',
@@ -1578,6 +1606,8 @@ const ptBR: AppResource = {
       createdThisMonth: 'Adicionados neste mês',
       createdCaption: '{{disposed}} baixados neste mês',
     },
+    description:
+      'Todos os notebooks, celulares e demais dispositivos da organização, com seu responsável e status.',
   },
   deviceActions: {
     requestDisposal: 'Solicitar baixa',
@@ -1858,6 +1888,8 @@ const ptBR: AppResource = {
     nothingGenerated: 'Nada recebido ainda',
     readingDocument: 'Lendo “{{file}}”…',
     readDocumentFailed: 'Não foi possível ler; tente novamente',
+    description:
+      'Solicitações e pedidos de compra, da aprovação ao recebimento.',
   },
   image: {
     dropHint: 'ou solte uma imagem aqui',
@@ -1976,7 +2008,8 @@ const ptBR: AppResource = {
       all_other: 'Todos os {{count}} itens',
     },
     title: 'Pendências',
-    description: 'O que você tem, onde está e o que precisa de atenção.',
+    description:
+      'Tudo o que espera pela equipe, das aprovações aos inventários, agrupado por etapa.',
     myWork: 'Pendências',
     scope: {
       label: 'De quem mostrar as pendências',
@@ -3066,6 +3099,8 @@ const ptBR: AppResource = {
         'Baixa pendente: o dispositivo não pode mais ser atribuído até que seja baixado',
       dispose: 'Para baixa pendente',
     },
+    description:
+      'Dispositivos enviados para reparo, com orçamentos, andamento e data de retorno.',
   },
   audits: {
     transitions: {
@@ -3115,6 +3150,8 @@ const ptBR: AppResource = {
     addUnregistered: 'Adicionar dispositivo não cadastrado',
     addUnregisteredDescription:
       'Registre algo encontrado no local que não tem registro de dispositivo.',
+    description:
+      'Inventários que conferem o que existe de fato com os registros.',
   },
   disposals: {
     keepOneDevice: 'Uma baixa mantém pelo menos um dispositivo',
@@ -3181,6 +3218,8 @@ const ptBR: AppResource = {
       reject: 'Rejeitar',
       execute: 'Executar',
     },
+    description:
+      'Ativos sendo retirados, vendidos, doados ou reciclados, e o registro de cada baixa.',
   },
   lifecycle: {
     diagram: 'Fluxograma',

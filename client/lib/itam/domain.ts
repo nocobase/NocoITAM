@@ -84,7 +84,7 @@ export interface DomainConfig {
   readonly path: string;
   /** Route segment, e.g. `entitlements`. */
   readonly route: string;
-  /** Translation key prefix: `${i18n}.title`, `.object`, `.new`, `.edit`, `.empty`. */
+  /** Translation key prefix: `${i18n}.title`, `.description` (the header's one line on what the page is for), `.object`, `.new`, `.edit`, `.empty`. */
   readonly i18n: string;
   readonly fields: readonly FieldDefinition[];
   /** Read-only derived values that need their own rendering or query. */

@@ -52,6 +52,8 @@ const frFR: AppResource = {
   inbox: {
     views: { todo: 'Suggestions de l’IA', all: 'Notifications' },
     tabs: { info: 'Notifications' },
+    description:
+      'Les notifications sur vos actifs et vos demandes, et les suggestions de l’IA à examiner.',
   },
   navigation: {
     ...systemFrFR.navigation,
@@ -137,6 +139,8 @@ const frFR: AppResource = {
     rowManufacturer: 'Fabricant',
     assigneeHeader: 'Attributaire',
     assigneeDevice: 'Appareil (baie, boîte de pièces de rechange, …)',
+    overviewDescription:
+      'Les données de référence de chaque actif : ce qu’il est, qui le détient et où il est rangé.',
   },
   common: {
     colon: ' : ',
@@ -990,6 +994,8 @@ const frFR: AppResource = {
     new: 'Nouveau fabricant',
     edit: 'Modifier le fabricant',
     empty: 'Aucun fabricant pour l’instant',
+    description:
+      'Les marques qui fabriquent vos appareils, pièces et logiciels.',
   },
   onboarding: {
     title: 'Arrivée',
@@ -1128,6 +1134,8 @@ const frFR: AppResource = {
       category: 'Choisir une catégorie',
       softwareProduct: 'Choisir un produit logiciel',
     },
+    description:
+      'Ensembles standard d’appareils et d’accessoires remis aux nouveaux arrivants.',
   },
   vendors: {
     title: 'Fournisseurs',
@@ -1135,6 +1143,8 @@ const frFR: AppResource = {
     new: 'Nouveau fournisseur',
     edit: 'Modifier le fournisseur',
     empty: 'Aucun fournisseur pour l’instant',
+    description:
+      'Les fournisseurs auprès desquels vous achetez actifs et services.',
   },
   categories: {
     title: 'Catégories',
@@ -1159,6 +1169,8 @@ const frFR: AppResource = {
     },
     edit: 'Modifier la catégorie',
     empty: 'Aucune catégorie pour l’instant',
+    description:
+      'Les catégories qui regroupent chaque type d’actif et fixent les champs supplémentaires qu’il enregistre.',
   },
   models: {
     title: 'Modèles',
@@ -1170,6 +1182,8 @@ const frFR: AppResource = {
       context: 'Nouveau modèle',
       enrichContext: 'Recherche des détails du modèle',
     },
+    description:
+      'Les modèles de produits sous lesquels les actifs sont enregistrés, avec leur fabricant et leur catégorie.',
   },
   softwareProducts: {
     title: 'Produits logiciels',
@@ -1181,6 +1195,8 @@ const frFR: AppResource = {
       context: 'Nouveau produit logiciel',
       enrichContext: 'Recherche des détails du produit logiciel',
     },
+    description:
+      'Les produits logiciels pour lesquels licences et abonnements sont achetés.',
   },
   capture: { adjustPlaceholder: 'Dites à l’IA ce qu’il faut changer' },
   documentReading: {
@@ -1255,6 +1271,8 @@ const frFR: AppResource = {
     newChild: 'Nouveau sous-emplacement',
     edit: 'Modifier l’emplacement',
     empty: 'Aucun emplacement pour l’instant',
+    description:
+      'Bureaux, salles et réserves où sont rangés les actifs et où travaillent les personnes.',
   },
   departments: {
     title: 'Services',
@@ -1263,6 +1281,8 @@ const frFR: AppResource = {
     newChild: 'Nouveau sous-service',
     edit: 'Modifier le service',
     empty: 'Aucun service pour l’instant',
+    description:
+      'Les services de l’organisation, leurs membres et les kits remis à leurs nouveaux arrivants.',
   },
   people: {
     followsLeaveDate:
@@ -1370,6 +1390,8 @@ const frFR: AppResource = {
     },
     stockHeld: 'Accessoires',
     seats: 'Sièges de droits d’utilisation',
+    description:
+      'Toutes les personnes pouvant détenir des actifs, avec leur service, leur emplacement et leur statut.',
   },
   accessories: {
     title: 'Accessoires',
@@ -1377,6 +1399,8 @@ const frFR: AppResource = {
     new: 'Nouvel accessoire',
     edit: 'Modifier l’accessoire',
     empty: 'Aucun accessoire pour l’instant',
+    description:
+      'Souris, claviers, adaptateurs et autres accessoires en stock, et qui les a reçus.',
   },
   consumables: {
     title: 'Consommables',
@@ -1384,6 +1408,8 @@ const frFR: AppResource = {
     new: 'Nouveau consommable',
     edit: 'Modifier le consommable',
     empty: 'Aucun consommable pour l’instant',
+    description:
+      'Toner, piles et autres fournitures qui s’épuisent, avec leur niveau de stock.',
   },
   components: {
     title: 'Composants',
@@ -1391,6 +1417,8 @@ const frFR: AppResource = {
     new: 'Nouveau composant',
     edit: 'Modifier le composant',
     empty: 'Aucun composant pour l’instant',
+    description:
+      'Mémoire, disques et autres pièces installés dans les appareils ou gardés en stock.',
   },
   stock: {
     empty: 'Aucun article en stock pour l’instant',
@@ -1498,6 +1526,8 @@ const frFR: AppResource = {
     followsProduct: 'Suit le produit logiciel',
     annualCostHint:
       'Calculé : par siège, prix unitaire × sièges au total × cycles par an ; forfait, prix par cycle × cycles par an. Compte les sièges achetés, pas ceux attribués',
+    description:
+      'Licences logicielles et abonnements, avec leurs postes, leurs détenteurs et leurs dates de renouvellement.',
   },
   devices: {
     cardAssignedTo: 'Attribué à {{name}}',
@@ -1583,6 +1613,8 @@ const frFR: AppResource = {
       createdThisMonth: 'Ajoutés ce mois-ci',
       createdCaption: '{{disposed}} mis au rebut ce mois-ci',
     },
+    description:
+      'Tous les ordinateurs, téléphones et autres appareils de l’organisation, avec leur détenteur et leur statut.',
   },
   deviceActions: {
     requestDisposal: 'Demander la mise au rebut',
@@ -1864,6 +1896,8 @@ const frFR: AppResource = {
     nothingGenerated: 'Rien de réceptionné pour l’instant',
     readingDocument: 'Lecture de « {{file}} »…',
     readDocumentFailed: 'Lecture impossible ; réessayez',
+    description:
+      'Demandes d’achat et commandes, de l’approbation à la réception.',
   },
   image: {
     dropHint: 'ou déposez une image ici',
@@ -1987,7 +2021,7 @@ const frFR: AppResource = {
     },
     title: 'À faire',
     description:
-      'Ce que vous avez, où cela se trouve, et ce qui demande votre attention.',
+      'Tout ce qui attend l’équipe, des approbations aux inventaires, classé par étape.',
     myWork: 'À faire',
     scope: { label: 'À faire de qui afficher', all: 'Tous', mine: 'Les miens' },
     seeAll: 'Tout voir',
@@ -3077,6 +3111,8 @@ const frFR: AppResource = {
         'En attente de mise au rebut : l’appareil ne peut plus être attribué tant qu’il n’est pas mis au rebut',
       dispose: 'En attente de mise au rebut',
     },
+    description:
+      'Les appareils envoyés en réparation, avec leurs devis, leur avancement et leur date de retour.',
   },
   audits: {
     transitions: {
@@ -3126,6 +3162,8 @@ const frFR: AppResource = {
     addUnregistered: 'Ajouter un appareil non enregistré',
     addUnregisteredDescription:
       'Enregistrer un élément trouvé sur place qui n’a pas de fiche d’appareil.',
+    description:
+      'Les inventaires qui comparent ce qui est réellement présent aux enregistrements.',
   },
   disposals: {
     keepOneDevice: 'Une mise au rebut conserve au moins un appareil',
@@ -3194,6 +3232,8 @@ const frFR: AppResource = {
       reject: 'Rejeter',
       execute: 'Exécuter',
     },
+    description:
+      'Les actifs retirés, vendus, donnés ou recyclés, et la trace de chaque mise au rebut.',
   },
   lifecycle: {
     diagram: 'Diagramme',
