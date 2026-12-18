@@ -53,7 +53,7 @@ const zhCN: AppResource = {
   inbox: {
     views: { todo: 'AI 建议', all: '通知' },
     tabs: { info: '通知' },
-    description: '与你的资产和申请相关的通知，以及待你确认的 AI 建议。',
+    description: '发给你的通知和待确认的 AI 建议。',
   },
   navigation: {
     ...systemZhCN.navigation,

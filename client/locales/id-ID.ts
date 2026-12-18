@@ -52,8 +52,7 @@ const idID: AppResource = {
   inbox: {
     views: { todo: 'Saran AI', all: 'Notifikasi' },
     tabs: { info: 'Notifikasi' },
-    description:
-      'Notifikasi tentang aset dan permintaan Anda, serta saran AI untuk ditinjau.',
+    description: 'Notifikasi Anda dan saran AI untuk ditinjau.',
   },
   navigation: {
     ...systemIdID.navigation,

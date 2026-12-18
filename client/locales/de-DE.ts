@@ -52,8 +52,7 @@ const deDE: AppResource = {
   inbox: {
     views: { todo: 'KI-Vorschläge', all: 'Benachrichtigungen' },
     tabs: { info: 'Benachrichtigungen' },
-    description:
-      'Benachrichtigungen zu Ihren Assets und Anträgen sowie Vorschläge der KI zur Prüfung.',
+    description: 'Benachrichtigungen und KI-Vorschläge zur Prüfung.',
   },
   navigation: {
     ...systemDeDE.navigation,

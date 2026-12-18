@@ -52,8 +52,7 @@ const viVN: AppResource = {
   inbox: {
     views: { todo: 'Gợi ý của AI', all: 'Thông báo' },
     tabs: { info: 'Thông báo' },
-    description:
-      'Thông báo về tài sản và yêu cầu của bạn, cùng các gợi ý của AI cần xem xét.',
+    description: 'Thông báo của bạn và các gợi ý của AI cần xem xét.',
   },
   navigation: {
     ...systemViVN.navigation,

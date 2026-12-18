@@ -72,8 +72,7 @@ const messages = {
   inbox: {
     views: { todo: 'AI suggestions', all: 'Notifications' },
     tabs: { info: 'Notifications' },
-    description:
-      "Notifications about your assets and requests, and the assistant's suggestions to review.",
+    description: 'Notifications and AI suggestions for you to review.',
   },
   navigation: {
     ...systemEnUS.navigation,

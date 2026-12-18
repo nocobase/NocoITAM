@@ -52,8 +52,7 @@ const esES: AppResource = {
   inbox: {
     views: { todo: 'Sugerencias de la IA', all: 'Notificaciones' },
     tabs: { info: 'Notificaciones' },
-    description:
-      'Notificaciones sobre tus activos y solicitudes, y sugerencias de la IA por revisar.',
+    description: 'Tus notificaciones y las sugerencias de la IA por revisar.',
   },
   navigation: {
     ...systemEsES.navigation,

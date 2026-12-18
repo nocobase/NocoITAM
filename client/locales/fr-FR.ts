@@ -52,8 +52,7 @@ const frFR: AppResource = {
   inbox: {
     views: { todo: 'Suggestions de l’IA', all: 'Notifications' },
     tabs: { info: 'Notifications' },
-    description:
-      'Les notifications sur vos actifs et vos demandes, et les suggestions de l’IA à examiner.',
+    description: 'Vos notifications et les suggestions de l’IA à examiner.',
   },
   navigation: {
     ...systemFrFR.navigation,

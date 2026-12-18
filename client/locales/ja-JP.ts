@@ -52,7 +52,7 @@ const jaJP: AppResource = {
   inbox: {
     views: { todo: 'AI の提案', all: '通知' },
     tabs: { info: '通知' },
-    description: '資産や申請に関する通知と、確認が必要な AI の提案です。',
+    description: 'あなた宛ての通知と、確認待ちの AI の提案です。',
   },
   navigation: {
     ...systemJaJP.navigation,

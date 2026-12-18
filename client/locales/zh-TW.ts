@@ -52,7 +52,7 @@ const zhTW: AppResource = {
   inbox: {
     views: { todo: 'AI 建議', all: '通知' },
     tabs: { info: '通知' },
-    description: '與你的資產和申請相關的通知，以及待你確認的 AI 建議。',
+    description: '發給你的通知和待確認的 AI 建議。',
   },
   navigation: {
     ...systemZhTW.navigation,

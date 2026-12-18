@@ -51,8 +51,7 @@ const ptBR: AppResource = {
   inbox: {
     views: { todo: 'Sugestões da IA', all: 'Notificações' },
     tabs: { info: 'Notificações' },
-    description:
-      'Notificações sobre seus ativos e solicitações, e sugestões da IA para revisar.',
+    description: 'Suas notificações e as sugestões da IA para revisar.',
   },
   navigation: {
     ...systemPtBR.navigation,

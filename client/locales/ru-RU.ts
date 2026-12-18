@@ -52,8 +52,7 @@ const ruRU: AppResource = {
   inbox: {
     views: { todo: 'Предложения ИИ', all: 'Уведомления' },
     tabs: { info: 'Уведомления' },
-    description:
-      'Уведомления о ваших активах и заявках, а также предложения ИИ для проверки.',
+    description: 'Ваши уведомления и предложения ИИ для проверки.',
   },
   navigation: {
     ...systemRuRU.navigation,

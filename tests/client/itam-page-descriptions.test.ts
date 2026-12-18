@@ -51,16 +51,14 @@ describe('ITAM page header descriptions', () => {
   it.each(Object.keys(locales))('are written in %s', async (locale) => {
     const english = await load('en-US');
     const resource = await load(locale);
-    for (const key of pageKeys) {
+    const missing = pageKeys.filter((key) => {
       const text = lookup(resource, key);
-      expect(typeof text === 'string' && text.trim().length > 0, key).toBe(
-        true,
+      return (
+        typeof text !== 'string' ||
+        text.trim().length === 0 ||
+        (locale !== 'en-US' && text === lookup(english, key))
       );
-      if (locale !== 'en-US') {
-        expect(text, `${locale} ${key} is still English`).not.toBe(
-          lookup(english, key),
-        );
-      }
-    }
+    });
+    expect(missing).toEqual([]);
   });
 });

@@ -52,7 +52,7 @@ const koKR: AppResource = {
   inbox: {
     views: { todo: 'AI 제안', all: '알림' },
     tabs: { info: '알림' },
-    description: '자산과 요청에 관한 알림, 그리고 검토할 AI 제안입니다.',
+    description: '나에게 온 알림과 검토할 AI 제안입니다.',
   },
   navigation: {
     ...systemKoKR.navigation,
