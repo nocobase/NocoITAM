@@ -515,7 +515,7 @@ test('enforces attachment grants before every file repository action', async ({
     data: {
       record: { id },
     },
-  } = await created.json();
+  } = (await created.json()) as { data: { record: { id: string } } };
   const byId = { filter: { id } };
   const list = () => post(support.cookie, 'findMany', { filter: { filename } });
 

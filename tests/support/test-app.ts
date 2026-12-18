@@ -311,7 +311,7 @@ export async function createTestApp(
     async mount(contribution, prefix = '/api') {
       root.route(prefix, await contribution.createRouter(app));
     },
-    request(requestPath, init = {}) {
+    async request(requestPath, init = {}) {
       const { user, role, headers, ...rest } = init;
       return root.request(requestPath, {
         ...rest,
