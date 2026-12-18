@@ -9,9 +9,11 @@ import {
 } from '@nocobase/app-plugin-notification-in-app/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { useMatch } from 'react-router';
+import { useWorkScope } from './work-scope.js';
 
 import { useInboxCount } from './agents.js';
-import { useWorkCount } from './my-work.js';
+import { useWorkCards } from './my-work.js';
 
 /**
  * The numbers beside the sidebar's 待办 and 收件箱 (2026-10-17, asked for
@@ -30,8 +32,12 @@ export function useNavigationCounts(): {
   const api = useApiClient();
   const realtime = useService(realtimeClientToken);
   const queryClient = useQueryClient();
-  // The counts alone, not the cards' rows the workbench lists (2026-12-18).
-  const workbench = useWorkCount('mine');
+  // On the personal board, share its full query instead of asking twice.
+  const onBoard = useMatch('/');
+  const scope = useWorkScope();
+  const cards = useWorkCards('mine', {
+    countsOnly: !onBoard || scope !== 'mine',
+  });
   const decisions = useInboxCount().data ?? 0;
   // The same query, and the same live refresh, as the header's bell.
   const unread = useQuery({
@@ -48,7 +54,7 @@ export function useNavigationCounts(): {
     [realtime, queryClient],
   );
   return {
-    workbench,
+    workbench: cards.reduce((sum, card) => sum + card.count, 0),
     inbox: decisions + (unread.data ?? 0),
   };
 }

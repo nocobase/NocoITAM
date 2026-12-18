@@ -89,7 +89,7 @@ function buildDomain(collection: MasterDataCollection): DomainConfig {
     ...(collection.countColumns ?? []).map((column): DomainListColumn => ({
       key: `count:${column.key}`,
       label: column.label,
-      className: 'tabular-nums',
+      numeric: true,
       width: '5rem',
       before: 'updatedAt',
       Cell: ({ row }) => (
@@ -119,7 +119,7 @@ function buildDomain(collection: MasterDataCollection): DomainConfig {
       ? (['device', 'stock'] as const).map((kind): DomainListColumn => ({
           key: kind === 'device' ? 'devices' : 'stock',
           label: kind === 'device' ? 'tabs.devices' : 'tabs.stock',
-          className: 'tabular-nums',
+          numeric: true,
           width: '5rem',
           before: 'updatedAt',
           Cell: ({ row }: { readonly row: ItamRecord }) => (

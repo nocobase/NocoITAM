@@ -230,6 +230,8 @@ export function DisposalCreateDialog({
   return (
     <ConfirmDialog
       open={open}
+      // The devices are a multiple choice no field shows (guideline T3.9).
+      values={{ values, deviceIds, approverId }}
       onOpenChange={(next) => {
         if (!next) create.reset();
         onOpenChange(next);

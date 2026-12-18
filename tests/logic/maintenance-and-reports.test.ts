@@ -216,6 +216,17 @@ describe('maintenance, reminders, workbench and reports', () => {
       auditOverdue: 0,
     });
     expect(await maintenance.reminders('auditOverdue', now)).toEqual([]);
+    const overview = await data<{
+      totals: { devices: number; createdInPeriod: number };
+      sections: { key: string; rows: Record<string, unknown>[] }[];
+    }>(await get('reports/overview?from=2027-04-01&to=2027-04-01'));
+    expect(overview.totals).toMatchObject({ devices: 1, createdInPeriod: 1 });
+    expect(
+      overview.sections.find((s) => s.key === 'byStatus')?.rows,
+    ).toContainEqual({ status: 'disposed', count: 1 });
+    expect(
+      overview.sections.find((s) => s.key === 'byLocation')?.rows,
+    ).toMatchObject([{ id: locationId, count: 1 }]);
     const report = await data<{
       sections: { key: string; rows: { id: string }[] }[];
     }>(await get('reports/changes?from=2027-04-01&to=2027-04-01'));
@@ -563,6 +574,41 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect(listed.map((row) => row.id)).toEqual([subscription.id]);
   });
 
+  it('escapes formula-like ledger cells while keeping the UTF-8 BOM and ordinary text', async () => {
+    const device = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'CSV',
+    });
+    const names = [
+      '=1+1',
+      '+2',
+      '-3',
+      '@name',
+      '\ttext',
+      '\rtext',
+      '\ntext',
+      'Office-1',
+    ];
+    for (const name of names) {
+      // Existing and imported records can contain leading whitespace the form trims.
+      await app.db.database
+        .query()
+        .updateTable('devices')
+        .set({ name })
+        .where('id', '=', device.id)
+        .execute();
+      const response = await get('reports/ledger?format=csv');
+      expect(response.status).toBe(200);
+      const csv = Buffer.from(await response.arrayBuffer()).toString('utf8');
+      expect(csv.startsWith('\uFEFF# devices\n')).toBe(true);
+      const expected = name === 'Office-1' ? name : `'${name}`;
+      expect(csv).toContain(
+        `,${/[\r\n]/.test(name) ? `"${expected}"` : expected},MacBook Pro 14,`,
+      );
+    }
+  });
+
   it('reports unlimited-seat licences as neither over-allocated nor idle', async () => {
     const licence = (name: string, body: Record<string, unknown>) =>
       create('entitlements', {
@@ -779,6 +825,19 @@ describe('maintenance, reminders, workbench and reports', () => {
     );
     expect(theirs?.records.map((row) => row.id)).toEqual([leaver.id]);
     expect(theirs?.records[0]?.count).toBeUndefined();
+
+    for (const who of [manager, colleague]) {
+      const read = async (suffix: string) =>
+        data<{ key: string; count: number; records: unknown[] }[]>(
+          await get('workbench/my-work?scope=mine' + suffix, who),
+        );
+      const board = await read('');
+      const badge = await read('&countsOnly=true');
+      expect(badge).toEqual(board.map((item) => ({ ...item, records: [] })));
+      expect(badge.find((item) => item.key === 'leaverRecovery')?.count).toBe(
+        who === manager ? 1 : 0,
+      );
+    }
 
     // And it is a to-do rather than a reminder: the same people must not be
     // on one screen as both work and risk.

@@ -2,6 +2,7 @@ import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server
 import type { Application } from '@nocobase/app-server/application';
 import {
   defineApiRoutes,
+  apiValidator,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
 import { Hono } from 'hono';
@@ -54,7 +55,7 @@ export const workbenchRoutes: AppApiRouteContribution<Application> =
         summary: "Get the reader's work",
         operationId: 'getMyWork',
         description:
-          "The to-do cards of the workbench; `scope=mine` narrows the team queue to the reader's part, and `records=false` answers the counts alone, every card's `records` empty.",
+          "The to-do cards of the workbench; `scope=mine` narrows the team queue to the reader's part.",
         parameters: [
           {
             name: 'scope',
@@ -62,24 +63,33 @@ export const workbenchRoutes: AppApiRouteContribution<Application> =
             schema: { type: 'string', enum: ['all', 'mine'] },
           },
           {
-            name: 'records',
+            name: 'countsOnly',
             in: 'query',
-            schema: { type: 'string', enum: ['true', 'false'] },
+            schema: { type: 'boolean' },
+            description:
+              'Omit record previews and progress for navigation counts.',
           },
         ],
         optOut: WORKBENCH_OPT_OUT,
       }),
+      apiValidator(
+        'query',
+        z.object({
+          scope: z.string().optional(),
+          countsOnly: z.enum(['true', 'false']).optional(),
+        }),
+      ),
       async (context) => {
         try {
-          // `?scope=mine` narrows the team's queue to the reader's part;
-          // `?records=false` answers the counts alone (the sidebar's 待办).
-          const params = new URL(context.req.url).searchParams;
-          const scope = params.get('scope') === 'mine' ? 'mine' : 'all';
+          const { scope, countsOnly } = context.req.valid('query');
           return context.json({
             data: await workbench.myWork(
               principalId(context),
               decider(context),
-              { scope, records: params.get('records') !== 'false' },
+              {
+                scope: scope === 'mine' ? 'mine' : 'all',
+                countsOnly: countsOnly === 'true',
+              },
             ),
           });
         } catch (error) {

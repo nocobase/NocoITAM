@@ -845,7 +845,7 @@ describe('repairs, audits and disposals', () => {
     const counted = (
       await data<{ key: string; count: number; records: unknown[] }[]>(
         await app.request(
-          '/api/itam/workbench/my-work?scope=mine&records=false',
+          '/api/itam/workbench/my-work?scope=mine&countsOnly=true',
           manager,
         ),
       )

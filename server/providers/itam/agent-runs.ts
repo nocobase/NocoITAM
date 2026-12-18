@@ -162,10 +162,18 @@ export interface AgentRunService {
       readonly limit?: number;
     },
   ): Promise<readonly AgentRun[]>;
-  /** An agent's runs since `since`, counted by how they ended. */
-  counts(agent: AgentName, since: Date): Promise<RunCounts>;
-  /** How many runs are at work now, by agent. */
-  workingNow(): Promise<Partial<Record<AgentName, number>>>;
+  /** Expire stale runs once before reading the whole Agents page. */
+  overview(now: Date): Promise<
+    Map<
+      AgentName,
+      {
+        working: number;
+        lastRunAt: string | null;
+        last7: RunCounts;
+        last30: RunCounts;
+      }
+    >
+  >;
 }
 
 export const agentRunServiceToken: ServiceToken<AgentRunService> =
@@ -502,42 +510,58 @@ export function createAgentRunService(
       ).map(decodeRun);
     },
 
-    async counts(agent, since) {
-      await service.expireStale();
-      const rows = await database
-        .query()
-        .selectFrom('itamAgentRuns')
-        .select(['status'])
-        .select((eb) => [eb.fn.countAll().as('count')])
-        .where('agent', '=', agent)
-        .where('createdAt', '>=', dbDateTime(since))
-        .groupBy('status')
-        .execute<{ status: unknown; count: unknown }>();
-      const of = (status: RunStatus) =>
-        Number(rows.find((row) => row.status === status)?.count ?? 0);
-      return {
-        runs: rows.reduce((sum, row) => sum + Number(row.count ?? 0), 0),
-        accepted: of('accepted'),
-        dismissed: of('dismissed'),
-        waiting: of('pending') + of('running'),
-        failed: of('failed'),
-      };
-    },
-
-    async workingNow() {
-      await service.expireStale();
-      const rows = await database
-        .query()
-        .selectFrom('itamAgentRuns')
-        .select(['agent'])
+    async overview(now) {
+      await service.expireStale(now);
+      const runs = () => database.query().selectFrom('itamAgentRuns');
+      const recent = (days: number) =>
+        runs()
+          .select(['agent', 'status'])
+          .select((eb) => [eb.fn.countAll().as('count')])
+          .where(
+            'createdAt',
+            '>=',
+            dbDateTime(new Date(now.getTime() - days * 86_400_000)),
+          )
+          .groupBy(['agent', 'status'])
+          .execute<{ agent: string; status: string; count: unknown }>();
+      const week = await recent(7);
+      const month = await recent(30);
+      const latest = await runs()
+        .select('agent')
+        .select((eb) => [eb.fn.max('createdAt').as('latest')])
+        .where('createdAt', '>=', dbDateTime(new Date(0)))
+        .groupBy('agent')
+        .execute<{ agent: string; latest: unknown }>();
+      const working = await runs()
+        .select('agent')
         .select((eb) => [eb.fn.countAll().as('count')])
         .where('status', '=', 'running')
         .groupBy('agent')
-        .execute<{ agent: unknown; count: unknown }>();
-      const working: Partial<Record<AgentName, number>> = {};
-      for (const row of rows)
-        working[asText(row.agent) as AgentName] = Number(row.count ?? 0);
-      return working;
+        .execute<{ agent: string; count: unknown }>();
+      const counts = (rows: typeof week): RunCounts => {
+        const of = (status: RunStatus) =>
+          Number(rows.find((row) => row.status === status)?.count ?? 0);
+        return {
+          runs: rows.reduce((sum, row) => sum + Number(row.count ?? 0), 0),
+          accepted: of('accepted'),
+          dismissed: of('dismissed'),
+          waiting: of('pending') + of('running'),
+          failed: of('failed'),
+        };
+      };
+      return new Map(
+        AGENTS.map((agent) => [
+          agent,
+          {
+            working: Number(
+              working.find((row) => row.agent === agent)?.count ?? 0,
+            ),
+            lastRunAt: iso(latest.find((row) => row.agent === agent)?.latest),
+            last7: counts(week.filter((row) => row.agent === agent)),
+            last30: counts(month.filter((row) => row.agent === agent)),
+          },
+        ]),
+      );
     },
   };
   return service;

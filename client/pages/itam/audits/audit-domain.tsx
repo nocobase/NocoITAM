@@ -331,6 +331,17 @@ function AuditCreateDialog({
         onOpenChange(next);
         if (!next) mutations.create.reset();
       }}
+      // The scope and executors are multiple choices no field shows
+      // (guideline T3.9); a reference counts by its id, not its label.
+      values={{
+        name,
+        plannedStart,
+        plannedEnd,
+        notes,
+        scope,
+        executorIds,
+        ownerId,
+      }}
       title={t('audits.new')}
       description={t('audits.newDescription')}
       busy={mutations.create.isPending}

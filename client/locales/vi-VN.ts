@@ -52,6 +52,7 @@ const viVN: AppResource = {
   inbox: {
     views: { todo: 'Gợi ý của AI', all: 'Thông báo' },
     tabs: { info: 'Thông báo' },
+    description: 'Thông báo của bạn và các gợi ý của AI cần xem xét.',
   },
   navigation: {
     ...systemViVN.navigation,
@@ -136,6 +137,8 @@ const viVN: AppResource = {
     rowManufacturer: 'Nhà sản xuất',
     assigneeHeader: 'Người/nơi được giao',
     assigneeDevice: 'Thiết bị (tủ rack, hộp dự phòng, …)',
+    overviewDescription:
+      'Dữ liệu danh mục của mỗi tài sản: đó là gì, ai đang giữ và cất ở đâu.',
   },
   common: {
     colon: ': ',
@@ -988,6 +991,8 @@ const viVN: AppResource = {
     new: 'Thêm nhà sản xuất',
     edit: 'Sửa nhà sản xuất',
     empty: 'Chưa có nhà sản xuất',
+    description:
+      'Các thương hiệu sản xuất thiết bị, linh kiện và phần mềm của bạn.',
   },
   onboarding: {
     title: 'Tiếp nhận nhân viên mới',
@@ -1124,6 +1129,8 @@ const viVN: AppResource = {
       category: 'Chọn danh mục',
       softwareProduct: 'Chọn sản phẩm phần mềm',
     },
+    description:
+      'Các bộ thiết bị và phụ kiện tiêu chuẩn cấp cho nhân viên mới.',
   },
   vendors: {
     title: 'Nhà cung cấp',
@@ -1131,6 +1138,7 @@ const viVN: AppResource = {
     new: 'Thêm nhà cung cấp',
     edit: 'Sửa nhà cung cấp',
     empty: 'Chưa có nhà cung cấp',
+    description: 'Các nhà cung cấp bạn mua tài sản và dịch vụ.',
   },
   categories: {
     title: 'Danh mục',
@@ -1155,6 +1163,8 @@ const viVN: AppResource = {
     },
     edit: 'Sửa danh mục',
     empty: 'Chưa có danh mục',
+    description:
+      'Các danh mục nhóm từng loại tài sản và đặt các trường bổ sung mà loại đó ghi lại.',
   },
   models: {
     title: 'Mẫu',
@@ -1163,6 +1173,8 @@ const viVN: AppResource = {
     edit: 'Sửa mẫu',
     empty: 'Chưa có mẫu',
     capture: { context: 'Mẫu mới', enrichContext: 'Tra cứu thông tin mẫu' },
+    description:
+      'Các mẫu sản phẩm dùng để đăng ký tài sản, cùng nhà sản xuất và danh mục.',
   },
   softwareProducts: {
     title: 'Sản phẩm phần mềm',
@@ -1174,6 +1186,7 @@ const viVN: AppResource = {
       context: 'Sản phẩm phần mềm mới',
       enrichContext: 'Tra cứu thông tin sản phẩm phần mềm',
     },
+    description: 'Các sản phẩm phần mềm được mua giấy phép và gói đăng ký.',
   },
   capture: { adjustPlaceholder: 'Cho AI biết cần thay đổi gì' },
   documentReading: {
@@ -1248,6 +1261,8 @@ const viVN: AppResource = {
     newChild: 'Thêm vị trí con',
     edit: 'Sửa vị trí',
     empty: 'Chưa có vị trí',
+    description:
+      'Văn phòng, phòng và kho nơi cất tài sản và mọi người làm việc.',
   },
   departments: {
     title: 'Phòng ban',
@@ -1256,6 +1271,8 @@ const viVN: AppResource = {
     newChild: 'Thêm phòng ban con',
     edit: 'Sửa phòng ban',
     empty: 'Chưa có phòng ban',
+    description:
+      'Các phòng ban của tổ chức, thành viên và bộ cấp phát cho nhân viên mới.',
   },
   people: {
     followsLeaveDate:
@@ -1361,6 +1378,8 @@ const viVN: AppResource = {
     },
     stockHeld: 'Phụ kiện',
     seats: 'Suất quyền sử dụng',
+    description:
+      'Mọi người có thể giữ tài sản, cùng phòng ban, vị trí và tình trạng làm việc.',
   },
   accessories: {
     title: 'Phụ kiện',
@@ -1368,6 +1387,8 @@ const viVN: AppResource = {
     new: 'Thêm phụ kiện',
     edit: 'Sửa phụ kiện',
     empty: 'Chưa có phụ kiện',
+    description:
+      'Chuột, bàn phím, bộ chuyển đổi và phụ kiện khác trong kho, cùng người đang giữ.',
   },
   consumables: {
     title: 'Vật tư tiêu hao',
@@ -1375,6 +1396,7 @@ const viVN: AppResource = {
     new: 'Thêm vật tư tiêu hao',
     edit: 'Sửa vật tư tiêu hao',
     empty: 'Chưa có vật tư tiêu hao',
+    description: 'Mực in, pin và các vật tư dùng hết, cùng mức tồn kho.',
   },
   components: {
     title: 'Linh kiện',
@@ -1382,6 +1404,8 @@ const viVN: AppResource = {
     new: 'Thêm linh kiện',
     edit: 'Sửa linh kiện',
     empty: 'Chưa có linh kiện',
+    description:
+      'Bộ nhớ, ổ đĩa và linh kiện khác lắp trong thiết bị hoặc để trong kho.',
   },
   stock: {
     empty: 'Chưa có mặt hàng tồn kho',
@@ -1487,6 +1511,8 @@ const viVN: AppResource = {
     followsProduct: 'Theo sản phẩm phần mềm',
     annualCostHint:
       'Cách tính: theo suất là đơn giá × tổng số suất × số chu kỳ mỗi năm; phí cố định là giá mỗi chu kỳ × số chu kỳ mỗi năm. Tính theo số suất đã mua, không phải số đã giao',
+    description:
+      'Giấy phép phần mềm và gói đăng ký, cùng số chỗ, người giữ và ngày gia hạn.',
   },
   devices: {
     cardAssignedTo: 'Đã cấp phát cho {{name}}',
@@ -1570,6 +1596,8 @@ const viVN: AppResource = {
       createdThisMonth: 'Thêm trong tháng',
       createdCaption: 'Đã thanh lý {{disposed}} trong tháng',
     },
+    description:
+      'Mọi máy tính xách tay, điện thoại và thiết bị khác của tổ chức, cùng người giữ và trạng thái.',
   },
   deviceActions: {
     requestDisposal: 'Đề nghị thanh lý',
@@ -1843,6 +1871,7 @@ const viVN: AppResource = {
     nothingGenerated: 'Chưa nhận gì',
     readingDocument: 'Đang đọc “{{file}}”…',
     readDocumentFailed: 'Không đọc được; hãy thử lại',
+    description: 'Yêu cầu và đơn mua hàng, từ phê duyệt đến nhận hàng.',
   },
   image: {
     dropHint: 'hoặc thả ảnh vào đây',
@@ -1960,7 +1989,8 @@ const viVN: AppResource = {
       all_other: 'Tất cả {{count}} mục',
     },
     title: 'Việc cần làm',
-    description: 'Bạn có gì, nằm ở đâu và việc gì cần chú ý.',
+    description:
+      'Mọi việc đang chờ nhóm xử lý, từ phê duyệt đến kiểm kê, xếp theo giai đoạn.',
     myWork: 'Việc cần làm',
     scope: {
       label: 'Hiển thị việc cần làm của ai',
@@ -3018,6 +3048,7 @@ const viVN: AppResource = {
         'Chờ thanh lý: thiết bị không thể cấp phát cho đến khi được thanh lý',
       dispose: 'Chuyển sang chờ thanh lý',
     },
+    description: 'Thiết bị gửi đi sửa, cùng báo giá, tiến độ và ngày trả về.',
   },
   audits: {
     transitions: {
@@ -3067,6 +3098,7 @@ const viVN: AppResource = {
     addUnregistered: 'Thêm thiết bị chưa đăng ký',
     addUnregisteredDescription:
       'Ghi nhận thứ tìm thấy tại chỗ nhưng chưa có hồ sơ thiết bị.',
+    description: 'Các đợt kiểm kê đối chiếu hàng thực có với sổ sách.',
   },
   disposals: {
     keepOneDevice: 'Phiếu thanh lý phải có ít nhất một thiết bị',
@@ -3134,6 +3166,8 @@ const viVN: AppResource = {
       reject: 'Từ chối',
       execute: 'Thực hiện',
     },
+    description:
+      'Tài sản đang được ngừng dùng, bán, tặng hoặc tái chế, cùng hồ sơ của mỗi lần thanh lý.',
   },
   lifecycle: {
     diagram: 'Lưu đồ',

@@ -727,7 +727,7 @@ describe('device review', () => {
     });
     expect(mine.find((item) => item.key === 'deviceChecks')?.count).toBe(0);
     // Counts alone: the same number and summary, no device listed.
-    const counted = await workbench.myWork('mia', decide, { records: false });
+    const counted = await workbench.myWork('mia', decide, { countsOnly: true });
     expect(counted.find((item) => item.key === 'deviceChecks')).toEqual({
       ...items.find((item) => item.key === 'deviceChecks'),
       records: [],

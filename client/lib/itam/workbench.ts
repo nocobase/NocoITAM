@@ -223,26 +223,9 @@ export interface ReportResult {
   readonly totals: Readonly<Record<string, number | string | null>>;
 }
 
-/**
- * The key of a scope's to-dos: the cards with their records, or the counts
- * alone. Both sit under the workbench's key, so what refreshes the cards
- * refreshes the counts too (`useLiveWork`).
- */
-export function myWorkKey(
-  scope: WorkScope,
-  records = true,
-): readonly unknown[] {
-  return records
-    ? ['itam', WORKBENCH_PATH, 'my-work', scope]
-    : ['itam', WORKBENCH_PATH, 'my-work', scope, 'counts'];
-}
-
 export function useMyWork(
   fixed?: WorkScope,
-  {
-    records = true,
-    enabled = true,
-  }: { readonly records?: boolean; readonly enabled?: boolean } = {},
+  { countsOnly = false }: { countsOnly?: boolean } = {},
 ): UseQueryResult<readonly MyWorkItem[]> {
   const api = useApi();
   // The team's queue, or the reader's part of it (`work-scope.ts`), unless
@@ -250,14 +233,12 @@ export function useMyWork(
   const chosen = useWorkScope();
   const scope = fixed ?? chosen;
   return useQuery({
-    queryKey: myWorkKey(scope, records),
-    enabled,
+    queryKey: ['itam', WORKBENCH_PATH, 'my-work', scope, countsOnly],
     queryFn: async () =>
       (
         await api.request<{ data: MyWorkItem[] }>({
           path: `${WORKBENCH_PATH}/my-work`,
-          // `records=false`: the counts alone, without each card's rows.
-          query: records ? { scope } : { scope, records: 'false' },
+          query: countsOnly ? { scope, countsOnly: 'true' } : { scope },
         })
       ).data,
   });

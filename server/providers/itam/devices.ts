@@ -459,11 +459,13 @@ export async function departmentMismatches(
     .where('devices.assigneeType', '=', 'person')
     .where('devices.status', '!=', 'disposed')
     .execute<Row>();
-  return rows.filter(
-    (row) =>
-      row.holderDepartmentId !== null &&
-      row.holderDepartmentId !== undefined &&
-      row.holderDepartmentId !== row.departmentId,
+  return rows.filter(departmentMismatch);
+}
+
+export function departmentMismatch(row: Row): boolean {
+  return (
+    row.holderDepartmentId != null &&
+    row.holderDepartmentId !== row.departmentId
   );
 }
 

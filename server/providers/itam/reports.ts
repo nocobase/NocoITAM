@@ -13,7 +13,7 @@ import { asText, decodeRow, type Row } from './collection-query.js';
 import { ValidationError } from './errors.js';
 import type { SettingsService } from './settings.js';
 import { subtreeIds } from './tree-scope.js';
-import { dbDateTime, isoDate } from './dates.js';
+import { addDays, addMonths, dbDateTime, isoDate } from './dates.js';
 
 /**
  * The preset reports and the workbench overview. Every report takes the same
@@ -217,22 +217,41 @@ export function createReportService(
   > = {
     async overview(scope, conditions, canSeeCost) {
       const today = new Date();
-      const devices = (
-        await scopedDevices(scope, conditions, true).selectAll().execute<Row>()
-      ).map((row) => decodeRow(row));
-      const live = devices.filter((device) => device.status !== 'disposed');
-      const inUse = live.filter(
-        (device) => device.status === 'inUse' || device.status === 'onLoan',
-      );
+      const devices = (includeDisposed = false) =>
+        scopedDevices(scope, conditions, includeDisposed);
+      const statuses = await devices(true)
+        .select('status')
+        .select((eb) => [
+          eb.fn.countAll().as('count'),
+          ...(canSeeCost ? [eb.fn.sum('bookValue').as('value')] : []),
+        ])
+        .groupBy('status')
+        .execute<Row>();
+      const live = statuses.filter((row) => row.status !== 'disposed');
+      const total = live.reduce((sum, row) => sum + num(row.count), 0);
       const byStatus = DEVICE_STATUSES.map((status) => ({
         status,
-        count: devices.filter((device) => device.status === status).length,
+        count: num(statuses.find((row) => row.status === status)?.count),
       }));
-      const created = devices.filter(
-        (device) =>
-          isoDate(new Date(String(device.createdAt))) >= scope.from &&
-          isoDate(new Date(String(device.createdAt))) <= scope.to,
-      ).length;
+      const inUse = byStatus.reduce(
+        (sum, row) =>
+          sum + (['inUse', 'onLoan'].includes(row.status) ? row.count : 0),
+        0,
+      );
+      // Creation counts include retired devices and both local calendar days.
+      const created = await devices(true)
+        .where(
+          'createdAt',
+          '>=',
+          dbDateTime(new Date(`${scope.from}T00:00:00`)),
+        )
+        .where(
+          'createdAt',
+          '<',
+          dbDateTime(new Date(`${addDays(scope.to, 1)}T00:00:00`)),
+        )
+        .select((eb) => [eb.fn.countAll().as('count')])
+        .executeTakeFirst<Row>();
       const disposals = await database
         .query()
         .selectFrom('disposals')
@@ -244,9 +263,19 @@ export function createReportService(
         .where('disposedAt', '>=', scope.from)
         .where('disposedAt', '<=', scope.to)
         .executeTakeFirst<{ devices: unknown; proceeds: unknown }>();
-      const purchaseSpend = live
-        .filter((device) => inPeriod(device.purchaseDate, scope))
-        .reduce((sum, device) => sum + num(device.purchasePrice), 0);
+      // Aggregate equal dates first. The age buckets use elapsed 365-day
+      // years, including the current time of day, on every SQL dialect.
+      const purchases = await devices()
+        .select('purchaseDate')
+        .select((eb) => [
+          eb.fn.countAll().as('count'),
+          ...(canSeeCost ? [eb.fn.sum('purchasePrice').as('price')] : []),
+        ])
+        .groupBy('purchaseDate')
+        .execute<Row>();
+      const purchaseSpend = purchases
+        .filter((row) => inPeriod(row.purchaseDate, scope))
+        .reduce((sum, row) => sum + num(row.price), 0);
       const repairSpend = await database
         .query()
         .selectFrom('repairs')
@@ -254,59 +283,61 @@ export function createReportService(
         .where('actualReturnAt', '>=', scope.from)
         .where('actualReturnAt', '<=', scope.to)
         .executeTakeFirst<{ total: unknown }>();
-      const departmentNames = await names(
-        'departments',
-        live.map((device) => asText(device.departmentId) ?? ''),
+      const distribution = async (
+        field: 'departmentId' | 'locationId',
+        table: 'departments' | 'locations',
+      ) => {
+        const groups = await devices()
+          .select(field)
+          .select((eb) => [
+            eb.fn.countAll().as('count'),
+            ...(canSeeCost ? [eb.fn.sum('bookValue').as('value')] : []),
+          ])
+          .groupBy(field)
+          .execute<Row>();
+        const labels = await names(
+          table,
+          groups.map((row) => asText(row[field]) ?? ''),
+        );
+        return groups.map((row) => {
+          const id = asText(row[field]) ?? '';
+          return {
+            id,
+            name: labels.get(id) ?? '—',
+            count: num(row.count),
+            bookValue: canSeeCost ? round(num(row.value)) : null,
+          };
+        });
+      };
+      const byDepartment = await distribution('departmentId', 'departments');
+      const byLocation = await distribution('locationId', 'locations');
+      const ages = groupBy(
+        purchases,
+        (row) => ageBucket(row.purchaseDate, today),
+        (row) => num(row.count),
       );
-      const locationNames = await names(
-        'locations',
-        live.map((device) => asText(device.locationId) ?? ''),
-      );
-      const byDepartment = [
-        ...groupBy(live, (device) => asText(device.departmentId) ?? ''),
-      ].map(([id, count]) => ({
-        id,
-        name: departmentNames.get(id) ?? '—',
-        count,
-        bookValue: canSeeCost
-          ? round(
-              live
-                .filter((device) => (asText(device.departmentId) ?? '') === id)
-                .reduce((sum, device) => sum + num(device.bookValue), 0),
-            )
-          : null,
-      }));
-      const byLocation = [
-        ...groupBy(live, (device) => asText(device.locationId) ?? ''),
-      ].map(([id, count]) => ({
-        id,
-        name: locationNames.get(id) ?? '—',
-        count,
-        bookValue: canSeeCost
-          ? round(
-              live
-                .filter((device) => (asText(device.locationId) ?? '') === id)
-                .reduce((sum, device) => sum + num(device.bookValue), 0),
-            )
-          : null,
-      }));
       const byAge = ['<1', '1-2', '2-3', '3-4', '>4', 'unknown'].map(
-        (bucket) => ({
-          bucket,
-          count: live.filter(
-            (device) => ageBucket(device.purchaseDate, today) === bucket,
-          ).length,
-        }),
+        (bucket) => ({ bucket, count: ages.get(bucket) ?? 0 }),
       );
-      const entitlementStatuses = await database
+      // One set of grouped counts feeds both compliance and expiry.
+      const fields = [
+        'complianceStatus',
+        'kind',
+        'expiryDate',
+        'maintenanceExpiryDate',
+      ];
+      const entitlements = await database
         .query()
         .selectFrom('entitlements')
-        .select(['complianceStatus'])
+        .select(fields)
+        .select((eb) => [eb.fn.countAll().as('count')])
+        .groupBy(fields)
         .execute<Row>();
       const compliance = [
         ...groupBy(
-          entitlementStatuses,
+          entitlements,
           (row) => asText(row.complianceStatus) ?? 'unknown',
+          (row) => num(row.count),
         ),
       ].map(([status, count]) => ({ status, count }));
       const horizon = isoDate(new Date(today.getTime() + 365 * DAY));
@@ -321,6 +352,7 @@ export function createReportService(
       const bump = (
         month: string,
         key: 'warranty' | 'entitlements' | 'replacements',
+        count: number,
       ) => {
         if (month < isoDate(today).slice(0, 7) || month > horizon.slice(0, 7))
           return;
@@ -329,22 +361,28 @@ export function createReportService(
           entitlements: 0,
           replacements: 0,
         };
-        entry[key] += 1;
+        entry[key] += count;
         forecast.set(month, entry);
       };
-      for (const device of live) {
-        if (device.warrantyEndDate)
-          bump(monthOf(device.warrantyEndDate), 'warranty');
-        if (device.plannedReplacementDate)
-          bump(monthOf(device.plannedReplacementDate), 'replacements');
+      // The forecast includes the entire first and last months.
+      const start = isoDate(today).slice(0, 7) + '-01';
+      const end = addMonths(horizon.slice(0, 7) + '-01', 1);
+      for (const [field, key] of [
+        ['warrantyEndDate', 'warranty'],
+        ['plannedReplacementDate', 'replacements'],
+      ] as const) {
+        const dates = await devices()
+          .where(field, '>=', start)
+          .where(field, '<', end)
+          .select(field)
+          .select((eb) => [eb.fn.countAll().as('count')])
+          .groupBy(field)
+          .execute<Row>();
+        for (const row of dates) bump(monthOf(row[field]), key, num(row.count));
       }
-      for (const entitlement of await database
-        .query()
-        .selectFrom('entitlements')
-        .select(['kind', 'expiryDate', 'maintenanceExpiryDate'])
-        .execute<Row>()) {
-        const ends = entitlementEnd(entitlement);
-        if (ends) bump(monthOf(ends), 'entitlements');
+      for (const row of entitlements) {
+        const ends = entitlementEnd(row);
+        if (ends) bump(monthOf(ends), 'entitlements', num(row.count));
       }
       return {
         sections: [
@@ -374,15 +412,12 @@ export function createReportService(
           },
         ],
         totals: {
-          devices: live.length,
+          devices: total,
           bookValue: canSeeCost
-            ? round(
-                live.reduce((sum, device) => sum + num(device.bookValue), 0),
-              )
+            ? round(live.reduce((sum, row) => sum + num(row.value), 0))
             : null,
-          utilization:
-            live.length === 0 ? 0 : round(inUse.length / live.length),
-          createdInPeriod: created,
+          utilization: total === 0 ? 0 : round(inUse / total),
+          createdInPeriod: num(created?.count),
           disposedInPeriod: num(disposals?.devices),
           purchaseSpend: canSeeCost ? round(purchaseSpend) : null,
           repairSpend: canSeeCost ? round(num(repairSpend?.total)) : null,

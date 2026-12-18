@@ -293,6 +293,7 @@ function MasterCreateForm({
     <>
       <RecordFormDialog
         open={open}
+        otherInput={material}
         onOpenChange={close}
         title={
           record

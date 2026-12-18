@@ -5,10 +5,20 @@ function: CSV import and export
 ```json
 [
   {
+    "key": "importExport.spreadsheetText",
+    "title": "An operator opens an exported list with formula-like values in a spreadsheet",
+    "expected": "Text beginning with =, +, -, @, a tab or a line break is prefixed with an apostrophe in the CSV. Ordinary text stays unchanged."
+  },
+  {
     "key": "importExport.exportByGrant",
     "title": "An operator exports the device list",
     "expected": "The CSV contains only readable device fields. Users without Export cannot download it.",
     "permission": true
+  },
+  {
+    "key": "importExport.reimportEscapedText",
+    "title": "An operator reimports a people list to update existing records",
+    "expected": "Each employee keeps the original international phone number, notes starting with a dash, and any literal leading apostrophes. No duplicate employee appears."
   },
   {
     "key": "importExport.import",

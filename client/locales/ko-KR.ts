@@ -52,6 +52,7 @@ const koKR: AppResource = {
   inbox: {
     views: { todo: 'AI 제안', all: '알림' },
     tabs: { info: '알림' },
+    description: '나에게 온 알림과 검토할 AI 제안입니다.',
   },
   navigation: {
     ...systemKoKR.navigation,
@@ -135,6 +136,8 @@ const koKR: AppResource = {
     rowManufacturer: '제조사',
     assigneeHeader: '할당 대상',
     assigneeDevice: '기기 (랙, 예비품 상자 등)',
+    overviewDescription:
+      '모든 자산의 기준 정보: 무엇인지, 누가 가지고 있는지, 어디에 보관하는지.',
   },
   common: {
     colon: ': ',
@@ -984,6 +987,7 @@ const koKR: AppResource = {
     new: '새 제조사',
     edit: '제조사 편집',
     empty: '아직 제조사가 없습니다',
+    description: '기기, 부품, 소프트웨어를 만드는 브랜드입니다.',
   },
   onboarding: {
     title: '온보딩',
@@ -1117,6 +1121,7 @@ const koKR: AppResource = {
       category: '카테고리 선택',
       softwareProduct: '소프트웨어 제품 선택',
     },
+    description: '신규 입사자에게 지급하는 기기와 액세서리의 표준 세트입니다.',
   },
   vendors: {
     title: '공급업체',
@@ -1124,6 +1129,7 @@ const koKR: AppResource = {
     new: '새 공급업체',
     edit: '공급업체 편집',
     empty: '아직 공급업체가 없습니다',
+    description: '자산과 서비스를 구매하는 공급업체입니다.',
   },
   categories: {
     title: '카테고리',
@@ -1147,6 +1153,8 @@ const koKR: AppResource = {
     },
     edit: '카테고리 편집',
     empty: '아직 카테고리가 없습니다',
+    description:
+      '자산 유형별로 묶는 카테고리와 각 유형이 기록할 추가 필드입니다.',
   },
   models: {
     title: '모델',
@@ -1155,6 +1163,7 @@ const koKR: AppResource = {
     edit: '모델 편집',
     empty: '아직 모델이 없습니다',
     capture: { context: '새 모델', enrichContext: '모델 정보 조회' },
+    description: '자산을 등록하는 제품 모델과 그 제조사 및 카테고리입니다.',
   },
   softwareProducts: {
     title: '소프트웨어 제품',
@@ -1166,6 +1175,7 @@ const koKR: AppResource = {
       context: '새 소프트웨어 제품',
       enrichContext: '소프트웨어 제품 정보 조회',
     },
+    description: '라이선스와 구독을 구매하는 대상 소프트웨어 제품입니다.',
   },
   capture: { adjustPlaceholder: 'AI에게 변경할 내용을 알려 주십시오' },
   documentReading: {
@@ -1241,6 +1251,7 @@ const koKR: AppResource = {
     newChild: '새 하위 위치',
     edit: '위치 편집',
     empty: '아직 위치가 없습니다',
+    description: '자산을 보관하고 직원이 일하는 사무실, 방, 창고입니다.',
   },
   departments: {
     title: '부서',
@@ -1249,6 +1260,7 @@ const koKR: AppResource = {
     newChild: '새 하위 부서',
     edit: '부서 편집',
     empty: '아직 부서가 없습니다',
+    description: '조직의 부서와 구성원, 신규 입사자가 받는 키트입니다.',
   },
   people: {
     followsLeaveDate:
@@ -1355,6 +1367,8 @@ const koKR: AppResource = {
     },
     stockHeld: '액세서리',
     seats: '라이선스 시트',
+    description:
+      '자산을 보유할 수 있는 모든 직원과 그 부서, 위치, 재직 상태입니다.',
   },
   accessories: {
     title: '액세서리',
@@ -1362,6 +1376,8 @@ const koKR: AppResource = {
     new: '새 액세서리',
     edit: '액세서리 편집',
     empty: '아직 액세서리가 없습니다',
+    description:
+      '재고에 있는 마우스, 키보드, 어댑터 등의 액세서리와 그 사용자입니다.',
   },
   consumables: {
     title: '소모품',
@@ -1369,6 +1385,7 @@ const koKR: AppResource = {
     new: '새 소모품',
     edit: '소모품 편집',
     empty: '아직 소모품이 없습니다',
+    description: '토너, 배터리 등 쓰면 없어지는 물품과 그 재고 수량입니다.',
   },
   components: {
     title: '부품',
@@ -1376,6 +1393,8 @@ const koKR: AppResource = {
     new: '새 부품',
     edit: '부품 편집',
     empty: '아직 부품이 없습니다',
+    description:
+      '기기에 장착되었거나 재고로 보관 중인 메모리, 드라이브 등의 부품입니다.',
   },
   stock: {
     empty: '아직 재고 품목이 없습니다',
@@ -1481,6 +1500,7 @@ const koKR: AppResource = {
     followsProduct: '소프트웨어 제품을 따름',
     annualCostHint:
       '자동 계산: 시트 단위는 단가 × 총 시트 수 × 연간 주기 수, 정액은 주기당 요금 × 연간 주기 수. 할당된 시트가 아니라 구매한 시트 수로 계산합니다',
+    description: '소프트웨어 라이선스와 구독, 그 좌석, 보유자, 갱신일입니다.',
   },
   devices: {
     cardAssignedTo: '{{name}}에 할당됨',
@@ -1564,6 +1584,8 @@ const koKR: AppResource = {
       createdThisMonth: '이번 달 추가',
       createdCaption: '이번 달 폐기 {{disposed}}대',
     },
+    description:
+      '조직이 소유한 노트북, 휴대폰 등 모든 기기와 그 보유자 및 상태입니다.',
   },
   deviceActions: {
     requestDisposal: '폐기 요청',
@@ -1836,6 +1858,7 @@ const koKR: AppResource = {
     nothingGenerated: '아직 입고 기록이 없습니다',
     readingDocument: '“{{file}}”을(를) 읽는 중…',
     readDocumentFailed: '읽을 수 없습니다. 다시 시도하십시오',
+    description: '구매 요청과 주문, 승인부터 입고까지입니다.',
   },
   image: {
     dropHint: '또는 이미지를 여기에 끌어다 놓기',
@@ -1951,7 +1974,8 @@ const koKR: AppResource = {
       all_other: '전체 {{count}}건',
     },
     title: '할 일',
-    description: '무엇이 있고, 어디에 있으며, 무엇을 확인해야 하는지',
+    description:
+      '승인부터 재고 실사까지 팀이 처리해야 할 일을 단계별로 보여 줍니다.',
     myWork: '할 일',
     scope: { label: '표시할 할 일', all: '전체', mine: '내 할 일' },
     seeAll: '모두 보기',
@@ -2998,6 +3022,7 @@ const koKR: AppResource = {
         '폐기 대기로 전환하면 폐기될 때까지 기기를 할당할 수 없습니다',
       dispose: '폐기 대기로 전환',
     },
+    description: '수리를 보낸 기기와 그 견적, 진행 상황, 반환 예정일입니다.',
   },
   audits: {
     transitions: {
@@ -3047,6 +3072,7 @@ const koKR: AppResource = {
     addUnregistered: '미등록 기기 추가',
     addUnregisteredDescription:
       '현장에서 발견되었지만 기기 레코드가 없는 항목을 기록합니다.',
+    description: '실제 보유 수량을 기록과 대조하는 재고 실사입니다.',
   },
   disposals: {
     keepOneDevice: '폐기에는 기기가 하나 이상 있어야 합니다',
@@ -3112,6 +3138,7 @@ const koKR: AppResource = {
       reject: '반려',
       execute: '폐기 실행',
     },
+    description: '퇴역, 판매, 기부 또는 재활용되는 자산과 폐기별 기록입니다.',
   },
   lifecycle: {
     diagram: '흐름도',

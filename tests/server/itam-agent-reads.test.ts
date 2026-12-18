@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
-import { expect } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
+import { expect, onTestFinished } from 'vitest';
+import { cliRoute, describeRoute } from '@nocobase/app-server/router';
+import { RUN_SELF_ACTION } from '@nocobase/app-plugin-agents/server/tokens';
+import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import { authenticationToken } from '@nocobase/app-plugin-authentication';
 import { scopedApiKeysToken } from '@nocobase/app-plugin-api-keys/server';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
@@ -17,6 +19,7 @@ import {
 } from '../../server/providers/itam-agents/actions.js';
 import { createStandaloneServer } from '../../server/standalone.js';
 import { readerFor } from '../../server/providers/itam-agents/reads.js';
+import { agentCommandRoutes } from '../../server/routes/itam/agent-commands.js';
 
 /**
  * The record reads of /api/itam open to an agent's run (2026-12-11): a run
@@ -45,16 +48,17 @@ interface Manifest {
   readonly commands: readonly { readonly id: string }[];
 }
 
+const post = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: {
+    'content-type': 'application/json',
+    origin: 'http://localhost',
+    'Idempotency-Key': `${Date.now()}.${randomUUID()}`,
+  },
+  body: JSON.stringify(body),
+});
 const write = (session: TestSession, path: string, body: unknown) =>
-  session.fetch(path, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      origin: 'http://localhost',
-      'Idempotency-Key': `${Date.now()}.${randomUUID()}`,
-    },
-    body: JSON.stringify(body),
-  });
+  session.fetch(path, post(body));
 
 const proposal = {
   title: 'Add a location',
@@ -69,19 +73,14 @@ const proposal = {
   ],
 };
 
-test('an agent run reads records and proposes plans only with the corresponding actions', async ({
-  app,
-  testApp,
-}) => {
-  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
-
-  // Two runs for the administrator: one whose agent reads, one whose agent
-  // was configured without reading.
+function runRequests(testApp: TestApp, userId: string) {
   const agents: Record<string, readonly string[]> = {
     reading: [VIEW_ACTION, PLAN_ACTION],
     'not-reading': [],
+    'plans-only': [PLAN_ACTION],
+    'read-only': [VIEW_ACTION],
   };
-  app.container
+  const release = testApp.application.container
     .resolve(authenticationToken)
     .addCredentialResolver((headers) => {
       const token = headers.get(RUN_HEADER);
@@ -91,30 +90,33 @@ test('an agent run reads records and proposes plans only with the corresponding 
       return Promise.resolve({
         type: 'run',
         id: `run-${name}`,
-        userId: admin.user.id,
+        userId,
         scheme: 'runToken',
         data: {
           run: {
             run: {
               id: `run-${name}`,
               agentId: agent.id,
-              actorUserId: admin.user.id,
+              actorUserId: userId,
             },
           },
           agent,
         },
       });
     });
-  const asRun = (name: string, path: string, init: RequestInit = {}) =>
-    testApp.fetch(
-      new Request(`http://localhost${testApp.publicBasePath}/api${path}`, {
-        ...init,
-        headers: {
-          ...(init.headers as Record<string, string>),
-          [RUN_HEADER]: `itam-test-${name}`,
-        },
-      }),
-    );
+  onTestFinished(release);
+  return (name: string, path: string, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set(RUN_HEADER, `itam-test-${name}`);
+    return testApp.request(path, { ...init, headers });
+  };
+}
+
+test('an agent run reads records and proposes plans only with the corresponding actions', async ({
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const asRun = runRequests(testApp, admin.user.id);
 
   const created = await write(admin, '/itam/master/locations', {
     name: 'Server room',
@@ -161,15 +163,7 @@ test('an agent run reads records and proposes plans only with the corresponding 
     data: { record: { name: 'Server room' } },
   });
   expect((await asRun('not-reading', command)).status).toBe(403);
-  const proposed = await asRun('reading', '/assistant/plans', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      origin: 'http://localhost',
-      'Idempotency-Key': randomUUID(),
-    },
-    body: JSON.stringify(proposal),
-  });
+  const proposed = await asRun('reading', '/assistant/plans', post(proposal));
   expect(proposed.status).toBe(201);
   const { data: plan } = (await proposed.json()) as {
     data: { id: string; status: string };
@@ -211,12 +205,23 @@ test('an agent run reads records and proposes plans only with the corresponding 
     'Server room',
   );
 
-  // A GET that stays closed is refused the same way.
-  const settings = await asRun('reading', '/itam/settings');
-  expect(settings.status).toBe(403);
-  expect(
-    ((await settings.json()) as { error: { reason: string } }).error.reason,
-  ).toBe('CREDENTIAL_NOT_ACCEPTED');
+  // A person's directory and settings stay closed to runs.
+  for (const path of [
+    '/itam/settings',
+    '/itam/settings/permissions?collection=devices&actions=read',
+    '/itam/users',
+    '/itam/users/repair-owners',
+    '/itam/users/approvers?filter[subject]=disposal',
+    `/itam/users/${admin.user.id}`,
+    `/itam/users/repair-owners/${admin.user.id}`,
+    `/itam/users/approvers/${admin.user.id}`,
+  ]) {
+    const response = await asRun('reading', path);
+    expect({ path, status: response.status }).toEqual({ path, status: 403 });
+    expect(await response.json()).toMatchObject({
+      error: { reason: 'CREDENTIAL_NOT_ACCEPTED' },
+    });
+  }
 
   // An agent configured without reading may not read, whoever woke it.
   const refused = await asRun('not-reading', '/itam/devices');
@@ -224,6 +229,107 @@ test('an agent run reads records and proposes plans only with the corresponding 
   expect(
     ((await refused.json()) as { error: { reason: string } }).error.reason,
   ).toBe('ACTION_NOT_ALLOWED');
+});
+
+test('assistant commands require sign-in and the specific run action', async ({
+  testApp,
+  request,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const asRun = runRequests(testApp, admin.user.id);
+  const person = await write(admin, '/itam/master/people', {
+    name: 'New joiner',
+    departmentId: 'dept-it',
+  });
+  expect(person.status).toBe(201);
+  const {
+    data: { id },
+  } = (await person.json()) as { data: { id: string } };
+  const proposed = await write(admin, '/assistant/plans', proposal);
+  expect(proposed.status).toBe(201);
+  const { data: plan } = (await proposed.json()) as {
+    data: { id: string; revision: number };
+  };
+
+  const commands: [string, string, unknown?][] = [
+    [VIEW_ACTION, 'context'],
+    [VIEW_ACTION, 'search', { collection: 'people' }],
+    [VIEW_ACTION, `records/people/${id}`],
+    [VIEW_ACTION, 'stats', { devicesBy: 'status' }],
+    [VIEW_ACTION, 'availability', { stockName: 'Cable' }],
+    [VIEW_ACTION, 'models/match?text=laptop'],
+    [VIEW_ACTION, `onboarding/${id}`],
+    [VIEW_ACTION, 'device-sync/review?view=checks'],
+    [PLAN_ACTION, 'plans/ops'],
+    [PLAN_ACTION, 'plans', proposal],
+    [PLAN_ACTION, 'plans'],
+    [PLAN_ACTION, `plans/${plan.id}`],
+  ];
+  for (const [action, suffix, body] of commands) {
+    const path = `/assistant/${suffix}`;
+    const init = body ? post(body) : {};
+    const anonymous = await request(path, init);
+    expect({ path, status: anonymous.status }).toEqual({ path, status: 401 });
+    const denied = await asRun(
+      action === VIEW_ACTION ? 'plans-only' : 'read-only',
+      path,
+      init,
+    );
+    expect({ path, status: denied.status }).toEqual({ path, status: 403 });
+    expect(await denied.json()).toMatchObject({
+      error: { reason: 'ACTION_NOT_ALLOWED', metadata: { action } },
+    });
+    const permitted = await asRun(
+      action === VIEW_ACTION ? 'read-only' : 'plans-only',
+      path,
+      init,
+    );
+    expect({ path, status: permitted.status }).toEqual({
+      path,
+      status: body && suffix === 'plans' ? 201 : 200,
+    });
+    expect(await permitted.json()).toHaveProperty('data');
+  }
+
+  for (const decision of ['execute', 'void']) {
+    const response = await request(
+      `/assistant/plans/${plan.id}/${decision}`,
+      post({ revision: plan.revision }),
+    );
+    expect(response.status).toBe(401);
+  }
+});
+
+test('runs must propose a plan even when granted a non-read action', async ({
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  runRequests(testApp, admin.user.id);
+  // Published commands only read or propose plans. Give a fresh copy of the
+  // router a test-only command with the non-read action every run holds.
+  const router = await agentCommandRoutes.createRouter(testApp.application);
+  router.post(
+    '/assistant/test-write',
+    describeRoute({
+      summary: 'Test direct write',
+      security: [{ runToken: [] }],
+      ...cliRoute({ action: RUN_SELF_ACTION }),
+      responses: { '200': { description: 'Unexpected write' } },
+    }),
+    (context) => context.json({ data: true }),
+  );
+  const response = await router.request('/assistant/test-write', {
+    method: 'POST',
+    headers: { [RUN_HEADER]: 'itam-test-read-only' },
+  });
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({
+    error: {
+      status: 'FAILED_PRECONDITION',
+      reason: 'PLAN_REQUIRED',
+      metadata: { action: RUN_SELF_ACTION },
+    },
+  });
 });
 
 test('assistant commands keep a team member’s API key within its read scope', async ({

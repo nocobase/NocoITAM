@@ -6,6 +6,8 @@ import {
   entitlementServiceToken,
   nextRenewalDate,
 } from '../../server/providers/itam/entitlements.js';
+import { workbenchServiceToken } from '../../server/providers/itam/workbench.js';
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
@@ -138,6 +140,85 @@ describe('stock and software entitlements', () => {
 
   afterEach(async () => {
     await app.destroy();
+  });
+
+  it('bounds movement and history pages and offsets the next page by the capped size', async () => {
+    const item = await data<{ id: string }>(
+      await post('stock', {
+        kind: 'accessory',
+        name: 'MX Keys',
+        modelId: fixture.accessoryModelId,
+        locationId: fixture.locationId,
+      }),
+    );
+    const query = app.db.database.query();
+    // Stock history is derived from its movements. Devices and master data use stored events.
+    const entries = Array.from({ length: 201 }, (_, i) => ({
+      id: String(i),
+      createdAt: new Date(2026, 0, 1, 0, i),
+    }));
+    await query
+      .insertInto('stockMovements')
+      .values(
+        entries.map((entry) => ({
+          ...entry,
+          stockItemId: item.id,
+          type: 'in',
+          quantity: 1,
+        })),
+      )
+      .execute();
+    for (const [subjectType, subjectId] of [
+      ['devices', fixture.deviceId],
+      ['locations', fixture.locationId],
+    ]) {
+      await query
+        .insertInto('historyEvents')
+        .values(
+          entries.map((entry) => ({
+            ...entry,
+            id: subjectType + entry.id,
+            subjectType,
+            subjectId,
+            type: 'comment',
+            summary: 'Note',
+          })),
+        )
+        .execute();
+    }
+
+    for (const path of [
+      `/api/itam/stock/${item.id}/movements`,
+      `/api/itam/stock/${item.id}/history`,
+      `/api/itam/devices/${fixture.deviceId}/history`,
+      `/api/itam/master/locations/${fixture.locationId}/history`,
+    ]) {
+      const read = async (params = '') => {
+        const response = await app.request(path + params, manager);
+        expect(response.status).toBe(200);
+        return (await response.json()) as { data: unknown[]; total: number };
+      };
+      expect((await app.request(path)).status).toBe(401);
+      expect(
+        (await app.request(path, { user: 'li', role: 'employee' })).status,
+      ).toBe(403);
+      const first = await read('?page=1&pageSize=200');
+      expect(first.data).toHaveLength(200);
+      expect((await read()).data).toEqual(first.data.slice(0, 30));
+      expect((await read('?page=-1&pageSize=0')).data).toEqual(
+        first.data.slice(0, 1),
+      );
+      expect((await read('?page=2&pageSize=-5')).data).toEqual(
+        first.data.slice(1, 2),
+      );
+      expect((await read('?page=0&pageSize=999999')).data).toEqual(first.data);
+      expect((await read('?page=2&pageSize=201')).data).toHaveLength(
+        first.total - 200,
+      );
+      expect((await read('?page=invalid&pageSize=Infinity')).data).toEqual(
+        first.data.slice(0, 30),
+      );
+    }
   });
 
   it('creates each kind from its model and location alone, as the create dialog sends it', async () => {
@@ -407,6 +488,7 @@ describe('stock and software entitlements', () => {
     const item = await data<{ id: string }>(
       await post('stock', {
         kind: 'accessory',
+        ownerId: manager.user,
         name: 'MX Keys',
         categoryId: fixture.accessoryCategoryId,
         modelId: fixture.accessoryModelId,
@@ -418,6 +500,7 @@ describe('stock and software entitlements', () => {
       await post('entitlements', {
         kind: 'perpetual',
         softwareProductId: fixture.productId,
+        ownerId: manager.user,
         name: 'Figma Pro',
         licensingModel: 'perUser',
         seatCount: 2,
@@ -445,6 +528,52 @@ describe('stock and software entitlements', () => {
       ...json({ leaveDate: '2020-01-01' }),
       method: 'PATCH',
       ...manager,
+    });
+
+    // Two holdings, one person. A scoped parent grant must still apply
+    // when the workbench joins the holdings and their owners.
+    const recovery = async (stockId: string, countsOnly = false) =>
+      (
+        await app.container.resolve(workbenchServiceToken).myWork(
+          manager.user,
+          async (collection, action) => {
+            const grant = unrestricted(collection, action);
+            if (collection !== 'stockItems') return grant;
+            return {
+              ...grant,
+              scope: {
+                kind: 'filter',
+                version: 1,
+                collection: grant.collection,
+                root: {
+                  kind: 'group',
+                  logic: 'and',
+                  items: [
+                    {
+                      kind: 'condition',
+                      path: ['id'],
+                      operator: '$eq',
+                      value: stockId,
+                    },
+                  ],
+                },
+              },
+            };
+          },
+          { scope: 'mine', countsOnly },
+        )
+      ).find((item) => item.key === 'leaverRecovery');
+    expect(await recovery(item.id)).toMatchObject({
+      count: 1,
+      records: [{ id: fixture.personId, count: 2 }],
+    });
+    expect(await recovery('hidden')).toMatchObject({
+      count: 1,
+      records: [{ id: fixture.personId, count: 1 }],
+    });
+    expect(await recovery(item.id, true)).toMatchObject({
+      count: 1,
+      records: [],
     });
 
     // Nothing new goes to them.

@@ -129,6 +129,12 @@ it.each([true, false])(
     fireEvent.click(
       within(dialog).getByRole('button', { name: enUS.actions.cancel }),
     );
+    // The typed comment is unsaved: closing asks first.
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Discard',
+      }),
+    );
     if (demo) expect(screen.queryByText(refusal)).toBeNull();
     else expect(screen.getByText(failure)).toBeVisible();
     expect(
@@ -136,6 +142,43 @@ it.each([true, false])(
     ).toBeEnabled();
   },
 );
+
+it('drops a discarded decision comment but keeps it while editing', async () => {
+  const Actions = purchaseOrderDomain.Actions!;
+  await renderApproval(
+    <Actions record={{ id: 'po-1', status: 'pendingApproval' }} />,
+    'itam/purchase-orders/po-1/decide',
+    false,
+  );
+  const decide = await screen.findByRole('button', {
+    name: enUS.procurement.decide,
+  });
+  fireEvent.click(decide);
+  fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), {
+    target: { value: 'Not this one' },
+  });
+  const leave = async (answer: string) => {
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: enUS.actions.cancel,
+      }),
+    );
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: answer,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  };
+  await leave('Keep editing');
+  expect(screen.getByDisplayValue('Not this one')).toBeVisible();
+  await leave('Discard');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  fireEvent.click(decide);
+  expect(
+    within(await screen.findByRole('dialog')).getByRole('textbox'),
+  ).toHaveValue('');
+});
 
 it.each(
   (['decide', 'dismiss', 'revise', 'ask'] as const).flatMap((action) =>

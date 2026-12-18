@@ -1,3 +1,4 @@
+import type { ModelService } from '@nocobase/app-plugin-agents/shared/models';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import type { Skill } from '@nocobase/app-plugin-agents/shared/skills';
 import type { DatabaseManager } from '@nocobase/db';
@@ -45,7 +46,23 @@ export interface ChatModel extends ModelRef {
 
 /** Every chat model of the enabled services, in their order. */
 export async function chatModels(agents: Agents): Promise<ChatModel[]> {
-  const { services } = await agents.models.gateway.catalog('chat');
+  return (await chatCatalog(agents)).models;
+}
+
+/** The gateway resolves the effective default and search capabilities with the catalog. */
+export async function chatCatalog(agents: Agents) {
+  const { services, defaultModel } =
+    await agents.models.gateway.catalog('chat');
+  const models = catalogModels(services);
+  const webSearch =
+    services
+      .find((service) => service.name === defaultModel?.modelService)
+      ?.models.find((model) => model.value === defaultModel?.model)
+      ?.capabilities?.webSearch ?? false;
+  return { models, defaultModel: defaultModel ?? null, webSearch };
+}
+
+function catalogModels(services: readonly ModelService[]): ChatModel[] {
   return services.flatMap((service) =>
     service.models
       .filter((model) => model.kind === 'chat')
@@ -274,13 +291,20 @@ export async function workModel(
   work: Work,
 ): Promise<ModelRef | null> {
   const chosen = database ? (await workSettings(database))[work]?.model : null;
-  const models = await chatModels(agents);
+  const catalog = await chatCatalog(agents);
+  return selectWorkModel(catalog, chosen);
+}
+
+export function selectWorkModel(
+  { models, defaultModel }: Awaited<ReturnType<typeof chatCatalog>>,
+  chosen?: ModelRef | null,
+): ModelRef | null {
   if (
     chosen &&
     models.some((model) => modelKeyOf(model) === modelKeyOf(chosen))
   )
     return chosen;
-  const fallback = await systemDefault(agents);
+  const fallback = defaultModel ? modelKeyOf(defaultModel) : null;
   const found =
     models.find((model) => modelKeyOf(model) === fallback) ?? models[0];
   return found
@@ -323,6 +347,14 @@ export async function workSkills(
 }> {
   const all = library ?? (await agents.skills.list());
   const setting = database ? (await workSettings(database))[work] : undefined;
+  return selectWorkSkills(all, work, setting);
+}
+
+export function selectWorkSkills(
+  all: readonly Skill[],
+  work: Work,
+  setting?: WorkSetting,
+) {
   const slugs = defaultSkillSlugs(work);
   const defaults = slugs.flatMap((slug) =>
     all.filter((skill) => skill.slug === slug).map((skill) => skill.id),

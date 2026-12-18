@@ -14,7 +14,10 @@ import ModelAssetsTab from '../../client/pages/itam/master/models-assets-tab.js'
 const kinds = vi.hoisted(() => ({ appliesTo: 'accessory' }));
 
 vi.mock('@nocobase/i18n/client', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: { language: 'en-US' },
+  }),
 }));
 vi.mock('../../client/lib/itam/api.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),

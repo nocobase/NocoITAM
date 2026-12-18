@@ -1281,6 +1281,7 @@ export function createOnboardingService(
       if (!person) return new Map();
       joiners.push(person);
     }
+    if (!joiners.length) return new Map();
     joiners.sort(
       (a, b) =>
         (asText(a.hireDate) ?? '9999').localeCompare(

@@ -35,7 +35,7 @@ import {
   type ItamRecord,
 } from '@/lib/itam/api';
 import type { DomainConfig } from '@/lib/itam/domain';
-import type { FieldDefinition } from '@/lib/itam/fields';
+import type { FieldDefinition, FieldType } from '@/lib/itam/fields';
 import { errorMessage, text } from '@/lib/itam/format';
 import { masterDataByName } from '@/lib/itam/master-data';
 import {
@@ -44,6 +44,13 @@ import {
 } from '@/lib/itam/permissions';
 import { useReferenceNames } from '@/lib/itam/references';
 import { FOUND_IDS, FOUND_TITLE, foundIds } from '@/lib/itam/search';
+
+/** Field types whose list cells read from the right (2026-12-18). */
+const NUMERIC_TYPES: ReadonlySet<FieldType> = new Set<FieldType>([
+  'number',
+  'money',
+  'percent',
+]);
 
 /** Generic list page for a business collection described by a DomainConfig. */
 export function DomainListPage({
@@ -288,6 +295,7 @@ function DomainList({
         ? `${t(prefixField.label)} / ${t(field.label)}`
         : t(field.label),
     sortable: field.type !== 'multiselect' && field.type !== 'reference',
+    numeric: field.key !== domain.nameField && NUMERIC_TYPES.has(field.type),
     render: (row) =>
       field.key === domain.nameField ? (
         <span className='font-medium'>
@@ -330,6 +338,7 @@ function DomainList({
       header: t(column.label),
       width: column.width,
       className: column.className,
+      numeric: column.numeric,
       render: (row) => <Cell row={row} />,
     };
     const anchor = tableColumns.findIndex(
@@ -381,6 +390,7 @@ function DomainList({
     <Page fill={layout === 'board' || (layout === 'tree' && domain.treeFills)}>
       <PageHeader
         title={t(`${domain.i18n}.title`)}
+        description={t(`${domain.i18n}.description`)}
         total={(layout === 'board' ? boardTotal : list).data?.total}
         actions={
           <>

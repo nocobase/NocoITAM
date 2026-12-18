@@ -665,7 +665,7 @@ describe('onboarding', () => {
     const listed = await card('scope=mine');
     expect(listed?.count).toBe(6);
     expect(listed?.records).toHaveLength(6);
-    expect(await card('scope=mine&records=false')).toEqual({
+    expect(await card('scope=mine&countsOnly=true')).toEqual({
       ...listed,
       records: [],
     });

@@ -5,6 +5,11 @@ function: Stock and holdings
 ```json
 [
   {
+    "key": "stock.movementPages",
+    "title": "An operator pages through a long stock movement log",
+    "expected": "The log shows 30 movements by default. A request for more than 200 movements returns 200, and the next page starts at movement 201."
+  },
+  {
     "key": "stock.issuedThisMonth",
     "title": "An operator checks how many accessories were issued this month",
     "expected": "The total includes issues from local midnight on the first day of the month and excludes issues from the previous month."
@@ -19,6 +24,11 @@ function: Stock and holdings
     "title": "IT staff issue accessories to employees",
     "expected": "The available balance falls by the issued quantity. A Member cannot issue stock or change the balance.",
     "permission": true
+  },
+  {
+    "key": "stock.listQuantities",
+    "title": "An operator reads stock quantities in the stock list",
+    "expected": "The quantity column headers and cells are right-aligned, and quantities of 1000 or more are grouped for the interface language (1,250 in English, 1.250 in Spanish) while names and codes keep their start alignment."
   },
   {
     "key": "stock.create",

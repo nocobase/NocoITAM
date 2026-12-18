@@ -218,6 +218,7 @@ describe('ImportExport', () => {
               rows: [
                 { code: 'A-1', kind: 'good', active: true, vendor: '联想' },
                 { code: 'A-2', kind: null, active: false, vendor: 'x, "y"' },
+                { code: -3, kind: null, active: false, vendor: '=1+1' },
               ],
             },
           };
@@ -237,6 +238,7 @@ describe('ImportExport', () => {
         'Field code,Field kind,Field active,Field vendor',
         'A-1,Kind good,On,联想',
         'A-2,,Off,"x, ""y"""',
+        "-3,,Off,'=1+1",
         '',
       ].join('\n'),
     );

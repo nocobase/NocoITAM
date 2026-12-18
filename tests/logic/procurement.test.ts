@@ -1240,7 +1240,7 @@ describe('procurement', () => {
     // The sidebar's number asks for the counts alone: the same counts, no rows.
     const counts = data<{ key: string; count: number; records: unknown[] }[]>(
       await app.request(
-        '/api/itam/workbench/my-work?scope=mine&records=false',
+        '/api/itam/workbench/my-work?scope=mine&countsOnly=true',
         approver,
       ),
     );
