@@ -28,7 +28,7 @@ import {
 import { DEVICES_PATH } from '@/lib/itam/device-api';
 import { HideBreadcrumbContext } from '@/lib/itam/detail-chrome';
 import type { DomainTreeProps } from '@/lib/itam/domain';
-import { errorMessage, text } from '@/lib/itam/format';
+import { errorMessage, formatNumber, text } from '@/lib/itam/format';
 import { useItamAi } from '@/lib/itam/ai-chat';
 import {
   isMasterCaptureCollection,
@@ -242,6 +242,7 @@ export function RelatedCountCell({
   readonly row: ItamRecord;
 }): ReactElement {
   const api = useApi();
+  const { i18n } = useTranslation();
   const path = masterDataPath(collection);
   const counts = useQuery({
     queryKey: ['itam', path, 'counts'],
@@ -253,7 +254,7 @@ export function RelatedCountCell({
       ).data,
   });
   const column = counts.data?.[countKey];
-  return <>{column ? (column[row.id] ?? 0).toLocaleString() : ''}</>;
+  return <>{column ? formatNumber(column[row.id] ?? 0, i18n.language) : ''}</>;
 }
 
 /** Every category, for the kind a record filed under one reads from it. */
@@ -311,6 +312,7 @@ export function OnHandCell({
   readonly kind: 'device' | 'stock';
   readonly row: ItamRecord;
 }): ReactElement {
+  const { i18n } = useTranslation();
   const devices = useCountsBy(DEVICES_PATH, countField);
   const stock = useCountsBy(STOCK_PATH, countField);
   const categories = useCategoryKinds();
@@ -320,7 +322,7 @@ export function OnHandCell({
   if (holds !== kind) return <span className='text-muted-foreground'>—</span>;
   const total =
     kind === 'device' ? (devices.data[row.id] ?? 0) : (stock.data[row.id] ?? 0);
-  return <>{total.toLocaleString()}</>;
+  return <>{formatNumber(total, i18n.language)}</>;
 }
 
 // ---------------------------------------------------------------- detail

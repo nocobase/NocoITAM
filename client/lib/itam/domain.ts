@@ -47,6 +47,8 @@ export interface DomainListColumn {
   readonly label: string;
   readonly width?: string;
   readonly className?: string;
+  /** A count or another number: read from the right (`DataTableColumn`). */
+  readonly numeric?: boolean;
   /** Placed right after this column, or right before `before`; else last. */
   readonly after?: string;
   readonly before?: string;

@@ -26,6 +26,11 @@ function: Stock and holdings
     "permission": true
   },
   {
+    "key": "stock.listQuantities",
+    "title": "An operator reads stock quantities in the stock list",
+    "expected": "The quantity column headers and cells are right-aligned, and quantities of 1000 or more are grouped for the interface language (1,250 in English, 1.250 in Spanish) while names and codes keep their start alignment."
+  },
+  {
     "key": "stock.create",
     "title": "An operator registers accessory, consumable or component stock",
     "expected": "After choosing a model and a location, the new item opens with the model's name, category and manufacturer."
