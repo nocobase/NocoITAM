@@ -53,6 +53,44 @@ look; messages, automation and system the notification, scheduler,
 Database Explorer and Foundation pages. Each keeps its route name, its
 `/settings/...` address and its grant; see [the shell](shell.md).
 
+### What the first load carries (2026-12-18)
+
+Every page's first load is measured against a 2 MB JavaScript budget, so
+the shell keeps what a reader may never use out of it:
+
+- The signed-in shell (`client/layouts/app-layout.tsx`) is a chunk of its
+  own, lazy in `client/routing/app-router.tsx`: sign-in, sign-up and the
+  password pages never download it.
+- Behind the first use, each a `lazy()` boundary: the search dialog
+  (`components/itam/global-search-dialog.tsx`, and the plugin's own dialog
+  in `global-search-dialog.tsx`, split from its provider and shortcut), the
+  record drawer's body (`record-drawer-body.tsx`, whose `RecordPane` and
+  `PagePane` pages import from there), the calendar in `date-picker.tsx`,
+  and each language's calendar locale (`useDayPickerLocale`).
+- The assistant's dock (`ai/assistant-dock-slot.tsx`) decides before it
+  mounts: on the pages it is hidden on and on a phone it neither loads nor
+  asks for the assistant's status.
+- ELK lays the flow diagrams out in a Web Worker (`flow-layout.ts`); only
+  where no worker starts does the bundled ELK run on the main thread.
+- ITAM's queries (keys under `['itam', …]`) stay fresh for 15 s
+  (`useItamQueryDefaults`), so a component mounting later on a page reads
+  what the page already has; a write invalidates what it changes.
+  `useCollectionPermissions` asks once per collection for every check a
+  page makes together, and a tree's reference names come from the same
+  whole-tree read as `TreePath`. The sidebar's 待办 number reads
+  `my-work?records=false`, the counts without the cards' rows.
+- The authorization catalogue the permission settings pages' six
+  `…/options` routes answer is read once and kept for five minutes
+  (`server/providers/authorization-options.ts`, used by the ejected copies
+  under `server/overrides/@nocobase/`): read per request it described every
+  Collection with four queries each.
+
+What still loads with every signed-in page is the framework and the
+plugins' client registrations (the main bundle, about 1.45 MB), every
+registered plugin's locale, ITAM's own locale file, and the chat panel the
+Agents plugin preloads once the page is idle; with them most signed-in
+pages stay above 2 MB.
+
 ## Interface languages
 
 The interface is offered in twelve languages: en-US, zh-CN, zh-TW, ja-JP, es-ES, pt-BR, fr-FR, de-DE, vi-VN and
