@@ -4,6 +4,7 @@ import type {
 } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
+  apiValidator,
   defineApiRoutes,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
@@ -31,7 +32,6 @@ import {
   type OperationContext,
 } from '../../providers/itam/devices.js';
 import {
-  HISTORY_QUERY,
   LIST_QUERY,
   OPT_OUT,
   historyResponse,
@@ -43,7 +43,7 @@ import {
   errorResponse,
   parseListOptions,
   principalId,
-  historyKind,
+  historyQuery,
   operationContextOf,
   readJsonObject,
   decideFor,
@@ -292,12 +292,12 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
         operationId: 'listDeviceHistory',
         description:
           'What happened to the device and which fields changed, newest first.',
-        parameters: HISTORY_QUERY,
         response: historyResponse(),
         errors: [404],
         command: 'devices history',
         action: read,
       }),
+      apiValidator('query', historyQuery),
       async (context) => {
         try {
           const conditions = await decide(context, 'read');
@@ -308,16 +308,9 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
               404,
             );
           }
-          const options = parseListOptions(context);
-          const limit = options.pageSize ?? 30;
-          const offset = ((options.page ?? 1) - 1) * limit;
           const subject = { subjectType: 'devices', subjectId: deviceId };
           return context.json(
-            await history.timeline(subject, {
-              limit,
-              offset,
-              kind: historyKind(context),
-            }),
+            await history.timeline(subject, context.req.valid('query')),
           );
         } catch (error) {
           return errorResponse(context, error);

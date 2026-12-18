@@ -18,6 +18,7 @@ import {
 } from '../../server/providers/itam/approvers.js';
 import { createItamLifecycleRuntime } from '../../server/providers/itam/lifecycles.js';
 import { userDirectoryRoutes } from '../../server/routes/itam/users.js';
+import { requireTestUser } from '../support/test-auth.js';
 import {
   createTestDatabase,
   type TestDatabase,
@@ -79,7 +80,7 @@ describe('approver range', () => {
     container = new ServiceContainer();
     container.instance(databaseManagerToken, db.database);
     container.instance(authenticationToken, {
-      required: () => (async (_context, next) => next()) as MiddlewareHandler,
+      required: () => requireTestUser,
     } as never);
     container.instance(authorizationToken, {
       // Who reads the picker (`x-test-user`), so they are not offered
@@ -90,7 +91,7 @@ describe('approver range', () => {
             identity: {
               principal: {
                 type: 'user',
-                id: context.req.header('x-test-user') ?? 'reader',
+                id: context.get('auth').user.id,
               },
             },
           });
@@ -105,6 +106,7 @@ describe('approver range', () => {
       },
     } as never);
     container.instance(userAdministrationServiceToken, {
+      get: async (id: string) => USERS.find((user) => user.id === id),
       list: async (input: { userIds?: readonly string[] }) => {
         const items = USERS.filter(
           (user) => !input.userIds || input.userIds.includes(user.id),
@@ -147,6 +149,19 @@ describe('approver range', () => {
       'mia',
     );
 
+  it('requires sign-in for the approver list and lookup', async () => {
+    for (const path of [
+      '/api/itam/users/approvers?filter[subject]=disposal',
+      '/api/itam/users/approvers/mia',
+    ]) {
+      expect((await root.request(path)).status).toBe(401);
+      const response = await root.request(path, {
+        headers: { 'x-test-user': 'reader' },
+      });
+      expect(response.status).toBe(200);
+    }
+  });
+
   it('is everyone who may approve until an administrator narrows it', async () => {
     const view = await directory.approverRangeView('disposal');
     expect(view).toMatchObject({
@@ -184,12 +199,14 @@ describe('approver range', () => {
     // The submitter's picker offers the range alone.
     const response = await root.request(
       '/api/itam/users/approvers?filter[subject]=disposal',
+      { headers: { 'x-test-user': 'reader' } },
     );
     const { data } = (await response.json()) as { data: { id: string }[] };
     expect(ids(data)).toEqual(['ann']);
     // A purchase order's approvers are not narrowed by the disposals' range.
     const orders = await root.request(
       '/api/itam/users/approvers?filter[subject]=purchaseOrder',
+      { headers: { 'x-test-user': 'reader' } },
     );
     expect(
       ids(((await orders.json()) as { data: { id: string }[] }).data),
@@ -328,6 +345,7 @@ describe('approver range', () => {
     ).rejects.toMatchObject({ field: 'users' });
     const response = await root.request(
       '/api/itam/users/approvers?filter[subject]=purchaseOrder',
+      { headers: { 'x-test-user': 'reader' } },
     );
     const { data } = (await response.json()) as { data: { id: string }[] };
     expect(ids(data)).toEqual(['mia']);

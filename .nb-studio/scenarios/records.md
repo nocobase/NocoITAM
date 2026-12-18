@@ -5,6 +5,11 @@ function: Record history and files
 ```json
 [
   {
+    "key": "records.historyPages",
+    "title": "A reader pages through a long record history",
+    "expected": "The first page shows the newest 30 entries by default. A request for more than 200 entries returns 200, and the next page continues from entry 201."
+  },
+  {
     "key": "records.comment",
     "title": "A reader mentions a colleague in a comment",
     "expected": "The comment appears in history and the mentioned colleague receives a notice.",

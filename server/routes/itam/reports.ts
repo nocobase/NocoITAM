@@ -1,3 +1,4 @@
+import { csvCell } from '@nocobase/app-plugin-import-export/server/csv';
 import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
@@ -38,32 +39,19 @@ const filtersSchema = z.object({
 });
 
 function toCsv(report: ReportResult): string {
-  const escape = (value: unknown) => {
-    const text =
-      value === null || value === undefined
-        ? ''
-        : typeof value === 'object'
-          ? JSON.stringify(value)
-          : typeof value === 'string'
-            ? value
-            : typeof value === 'number' || typeof value === 'boolean'
-              ? String(value)
-              : JSON.stringify(value);
-    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
   const lines: string[] = [];
   for (const section of report.sections) {
     lines.push(`# ${section.key}`);
-    lines.push(section.columns.map(escape).join(','));
+    lines.push(section.columns.map(csvCell).join(','));
     for (const row of section.rows)
       lines.push(
-        section.columns.map((column) => escape(row[column])).join(','),
+        section.columns.map((column) => csvCell(row[column])).join(','),
       );
     lines.push('');
   }
   lines.push('# totals');
   for (const [key, value] of Object.entries(report.totals))
-    lines.push(`${escape(key)},${escape(value)}`);
+    lines.push(`${csvCell(key)},${csvCell(value)}`);
   // A byte-order mark so spreadsheets open the UTF-8 file correctly.
   return `\uFEFF${lines.join('\n')}\n`;
 }

@@ -5,6 +5,13 @@
 #   shows whether it is set and the callback URLs built from it.
 #   publicOrigin: https://apps.example.com
 
+# Which sites may embed this application in an iframe. Omit frameAncestors or set it to []
+# to leave embedding unrestricted. Use [self] for same-origin embedding only, or list the
+# HTTP(S) origins of allowed parent sites, including the port if nonstandard. Restart after
+# changing this setting. A route's own frame-ancestors or X-Frame-Options takes precedence.
+# security:
+#   frameAncestors: [self, 'https://www.nocobase.com']
+
 # The language the application starts in, for the browser and the server alike. Which languages it offers follows
 # from the files in client/locales and server/locales, not from configuration.
 # i18n:

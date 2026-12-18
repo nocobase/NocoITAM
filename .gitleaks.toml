@@ -1,0 +1,22 @@
+title = "NocoITAM Gitleaks allowlist"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "UUIDv5 file ID for the seeded Logitech MX Keys photo"
+condition = "AND"
+paths = ['^database/main/seeds/202609150001_seed_itam_manufacturers_models\.ts$']
+regexTarget = "line"
+regexes = ['''^\s*'mx-keys\.jpg':\s*'27d4635a-c65a-5532-af12-77a98e59f77c',\s*$''']
+
+[[rules.allowlists]]
+description = "Read-only placeholder in the deleted InputGroup reference page"
+condition = "AND"
+commits = ["39921d3245fc0e0e2b5789fa9ea30438d49008e2"]
+paths = ['^client/pages/reference/components/input-group\.tsx$']
+regexTarget = "secret"
+regexes = ['^nb_live_9f2c41d8a7e04b13$']

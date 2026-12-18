@@ -116,7 +116,7 @@ describe('Asset Steward on device sync', () => {
     expect(one.differences.map((row) => row.kind)).toEqual(['statusMismatch']);
     expect(
       (await get('assistant/device-sync/review?view=checks', employee)).status,
-    ).not.toBe(200);
+    ).toBe(403);
   });
 
   it('carries out a plan that registers, links and keeps platform devices off the register', async () => {

@@ -142,6 +142,85 @@ describe('stock and software entitlements', () => {
     await app.destroy();
   });
 
+  it('bounds movement and history pages and offsets the next page by the capped size', async () => {
+    const item = await data<{ id: string }>(
+      await post('stock', {
+        kind: 'accessory',
+        name: 'MX Keys',
+        modelId: fixture.accessoryModelId,
+        locationId: fixture.locationId,
+      }),
+    );
+    const query = app.db.database.query();
+    // Stock history is derived from its movements. Devices and master data use stored events.
+    const entries = Array.from({ length: 201 }, (_, i) => ({
+      id: String(i),
+      createdAt: new Date(2026, 0, 1, 0, i),
+    }));
+    await query
+      .insertInto('stockMovements')
+      .values(
+        entries.map((entry) => ({
+          ...entry,
+          stockItemId: item.id,
+          type: 'in',
+          quantity: 1,
+        })),
+      )
+      .execute();
+    for (const [subjectType, subjectId] of [
+      ['devices', fixture.deviceId],
+      ['locations', fixture.locationId],
+    ]) {
+      await query
+        .insertInto('historyEvents')
+        .values(
+          entries.map((entry) => ({
+            ...entry,
+            id: subjectType + entry.id,
+            subjectType,
+            subjectId,
+            type: 'comment',
+            summary: 'Note',
+          })),
+        )
+        .execute();
+    }
+
+    for (const path of [
+      `/api/itam/stock/${item.id}/movements`,
+      `/api/itam/stock/${item.id}/history`,
+      `/api/itam/devices/${fixture.deviceId}/history`,
+      `/api/itam/master/locations/${fixture.locationId}/history`,
+    ]) {
+      const read = async (params = '') => {
+        const response = await app.request(path + params, manager);
+        expect(response.status).toBe(200);
+        return (await response.json()) as { data: unknown[]; total: number };
+      };
+      expect((await app.request(path)).status).toBe(401);
+      expect(
+        (await app.request(path, { user: 'li', role: 'employee' })).status,
+      ).toBe(403);
+      const first = await read('?page=1&pageSize=200');
+      expect(first.data).toHaveLength(200);
+      expect((await read()).data).toEqual(first.data.slice(0, 30));
+      expect((await read('?page=-1&pageSize=0')).data).toEqual(
+        first.data.slice(0, 1),
+      );
+      expect((await read('?page=2&pageSize=-5')).data).toEqual(
+        first.data.slice(1, 2),
+      );
+      expect((await read('?page=0&pageSize=999999')).data).toEqual(first.data);
+      expect((await read('?page=2&pageSize=201')).data).toHaveLength(
+        first.total - 200,
+      );
+      expect((await read('?page=invalid&pageSize=Infinity')).data).toEqual(
+        first.data.slice(0, 30),
+      );
+    }
+  });
+
   it('creates each kind from its model and location alone, as the create dialog sends it', async () => {
     const kinds = [
       ['accessory', fixture.accessoryModelId, fixture.accessoryCategoryId],

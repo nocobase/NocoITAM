@@ -5,6 +5,11 @@ function: Reports
 ```json
 [
   {
+    "key": "reports.spreadsheetText",
+    "title": "An analyst exports a ledger with formula-like device names",
+    "expected": "The CSV prefixes those names with an apostrophe and keeps each name in one cell. Ordinary names stay unchanged."
+  },
+  {
     "key": "reports.itRolesOnly",
     "title": "Reports open to IT roles only",
     "expected": "The IT Asset Manager and IT support open Reports and see asset counts and cost totals. A Member-only person has no Reports entry and a direct report request returns no figures.",

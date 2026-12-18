@@ -1,6 +1,8 @@
 import { defineHttpMiddleware } from '@nocobase/app-server/router';
 import type { Application } from '@nocobase/app-server/application';
 
+import type { SecurityConfig } from './config/security.js';
+
 /**
  * The second line against exfiltration through the assistant's Markdown.
  *
@@ -11,18 +13,41 @@ import type { Application } from '@nocobase/app-server/application';
  * (`MarkdownImage` in `client/components/markdown-view.tsx`), and this header
  * holds the same line in the browser should a renderer ever miss it.
  *
- * Only `img-src` is set. A fuller policy would have to account for the
- * client's inline styles and the dev server, and getting one wrong breaks the
- * application rather than an attack; narrowing where the browser will load an
- * image costs nothing and is the whole of this particular path. `'self'`
- * covers the application's own uploads, `data:` and `blob:` the charts a
- * report builds for itself.
+ * In the image policy, 'self' covers uploads, and data: and blob: cover
+ * charts a report builds for itself. Framing is configured independently.
  */
 export const securityHeadersHttpMiddleware = defineHttpMiddleware<Application>({
   name: 'security-headers',
-  register(router) {
+  register(router, app) {
+    const ancestors =
+      app.config.get<SecurityConfig>('security')?.frameAncestors;
+    const sources = ancestors
+      ?.map((source) =>
+        source === 'self' || source === "'self'"
+          ? "'self'"
+          : new URL(source).origin,
+      )
+      .join(' ');
+
     router.use('*', async (context, next) => {
       await next();
+      context.header('X-Content-Type-Options', 'nosniff');
+      if (!context.res.headers.has('Referrer-Policy'))
+        context.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+      // A second framing policy would intersect the route's own allowlist.
+      // A CSP frame-ancestors directive would also override a route's X-Frame-Options.
+      if (
+        sources &&
+        !context.res.headers.has('X-Frame-Options') &&
+        !/(?:^|[;,])\s*frame-ancestors(?:\s|[;,]|$)/i.test(
+          context.res.headers.get('Content-Security-Policy') ?? '',
+        )
+      )
+        context.header(
+          'Content-Security-Policy',
+          `frame-ancestors ${sources}`,
+          { append: true },
+        );
       context.header(
         'Content-Security-Policy',
         "img-src 'self' data: blob:",
