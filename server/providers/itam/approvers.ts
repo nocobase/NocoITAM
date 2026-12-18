@@ -6,6 +6,7 @@ import {
   LifecycleError,
   ParameterConfigurationError,
   resolveReviewerSelections,
+  normalizeParameterValues,
   type LifecycleRuntime,
   type ReviewerSelection,
 } from '@nocobase/lifecycle';
@@ -15,7 +16,10 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 
-import type { ApproverRangeParameters } from '../../lifecycles/approver-range.js';
+import {
+  DEFAULT_APPROVER_RANGE,
+  type ApproverRangeParameters,
+} from '../../lifecycles/approver-range.js';
 import {
   DISPOSAL_LIFECYCLE,
   disposalApproverRange,
@@ -240,12 +244,15 @@ export function createApproverDirectory(
    */
   const assignedTo = async (
     granted: (grant: Grant) => boolean,
+    allRoles?: Map<string, Role[]>,
   ): Promise<Map<string, Role[]>> => {
     const holders = new Map<string, Role[]>();
     if (!container.has(authorizationToken)) return holders;
     const permissionSets = container.resolve(authorizationToken).permissionSets;
     for (const set of await permissionSets.list()) {
-      if (!set.grants.some(granted)) continue;
+      const matches = set.grants.some(granted);
+      const roleList = set.grants.some(isItamGrant) ? allRoles : undefined;
+      if (!matches && !roleList) continue;
       // A title is plain text or a translation descriptor; the picker
       // translates this application's own sets by key either way.
       const title =
@@ -253,10 +260,9 @@ export function createApproverDirectory(
       for (const assignment of await permissionSets.listAssignments(set.key))
         if (assignment.subject.type === 'user') {
           const id = String(assignment.subject.id);
-          holders.set(id, [
-            ...(holders.get(id) ?? []),
-            { key: set.key, title },
-          ]);
+          const role = { key: set.key, title };
+          if (matches) holders.set(id, [...(holders.get(id) ?? []), role]);
+          if (roleList) roleList.set(id, [...(roleList.get(id) ?? []), role]);
         }
     }
     return holders;
@@ -284,14 +290,15 @@ export function createApproverDirectory(
     q: string,
   ): Promise<Holder[]> => {
     if (!container.has(userAdministrationServiceToken)) return [];
+    const roles = new Map<string, Role[]>();
     const ids = await assignedTo(
       (grant) =>
         grant.resource.type === 'composite' &&
         grant.resource.id === resource &&
         grant.actions.some((entry) => entry.action === action),
+      roles,
     );
     if (ids.size === 0) return [];
-    const roles = await rolesOf();
     const users = container.resolve(userAdministrationServiceToken);
     const page = await users.list({
       userIds: [...ids.keys()],
@@ -384,44 +391,66 @@ export function createApproverDirectory(
     },
     async approversFor(subject, q = '', rule) {
       const holders = await holdersFor(subject);
-      const byId = new Map(holders.map((holder) => [holder.id, holder]));
-      // Every selection resolves among people; whoever it names must still
-      // hold the approval, so a range never widens who may approve.
-      const allowed = new Set(
-        await resolveReviewerSelections(
-          rule ?? (await currentRange(subject)),
-          { scope: 'itam', applicantId: '' },
-          {
-            selectors: {
-              anyone: async () => [...byId.keys()],
-              role: async (key) =>
-                holders
-                  .filter((holder) =>
-                    (holder.roles ?? []).some((role) => role.key === key),
-                  )
-                  .map((holder) => holder.id),
-              user: async (id) => (byId.has(id) ? [id] : []),
-            },
-            eligible: async (id) => byId.has(id),
-          },
-        ),
-      );
-      const needle = q.trim().toLowerCase();
-      return holders.filter(
-        (holder) =>
-          allowed.has(holder.id) &&
-          (!needle || holder.name.toLowerCase().includes(needle)),
-      );
+      return filterHolders(holders, rule ?? (await currentRange(subject)), q);
     },
   };
+  async function filterHolders(
+    holders: readonly ApproverCandidate[],
+    rule: readonly ReviewerSelection[],
+    q = '',
+  ) {
+    const byId = new Map(holders.map((holder) => [holder.id, holder]));
+    // Every selection resolves among people; whoever it names must still
+    // hold the approval, so a range never widens who may approve.
+    const allowed = new Set(
+      await resolveReviewerSelections(
+        rule,
+        { scope: 'itam', applicantId: '' },
+        {
+          selectors: {
+            anyone: async () => [...byId.keys()],
+            role: async (key) =>
+              holders
+                .filter((holder) =>
+                  (holder.roles ?? []).some((role) => role.key === key),
+                )
+                .map((holder) => holder.id),
+            user: async (id) => (byId.has(id) ? [id] : []),
+          },
+          eligible: async (id) => byId.has(id),
+        },
+      ),
+    );
+    const needle = q.trim().toLowerCase();
+    return holders.filter(
+      (holder) =>
+        allowed.has(holder.id) &&
+        (!needle || holder.name.toLowerCase().includes(needle)),
+    );
+  }
   async function approverRangeView(
     subject: ApprovalSubject,
   ): Promise<ApproverRangeView> {
-    const [version, range, holders] = await Promise.all([
+    const [version, holders] = await Promise.all([
       store.read(LIFECYCLE_PARAMETER_SCOPE, SUBJECTS[subject].lifecycle),
-      currentRange(subject),
       holdersFor(subject),
     ]);
+    // Resolve the preview from the same revision we display. Record-bound
+    // requests still go through the lifecycle and its frozen snapshot.
+    if (
+      version &&
+      (!Number.isSafeInteger(version.revision) || version.revision < 0)
+    )
+      throw new ParameterConfigurationError(
+        'CONFIGURATION_INVALID',
+        'Invalid configuration revision.',
+      );
+    const range = normalizeParameterValues(SUBJECTS[subject].configuration, {
+      approverRange: DEFAULT_APPROVER_RANGE.map((selection) => ({
+        ...selection,
+      })),
+      ...version?.values,
+    }).approverRange as unknown as readonly ReviewerSelection[];
     const roleOptions = new Map<string, ApproverRole>();
     for (const holder of holders)
       for (const role of holder.roles ?? []) roleOptions.set(role.key, role);
@@ -434,7 +463,7 @@ export function createApproverDirectory(
       updatedAt: version?.at ?? null,
       roleOptions: [...roleOptions.values()],
       userOptions: holders,
-      approvers: await directory.approversFor(subject, '', range),
+      approvers: await filterHolders(holders, range),
     };
   }
   async function saveApproverRange(
@@ -458,10 +487,7 @@ export function createApproverDirectory(
         );
     }
     const range = rangeOf(input);
-    if (
-      !input.anyone &&
-      (await directory.approversFor(subject, '', range)).length === 0
-    )
+    if (!input.anyone && (await filterHolders(holders, range)).length === 0)
       throw new BusinessRuleError(
         'The range leaves nobody to ask for approval',
         'NO_APPROVERS',

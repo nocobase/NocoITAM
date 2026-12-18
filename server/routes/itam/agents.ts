@@ -24,6 +24,9 @@ import {
   assistantModels,
   assistantSetting,
   chatModels,
+  chatCatalog,
+  selectWorkModel,
+  selectWorkSkills,
   modelKeyOf,
   saveAssistant,
   saveWork,
@@ -155,55 +158,43 @@ export const agentRoutes: AppApiRouteContribution<Application> =
             ? await plugin.skills.list().catch(() => [])
             : [];
           const switches = await agentSwitches(database());
-          const working = await runs().workingNow();
-          const data = await Promise.all(
-            WORKS.map(async (work) => {
-              const model = plugin
-                ? await workModel(plugin, database(), work).catch(() => null)
-                : null;
-              const chosen = plugin
-                ? await workSkills(plugin, database(), work, library).catch(
-                    () => null,
-                  )
-                : null;
-              // Unless others were chosen, its method skills, by name alone
-              // where the library lacks them.
-              const skills =
-                chosen && (chosen.custom || chosen.chosen.length)
-                  ? chosen.chosen.map((skill) => ({
-                      id: skill.id,
-                      name: skill.name,
-                    }))
-                  : WORK_AGENTS[work].skills.map((name) => ({
-                      id: null,
-                      name,
-                    }));
-              const kept = work === 'formCapture' ? null : work;
-              const last = kept
-                ? (
-                    await runs().list(kept, {
-                      since: new Date(0),
-                      limit: 1,
-                    })
-                  )[0]
-                : undefined;
-              return {
-                agent: work,
-                model,
-                skills,
-                triggers: AGENT_TRIGGERS[work],
-                switches: switches[work],
-                working: kept ? (working[kept] ?? 0) : 0,
-                last7: kept
-                  ? await runs().counts(kept, new Date(now - 7 * DAY))
-                  : null,
-                last30: kept
-                  ? await runs().counts(kept, new Date(now - 30 * DAY))
-                  : null,
-                lastRunAt: last?.createdAt ?? null,
-              };
-            }),
-          );
+          const overview = await runs().overview(new Date(now));
+          const catalog = plugin
+            ? await chatCatalog(plugin).catch(() => null)
+            : null;
+          const settings = await workSettings(database());
+          const data = WORKS.map((work) => {
+            const model = catalog
+              ? selectWorkModel(catalog, settings[work]?.model)
+              : null;
+            const chosen = plugin
+              ? selectWorkSkills(library, work, settings[work])
+              : null;
+            // Unless others were chosen, its method skills, by name alone
+            // where the library lacks them.
+            const skills =
+              chosen && (chosen.custom || chosen.chosen.length)
+                ? chosen.chosen.map((skill) => ({
+                    id: skill.id,
+                    name: skill.name,
+                  }))
+                : WORK_AGENTS[work].skills.map((name) => ({
+                    id: null,
+                    name,
+                  }));
+            const stats = work === 'formCapture' ? null : overview.get(work);
+            return {
+              agent: work,
+              model,
+              skills,
+              triggers: AGENT_TRIGGERS[work],
+              switches: switches[work],
+              working: stats?.working ?? 0,
+              last7: stats?.last7 ?? null,
+              last30: stats?.last30 ?? null,
+              lastRunAt: stats?.lastRunAt ?? null,
+            };
+          });
           return context.json({ data });
         } catch (error) {
           return errorResponse(context, error);

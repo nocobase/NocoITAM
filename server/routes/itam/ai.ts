@@ -15,7 +15,6 @@ import { CONTEXT_KINDS } from '../../providers/itam-agents/context.js';
 import { scopeFor } from '../../providers/itam/ai-bridge.js';
 import {
   aiAvailable,
-  itamModel,
   openSession,
   readSkill,
 } from '../../providers/itam/ai-model.js';
@@ -24,11 +23,12 @@ import { agentSwitches } from '../../providers/itam/agent-switches.js';
 import {
   FORM_GROUPS,
   FORM_GROUP_KEYS,
-  assistantModels,
+  chatCatalog,
+  offeredModels,
+  modelKeyOf,
   assistantSetting,
 } from '../../providers/itam/ai-setup.js';
 import { settingsServiceToken } from '../../providers/itam/settings.js';
-import { webSearchAvailable } from '../../providers/itam/web-search.js';
 import { EVAL_SKILLS, runEval } from '../../providers/itam/skill-evals.js';
 import {
   READING_GRANTS,
@@ -98,10 +98,13 @@ export const aiRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
           }
           // The model too, so the ask box offers it first (Agents plugin 1.0:
           // the client's model catalog does not say which is the default).
-          const model = await itamModel(app.container).catch(() => null);
-          // Whether AI 整理 can search the web: the Agents plugin searches
-          // with the default chat model (web-search.ts).
-          const webSearch = await webSearchAvailable(app.container);
+          const catalog = app.container.has(agentsToken)
+            ? await chatCatalog(app.container.resolve(agentsToken)).catch(
+                () => null,
+              )
+            : null;
+          const model = catalog?.defaultModel ?? null;
+          const webSearch = catalog?.webSearch ?? false;
           // What the Agents page switched (2026-12-11): whether Asset
           // Steward answers, and the forms 表单整理 fills.
           const db = app.container.resolve(databaseManagerToken);
@@ -110,12 +113,11 @@ export const aiRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
           // The models Asset Steward's conversations may answer with, the
           // default first (2026-12-11), so the ask box and the global
           // search start on one the plugin takes (`useStartConversation`).
-          const models = app.container.has(agentsToken)
-            ? await assistantModels(
-                app.container.resolve(agentsToken),
-                db,
-              ).catch(() => [])
-            : [];
+          const models = offeredModels(
+            catalog?.models.map(modelKeyOf) ?? [],
+            assistant,
+            model && modelKeyOf(model),
+          );
           return context.json({
             data: {
               available: model !== null,
