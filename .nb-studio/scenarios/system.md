@@ -66,6 +66,11 @@ function: System administration
     "title": "An administrator investigates a notification",
     "expected": "The delivery details identify the selected message and its delivery status.",
     "permission": true
+  },
+  {
+    "key": "system.staleTab",
+    "title": "A tab left open across a release opens search, a record or a page",
+    "expected": "The tab reloads once onto the new release; if a part still cannot load, that part offers a reload and the rest of the page stays."
   }
 ]
 ```
