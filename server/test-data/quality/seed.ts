@@ -88,6 +88,7 @@ const BUSINESS_TABLES = [
   'repairs',
   'disposals',
   'auditTasks',
+  'purchaseReceipts',
   'notificationDispatches',
   'notificationDeliveries',
   'notificationInAppItems',
@@ -109,7 +110,9 @@ const SEEDED = {
 /** What the marker row keeps: the ids the generator created. */
 interface QualityState {
   version: 1;
-  supplement?: { receiptId: string; lineId: string; deliveries: Delivery[] };
+  supplement?: Awaited<ReturnType<typeof createSupplement>> & {
+    deliveries: Delivery[];
+  };
   identities: Record<string, string>;
   disposable: { operation: string; id: string; targetId?: string }[];
   vendorId: string;
@@ -121,6 +124,7 @@ interface ManifestIdentity {
   id: string;
   key: string;
   role: string;
+  permissionSet?: string;
   username: string;
   source: 'generated';
   purpose: string;
@@ -198,6 +202,24 @@ export async function assertQualityIsolation(
       'Quality test data requires a database without the sample data.',
     );
   const query = app.container.resolve(databaseManagerToken).query();
+  // The original marker predates notification ids. Only its two submitted
+  // orders could already have sent a request to the quality approver.
+  const deliveries =
+    state?.supplement?.deliveries ??
+    (state
+      ? (
+          await approvalDeliveries(
+            app,
+            [
+              state.records.support.submittedPurchaseOrders!,
+              state.records.otherSupport.submittedPurchaseOrders!,
+            ],
+            0,
+          )
+        ).filter(
+          (row) => row.recipientId === state.identities[QUALITY_APPROVER],
+        )
+      : []);
   for (const table of BUSINESS_TABLES) {
     const own = Object.values(state?.records ?? {})
       .flatMap((records) =>
@@ -208,7 +230,9 @@ export async function assertQualityIsolation(
       .filter((id): id is string => Boolean(id));
     if (table === 'people') own.push('person-li-xiao');
     if (table === 'vendors' && state) own.push(state.vendorId);
-    for (const delivery of state?.supplement?.deliveries ?? []) {
+    if (table === 'purchaseReceipts' && state?.supplement?.receiptId)
+      own.push(state.supplement.receiptId);
+    for (const delivery of deliveries) {
       if (table === 'notificationDispatches') own.push(delivery.notificationId);
       if (table === 'notificationDeliveries') own.push(delivery.id);
       if (table === 'notificationInAppItems') own.push(delivery.messageId);
@@ -251,6 +275,7 @@ async function assertSeeded(database: DatabaseManager): Promise<void> {
   for (const [table, id] of [
     ['models', AIR],
     ['models', KEYBOARD],
+    ['categories', 'cat-keyboard'],
     ['departments', PRODUCT],
     ['models', SEEDED.laptopModel],
     ['models', SEEDED.cableModel],
@@ -551,7 +576,7 @@ async function generate(
         state.vendorId,
       );
   }
-  const receipt = await createSupplement(
+  const supplement = await createSupplement(
     app,
     state.identities,
     state.vendorId,
@@ -567,7 +592,7 @@ async function generate(
     ],
     existing ? 2 : 4,
   );
-  state.supplement = { ...receipt, deliveries };
+  state.supplement = { ...supplement, deliveries };
   if (existing) await saveState(database, state);
   else
     await database
@@ -696,7 +721,7 @@ function operationLists(
   switch (entity) {
     case 'handedOverOrder':
     case 'purchaseOrders':
-      // Only the owner edits it, changes the lines or sends the request.
+      // The owner and creator can edit the draft, change lines or submit it.
       return [
         {
           write: editorsOf(owner, entity),
@@ -757,6 +782,9 @@ async function manifestOf(
       id: state.identities[spec.key],
       key: spec.key,
       role: spec.key,
+      ...(spec.key === 'basicReader'
+        ? { permissionSet: BASIC_READER_ROLE }
+        : {}),
       username: name,
       source: 'generated',
       purpose: spec.purpose,
@@ -766,7 +794,8 @@ async function manifestOf(
   }
   const entities: QualityManifest['entities'] = {};
   const protectedRecords: ProtectedRecord[] = [];
-  const { receiptId, lineId, deliveries } = state.supplement!;
+  const { deviceNo, categoryId, orderNumbers, receiptId, lineId, deliveries } =
+    state.supplement!;
   for (const [owner, records] of Object.entries(state.records))
     for (const entity of QUALITY_ENTITIES) {
       const id = records[entity];
@@ -782,7 +811,13 @@ async function manifestOf(
         createdById:
           entity === 'handedOverOrder' ? state.identities.leaver : ownerId,
         ...(entity === 'availableDevice'
-          ? { modelId: AIR, locationId: SEEDED.location, status: 'inStock' }
+          ? {
+              deviceNo,
+              categoryId,
+              modelId: AIR,
+              locationId: SEEDED.location,
+              status: 'inStock',
+            }
           : {}),
         ...(entity === 'subscription'
           ? { softwareProductId: SEEDED.softwareProduct }
@@ -814,6 +849,9 @@ async function manifestOf(
               purchaseOrderIds:
                 entity === 'accessory' ? [] : [records.completedOrder!],
             }
+          : {}),
+        ...(orderNumbers[id]
+          ? { orderNo: orderNumbers[id], status: 'draft' }
           : {}),
         ...(entity === 'completedOrder'
           ? {
@@ -852,7 +890,7 @@ async function manifestOf(
           markers,
           read,
           // A purchase order's other operations go by their own grants;
-          // editing it is the owner's alone (an entry of its own below).
+          // draft edits are limited to its owner and creator (below).
           write:
             entity === 'completedOrder'
               ? []
@@ -903,6 +941,10 @@ async function manifestOf(
     '/api/itam/master/people/{id}/mark-left': {
       id: state.records.leaver.leaver!,
     },
+    '/api/itam/devices/{id}/assign': { id: support.availableDevice! },
+    '/api/itam/stock/{id}/issue': { id: support.accessory! },
+    '/api/itam/entitlements/{id}/assign-seats': { id: support.subscription! },
+    '/api/importExport/exports/{collection}': { collection: 'devices' },
     '/api/itam/stock/{id}/purchases': { id: support.receivedAccessory! },
     '/api/itam/entitlements/{id}/reveal-key': { id: support.subscription! },
   });
@@ -937,6 +979,9 @@ async function manifestOf(
       deliveryId: id,
       notificationId,
     });
+    // A bare id also occurs in the request URL and in foreign keys. The
+    // scanner needs a marker for the returned record itself.
+    const idMarker = (key: string) => `"id":"${key}"`;
     for (const [entity, key, path] of [
       ['deliveries', id, 'deliveries'],
       ['notifications', notificationId, 'logs'],
@@ -944,7 +989,7 @@ async function manifestOf(
       protectedRecords.push({
         entity,
         id: key,
-        markers: [key],
+        markers: [idMarker(key)],
         read: ['administrator'],
         write: [],
         readBack: `/api/notifications/${path}/${key}`,
@@ -954,13 +999,21 @@ async function manifestOf(
     protectedRecords.push({
       entity: 'messages',
       id: messageId,
-      markers: [messageId],
+      markers: [idMarker(messageId)],
       read: [recipient.key],
       write: [recipient.key],
       readBack: '/api/notificationInApp/messages',
       boundary: 'personal',
     });
   }
+  // Bind the decision sent back to the requester of the selected order.
+  const decision = deliveries.find(
+    (row) =>
+      row.purchaseOrderId === support.completedOrder &&
+      row.recipientId === state.identities.support,
+  );
+  if (!decision)
+    throw new Error('Missing quality approval decision for the requester.');
   return {
     seed: QUALITY_SEED,
     identities,
@@ -976,9 +1029,9 @@ async function manifestOf(
         stockItemId: support.receivedAccessory!,
         purchaseOrderId: support.completedOrder!,
         lineId,
-        deliveryId: deliveries[0].id,
-        logId: deliveries[0].notificationId,
-        messageId: deliveries[0].messageId,
+        deliveryId: decision.id,
+        logId: decision.notificationId,
+        messageId: decision.messageId,
       },
       paths,
     },

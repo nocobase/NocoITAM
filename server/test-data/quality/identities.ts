@@ -9,7 +9,7 @@
  * alone deletes devices; a person with only Member holds no business access.
  * Every record scope is all records, so no grant reaches only related
  * records. What differs between two people of the same set are the rules
- * every role is bound by: only a request's owner edits, submits or withdraws
+ * every role is bound by: only a request's owner or creator edits, submits or withdraws
  * it, only the approver it names decides it, and only a repair's owner or
  * someone who may delete repairs completes it. Each identity is the nearest
  * outsider of the next.
@@ -25,7 +25,7 @@ export interface QualityIdentitySpec {
   readonly key: string;
   /** Its permission sets in the Users plugin's role scope (`member` only for no business role). */
   readonly roles: readonly string[];
-  /** Whether it owns a share of the business records. */
+  /** Whether to generate a full share of the original business records. */
   readonly owns: boolean;
   readonly purpose: string;
 }
@@ -235,8 +235,8 @@ export function editorsOf(owner: string, entity: QualityEntity): string[] {
  * support not), and root past the business rules. A submitted purchase
  * order its approval step still names only root deletes, taking the
  * approval with it. Devices only root deletes, and not while a repair, a
- * count or a disposal names them, as every device of the dataset is named:
- * so nobody deletes one.
+ * count or a disposal names them. The free device has no such reference.
+ * A completed order is blocked even for root by the stock it received.
  */
 export function deletersOf(entity: QualityEntity): string[] {
   if (entity === 'devices' || entity === 'disposalDevices') return [];

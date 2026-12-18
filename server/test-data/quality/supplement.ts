@@ -74,7 +74,7 @@ export async function createReaderRole(app: Application) {
             action: 'export',
             policy: {
               type: 'composite',
-              scopes: { [collection]: ['allRecords'] },
+              scopes: { [collection]: 'allRecords' },
             },
           },
         ],
@@ -129,25 +129,22 @@ export async function createSupplement(
   const marker = (kind: QualityEntity) => qualityMarker(kind, 'support');
   const extra = records.support;
   const locationId = 'loc-hq';
-  extra.availableDevice = String(
-    (
-      await container.resolve(deviceServiceToken).create(
-        {
-          name: marker('availableDevice'),
-          serialNo: `Q${QUALITY_SEED}AIR`,
-          modelId: AIR,
-          locationId,
-          purchasePrice: 1800,
-          purchaseDate: addDays(today(), -180),
-          depreciationMethod: 'straightLine',
-          usefulLifeMonths: 36,
-          residualRate: 0,
-        },
-        context,
-        unrestricted('devices', 'create'),
-      )
-    ).id,
+  const device = await container.resolve(deviceServiceToken).create(
+    {
+      name: marker('availableDevice'),
+      serialNo: `Q${QUALITY_SEED}AIR`,
+      modelId: AIR,
+      locationId,
+      purchasePrice: 1800,
+      purchaseDate: addDays(today(), -180),
+      depreciationMethod: 'straightLine',
+      usefulLifeMonths: 36,
+      residualRate: 0,
+    },
+    context,
+    unrestricted('devices', 'create'),
   );
+  extra.availableDevice = String(device.id);
   extra.subscription = await createSubscription(app, support);
   extra.accessory = String(
     (
@@ -166,6 +163,7 @@ export async function createSupplement(
   );
 
   const procurement = container.resolve(procurementServiceToken);
+  const orderNumbers: Record<string, string> = {};
   const draft = async (
     description: string,
     actorId: string,
@@ -186,6 +184,7 @@ export async function createSupplement(
       unrestricted('purchaseOrders', 'create'),
     );
     if (!row) throw new Error('Quality purchase order was not created.');
+    orderNumbers[String(row.id)] = String(row.orderNo);
     return String(row.id);
   };
   const id = await draft(marker('completedOrder'), support, support, 3);
@@ -275,7 +274,13 @@ export async function createSupplement(
     support,
     1,
   );
-  return { receiptId: String(receipt.id), lineId: String(line.id) };
+  return {
+    deviceNo: String(device.deviceNo),
+    categoryId: String(device.categoryId),
+    orderNumbers,
+    receiptId: String(receipt.id),
+    lineId: String(line.id),
+  };
 }
 
 // Both lifecycle effects and in-app delivery run on the local job queue.
