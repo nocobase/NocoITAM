@@ -142,10 +142,18 @@ export function useReferenceNames(
     })),
   });
 
-  // A collection's map appears once its names have loaded, so a missing
-  // key means the record is gone rather than still on its way.
+  // A collection's map appears once all its names have loaded — the tree
+  // and every batch beside it — so a missing key means the record is gone
+  // rather than still on its way (2026-12-18: an id past a tree's first
+  // page read as deleted until its batch came back).
+  const waiting = new Set(
+    batches
+      .filter((_, index) => !queries[index]?.data)
+      .map((batch) => batch.collection),
+  );
   const result: Record<string, Map<string, string>> = {};
   for (const [collection, rows] of treeRows) {
+    if (waiting.has(collection)) continue;
     const ids = new Set(wanted.get(collection));
     const map = (result[collection] ??= new Map());
     for (const row of rows)
@@ -153,7 +161,7 @@ export function useReferenceNames(
   }
   batches.forEach((batch, index) => {
     const data = queries[index]?.data?.data;
-    if (!data) return;
+    if (!data || waiting.has(batch.collection)) return;
     const map = (result[batch.collection] ??= new Map());
     for (const row of data) {
       map.set(row.id, referenceLabel(batch.collection, row));

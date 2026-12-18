@@ -1,6 +1,5 @@
 import {
   Suspense,
-  lazy,
   useMemo,
   useState,
   type ReactElement,
@@ -8,6 +7,8 @@ import {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { ChunkBoundary } from '#components/chunk-boundary';
+import { lazyChunk } from '#lib/chunk-reload';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -18,7 +19,7 @@ import {
 // Application change (ITAM, 2026-12-18): what the drawer shows — the
 // record's page in a router of its own — loads the first time a record
 // opens in it, not with every page.
-const RecordDrawerBody = lazy(() => import('./record-drawer-body.js'));
+const RecordDrawerBody = lazyChunk(() => import('./record-drawer-body.js'));
 
 /**
  * The drawer related records open in; the application shell mounts it
@@ -70,18 +71,20 @@ export function RecordDrawerProvider({
           className='itam-record-drawer gap-0 overflow-y-auto bg-background data-[side=right]:w-[min(680px,88vw)] data-[side=right]:sm:max-w-none'
         >
           {current ? (
-            <Suspense fallback={<DrawerLoading />}>
-              <RecordDrawerBody
-                key={current}
-                to={current}
-                canGoBack={stack.length > 1}
-                onBack={() => setStack((entries) => entries.slice(0, -1))}
-                onLeave={(path) => {
-                  setStack([]);
-                  void navigate(path);
-                }}
-              />
-            </Suspense>
+            <ChunkBoundary>
+              <Suspense fallback={<DrawerLoading />}>
+                <RecordDrawerBody
+                  key={current}
+                  to={current}
+                  canGoBack={stack.length > 1}
+                  onBack={() => setStack((entries) => entries.slice(0, -1))}
+                  onLeave={(path) => {
+                    setStack([]);
+                    void navigate(path);
+                  }}
+                />
+              </Suspense>
+            </ChunkBoundary>
           ) : null}
         </SheetContent>
       </Sheet>

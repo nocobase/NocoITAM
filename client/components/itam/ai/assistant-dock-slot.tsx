@@ -1,6 +1,5 @@
 import {
   Activity,
-  lazy,
   Suspense,
   useState,
   useSyncExternalStore,
@@ -8,7 +7,10 @@ import {
 } from 'react';
 import { useLocation } from 'react-router';
 
-const AssistantDockBody = lazy(() => import('./assistant-dock.js'));
+import { ChunkBoundary } from '#components/chunk-boundary';
+import { lazyChunk } from '#lib/chunk-reload';
+
+const AssistantDockBody = lazyChunk(() => import('./assistant-dock.js'));
 
 /**
  * Pages the dock is not shown on: the workbench, a board filling the window
@@ -74,9 +76,12 @@ export function AssistantDock(): ReactElement | null {
   if (!loaded) return null;
   return (
     <Activity mode={hidden ? 'hidden' : 'visible'}>
-      <Suspense fallback={null}>
-        <AssistantDockBody />
-      </Suspense>
+      {/* A dock that cannot load is left out; the page works without it. */}
+      <ChunkBoundary variant='quiet'>
+        <Suspense fallback={null}>
+          <AssistantDockBody />
+        </Suspense>
+      </ChunkBoundary>
     </Activity>
   );
 }

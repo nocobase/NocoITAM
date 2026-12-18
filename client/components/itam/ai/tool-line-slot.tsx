@@ -1,7 +1,10 @@
 import type { AIToolRendererProps } from '@nocobase/app-plugin-agents/client/chat';
-import { lazy, Suspense, type ReactElement } from 'react';
+import { Suspense, type ReactElement } from 'react';
 
-const ToolLine = lazy(() =>
+import { ChunkBoundary } from '#components/chunk-boundary';
+import { lazyChunk } from '#lib/chunk-reload';
+
+const ToolLine = lazyChunk(() =>
   import('./tool-lines.js').then((module) => ({ default: module.ToolLine })),
 );
 
@@ -12,8 +15,11 @@ const ToolLine = lazy(() =>
  */
 export function ToolLineSlot(props: AIToolRendererProps): ReactElement {
   return (
-    <Suspense fallback={null}>
-      <ToolLine {...props} />
-    </Suspense>
+    // A search line that cannot load is left out of the conversation.
+    <ChunkBoundary variant='quiet'>
+      <Suspense fallback={null}>
+        <ToolLine {...props} />
+      </Suspense>
+    </ChunkBoundary>
   );
 }

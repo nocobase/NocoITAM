@@ -3,10 +3,12 @@ import {
   RequiredAuthentication,
 } from '@nocobase/app-plugin-authentication/client';
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
-import { lazy, Suspense, useMemo, type ReactElement } from 'react';
+import { Suspense, useMemo, type ReactElement } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 
+import { ChunkBoundary } from '#components/chunk-boundary';
 import { Loading } from '#components/loading';
+import { lazyChunk } from '#lib/chunk-reload';
 import { RouteTreeProvider } from './route-context.js';
 import { withSettingsShell } from './settings-shell.js';
 import { filterRouteTree, matchRouteTree } from './route-navigation.js';
@@ -20,7 +22,7 @@ import { SETTINGS_REDIRECTS } from '#lib/settings-redirects';
 // header, search, the assistant's dock and chat extensions — is a chunk of its
 // own, so the sign-in, sign-up and password pages, and every first load before
 // the session is known, no longer download it with the main bundle.
-const AppLayout = lazy(() =>
+const AppLayout = lazyChunk(() =>
   import('../layouts/app-layout.js').then((module) => ({
     default: module.AppLayout,
   })),
@@ -32,9 +34,11 @@ function LazyAppLayout({
   readonly routes: readonly AppClientRegisteredRoute[];
 }): ReactElement {
   return (
-    <Suspense fallback={<Loading fullscreen />}>
-      <AppLayout routes={routes} />
-    </Suspense>
+    <ChunkBoundary variant='fullscreen'>
+      <Suspense fallback={<Loading fullscreen />}>
+        <AppLayout routes={routes} />
+      </Suspense>
+    </ChunkBoundary>
   );
 }
 

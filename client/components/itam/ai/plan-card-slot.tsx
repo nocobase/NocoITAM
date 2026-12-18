@@ -1,8 +1,11 @@
-import { lazy, Suspense, type ReactElement } from 'react';
+import { Suspense, type ReactElement } from 'react';
+
+import { ChunkBoundary } from '#components/chunk-boundary';
+import { lazyChunk } from '#lib/chunk-reload';
 
 import type { Plan } from '@/lib/itam/plans';
 
-const PlanCard = lazy(() =>
+const PlanCard = lazyChunk(() =>
   import('./plan-card.js').then((module) => ({ default: module.PlanCard })),
 );
 
@@ -13,8 +16,10 @@ const PlanCard = lazy(() =>
  */
 export function PlanCardSlot({ plan }: { readonly plan: Plan }): ReactElement {
   return (
-    <Suspense fallback={null}>
-      <PlanCard plan={plan} />
-    </Suspense>
+    <ChunkBoundary>
+      <Suspense fallback={null}>
+        <PlanCard plan={plan} />
+      </Suspense>
+    </ChunkBoundary>
   );
 }

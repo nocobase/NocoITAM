@@ -6,7 +6,6 @@ import {
 import { useTranslation } from '@nocobase/i18n/client';
 import { Search } from 'lucide-react';
 import {
-  lazy,
   Suspense,
   useState,
   type PropsWithChildren,
@@ -14,6 +13,8 @@ import {
 } from 'react';
 import { useLocation } from 'react-router';
 
+import { ChunkBoundary } from '#components/chunk-boundary';
+import { lazyChunk } from '#lib/chunk-reload';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -49,7 +50,7 @@ export function GlobalSearchProvider({
 
 const SHORTCUT = GLOBAL_SEARCH_SHORTCUT;
 
-const SearchDialogBody = lazy(() => import('./global-search-dialog.js'));
+const SearchDialogBody = lazyChunk(() => import('./global-search-dialog.js'));
 
 /**
  * The search the sidebar opens; the dialog itself is
@@ -70,9 +71,14 @@ export function GlobalSearchDialog(): ReactElement | null {
   if (search?.open && !opened) setOpened(true);
   if (!search || !opened) return null;
   return (
-    <Suspense fallback={null}>
-      <SearchDialogBody />
-    </Suspense>
+    <ChunkBoundary
+      variant={search.open ? 'floating' : 'quiet'}
+      onClose={() => search.setOpen(false)}
+    >
+      <Suspense fallback={null}>
+        <SearchDialogBody />
+      </Suspense>
+    </ChunkBoundary>
   );
 }
 

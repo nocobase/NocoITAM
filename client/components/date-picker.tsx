@@ -1,8 +1,10 @@
 import { CalendarIcon, XIcon } from 'lucide-react';
-import { lazy, Suspense, useState, type ReactElement } from 'react';
+import { Suspense, useState, type ReactElement } from 'react';
 import type { Locale } from 'react-day-picker';
 
+import { ChunkBoundary } from '#components/chunk-boundary';
 import { Button } from '#components/ui/button';
+import { lazyChunk } from '#lib/chunk-reload';
 import {
   Popover,
   PopoverContent,
@@ -13,7 +15,7 @@ import { cn } from '@/lib/utils';
 // Application change (ITAM, 2026-12-18): the calendar (react-day-picker and
 // date-fns) loads when it first opens, not with every list and form that has
 // a date field.
-const Calendar = lazy(() =>
+const Calendar = lazyChunk(() =>
   import('#components/ui/calendar').then((module) => ({
     default: module.Calendar,
   })),
@@ -102,22 +104,24 @@ export function DatePicker({
         {day ? isoDay(day) : placeholder}
       </PopoverTrigger>
       <PopoverContent className='w-auto gap-0 p-0' align='start'>
-        <Suspense fallback={<div className='size-72' aria-busy />}>
-          <Calendar
-            mode='single'
-            // Without a clear, the date is required: picking the chosen day
-            // again keeps it rather than emptying the field (ITAM).
-            required={!clearLabel}
-            selected={day}
-            defaultMonth={day}
-            locale={locale}
-            {...(earliest ? { disabled: { before: earliest } } : {})}
-            onSelect={(picked: Date | undefined) => {
-              onChange(picked ? isoDay(picked) : null);
-              close();
-            }}
-          />
-        </Suspense>
+        <ChunkBoundary>
+          <Suspense fallback={<div className='size-72' aria-busy />}>
+            <Calendar
+              mode='single'
+              // Without a clear, the date is required: picking the chosen day
+              // again keeps it rather than emptying the field (ITAM).
+              required={!clearLabel}
+              selected={day}
+              defaultMonth={day}
+              locale={locale}
+              {...(earliest ? { disabled: { before: earliest } } : {})}
+              onSelect={(picked: Date | undefined) => {
+                onChange(picked ? isoDay(picked) : null);
+                close();
+              }}
+            />
+          </Suspense>
+        </ChunkBoundary>
         {clearLabel && day ? (
           <div className='border-t p-2'>
             <Button
