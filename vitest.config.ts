@@ -1,3 +1,5 @@
+import { accessSync, constants } from 'node:fs';
+import { userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { createNodeVitestConfig } from '@nocobase/dev-config/vitest/node';
@@ -16,6 +18,21 @@ const serverDatabase = !!dialect && dialect !== 'sqlite';
 const timeouts = serverDatabase
   ? { testTimeout: 300_000, hookTimeout: 300_000 }
   : {};
+
+// Application change (ITAM, 2026-12-18): SQLite test databases live in
+// memory-backed /dev/shm where the machine has one, unless
+// NOCOBASE_TEST_DB_SQLITE_DIRECTORY says otherwise. On a disk every committed
+// write waits for the disk to flush it, which was most of each database
+// test's time; the databases are thrown away after the run anyway. Set here,
+// before the workers start, so every worker shares one template directory.
+if (!serverDatabase && !process.env.NOCOBASE_TEST_DB_SQLITE_DIRECTORY) {
+  try {
+    accessSync('/dev/shm', constants.W_OK);
+    process.env.NOCOBASE_TEST_DB_SQLITE_DIRECTORY = `/dev/shm/nocobase-test-databases-${userInfo().uid}`;
+  } catch {
+    // No memory-backed directory: the system's temporary directory.
+  }
+}
 
 // Application change (ITAM): the application's code imports through `@/`.
 const resolve = {
