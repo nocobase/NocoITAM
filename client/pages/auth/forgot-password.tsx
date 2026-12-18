@@ -7,8 +7,7 @@ import { Link } from 'react-router';
 import { PasswordResetRequestForm } from '#extensions/nocobase-auth-forms/password-reset-request-form';
 
 import { AuthPage } from './shared.js';
-import { AuthFormStatus } from '#extensions/nocobase-auth-forms/form-parts';
-import { Button } from '#components/ui/button';
+import { PasswordResetStatus } from './password-reset-status.js';
 
 export default function ForgotPasswordPage(): ReactElement {
   const { t } = useTranslation();
@@ -24,31 +23,15 @@ export default function ForgotPasswordPage(): ReactElement {
       }
       title={t('auth.forgotTitle')}
     >
-      {capability.isPending ? (
-        <div
-          className='h-48 animate-pulse rounded-md bg-muted'
-          aria-label={t('auth.loading')}
-        />
-      ) : capability.isError ? (
-        <div className='space-y-4'>
-          <AuthFormStatus type='error'>
-            {t('auth.capabilityLoadFailed')}
-          </AuthFormStatus>
-          <Button variant='outline' onClick={() => void capability.refetch()}>
-            {t('auth.retry')}
-          </Button>
-        </div>
-      ) : capability.data?.passwordResetAvailable !== true ? (
-        <div className='space-y-4'>
-          <AuthFormStatus type='error'>
-            {t('auth.passwordResetUnavailable')}
-          </AuthFormStatus>
+      <PasswordResetStatus
+        capability={capability}
+        unavailable={
           <p className='text-center text-sm text-muted-foreground'>
             {t('auth.rememberPassword')}{' '}
             <Link to='/login'>{t('auth.signIn')}</Link>
           </p>
-        </div>
-      ) : (
+        }
+      >
         <PasswordResetRequestForm
           error={request.error?.message}
           footer={
@@ -67,7 +50,7 @@ export default function ForgotPasswordPage(): ReactElement {
           submitting={request.isPending}
           success={request.isSuccess}
         />
-      )}
+      </PasswordResetStatus>
     </AuthPage>
   );
 }

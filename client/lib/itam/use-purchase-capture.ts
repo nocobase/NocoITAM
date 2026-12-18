@@ -1,9 +1,15 @@
-import { createUuid, useService } from '@nocobase/app-client';
+import { useService } from '@nocobase/app-client';
 import { clientFileRepositoryManagerToken } from '@nocobase/app-plugin-file/client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import {
+  useCaptureSession,
+  type Mode,
+  type Turn,
+  type Session,
+} from './use-capture-session.js';
 import { useAiReading, useFormAi } from './ai-chat.js';
 import { useApi } from './api.js';
 import { errorMessage, text, todayIso } from './format.js';
@@ -21,27 +27,11 @@ export interface CaptureForm {
   readonly existingLines?: readonly Readonly<Record<string, unknown>>[];
 }
 
-type Mode = 'organise' | 'adjust';
-
-interface Session {
-  readonly mode: Mode;
-  readonly phase: 'uploading' | 'reading' | 'done' | 'failed';
-  readonly message?: string;
-  /** The model answered but filled nothing: what it said, not an error. */
-  readonly answered?: boolean;
-}
-
 interface Material {
   readonly pasted: string;
   readonly file?: File;
   readonly fileId?: string;
   readonly documentText?: string | null;
-}
-
-export interface Turn {
-  readonly id: string;
-  readonly from: 'user' | 'ai';
-  readonly text: string;
 }
 
 export interface PurchaseOrderCaptureState {
@@ -116,14 +106,18 @@ export function usePurchaseOrderCapture({
   const ai = useFormAi(orderId ? 'purchaseLines' : 'purchaseOrder');
   const read = useAiReading();
   const files = useService(clientFileRepositoryManagerToken);
-  const [session, setSession] = useState<Session>();
-  const [turns, setTurns] = useState<readonly Turn[]>([]);
-  const [summary, setSummary] = useState<string>();
+  const {
+    session,
+    setSession,
+    turns,
+    appendTurn,
+    summary,
+    askedRef,
+    finish,
+    fail,
+  } = useCaptureSession();
   const materialRef = useRef<Material | undefined>(undefined);
   const [fileId, setFileId] = useState<string>();
-  // A reading answered after the dialog closed, or after a newer one was
-  // asked, is dropped.
-  const askedRef = useRef(0);
 
   const ask = (mode: Mode, from: Material, instruction?: string) => {
     if (!ai.available) return;
@@ -174,18 +168,9 @@ export function usePurchaseOrderCapture({
         });
         if (asked !== askedRef.current) return;
         onFill(data, mode);
-        if (mode === 'organise') {
-          setSummary(answer.said || undefined);
-          setTurns([]);
-        } else if (answer.said)
-          setTurns((current) => [
-            ...current,
-            { id: createUuid(), from: 'ai', text: answer.said },
-          ]);
-        setSession({ mode, phase: 'done' });
+        finish(mode, answer.said);
       } catch (error) {
-        if (asked === askedRef.current)
-          setSession({ mode, phase: 'failed', message: errorMessage(error) });
+        fail(asked, mode, error);
       }
     })();
   };
@@ -257,10 +242,7 @@ export function usePurchaseOrderCapture({
   const adjust = (instruction: string) => {
     const said = instruction.trim();
     if (!said || !materialRef.current) return;
-    setTurns((current) => [
-      ...current,
-      { id: createUuid(), from: 'user', text: said },
-    ]);
+    appendTurn('user', said);
     ask('adjust', materialRef.current, said);
   };
 

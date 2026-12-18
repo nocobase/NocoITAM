@@ -1,3 +1,4 @@
+import { ApprovalDialog } from '#components/itam/approval-dialog';
 import { useTranslation } from '@nocobase/i18n/client';
 import { ApproverHint } from '@/components/itam/approver-hint';
 import { createApprovalDecisions } from '@/components/itam/ai/approval-decisions';
@@ -465,42 +466,18 @@ function PurchaseOrderActions({
           <ApproverHint subject='purchaseOrder' recordId={text(record.id)} />
         </div>
       </ConfirmDialog>
-      <ConfirmDialog
+      <ApprovalDialog
         open={dialog === 'decide'}
         onOpenChange={(open) => !open && closeWithComment()}
-        title={t('procurement.decide')}
         description={t('procurement.decideDescription')}
         busy={run.isPending}
         error={run.error}
-        confirmLabel={t('procurement.approve')}
-        onConfirm={() =>
-          run.mutate({
-            operation: 'decide',
-            body: { decision: 'approved', comment: comment || undefined },
-          })
-        }
-        // Rejecting is the other outcome of the same decision, so it belongs
-        // beside 批准 in the footer, not among the inputs above it.
-        secondaryLabel={t('procurement.reject')}
-        secondaryDestructive
-        onSecondary={() =>
-          run.mutate({
-            operation: 'decide',
-            body: { decision: 'rejected', comment: comment || undefined },
-          })
-        }
+        comment={comment}
+        setComment={setComment}
+        onDecide={run.mutate}
       >
         <DecidedLines orderId={text(record.id)} />
-        <div className='grid gap-1.5'>
-          <Label htmlFor='decide-comment'>{t('procurement.comment')}</Label>
-          <Textarea
-            id='decide-comment'
-            rows={3}
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-          />
-        </div>
-      </ConfirmDialog>
+      </ApprovalDialog>
       <ConfirmDialog
         open={dialog === 'order'}
         onOpenChange={(open) => !open && setDialog(undefined)}
