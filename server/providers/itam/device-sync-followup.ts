@@ -1084,9 +1084,9 @@ export function createDeviceSyncFollowUp(dependencies: {
     let steps: Step[] = [];
     const decided = new Set<string>();
     const advised: Omit<FollowUpAdvice, 'planned'>[] = [];
-    for (const decision of decisions) {
+    async function planDecision(decision: (typeof decisions)[number]) {
       const item = refs.get(decision.item);
-      if (!item || decided.has(item.key)) continue;
+      if (!item || decided.has(item.key)) return;
       decided.add(item.key);
       const target = asText(decision.target);
       // No closing full stop (2026-10-22): it reads in brackets after a name.
@@ -1118,7 +1118,7 @@ export function createDeviceSyncFollowUp(dependencies: {
         );
       if (!ALLOWED[item.kind].includes(decision.action)) {
         note('请先核实再处理', 'check before anything changes');
-        continue;
+        return;
       }
       const step = (
         op: string,
@@ -1301,6 +1301,7 @@ export function createDeviceSyncFollowUp(dependencies: {
           );
       }
     }
+    for (const decision of decisions) await planDecision(decision);
     for (const item of items)
       if (!decided.has(item.key))
         addNote(

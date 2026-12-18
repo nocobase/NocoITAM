@@ -527,7 +527,8 @@ export async function writeDemoSuggestions(input: {
       extra: Partial<FollowUpDecision> = {},
     ): FollowUpDecision => ({ item: ref, action, reason, ...extra });
     const zh = lang === 'zh';
-    if (kind === 'unregistered') {
+    if (kind === 'unregistered') return unregistered();
+    function unregistered() {
       const user = asText(entry.userName);
       const model = asText(entry.model) ?? '';
       const serial = asText(entry.serialNo);

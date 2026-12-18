@@ -79,6 +79,9 @@ const lineOf = (
   return line;
 };
 
+// Analysis keeps one row per CSV record in input order. The header is line 1.
+const rowIndex = (line: number) => line - 2;
+
 /** Adds problems to the rows on `line`, which then fail. */
 const fail = (
   rows: RecordImportRow[],
@@ -87,7 +90,7 @@ const fail = (
 ): void => {
   // Most rows have nothing to add; a large file calls this once per record.
   if (problems.length === 0) return;
-  const index = rows.findIndex((row) => row.line === line);
+  const index = rowIndex(line);
   const row = rows[index];
   if (row)
     rows[index] = {
@@ -548,7 +551,8 @@ async function analyse<Access>(
     });
   });
 
-  if (group) {
+  if (group) return analyseGroups(group);
+  async function analyseGroups(group: NonNullable<typeof definition.group>) {
     const groups = assemble(
       group,
       fields,
@@ -589,9 +593,7 @@ const failedGroup = (
   rows: readonly RecordImportRow[],
   entry: GroupedRecord,
 ): boolean =>
-  entry.linesOf.some(
-    (line) => rows.find((row) => row.line === line)?.status === 'error',
-  );
+  entry.linesOf.some((line) => rows[rowIndex(line)]?.status === 'error');
 
 /** Counts records: a document of a grouped import once, however many rows it spans. */
 const summarise = (
@@ -599,7 +601,7 @@ const summarise = (
   groups?: readonly GroupedRecord[],
 ): RecordImportReport => {
   const statusOf = (line: number | undefined) =>
-    rows.find((row) => row.line === line)?.status;
+    line === undefined ? undefined : rows[rowIndex(line)]?.status;
   const records = groups
     ? groups.map((entry) => statusOf(entry.linesOf[0]))
     : rows.map((row) => row.status);

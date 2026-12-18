@@ -1460,7 +1460,7 @@ export function createOnboardingService(
     });
 
     const lines: OnboardingPlanLine[] = [];
-    for (const item of items) {
+    async function planItem(item: (typeof items)[number]) {
       const modelId = asText(item.modelId);
       const categoryId = asText(item.categoryId);
       const productId = asText(item.softwareProductId);
@@ -1476,9 +1476,13 @@ export function createOnboardingService(
       const required = asks - fewer;
 
       if (productId) {
+        planEntitlement(productId);
+        return;
+      }
+      function planEntitlement(productId: string) {
         const product = facts.products.get(productId);
         // A product since deleted leaves nothing to plan.
-        if (!product) continue;
+        if (!product) return;
         const prepared: PlanThing[] = [];
         seats.forEach((seat, index) => {
           if (prepared.length >= required || usedSeats.has(index)) return;
@@ -1548,35 +1552,38 @@ export function createOnboardingService(
               ...(required > 1 ? { slot: slot++ } : {}),
             };
           };
-          for (const entry of preferred(
-            open,
-            (entry) => String(entry.row.id),
-            picks,
-          )) {
-            if (missing <= 0) break;
-            const byDevice = asText(entry.row.licensingModel) === 'perDevice';
-            // One person holds one seat of a product; a per-device licence
-            // gives one to each of their devices the kit asks it for.
-            do {
-              if (entry.free <= 0) break;
-              entry.free -= 1;
-              proposals.push({
-                type: 'seat',
-                id: String(entry.row.id),
-                label: String(entry.row.name),
-                ...(byDevice
-                  ? perDevice()
-                  : asText(entry.row.kind) === 'subscription'
-                    ? {
-                        needsAccount: true,
-                        ...(email ? { account: email } : {}),
-                      }
-                    : {}),
-                ...advised(picks, String(entry.row.id)),
-              });
-              missing -= 1;
-            } while (byDevice && missing > 0);
+          function allocateAvailableSeats() {
+            for (const entry of preferred(
+              open,
+              (entry) => String(entry.row.id),
+              picks,
+            )) {
+              if (missing <= 0) break;
+              const byDevice = asText(entry.row.licensingModel) === 'perDevice';
+              // One person holds one seat of a product; a per-device licence
+              // gives one to each of their devices the kit asks it for.
+              do {
+                if (entry.free <= 0) break;
+                entry.free -= 1;
+                proposals.push({
+                  type: 'seat',
+                  id: String(entry.row.id),
+                  label: String(entry.row.name),
+                  ...(byDevice
+                    ? perDevice()
+                    : asText(entry.row.kind) === 'subscription'
+                      ? {
+                          needsAccount: true,
+                          ...(email ? { account: email } : {}),
+                        }
+                      : {}),
+                  ...advised(picks, String(entry.row.id)),
+                });
+                missing -= 1;
+              } while (byDevice && missing > 0);
+            }
           }
+          allocateAvailableSeats();
           // Then seats being bought, then those somebody leaving frees.
           const ordered = fromOrders(
             (line) => line.productId === productId,
@@ -1630,7 +1637,6 @@ export function createOnboardingService(
             ...(withCandidates ? { candidates } : {}),
           }),
         );
-        continue;
       }
 
       // A model, or a category: what kind of thing it is follows its
@@ -1640,7 +1646,7 @@ export function createOnboardingService(
         : categoryId
           ? pools.categories.find((row) => String(row.id) === categoryId)
           : undefined;
-      if (!target) continue;
+      if (!target) return;
       const category = pools.categories.find(
         (row) =>
           String(row.id) === String(modelId ? target.categoryId : target.id),
@@ -1681,8 +1687,10 @@ export function createOnboardingService(
       const planned: PlanThing[] = [];
       const candidates: PlanCandidate[] = [];
       let missing = required;
-      let asked: number;
-      if (kind === 'device') {
+      let asked = 0;
+      if (kind === 'device') await planDevice();
+      else await planStock();
+      async function planDevice() {
         for (const { row, state } of devices) {
           if (missing <= 0) break;
           if (usedDevices.has(String(row.id)) || !fits(row)) continue;
@@ -1832,7 +1840,8 @@ export function createOnboardingService(
               planReturn(entry);
           }
         }
-      } else {
+      }
+      async function planStock() {
         for (const held of heldStock) {
           if (missing <= 0) break;
           if (held.left <= 0 || !fits(held.row)) continue;
@@ -1921,6 +1930,7 @@ export function createOnboardingService(
         }),
       );
     }
+    for (const item of items) await planItem(item);
 
     return {
       personId,
