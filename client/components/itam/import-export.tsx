@@ -3,6 +3,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, type ReactElement } from 'react';
 
+import { ChunkBoundary } from '#components/chunk-boundary';
 import type { FieldDefinition } from '@/lib/itam/fields';
 import { errorMessage, formatDate } from '@/lib/itam/format';
 import { useCollectionPermissions } from '@/lib/itam/permissions';
@@ -97,30 +98,35 @@ export function ImportExport({
     return undefined;
   };
   return (
-    <PluginImportExport
-      collection={collection}
-      exportQuery={exportQuery}
-      columns={columns}
-      // A purchase order's lines, as its import reads them.
-      lineExport={collection === 'purchaseOrders'}
-      canExport
-      canImport={IMPORTABLE.has(collection) && Boolean(permissions.create)}
-      fieldLabel={fieldLabel}
-      // A collection's menu name (供应商, 部门); `references` names the
-      // records that point at one, so it says 子部门 and has no vendors.
-      collectionLabel={(name) =>
-        t(`navigation.${name}`, {
-          defaultValue: t(`references.${name}`, { defaultValue: name }),
-        })
-      }
-      valueLabel={valueLabel}
-      // A service's refusal, in English from the server, worded as the
-      // forms word it.
-      problemLabel={(problem) => translateServerMessage(problem.message)}
-      errorMessage={(error) => translateServerMessage(errorMessage(error))}
-      onImported={() =>
-        void queryClient.invalidateQueries({ queryKey: ['itam'] })
-      }
-    />
+    // The plugin loads its wizard when an import starts (2026-12-19): a
+    // chunk a release removed reloads the page once, and after that shows
+    // the reload card here instead of blanking the page.
+    <ChunkBoundary>
+      <PluginImportExport
+        collection={collection}
+        exportQuery={exportQuery}
+        columns={columns}
+        // A purchase order's lines, as its import reads them.
+        lineExport={collection === 'purchaseOrders'}
+        canExport
+        canImport={IMPORTABLE.has(collection) && Boolean(permissions.create)}
+        fieldLabel={fieldLabel}
+        // A collection's menu name (供应商, 部门); `references` names the
+        // records that point at one, so it says 子部门 and has no vendors.
+        collectionLabel={(name) =>
+          t(`navigation.${name}`, {
+            defaultValue: t(`references.${name}`, { defaultValue: name }),
+          })
+        }
+        valueLabel={valueLabel}
+        // A service's refusal, in English from the server, worded as the
+        // forms word it.
+        problemLabel={(problem) => translateServerMessage(problem.message)}
+        errorMessage={(error) => translateServerMessage(errorMessage(error))}
+        onImported={() =>
+          void queryClient.invalidateQueries({ queryKey: ['itam'] })
+        }
+      />
+    </ChunkBoundary>
   );
 }

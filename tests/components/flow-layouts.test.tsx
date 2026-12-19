@@ -147,7 +147,7 @@ it.each(Object.keys(locales))(
         </MemoryRouter>,
       );
       cleanup();
-      expect(state.inputs.length, kind).toBeGreaterThan(0);
+      expect(state.inputs.length).toBeGreaterThan(0);
       for (const input of state.inputs as FlowDiagramLayoutInput[])
         layouts[flowDiagramLayoutKey(input)] ??= await layoutFlowDiagram(
           input,
