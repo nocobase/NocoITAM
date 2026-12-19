@@ -92,6 +92,12 @@ function: Agent configuration
     "title": "An administrator imports a skill",
     "expected": "The skill library lists the imported method.",
     "permission": true
+  },
+  {
+    "key": "agents.chatAgent",
+    "title": "A person makes a Chat Agent added from a model service their default chat agent",
+    "expected": "Reopening personal Agent settings still shows that Chat Agent as the default chat agent.",
+    "permission": true
   }
 ]
 ```

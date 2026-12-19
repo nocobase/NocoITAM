@@ -81,3 +81,8 @@ overrides:
   ws@8: 8.23.0
 packages:
   - packages/*
+
+# A Chat Agent added from a model service could not be saved as a person's default chat agent: the preference
+# check accepted only agents with a coding tool. Drop the patch once the Agents plugin accepts Chat Agents there.
+patchedDependencies:
+  '@nocobase/app-plugin-agents@2.0.0-beta.29': patches/@nocobase__app-plugin-agents@2.0.0-beta.29.patch
