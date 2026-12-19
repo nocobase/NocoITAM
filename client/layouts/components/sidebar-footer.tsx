@@ -1,4 +1,3 @@
-import { Trans } from 'react-i18next';
 import { useClientApplication } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { ShieldCheck } from 'lucide-react';
@@ -32,10 +31,16 @@ export function AppSidebarFooter(): ReactElement {
   const templateName = publicConfig.get('app.displayName', builtName);
   const templateVersion = publicConfig.get('app.version', builtVersion);
   const versionLabel = `v${templateVersion}`;
-  // The tooltip and the icon's accessible name have no link, so the brand's markup is dropped there.
-  const brandPartnership = t('shell.brandPartnership', {
+  const brandWording = t('shell.brandPartnership', {
     defaultValue: 'AI + <brand>NocoBase</brand>',
-  }).replace(/<\/?brand>/g, '');
+  });
+  // The tooltip and the icon's accessible name have no link, so the brand's markup is dropped there.
+  const brandPartnership = brandWording.replace(/<\/?brand>/g, '');
+  // Application change (ITAM, 2026-12-19): the link goes where the wording's
+  // `<brand>` tag is, split here rather than by react-i18next's `Trans`,
+  // whose HTML parser was 15 KB of every signed-in page for this one line.
+  const [beforeBrand = '', brandName = 'NocoBase', afterBrand = ''] =
+    brandWording.split(/<\/?brand>/);
   const buildReliableSystems = t('shell.buildReliableSystems', {
     defaultValue: 'Build reliable business systems',
   });
@@ -47,7 +52,7 @@ export function AppSidebarFooter(): ReactElement {
       rel='noopener noreferrer'
       target='_blank'
     >
-      NocoBase
+      {brandName}
     </a>
   );
 
@@ -86,14 +91,9 @@ export function AppSidebarFooter(): ReactElement {
         </Tooltip>
         <div className='min-w-0 flex-1 group-data-[collapsible=icon]:hidden'>
           <p className='font-medium text-balance text-sidebar-foreground'>
-            <Trans
-              t={t}
-              i18nKey='shell.brandPartnership'
-              defaults='AI + <brand>NocoBase</brand>'
-              components={{ brand: brandLink }}
-            >
-              AI + {brandLink}
-            </Trans>
+            {beforeBrand}
+            {brandLink}
+            {afterBrand}
           </p>
           <p className='text-balance text-muted-foreground'>
             {buildReliableSystems}
