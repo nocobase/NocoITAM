@@ -2953,7 +2953,7 @@ const idID: AppResource = {
     numbering: {
       title: 'Aturan penomoran',
       description:
-        'Prefiks, lebar, dan awal setiap nomor yang dihasilkan; penomoran per kategori berlaku untuk perangkat.',
+        'Nilai awal menentukan batas minimum untuk nomor berikutnya. Menurunkannya tidak akan mengulang penomoran.',
       prefix: 'Prefiks',
       width: 'Lebar',
       start: 'Awal',

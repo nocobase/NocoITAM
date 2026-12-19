@@ -2766,7 +2766,7 @@ const zhCN: AppResource = {
     },
     numbering: {
       title: '编号规则',
-      description: '各类编号的前缀、位数与起始值；按分类区分仅适用于资产',
+      description: '起始值是下一个编号的下限。调低起始值不会让编号回退。',
       prefix: '前缀',
       width: '位数',
       start: '起始值',

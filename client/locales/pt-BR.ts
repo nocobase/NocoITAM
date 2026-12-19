@@ -2965,7 +2965,7 @@ const ptBR: AppResource = {
     numbering: {
       title: 'Regras de numeração',
       description:
-        'Prefixo, largura e início de cada número gerado; a numeração por categoria se aplica a dispositivos.',
+        'O valor inicial define o mínimo para o próximo número. Reduzi-lo não reinicia a numeração.',
       prefix: 'Prefixo',
       width: 'Largura',
       start: 'Início',

@@ -2978,7 +2978,7 @@ const frFR: AppResource = {
     numbering: {
       title: 'Règles de numérotation',
       description:
-        'Préfixe, longueur et valeur de départ de chaque numéro généré ; la numérotation par catégorie s’applique aux appareils.',
+        'La valeur de départ fixe le minimum pour le prochain numéro. La réduire ne réinitialise pas la numérotation.',
       prefix: 'Préfixe',
       width: 'Longueur',
       start: 'Départ',
