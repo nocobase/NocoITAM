@@ -184,10 +184,16 @@ function fieldLabel(field: string): string {
 
 export function translateServerMessage(message: string): string {
   if (!translate) return message;
-  const exact = translate(`serverErrors.messages.${message}`, {
-    defaultValue: '',
-  });
-  if (exact) return exact;
+  // "person not found" (a holder type) is the same message as "Person not found".
+  for (const known of new Set([
+    message,
+    message.charAt(0).toUpperCase() + message.slice(1),
+  ])) {
+    const exact = translate(`serverErrors.messages.${known}`, {
+      defaultValue: '',
+    });
+    if (exact) return exact;
+  }
   for (const pattern of PATTERNS) {
     const match = pattern.test.exec(message);
     if (!match) continue;

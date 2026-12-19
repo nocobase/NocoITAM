@@ -298,6 +298,46 @@ it.each(
   expect(translateServerMessage(message)).toBe(expected);
 });
 
+it.each([
+  [
+    'zh-CN',
+    [
+      '人员不存在',
+      '存放位置不存在',
+      '名称必填',
+      '名称必须唯一',
+      'Gadget不存在',
+      'gadget9必填',
+    ],
+  ],
+  [
+    'es-ES',
+    [
+      'Persona no encontrada',
+      'Ubicación: no se encontró',
+      'Nombre es obligatorio',
+      'Nombre debe ser único',
+      'Gadget: no se encontró',
+      'gadget9 es obligatorio',
+    ],
+  ],
+] as const)(
+  'reads holder types, shared field names and unknown names in %s',
+  (language, expected) => {
+    useLocale(language);
+    expect(
+      [
+        'person not found',
+        'location not found',
+        'Name is required',
+        'name must be unique',
+        'Gadget not found',
+        'gadget9 is required',
+      ].map((message) => translateServerMessage(message)),
+    ).toEqual(expected);
+  },
+);
+
 it('still reads a collection and its id as a missing record', () => {
   useLocale('zh-CN');
   expect(translateServerMessage('devices 42 not found')).toBe(
