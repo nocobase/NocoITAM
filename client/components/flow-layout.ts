@@ -65,6 +65,20 @@ export interface FlowDiagramLayout {
   })[];
 }
 
+/** What a layout depends on: the graph's structure, its direction and spacing. */
+export interface FlowDiagramLayoutInput extends FlowDiagramGraph {
+  readonly direction: FlowDiagramDirection;
+  readonly compact: boolean;
+}
+
+/** Layouts computed ahead of time, keyed by `flowDiagramLayoutKey()`. */
+export type FlowDiagramLayouts = Readonly<Record<string, FlowDiagramLayout>>;
+
+/** The key a layout of this input is found under: the input as JSON. */
+export function flowDiagramLayoutKey(input: FlowDiagramLayoutInput): string {
+  return JSON.stringify(input);
+}
+
 /** Wrap condition labels without splitting words. */
 export function flowLabelLines(text: string): string[] {
   const lines: string[] = [];

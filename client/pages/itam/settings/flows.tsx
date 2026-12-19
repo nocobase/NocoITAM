@@ -40,6 +40,7 @@ import { PURCHASE_ORDERS_PATH } from '@/lib/itam/procurement';
 import { useReferenceNames } from '@/lib/itam/references';
 import { roleTitle } from '@/lib/itam/user-roles';
 import { SettingsModulePage } from '../../settings/settings-module-page.js';
+import { useFlowLayouts } from './flow-layouts.js';
 
 /** The flows the page shows, a tab each, in the order a request runs. */
 const FLOWS = [
@@ -187,8 +188,10 @@ export default function FlowsSettingsPage(): ReactElement {
 }
 
 function FlowPanel({ flow }: { readonly flow: Flow }): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const description = useLifecycleDescription(flow.path);
+  // Waited for, so the chart never starts ELK for a layout the file holds.
+  const layouts = useFlowLayouts(i18n.language);
   const range = useApproverRange(flow.path, flow.approvals);
   return (
     <div className='space-y-6 pt-2'>
@@ -205,8 +208,9 @@ function FlowPanel({ flow }: { readonly flow: Flow }): ReactElement {
           </p>
         </CardHeader>
         <CardContent>
-          {description.data ? (
+          {description.data && layouts ? (
             <LifecycleDiagram
+              layouts={layouts}
               ariaLabel={t('lifecycle.diagram')}
               description={drawn(description.data, flow)}
               stateLabel={(state) =>

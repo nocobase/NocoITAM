@@ -32,6 +32,10 @@ vi.mock('@nocobase/i18n/client', () => ({
 vi.mock('#components/lifecycle-diagram', () => ({
   LifecycleDiagram: () => <div role='img' aria-label='diagram' />,
 }));
+// The page waits for the language's precomputed layouts before its chart.
+vi.mock('../../client/pages/itam/settings/flow-layouts.js', () => ({
+  useFlowLayouts: () => ({}),
+}));
 vi.mock('#components/page-container', () => ({
   PageContainer: ({ children }: { children: unknown }) => (
     <div>{children as never}</div>
