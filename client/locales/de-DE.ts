@@ -2501,6 +2501,12 @@ const deDE: AppResource = {
       'This category requires a serial number':
         'Diese Kategorie erfordert eine Seriennummer',
       'Model not found': 'Modell nicht gefunden',
+      'Parent not found': 'Übergeordnetes Element nicht gefunden',
+      'Entitlement not found': 'Nutzungsrecht nicht gefunden',
+      'Person not found': 'Person nicht gefunden',
+      'File not found': 'Datei nicht gefunden',
+      'Record not found': 'Datensatz nicht gefunden',
+      'Software product not found': 'Softwareprodukt nicht gefunden',
       "The line type does not match the model's category":
         'Die Positionsart passt nicht zur Kategorie des Modells',
       'Unknown action type': 'Unbekannte Aktionsart',

@@ -2502,6 +2502,12 @@ const esES: AppResource = {
       'This category requires a serial number':
         'Esta categoría requiere un número de serie',
       'Model not found': 'Modelo no encontrado',
+      'Parent not found': 'Elemento superior no encontrado',
+      'Entitlement not found': 'Licencia no encontrada',
+      'Person not found': 'Persona no encontrada',
+      'File not found': 'Archivo no encontrado',
+      'Record not found': 'Registro no encontrado',
+      'Software product not found': 'Producto de software no encontrado',
       "The line type does not match the model's category":
         'El tipo de línea no coincide con la categoría del modelo',
       'Unknown action type': 'Tipo de acción desconocido',

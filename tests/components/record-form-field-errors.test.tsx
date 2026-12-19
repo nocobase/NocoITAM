@@ -9,8 +9,18 @@ import {
   registerErrorTranslator,
   translateServerMessage,
 } from '../../client/lib/itam/server-errors.js';
+import deDE from '../../client/locales/de-DE.js';
 import enUS from '../../client/locales/en-US.js';
+import esES from '../../client/locales/es-ES.js';
+import frFR from '../../client/locales/fr-FR.js';
+import idID from '../../client/locales/id-ID.js';
+import jaJP from '../../client/locales/ja-JP.js';
+import koKR from '../../client/locales/ko-KR.js';
+import ptBR from '../../client/locales/pt-BR.js';
+import ruRU from '../../client/locales/ru-RU.js';
+import viVN from '../../client/locales/vi-VN.js';
 import zhCN from '../../client/locales/zh-CN.js';
+import zhTW from '../../client/locales/zh-TW.js';
 
 const fields: readonly FieldDefinition[] = [
   { key: 'name', label: 'fields.name', type: 'text', required: true },
@@ -21,8 +31,23 @@ const fields: readonly FieldDefinition[] = [
  * The translator the shell installs, reduced to what it does here: look the
  * key up in one locale and fill in its values.
  */
-function useLocale(language: 'en-US' | 'zh-CN'): void {
-  const copy: unknown = language === 'zh-CN' ? zhCN : enUS;
+const LOCALES = {
+  'en-US': enUS,
+  'zh-CN': zhCN,
+  'zh-TW': zhTW,
+  'ja-JP': jaJP,
+  'ko-KR': koKR,
+  'vi-VN': viVN,
+  'id-ID': idID,
+  'es-ES': esES,
+  'pt-BR': ptBR,
+  'fr-FR': frFR,
+  'de-DE': deDE,
+  'ru-RU': ruRU,
+} as const;
+
+function useLocale(language: keyof typeof LOCALES): void {
+  const copy: unknown = LOCALES[language];
   registerErrorTranslator((key, options = {}) => {
     const found = key
       .split('.')
@@ -144,6 +169,7 @@ it('translates zod 4 messages and leaves others alone', async () => {
 
 it.each([
   ['zh-CN', '存放位置不存在'],
+  ['es-ES', 'Ubicación: no se encontró'],
   ['en-US', 'Location not found'],
 ] as const)(
   'names the missing record with its field label in %s',
@@ -152,6 +178,132 @@ it.each([
     expect(translateServerMessage('Location not found')).toBe(expected);
   },
 );
+
+/**
+ * The names the server sends that no form field labels, each read in full in
+ * every language: Parent, Entitlement, Person, File, Record and the two-word
+ * Software product.
+ */
+const UNLABELLED_NOT_FOUND = {
+  'en-US': [
+    'Parent not found',
+    'Entitlement not found',
+    'Person not found',
+    'File not found',
+    'Record not found',
+    'Software product not found',
+  ],
+  'zh-CN': [
+    '上级不存在',
+    '授权不存在',
+    '人员不存在',
+    '文件不存在',
+    '记录不存在',
+    '软件产品不存在',
+  ],
+  'zh-TW': [
+    '上層不存在',
+    '授權不存在',
+    '人員不存在',
+    '檔案不存在',
+    '記錄不存在',
+    '軟體產品不存在',
+  ],
+  'ja-JP': [
+    '上位の項目が見つかりません',
+    '利用権が見つかりません',
+    '従業員が見つかりません',
+    'ファイルが見つかりません',
+    'レコードが見つかりません',
+    'ソフトウェア製品が見つかりません',
+  ],
+  'ko-KR': [
+    '상위 항목을 찾을 수 없습니다',
+    '라이선스를 찾을 수 없습니다',
+    '직원을 찾을 수 없습니다',
+    '파일을 찾을 수 없습니다',
+    '레코드를 찾을 수 없습니다',
+    '소프트웨어 제품을 찾을 수 없습니다',
+  ],
+  'vi-VN': [
+    'Không tìm thấy mục cha',
+    'Không tìm thấy quyền sử dụng',
+    'Không tìm thấy người',
+    'Không tìm thấy tệp',
+    'Không tìm thấy hồ sơ',
+    'Không tìm thấy sản phẩm phần mềm',
+  ],
+  'id-ID': [
+    'Induk tidak ditemukan',
+    'Lisensi tidak ditemukan',
+    'Orang tidak ditemukan',
+    'File tidak ditemukan',
+    'Catatan tidak ditemukan',
+    'Produk perangkat lunak tidak ditemukan',
+  ],
+  'es-ES': [
+    'Elemento superior no encontrado',
+    'Licencia no encontrada',
+    'Persona no encontrada',
+    'Archivo no encontrado',
+    'Registro no encontrado',
+    'Producto de software no encontrado',
+  ],
+  'pt-BR': [
+    'Item pai não encontrado',
+    'Direito de uso não encontrado',
+    'Pessoa não encontrada',
+    'Arquivo não encontrado',
+    'Registro não encontrado',
+    'Produto de software não encontrado',
+  ],
+  'fr-FR': [
+    'Élément parent introuvable',
+    'Droit d’utilisation introuvable',
+    'Personne introuvable',
+    'Fichier introuvable',
+    'Fiche introuvable',
+    'Produit logiciel introuvable',
+  ],
+  'de-DE': [
+    'Übergeordnetes Element nicht gefunden',
+    'Nutzungsrecht nicht gefunden',
+    'Person nicht gefunden',
+    'Datei nicht gefunden',
+    'Datensatz nicht gefunden',
+    'Softwareprodukt nicht gefunden',
+  ],
+  'ru-RU': [
+    'Родительский элемент не найден',
+    'Лицензия не найдена',
+    'Сотрудник не найден',
+    'Файл не найден',
+    'Запись не найдена',
+    'Программный продукт не найден',
+  ],
+} as const;
+
+const SENT_NOT_FOUND = UNLABELLED_NOT_FOUND['en-US'];
+
+it.each(
+  (Object.keys(UNLABELLED_NOT_FOUND) as (keyof typeof LOCALES)[]).flatMap(
+    (language) =>
+      SENT_NOT_FOUND.map(
+        (message, index) =>
+          [language, message, UNLABELLED_NOT_FOUND[language][index]] as const,
+      ),
+  ),
+)('reads "%s: %s" in full', (language, message, expected) => {
+  useLocale(language);
+  expect(translateServerMessage(message)).toBe(expected);
+});
+
+it('still reads a collection and its id as a missing record', () => {
+  useLocale('zh-CN');
+  expect(translateServerMessage('devices 42 not found')).toBe(
+    '记录不存在（devices 42）',
+  );
+});
 
 it('consumes a rejected save the form shows instead of leaving it unhandled', async () => {
   useLocale('zh-CN');

@@ -149,8 +149,10 @@ const PATTERNS: readonly Pattern[] = [
     key: 'notReceiptField',
     params: ['fields'],
   },
+  // The id has a digit, so a two-word name ("Software product not found")
+  // is not read as a collection and its id.
   {
-    test: /^(\w+) (\S+) not found$/,
+    test: /^(\w+) (\S*\d\S*) not found$/,
     key: 'recordNotFound',
     params: ['collection', 'id'],
   },
