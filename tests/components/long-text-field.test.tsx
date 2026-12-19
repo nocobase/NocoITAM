@@ -78,5 +78,5 @@ it('offers no 编辑 to a reader who may not edit, only 复制', async () => {
 });
 
 it('gives each field icon a 24 px target', () => {
-  expect(FIELD_ACTION_ICON).toContain('size-6');
+  expect(FIELD_ACTION_ICON).toContain('size-[24px]');
 });

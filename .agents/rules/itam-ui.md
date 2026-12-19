@@ -119,6 +119,12 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   the pop-up saves, Escape leaves it as it was, Cmd/Ctrl+Enter saves at
   once, and an empty one opens straight into the editor. The column never
   unfolds, and editing has room.
+  Nothing may need hover or a double-click on a phone (2026-12-18): the
+  pop-up shows 编辑 beside its label and 保存 / 取消 under the editor, and
+  `FieldActions` shows its 编辑 / 复制 icons beside the value on a
+  `pointer-coarse` screen instead of floating them on hover. Each icon
+  (`FIELD_ACTION_ICON`) is `size-[24px]` with no gap, in pixels because the
+  compact theme's spacing would make `size-6` 21.6 px (WCAG 2.5.8).
 - 负责人 (`ownerId`) is the **first row of 基本信息** on every detail page
   of a record that has one (2026-10-05): `domain-detail.tsx` places it
   there whatever group its field names (`OWNER_FIRST`), and the device page

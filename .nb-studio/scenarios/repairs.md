@@ -22,6 +22,12 @@ function: Repairs
     "expected": "The repair no longer names an external vendor."
   },
   {
+    "key": "repairs.editFaultOnPhone",
+    "title": "A technician rewrites a repair's fault description on a phone",
+    "expected": "On a 390 px touch screen the fault description shows its Edit and Copy icons without hovering, the Edit button in its pop-up opens the editor with a tap, and after Save the repair shows the new description. A reader who may not edit repairs sees Copy but no Edit.",
+    "permission": true
+  },
+  {
     "key": "repairs.cancel",
     "title": "An operator closes a repair that was never performed",
     "expected": "The repair shows Canceled."
