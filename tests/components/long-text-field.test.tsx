@@ -1,93 +1,82 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-import { InlineField } from '../../client/components/itam/inline-field.js';
-import type { FieldDefinition } from '../../client/lib/itam/fields.js';
+import { LongTextField } from '../../client/components/itam/long-text-field.js';
+import { FIELD_ACTION_ICON } from '../../client/lib/itam/field-actions-slot.js';
 
 vi.mock('@nocobase/i18n/client', () => ({
-  useTranslation: () => ({
-    i18n: { language: 'en-US' },
-    t: (key: string) => key,
-  }),
+  useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const field: FieldDefinition = {
-  key: 'notes',
-  label: 'fields.notes',
-  type: 'textarea',
-};
-const NOTES = 'First line\nSecond line\nThird line\nFourth line';
+const open = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Fault description' }));
 
-// A long text reads and edits as NocoCRM's record pages do: a click opens it
-// whole in a pop-up, a double-click there edits it, and closing saves.
-it('opens a long text in a pop-up, edits it there and saves on close', async () => {
-  const onSave = vi.fn(() => Promise.resolve());
+it('edits and saves a written text with taps alone, no double-click', async () => {
+  const onSave = vi.fn(async () => undefined);
   render(
-    <InlineField field={field} value={NOTES} display={NOTES} onSave={onSave} />,
+    <LongTextField
+      value='Screen flickers'
+      label='Fault description'
+      editable
+      onSave={onSave}
+    />,
   );
-  // No editor in the column itself.
-  expect(screen.queryByRole('textbox')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'fields.notes' }));
-  const whole = await screen.findByText(/Fourth line/, {
-    selector: '[data-slot=popover-content] div',
+  open();
+  // The pop-up names 编辑 beside its label rather than only taking a
+  // double-click on the text.
+  const popupEdit = await screen.findAllByRole('button', {
+    name: 'actions.edit',
   });
-  fireEvent.doubleClick(whole);
-  const editor = await screen.findByRole('textbox', { name: 'fields.notes' });
-  fireEvent.change(editor, { target: { value: 'Rewritten' } });
-  fireEvent.keyDown(editor, { key: 'Enter', metaKey: true });
-  await waitFor(() => expect(onSave).toHaveBeenCalledWith('Rewritten'));
+  fireEvent.click(popupEdit.at(-1)!);
+  const editor = await screen.findByRole('textbox', {
+    name: 'Fault description',
+  });
+  fireEvent.change(editor, { target: { value: 'Screen stays black' } });
+  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  await waitFor(() =>
+    expect(onSave).toHaveBeenCalledWith('Screen stays black'),
+  );
 });
 
-it('leaves the text as it was on Escape', async () => {
-  const onSave = vi.fn(() => Promise.resolve());
+it('leaves the text as it was on 取消', async () => {
+  const onSave = vi.fn(async () => undefined);
   render(
-    <InlineField field={field} value={NOTES} display={NOTES} onSave={onSave} />,
+    <LongTextField
+      value='Screen flickers'
+      label='Fault description'
+      editable
+      onSave={onSave}
+    />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'fields.notes' }));
-  fireEvent.doubleClick(
-    await screen.findByText(/Fourth line/, {
-      selector: '[data-slot=popover-content] div',
-    }),
+  open();
+  const popupEdit = await screen.findAllByRole('button', {
+    name: 'actions.edit',
+  });
+  fireEvent.click(popupEdit.at(-1)!);
+  fireEvent.change(
+    await screen.findByRole('textbox', { name: 'Fault description' }),
+    { target: { value: 'Changed' } },
   );
-  const editor = await screen.findByRole('textbox', { name: 'fields.notes' });
-  fireEvent.change(editor, { target: { value: 'Rewritten' } });
-  fireEvent.keyDown(editor, { key: 'Escape' });
-  await waitFor(() =>
-    expect(screen.queryByRole('textbox', { name: 'fields.notes' })).toBeNull(),
-  );
+  fireEvent.click(screen.getByRole('button', { name: 'actions.cancel' }));
+  expect(screen.queryByRole('textbox')).toBeNull();
   expect(onSave).not.toHaveBeenCalled();
 });
 
-it('opens an empty one straight into the editor', async () => {
+it('offers no 编辑 to a reader who may not edit, only 复制', async () => {
   render(
-    <InlineField
-      field={field}
-      value={null}
-      display='—'
-      onSave={() => Promise.resolve()}
+    <LongTextField
+      value='Screen flickers'
+      label='Fault description'
+      editable={false}
+      onSave={async () => undefined}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'fields.notes' }));
-  expect(
-    await screen.findByRole('textbox', { name: 'fields.notes' }),
-  ).toBeDefined();
+  open();
+  await screen.findAllByText('Screen flickers');
+  expect(screen.queryByRole('button', { name: 'actions.edit' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'actions.copy' })).toBeTruthy();
 });
 
-it('reads but does not edit when the reader may not', async () => {
-  render(
-    <InlineField
-      field={field}
-      value={NOTES}
-      display={NOTES}
-      editable={false}
-      onSave={() => Promise.resolve()}
-    />,
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'fields.notes' }));
-  fireEvent.doubleClick(
-    await screen.findByText(/Fourth line/, {
-      selector: '[data-slot=popover-content] div',
-    }),
-  );
-  expect(screen.queryByRole('textbox')).toBeNull();
+it('gives each field icon a 24 px target', () => {
+  expect(FIELD_ACTION_ICON).toContain('size-6');
 });

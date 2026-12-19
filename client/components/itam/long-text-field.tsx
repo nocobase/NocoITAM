@@ -7,6 +7,9 @@ import {
   type ReactNode,
 } from 'react';
 
+import { Pencil } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
@@ -25,7 +28,9 @@ import { FieldActions } from './field-actions.js';
  * text, as every field edits — so the column never jumps and editing has
  * room. It saves when the pop-up closes, Escape leaving it as it was, and
  * Cmd/Ctrl+Enter saves at once. An empty one the reader may fill opens
- * straight into the editor.
+ * straight into the editor. A touch screen has no double-click
+ * (2026-12-18): the pop-up shows 编辑 beside its label, and 保存 / 取消
+ * under the editor, so a tap edits and saves it.
  */
 export function LongTextField({
   value,
@@ -135,9 +140,23 @@ export function LongTextField({
           initialFocus={blank ? editorRef : true}
           className='max-h-[min(36rem,70vh)] w-[28rem] max-w-[calc(100vw-2rem)] gap-2 overflow-y-auto p-4'
         >
-          <span className='truncate text-xs font-medium text-muted-foreground'>
-            {label}
-          </span>
+          <div className='flex min-h-6 items-center justify-between gap-2'>
+            <span className='truncate text-xs font-medium text-muted-foreground'>
+              {label}
+            </span>
+            {editable && !editing ? (
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='-my-1 -mr-2 shrink-0'
+                onClick={edit}
+              >
+                <Pencil aria-hidden />
+                {t('actions.edit')}
+              </Button>
+            ) : null}
+          </div>
           {editing ? (
             <>
               <Textarea
@@ -164,6 +183,34 @@ export function LongTextField({
               {error ? (
                 <span className='text-xs text-destructive'>{error}</span>
               ) : null}
+              <div className='flex justify-end gap-2'>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  disabled={saving}
+                  onClick={() => {
+                    // As Escape: the text stays as it was.
+                    setEditing(false);
+                    setError(undefined);
+                    if (blank) setOpen(false);
+                  }}
+                >
+                  {t('actions.cancel')}
+                </Button>
+                <Button
+                  type='button'
+                  size='sm'
+                  disabled={saving}
+                  onClick={() =>
+                    void save().then((saved) => {
+                      if (saved) setOpen(false);
+                    })
+                  }
+                >
+                  {t('actions.save')}
+                </Button>
+              </div>
             </>
           ) : (
             // A double-click edits it too, as it does every other field.

@@ -46,13 +46,15 @@ export function FieldActions({
   return (
     // The icons float at the value's top right on hover rather than taking
     // width from it (2026-10-16), inside the field's hover ground.
-    <div className='group/field relative'>
-      <div ref={valueRef} className='min-w-0'>
+    // On a touch screen (2026-12-18) there is no hover: the icons stand
+    // beside the value, always shown, so a tap reaches 编辑 and 复制.
+    <div className='group/field relative pointer-coarse:flex pointer-coarse:items-start pointer-coarse:gap-1'>
+      <div ref={valueRef} className='min-w-0 pointer-coarse:flex-1'>
         <FieldActionsSlotContext.Provider value={slot}>
           {children}
         </FieldActionsSlotContext.Provider>
       </div>
-      <div className='pointer-events-none absolute top-0 right-0 flex h-[calc(1lh+var(--spacing))] items-center rounded-md bg-[color-mix(in_oklab,var(--muted)_70%,var(--card))] opacity-0 transition-opacity group-focus-within/field:pointer-events-auto group-focus-within/field:opacity-100 group-hover/field:pointer-events-auto group-hover/field:opacity-100'>
+      <div className='pointer-events-none absolute top-0 right-0 flex min-h-[calc(1lh+var(--spacing))] items-center rounded-md bg-[color-mix(in_oklab,var(--muted)_70%,var(--card))] opacity-0 transition-opacity group-focus-within/field:pointer-events-auto group-focus-within/field:opacity-100 group-hover/field:pointer-events-auto group-hover/field:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:static pointer-coarse:shrink-0 pointer-coarse:-my-0.5 pointer-coarse:bg-transparent pointer-coarse:opacity-100'>
         <span ref={setSlot} className='contents' />
         {onEdit ? (
           <button
