@@ -71,7 +71,7 @@ function: Agent configuration
     "permission": true
   },
   {
-    "key": "agents.chatAgent",
+    "key": "agents.addChatAgent",
     "title": "An administrator adds a chat agent from a model service",
     "expected": "The new chat agent appears under the model service and can be chosen as a user's default chat agent.",
     "permission": true

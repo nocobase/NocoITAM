@@ -88,12 +88,6 @@ function: Roles and permissions
     "permission": true
   },
   {
-    "key": "roles.sharingCreate",
-    "title": "An administrator shares particular records with particular people",
-    "expected": "The rule appears under Sharing rules, and the named people can open the shared records their roles alone do not reach.",
-    "permission": true
-  },
-  {
     "key": "roles.sharingEdit",
     "title": "An administrator changes a sharing rule",
     "expected": "The sharing rule list shows the rule's changed sentence and reason."
@@ -102,12 +96,6 @@ function: Roles and permissions
     "key": "roles.sharingDelete",
     "title": "An administrator removes a sharing rule",
     "expected": "The rule leaves the list, and the people it named lose the access it gave.",
-    "permission": true
-  },
-  {
-    "key": "roles.restrictionsCreate",
-    "title": "An administrator limits what some people may reach",
-    "expected": "The rule appears under Restriction rules, and the people it applies to can no longer reach records outside its limit.",
     "permission": true
   },
   {

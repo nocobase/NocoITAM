@@ -13,7 +13,7 @@ function: Global search
   {
     "key": "globalSearch.openRecord",
     "title": "A user opens a record from the search results",
-    "expected": "Selecting a matching record in its group opens that record's detail page."
+    "expected": "Selecting a matching record in its group opens that record in a drawer on the current page, without leaving it."
   },
   {
     "key": "globalSearch.command",
