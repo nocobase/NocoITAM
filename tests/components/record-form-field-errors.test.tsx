@@ -343,6 +343,14 @@ it('still reads a collection and its id as a missing record', () => {
   expect(translateServerMessage('devices 42 not found')).toBe(
     '记录不存在（devices 42）',
   );
+  // A position is identified by its name, which has no digit.
+  expect(translateServerMessage('positions 经理 not found')).toBe(
+    '记录不存在（positions 经理）',
+  );
+  // The whole known message still wins over the collection-and-id pattern.
+  expect(translateServerMessage('Software product not found')).toBe(
+    '软件产品不存在',
+  );
 });
 
 it('consumes a rejected save the form shows instead of leaving it unhandled', async () => {

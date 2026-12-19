@@ -149,10 +149,10 @@ const PATTERNS: readonly Pattern[] = [
     key: 'notReceiptField',
     params: ['fields'],
   },
-  // The id has a digit, so a two-word name ("Software product not found")
-  // is not read as a collection and its id.
+  // A known whole message ("Software product not found") is matched exactly
+  // before these patterns; an id may be any word, such as a position's name.
   {
-    test: /^(\w+) (\S*\d\S*) not found$/,
+    test: /^(\w+) (\S+) not found$/,
     key: 'recordNotFound',
     params: ['collection', 'id'],
   },
