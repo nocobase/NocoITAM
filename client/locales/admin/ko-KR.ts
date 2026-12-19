@@ -104,6 +104,11 @@ const adminKoKR: AdminResource = {
     resentLink: '새 링크를 만들었습니다. 복사해 직접 보내십시오',
     what: '초대',
   },
+  permissionCheck: {
+    someFields: '{{total}}개 필드 중 {{count}}개',
+    fieldsTitle: '이 사용자가 읽을 수 있는 필드',
+    noFields: '필드 없음',
+  },
   pages: {
     itamSettings:
       '설정: 일반, MDM, 흐름, 납품서 기반 입고, 데모 데이터, 업무 가이드',

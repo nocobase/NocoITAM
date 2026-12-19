@@ -107,6 +107,11 @@ const adminViVN: AdminResource = {
   },
   // How a permission set's permissions drawer names this application's Collections
   // and their operations; see `./index.ts`.
+  permissionCheck: {
+    someFields: '{{count}} / {{total}} trường',
+    fieldsTitle: 'Các trường người dùng này đọc được',
+    noFields: 'Không có trường nào',
+  },
   pages: {
     itamSettings:
       'Cài đặt: Chung, MDM, Quy trình, Nhận hàng từ phiếu giao hàng, Dữ liệu demo; Hướng dẫn nghiệp vụ',

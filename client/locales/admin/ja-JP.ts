@@ -105,6 +105,11 @@ const adminJaJP: AdminResource = {
     resentLink: '新しいリンクを作成しました。コピーしてご自身で送ってください',
     what: '招待',
   },
+  permissionCheck: {
+    someFields: '{{total}} 項目中 {{count}} 項目',
+    fieldsTitle: 'このユーザーが読み取れる項目',
+    noFields: '項目なし',
+  },
   pages: {
     itamSettings:
       '設定：一般、MDM、フロー、納品書からの入荷、デモデータ；業務ガイド',
