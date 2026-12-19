@@ -2324,6 +2324,12 @@ const zhTW: AppResource = {
         '盤點範圍至少要有一個篩選條件',
       'This category requires a serial number': '此分類要求填寫序號',
       'Model not found': '型號不存在',
+      'Parent not found': '上層不存在',
+      'Entitlement not found': '授權不存在',
+      'Person not found': '人員不存在',
+      'File not found': '檔案不存在',
+      'Record not found': '記錄不存在',
+      'Software product not found': '軟體產品不存在',
       "The line type does not match the model's category":
         '明細類型與型號所屬分類不一致',
       'Unknown action type': '未知的動作類型',

@@ -2490,6 +2490,12 @@ const ptBR: AppResource = {
       'This category requires a serial number':
         'Esta categoria exige número de série',
       'Model not found': 'Modelo não encontrado',
+      'Parent not found': 'Item pai não encontrado',
+      'Entitlement not found': 'Direito de uso não encontrado',
+      'Person not found': 'Pessoa não encontrada',
+      'File not found': 'Arquivo não encontrado',
+      'Record not found': 'Registro não encontrado',
+      'Software product not found': 'Produto de software não encontrado',
       "The line type does not match the model's category":
         'O tipo da linha não corresponde à categoria do modelo',
       'Unknown action type': 'Tipo de ação desconhecido',

@@ -2351,6 +2351,12 @@ const zhCN: AppResource = {
         '盘点范围至少要有一个筛选条件',
       'This category requires a serial number': '该分类要求填写序列号',
       'Model not found': '型号不存在',
+      'Parent not found': '上级不存在',
+      'Entitlement not found': '授权不存在',
+      'Person not found': '人员不存在',
+      'File not found': '文件不存在',
+      'Record not found': '记录不存在',
+      'Software product not found': '软件产品不存在',
       "The line type does not match the model's category":
         '明细类型与型号所属分类不一致',
       'Unknown action type': '未知的动作类型',

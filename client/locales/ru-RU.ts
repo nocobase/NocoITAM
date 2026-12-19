@@ -2625,6 +2625,12 @@ const ruRU: AppResource = {
       'This category requires a serial number':
         'Для этой категории нужен серийный номер',
       'Model not found': 'Модель не найдена',
+      'Parent not found': 'Родительский элемент не найден',
+      'Entitlement not found': 'Лицензия не найдена',
+      'Person not found': 'Сотрудник не найден',
+      'File not found': 'Файл не найден',
+      'Record not found': 'Запись не найдена',
+      'Software product not found': 'Программный продукт не найден',
       "The line type does not match the model's category":
         'Тип позиции не соответствует категории модели',
       'Unknown action type': 'Неизвестный тип действия',

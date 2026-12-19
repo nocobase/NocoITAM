@@ -2457,6 +2457,12 @@ const jaJP: AppResource = {
       'This category requires a serial number':
         'このカテゴリにはシリアル番号が必要です',
       'Model not found': 'モデルが見つかりません',
+      'Parent not found': '上位の項目が見つかりません',
+      'Entitlement not found': '利用権が見つかりません',
+      'Person not found': '従業員が見つかりません',
+      'File not found': 'ファイルが見つかりません',
+      'Record not found': 'レコードが見つかりません',
+      'Software product not found': 'ソフトウェア製品が見つかりません',
       "The line type does not match the model's category":
         '明細の種類がモデルのカテゴリと一致しません',
       'Unknown action type': '不明なアクションの種類です',

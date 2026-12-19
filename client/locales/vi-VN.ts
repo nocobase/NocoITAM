@@ -2456,6 +2456,12 @@ const viVN: AppResource = {
       'This category requires a serial number':
         'Danh mục này bắt buộc số sê-ri',
       'Model not found': 'Không tìm thấy mẫu',
+      'Parent not found': 'Không tìm thấy mục cha',
+      'Entitlement not found': 'Không tìm thấy quyền sử dụng',
+      'Person not found': 'Không tìm thấy người',
+      'File not found': 'Không tìm thấy tệp',
+      'Record not found': 'Không tìm thấy hồ sơ',
+      'Software product not found': 'Không tìm thấy sản phẩm phần mềm',
       "The line type does not match the model's category":
         'Loại dòng không khớp với danh mục của mẫu',
       'Unknown action type': 'Loại thao tác không xác định',
