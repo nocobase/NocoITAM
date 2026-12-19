@@ -2675,7 +2675,7 @@ const esES: AppResource = {
       operationNotAllowed:
         'La operación «{{operation}}» no está permitida desde el estado «{{status}}»',
       holderStatus: 'El titular no puede cambiar desde el estado «{{status}}»',
-      notFoundNamed: '{{what}} no encontrado',
+      notFoundNamed: '{{what}}: no se encontró',
       fieldRequired: '{{field}} es obligatorio',
       duplicate: '{{field}} debe ser único',
       lifecycleFields:

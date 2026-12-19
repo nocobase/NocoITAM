@@ -141,3 +141,47 @@ it('translates zod 4 messages and leaves others alone', async () => {
   ).toBe('请从列表中选择');
   expect(translateServerMessage('Something else')).toBe('Something else');
 });
+
+it.each([
+  ['zh-CN', '存放位置不存在'],
+  ['en-US', 'Location not found'],
+] as const)(
+  'names the missing record with its field label in %s',
+  (language, expected) => {
+    useLocale(language);
+    expect(translateServerMessage('Location not found')).toBe(expected);
+  },
+);
+
+it('consumes a rejected save the form shows instead of leaving it unhandled', async () => {
+  useLocale('zh-CN');
+  const rejected = rejection({
+    code: 'VALIDATION',
+    message: 'Location not found',
+    field: 'locationId',
+  });
+  const unhandled = vi.fn();
+  process.on('unhandledRejection', unhandled);
+  try {
+    const onSubmit = vi.fn().mockRejectedValue(rejected);
+    await renderWithApp(
+      <RecordFormDialog
+        open
+        onOpenChange={() => undefined}
+        title='New consumable'
+        fields={fields}
+        initial={{ name: 'Toner' }}
+        error={rejected}
+        onSubmit={onSubmit}
+      />,
+      { namespace: 'itam', namespaces: { itam: enUS } },
+    );
+    expect(screen.getByText('存放位置不存在')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: enUS.actions.create }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(unhandled).not.toHaveBeenCalled();
+  } finally {
+    process.off('unhandledRejection', unhandled);
+  }
+});
