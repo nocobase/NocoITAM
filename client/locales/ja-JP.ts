@@ -2923,7 +2923,7 @@ const jaJP: AppResource = {
     numbering: {
       title: '採番ルール',
       description:
-        '各種番号の接頭辞、桁数、開始値。カテゴリ別の採番はデバイスにのみ適用されます',
+        '開始値は次の番号の下限です。開始値を下げても番号は戻りません。',
       prefix: '接頭辞',
       width: '桁数',
       start: '開始値',

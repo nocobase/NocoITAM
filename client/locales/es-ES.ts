@@ -2982,7 +2982,7 @@ const esES: AppResource = {
     numbering: {
       title: 'Reglas de numeración',
       description:
-        'Prefijo, longitud e inicio de cada número generado; la numeración por categoría se aplica a los dispositivos.',
+        'El valor inicial es el mínimo para el siguiente número. Reducirlo no reinicia la numeración.',
       prefix: 'Prefijo',
       width: 'Longitud',
       start: 'Inicio',

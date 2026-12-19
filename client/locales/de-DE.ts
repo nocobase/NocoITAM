@@ -2979,7 +2979,7 @@ const deDE: AppResource = {
     numbering: {
       title: 'Nummernkreise',
       description:
-        'Präfix, Stellen und Startwert jeder erzeugten Nummer; Nummerierung je Kategorie gilt für Geräte.',
+        'Der Startwert ist die Untergrenze für die nächste Nummer. Ein niedrigerer Wert setzt die Nummerierung nicht zurück.',
       prefix: 'Präfix',
       width: 'Stellen',
       start: 'Start',

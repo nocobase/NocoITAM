@@ -2893,7 +2893,7 @@ const koKR: AppResource = {
     numbering: {
       title: '번호 규칙',
       description:
-        '생성되는 모든 번호의 접두사, 자릿수, 시작값입니다. 카테고리별 번호는 기기에만 적용됩니다.',
+        '시작값은 다음 번호의 최솟값입니다. 시작값을 낮춰도 이전 번호로 돌아가지 않습니다.',
       prefix: '접두사',
       width: '자릿수',
       start: '시작값',

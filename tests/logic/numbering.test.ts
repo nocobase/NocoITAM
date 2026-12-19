@@ -76,6 +76,26 @@ describe('numbering and settings services', () => {
     expect(await numbering.next('purchaseOrder')).toBe('PO-000004');
   });
 
+  it('uses the configured start as a floor for an existing sequence', async () => {
+    const settings = app.container.resolve(settingsServiceToken);
+    const numbering = app.container.resolve(numberingServiceToken);
+    const rules = await settings.get('numbering');
+    const setStart = (start: number) =>
+      settings.set('numbering', {
+        ...rules,
+        device: { prefix: 'QFD-', width: 4, start },
+      });
+
+    expect(await numbering.next('device')).toBe('DE-000001');
+    await setStart(500);
+    expect(await numbering.next('device')).toBe('QFD-0500');
+    await setStart(900);
+    expect(await numbering.next('device')).toBe('QFD-0900');
+    expect(await numbering.next('device')).toBe('QFD-0901');
+    await setStart(500);
+    expect(await numbering.next('device')).toBe('QFD-0902');
+  });
+
   it('merges stored settings over defaults and persists updates', async () => {
     const settings = app.container.resolve(settingsServiceToken);
     const defaults = await settings.get('thresholds');

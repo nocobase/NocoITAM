@@ -13,7 +13,7 @@ function: Asset management settings
   {
     "key": "settings.numbering",
     "title": "An administrator changes device numbering",
-    "expected": "New device numbers follow the configured pattern.",
+    "expected": "New device numbers use the configured prefix and width, skip ahead to a higher start, and keep increasing if the start is lowered. Existing device numbers stay unchanged.",
     "permission": true
   },
   {
