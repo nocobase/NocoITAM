@@ -1,10 +1,11 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { ChevronsUpDown, X } from 'lucide-react';
+import { ChevronsUpDown, SearchIcon, X } from 'lucide-react';
 import { Suspense, useState, type ReactElement } from 'react';
 
 import { ChunkBoundary } from '#components/chunk-boundary';
 import { lazyChunk } from '#lib/chunk-reload';
 import { Button } from '@/components/ui/button';
+import { InputGroup, InputGroupAddon } from '@/components/ui/input-group';
 import {
   Popover,
   PopoverContent,
@@ -142,9 +143,10 @@ export function ReferenceSelect({
         <ChunkBoundary>
           <Suspense
             fallback={
-              <p className='px-3 py-6 text-center text-sm text-muted-foreground'>
-                {t('common.loading')}
-              </p>
+              <ReferenceSearchPlaceholder
+                search={search}
+                onSearchChange={setSearch}
+              />
             }
           >
             <ReferenceOptions
@@ -163,5 +165,42 @@ export function ReferenceSelect({
         </ChunkBoundary>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * The search box while the list's chunk loads the first time, drawn as the
+ * list's own (`CommandInput`) and holding the same search: what is typed
+ * in that moment carries over instead of being lost (2026-12-19).
+ */
+function ReferenceSearchPlaceholder({
+  search,
+  onSearchChange,
+}: {
+  readonly search: string;
+  readonly onSearchChange: (search: string) => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div aria-busy>
+      <div className='p-1 pb-0'>
+        <InputGroup className='h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!'>
+          <input
+            // Focus belongs in the search as soon as the popover opens.
+            autoFocus
+            className='w-full text-sm outline-hidden'
+            placeholder={t('common.searchPlaceholder')}
+            value={search}
+            onChange={(event) => onSearchChange(event.target.value)}
+          />
+          <InputGroupAddon>
+            <SearchIcon className='size-4 shrink-0 opacity-50' />
+          </InputGroupAddon>
+        </InputGroup>
+      </div>
+      <p className='px-3 py-6 text-center text-sm text-muted-foreground'>
+        {t('common.loading')}
+      </p>
+    </div>
   );
 }

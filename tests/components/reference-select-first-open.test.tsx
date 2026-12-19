@@ -63,3 +63,27 @@ it('focuses the search of a picker that opens as it appears', async () => {
   const search = await screen.findByPlaceholderText('common.searchPlaceholder');
   await waitFor(() => expect(document.activeElement).toBe(search));
 });
+
+it('keeps what is typed while the list is still loading', async () => {
+  render(
+    <ReferenceSelect
+      reference={{ collection: 'vendors' }}
+      value={null}
+      onChange={() => undefined}
+      defaultOpen
+    />,
+  );
+  // The loading search box, before the list's chunk has arrived.
+  const early = screen.getByPlaceholderText('common.searchPlaceholder');
+  expect(document.activeElement).toBe(early);
+  fireEvent.change(early, { target: { value: 'Acm' } });
+  await waitFor(() =>
+    expect(screen.getByRole('option', { name: 'Acme' })).toBeTruthy(),
+  );
+  const search = screen.getByPlaceholderText<HTMLInputElement>(
+    'common.searchPlaceholder',
+  );
+  expect(search).not.toBe(early);
+  expect(search.value).toBe('Acm');
+  expect(document.activeElement).toBe(search);
+});

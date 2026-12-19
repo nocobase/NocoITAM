@@ -148,6 +148,11 @@ export default function ReferenceOptions({
         // chunk has loaded the first time: the search takes it here, so
         // typing works on the first opening too (2026-12-19).
         autoFocus
+        // After the loading search box, the caret stays after what was typed.
+        onFocus={(event) => {
+          const end = event.currentTarget.value.length;
+          event.currentTarget.setSelectionRange(end, end);
+        }}
         placeholder={t('common.searchPlaceholder')}
         value={search}
         onValueChange={setSearch}
