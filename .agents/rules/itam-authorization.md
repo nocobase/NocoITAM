@@ -239,8 +239,12 @@ key>', ns: 'itam' }`, the way the plugin's own 成员 and 系统管理员 are
   came back with no fields and the sharing, restriction and default-access
   Custom Filter had nothing to choose. `cachedAuthorizationOptions`
   (`server/providers/authorization-options.ts`) fills those scopes' fields
-  and record access; the catalogue's `collections` list is deliberately left
-  alone, or the rule pages would offer ITAM's tables beside their
+  and record access in the rules catalogue only (`rules: true`). The full
+  catalogue stays as the plugin answers it, because it is also narrowed into
+  `permissionSets/grantableOptions`, which every signed-in person reads, and
+  filling it there listed every field name of the operations they hold,
+  cost fields included. The catalogue's `collections` list is deliberately
+  left alone, or the rule pages would offer ITAM's tables beside their
   composites. Remove the step once the plugin resolves qualified names.
   A rule on an operation narrows or widens only routes that decide through
   that operation (`decideWith` with `params.operation`, such as reserve or

@@ -48,9 +48,13 @@ export function cachedAuthorizationOptions(
   }
   const cached = entries.get(key);
   if (cached && cached.expires > now) return cached.options;
-  const reading = authorizationOptions(host, options).then((read) =>
-    withQualifiedScopeFields(host, read),
-  );
+  // Only the rule pages' catalogue gets the fields: the full one also feeds
+  // the grantable options any signed-in person reads, which must keep the
+  // plugin's answer (see withQualifiedScopeFields).
+  const read = authorizationOptions(host, options);
+  const reading = options.rules
+    ? read.then((catalogue) => withQualifiedScopeFields(host, catalogue))
+    : read;
   const entry: Entry = {
     expires: now + AUTHORIZATION_OPTIONS_TTL_MS,
     options: reading,
@@ -81,6 +85,11 @@ type Scope = NonNullable<
  * its fields, and the record access whose required fields they now satisfy.
  * The catalogue's own `collections` list is left as it was, so the rule pages
  * do not start offering ITAM's tables as targets beside their composites.
+ * Only the rules catalogue (`rules: true`), read by the rule settings pages
+ * behind their settings guards, is filled: the full catalogue is also
+ * narrowed into `permissionSets/grantableOptions`, which any signed-in person
+ * reads, and filling it there would list every field name of each operation
+ * they hold, cost fields included.
  * Remove this once the plugin describes qualified names itself.
  */
 async function withQualifiedScopeFields(
