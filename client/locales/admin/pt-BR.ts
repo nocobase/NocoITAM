@@ -106,6 +106,11 @@ const adminPtBR: AdminResource = {
     resentLink: 'Um novo link foi criado; copie-o para enviá-lo você mesmo',
     what: 'os convites',
   },
+  permissionCheck: {
+    someFields: '{{count}} de {{total}} campos',
+    fieldsTitle: 'Campos que este usuário lê',
+    noFields: 'Nenhum campo',
+  },
   pages: {
     itamSettings:
       'Configurações: Geral, MDM, Fluxos, Recebimento por notas de entrega, Dados de demonstração; Orientações de negócio',

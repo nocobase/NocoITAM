@@ -2496,6 +2496,12 @@ const frFR: AppResource = {
       'This category requires a serial number':
         'Cette catégorie exige un numéro de série',
       'Model not found': 'Modèle introuvable',
+      'Parent not found': 'Élément parent introuvable',
+      'Entitlement not found': 'Droit d’utilisation introuvable',
+      'Person not found': 'Personne introuvable',
+      'File not found': 'Fichier introuvable',
+      'Record not found': 'Fiche introuvable',
+      'Software product not found': 'Produit logiciel introuvable',
       "The line type does not match the model's category":
         'Le type de ligne ne correspond pas à la catégorie du modèle',
       'Unknown action type': 'Type d’action inconnu',
@@ -2978,7 +2984,7 @@ const frFR: AppResource = {
     numbering: {
       title: 'Règles de numérotation',
       description:
-        'Préfixe, longueur et valeur de départ de chaque numéro généré ; la numérotation par catégorie s’applique aux appareils.',
+        'La valeur de départ fixe le minimum pour le prochain numéro. La réduire ne réinitialise pas la numérotation.',
       prefix: 'Préfixe',
       width: 'Longueur',
       start: 'Départ',

@@ -61,6 +61,7 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import {
+  flowDiagramLayoutKey,
   layoutFlowDiagram,
   flowLabelLines,
   revealRoute,
@@ -68,6 +69,8 @@ import {
   type FlowDiagramEdge,
   type FlowDiagramGraph,
   type FlowDiagramLayout,
+  type FlowDiagramLayoutInput,
+  type FlowDiagramLayouts,
   type FlowDiagramNode,
   type FlowDiagramPoint,
 } from './flow-layout.js';
@@ -393,6 +396,12 @@ export interface FlowDiagramProps extends FlowDiagramGraph {
   readonly controls?: boolean;
   /** Expand vertically to show the entire graph at the available width. */
   readonly autoHeight?: boolean;
+  /**
+   * Layouts computed ahead of time, keyed by the graph's layout input as JSON
+   * (`FlowDiagramLayoutInput`). A graph found here is drawn at once without
+   * loading ELK; any other graph is laid out as before.
+   */
+  readonly layouts?: FlowDiagramLayouts;
   /** Limit automatic fitting to this scale; manual zoom remains available. */
   readonly initialZoomLimit?: number;
   readonly className?: string;
@@ -441,6 +450,7 @@ export function FlowDiagram({
   onNodeClick,
   onEdgeClick,
   onLayoutError,
+  layouts,
 }: FlowDiagramProps): ReactElement {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
@@ -463,7 +473,7 @@ export function FlowDiagram({
     return () => observer.disconnect();
   }, [autoHeight, expanded]);
   // Layout only structural changes; polling a record or highlighting a node preserves the viewport.
-  const structure = JSON.stringify({
+  const structure = flowDiagramLayoutKey({
     nodes: nodes.map(({ id, width, height }) => ({
       id,
       label: '',
@@ -483,17 +493,16 @@ export function FlowDiagram({
     direction,
     compact,
   });
+  const precomputed = layouts?.[structure];
   const [result, setResult] = useState<{
     key: string;
     layout?: FlowDiagramLayout;
     error?: unknown;
   }>();
   useEffect(() => {
+    if (precomputed) return;
     let active = true;
-    const input = JSON.parse(structure) as FlowDiagramGraph & {
-      direction: FlowDiagramDirection;
-      compact: boolean;
-    };
+    const input = JSON.parse(structure) as FlowDiagramLayoutInput;
     void layoutFlowDiagram(input, input.direction, input.compact).then(
       (layout) => {
         if (active) setResult({ key: structure, layout });
@@ -505,12 +514,13 @@ export function FlowDiagram({
     return () => {
       active = false;
     };
-  }, [structure]);
+  }, [structure, precomputed]);
   useEffect(() => {
     if (result?.key === structure && result.error)
       onLayoutError?.(result.error);
   }, [result, structure, onLayoutError]);
-  const layout = result?.key === structure ? result.layout : undefined;
+  const layout =
+    precomputed ?? (result?.key === structure ? result.layout : undefined);
   const [hovered, setHovered] = useState<string>();
   const [focused, setFocused] = useState<string>();
   const active = hovered ?? focused;

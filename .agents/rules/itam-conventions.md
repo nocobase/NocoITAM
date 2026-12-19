@@ -70,9 +70,28 @@ the shell keeps what a reader may never use out of it:
 - The assistant's dock (`ai/assistant-dock-slot.tsx`) decides before it
   mounts: on the pages it is hidden on and on a phone it neither loads nor
   asks for the assistant's status.
-- ELK lays the flow diagrams out in a Web Worker (`flow-layout.ts`); where
-  no worker starts, or a started one fails, the bundled ELK runs on the
-  main thread instead, and a failed worker is not reused.
+- 设置 → 流程 draws its charts from layouts generated ahead of time
+  (2026-12-19), one JSON file per language in
+  `client/pages/itam/settings/flow-layouts/`, which the page reads before
+  drawing (`flow-layouts.ts`, `FlowDiagram`'s `layouts`). ELK's worker
+  (1.6 MB) loads only for a chart a file does not hold.
+  `tests/components/flow-layouts.test.tsx` renders every chart in every
+  language and compares the files; after a lifecycle or one of its labels
+  changes, run it with `-u` and commit the files. Elsewhere ELK lays a
+  diagram out in a Web Worker (`flow-layout.ts`); where no worker starts,
+  or a started one fails, the bundled ELK runs on the main thread instead,
+  and a failed worker is not reused.
+- The shell imports nothing about a domain's fields (2026-12-19):
+  `record-view.ts` writes its table of record routes out (checked against
+  the domains' modules by `tests/logic/record-view.test.ts`), the global
+  search's record memory (`remember-record.tsx`) loads on a record's page
+  only, and the sidebar's brand line splits its `<brand>` tag itself
+  instead of using react-i18next's `Trans`. Check a new shell import with
+  a production build before adding it.
+- Loaded when used, not when shown (2026-12-19): a picker's list and its
+  command menu (`reference-select-options.tsx`), the import wizard (in the
+  import-export plugin's `import-wizard.tsx`), and each of a device's tabs
+  (`pages/itam/devices/tab-*.tsx`, one module each).
 - ITAM's queries (keys under `['itam', …]`) stay fresh for 15 s
   (`useItamQueryDefaults`), so a component mounting later on a page reads
   what the page already has; a write invalidates what it changes.

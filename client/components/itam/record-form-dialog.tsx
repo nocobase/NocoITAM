@@ -272,9 +272,11 @@ export function RecordFormDialog({
     try {
       await onSubmit(payload, files);
     } catch (caught) {
-      // The mutation still failed; consume the expected demo refusal at the
-      // DOM event boundary so it does not become an unhandled rejection.
-      if (!isDemoReadOnlyError(caught)) throw caught;
+      // The submission still failed. A server rejection reaches the form
+      // through `error` and is shown there, and Demo Mode toasts its own
+      // refusal; consume both at the DOM event boundary so they do not also
+      // become an unhandled rejection. Anything else is a defect and surfaces.
+      if (!apiErrorBody(caught) && !isDemoReadOnlyError(caught)) throw caught;
     }
   };
 

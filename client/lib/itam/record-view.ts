@@ -1,10 +1,4 @@
 import { masterDataPath } from './api.js';
-import { DEVICES_PATH } from './device-api.js';
-import { ENTITLEMENTS_PATH } from './entitlements.js';
-import { MASTER_DATA } from './master-data.js';
-import { AUDITS_PATH, DISPOSALS_PATH, REPAIRS_PATH } from './operations.js';
-import { PURCHASE_ORDERS_PATH } from './procurement.js';
-import { STOCK_I18N, STOCK_KINDS, STOCK_PATH, STOCK_ROUTES } from './stock.js';
 
 /**
  * Which links point at a record the drawer can open, and what it needs to
@@ -13,6 +7,12 @@ import { STOCK_I18N, STOCK_KINDS, STOCK_PATH, STOCK_ROUTES } from './stock.js';
  * detail page (see `record-pages.ts`), so nothing about its fields is
  * registered here. Every collection with a detail page has an entry, keyed
  * by its route segment.
+ *
+ * Written out rather than read from the domains' modules (2026-12-19): the
+ * shell resolves every link through this file, and importing those modules
+ * for their paths and routes put their field definitions into every signed-in
+ * page's download. `tests/logic/record-view.test.ts` checks the table
+ * against them.
  */
 interface RecordView {
   readonly collection: string;
@@ -30,64 +30,84 @@ export interface RecordTarget extends RecordView {
   readonly to: string;
 }
 
-const DOMAIN_VIEWS: readonly RecordView[] = [
+export const DOMAIN_VIEWS: readonly RecordView[] = [
   {
     collection: 'devices',
-    path: DEVICES_PATH,
+    path: 'itam/devices',
     route: 'devices',
     i18n: 'devices',
   },
   // Stock items share one API but route by kind, so each kind is a view.
-  ...STOCK_KINDS.map((kind) => ({
+  ...['accessories', 'consumables', 'components'].map((route) => ({
     collection: 'stockItems',
-    path: STOCK_PATH,
-    route: STOCK_ROUTES[kind],
-    i18n: STOCK_I18N[kind],
+    path: 'itam/stock',
+    route,
+    i18n: route,
   })),
   {
     collection: 'entitlements',
-    path: ENTITLEMENTS_PATH,
+    path: 'itam/entitlements',
     route: 'entitlements',
     i18n: 'entitlements',
   },
   {
     collection: 'purchaseOrders',
-    path: PURCHASE_ORDERS_PATH,
+    path: 'itam/purchase-orders',
     route: 'purchases',
     i18n: 'procurement',
   },
   {
     collection: 'auditTasks',
-    path: AUDITS_PATH,
+    path: 'itam/audits',
     route: 'audits',
     i18n: 'audits',
   },
   {
     collection: 'disposals',
-    path: DISPOSALS_PATH,
+    path: 'itam/disposals',
     route: 'disposals',
     i18n: 'disposals',
   },
   {
     collection: 'repairs',
-    path: REPAIRS_PATH,
+    path: 'itam/repairs',
     route: 'repairs',
     i18n: 'repairs',
   },
+];
+
+/** Master data's collections with a detail page, as `MASTER_DATA` lists them. */
+export const MASTER_VIEWS: readonly Omit<RecordView, 'path'>[] = [
+  {
+    collection: 'manufacturers',
+    route: 'manufacturers',
+    i18n: 'manufacturers',
+  },
+  { collection: 'vendors', route: 'vendors', i18n: 'vendors' },
+  { collection: 'categories', route: 'categories', i18n: 'categories' },
+  { collection: 'models', route: 'models', i18n: 'models' },
+  {
+    collection: 'softwareProducts',
+    route: 'software-products',
+    i18n: 'softwareProducts',
+  },
+  { collection: 'locations', route: 'locations', i18n: 'locations' },
+  { collection: 'departments', route: 'departments', i18n: 'departments' },
+  {
+    collection: 'onboardingKits',
+    route: 'onboarding-kits',
+    i18n: 'onboardingKits',
+  },
+  { collection: 'people', route: 'people', i18n: 'people' },
 ];
 
 /** The view behind a route segment (`devices`, `procurement`, `models`, …). */
 function recordViewByRoute(route: string): RecordView | undefined {
   const domain = DOMAIN_VIEWS.find((view) => view.route === route);
   if (domain) return domain;
-  const master = MASTER_DATA.find((collection) => collection.route === route);
+  const master = MASTER_VIEWS.find((view) => view.route === route);
   return master
-    ? {
-        collection: master.name,
-        path: masterDataPath(master.name),
-        route: master.route,
-        i18n: master.i18n,
-      }
+    ? { ...master, path: masterDataPath(master.collection) }
     : undefined;
 }
 

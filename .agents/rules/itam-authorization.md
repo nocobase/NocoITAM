@@ -231,3 +231,38 @@ key>', ns: 'itam' }`, the way the plugin's own 成员 and 系统管理员 are
   storage, and apply the seed before reopening traffic. Recovery needs the
   coordinated database backup and old packages. Never recreate a wildcard
   Member assignment; the initialization safety test now rejects it too.
+
+- **Rule filters on `main.<collection>` (2026-12-19):** the Authorization
+  plugin (checked through 1.0.0-beta.51) describes a data scope's Collection
+  by asking the main connection for the literal id, and ITAM's ids are
+  connection-qualified (`main.devices`), so every `itam.<collection>` scope
+  came back with no fields and the sharing, restriction and default-access
+  Custom Filter had nothing to choose. `cachedAuthorizationOptions`
+  (`server/providers/authorization-options.ts`) fills those scopes' fields
+  and record access in the rules catalogue only (`rules: true`). The full
+  catalogue stays as the plugin answers it, because it is also narrowed into
+  `permissionSets/grantableOptions`, which every signed-in person reads, and
+  filling it there listed every field name of the operations they hold,
+  cost fields included. The rules catalogue's `collections` list is
+  deliberately left alone, or the rule pages would offer ITAM's tables
+  beside their composites. Remove the step once the plugin resolves
+  qualified names.
+  A rule on an operation narrows or widens only routes that decide through
+  that operation (`decideWith` with `params.operation`, such as reserve or
+  assign); CSV export decides on `read`, so a rule on `export` does not
+  change what an export returns.
+
+- **Permission check copy (2026-12-18):** The plugin's inspector catalogue
+  (Authorization beta.46) lists no `main.*` Collection and leaves the page
+  subsection empty, so All permissions and Check one showed only business
+  operations. The application ejects the check page
+  (`client/overrides/@nocobase/app-plugin-authorization/settings/permission-check.tsx`,
+  content in `client/pages/settings/permission-check/`) and the inspector
+  options route. The route adds the registered Collections with their own
+  non-relation fields (`withRegisteredCollections()` in
+  `server/providers/authorization-options.ts`, its own `inspector` cache key;
+  the role editor's reading is unchanged). The page fills the page subsection
+  from `pagePermissionResources()` and shows the fields a field-limited read
+  reaches. Decisions are still the plugin's. On an Authorization upgrade,
+  merge the plugin's `permission-check-content.tsx` into the copy, and drop
+  both overrides once the plugin lists these itself.

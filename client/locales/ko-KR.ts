@@ -2433,6 +2433,12 @@ const koKR: AppResource = {
       'This category requires a serial number':
         '이 카테고리에는 일련번호가 필요합니다',
       'Model not found': '모델을 찾을 수 없습니다',
+      'Parent not found': '상위 항목을 찾을 수 없습니다',
+      'Entitlement not found': '라이선스를 찾을 수 없습니다',
+      'Person not found': '직원을 찾을 수 없습니다',
+      'File not found': '파일을 찾을 수 없습니다',
+      'Record not found': '레코드를 찾을 수 없습니다',
+      'Software product not found': '소프트웨어 제품을 찾을 수 없습니다',
       "The line type does not match the model's category":
         '품목 유형이 모델의 카테고리와 맞지 않습니다',
       'Unknown action type': '알 수 없는 작업 유형입니다',
@@ -2893,7 +2899,7 @@ const koKR: AppResource = {
     numbering: {
       title: '번호 규칙',
       description:
-        '생성되는 모든 번호의 접두사, 자릿수, 시작값입니다. 카테고리별 번호는 기기에만 적용됩니다.',
+        '시작값은 다음 번호의 최솟값입니다. 시작값을 낮춰도 이전 번호로 돌아가지 않습니다.',
       prefix: '접두사',
       width: '자릿수',
       start: '시작값',

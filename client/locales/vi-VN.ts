@@ -2456,6 +2456,12 @@ const viVN: AppResource = {
       'This category requires a serial number':
         'Danh mục này bắt buộc số sê-ri',
       'Model not found': 'Không tìm thấy mẫu',
+      'Parent not found': 'Không tìm thấy mục cha',
+      'Entitlement not found': 'Không tìm thấy quyền sử dụng',
+      'Person not found': 'Không tìm thấy người',
+      'File not found': 'Không tìm thấy tệp',
+      'Record not found': 'Không tìm thấy hồ sơ',
+      'Software product not found': 'Không tìm thấy sản phẩm phần mềm',
       "The line type does not match the model's category":
         'Loại dòng không khớp với danh mục của mẫu',
       'Unknown action type': 'Loại thao tác không xác định',
@@ -2918,7 +2924,7 @@ const viVN: AppResource = {
     numbering: {
       title: 'Quy tắc đánh số',
       description:
-        'Tiền tố, độ dài và số bắt đầu của mọi số được sinh ra; đánh số theo danh mục áp dụng cho thiết bị.',
+        'Giá trị bắt đầu là mức tối thiểu cho số tiếp theo. Giảm giá trị này không làm cho việc đánh số bắt đầu lại.',
       prefix: 'Tiền tố',
       width: 'Độ dài',
       start: 'Bắt đầu',

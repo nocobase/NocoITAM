@@ -31,7 +31,7 @@ function: Roles and permissions
   {
     "key": "roles.check",
     "title": "An administrator inspects configured access",
-    "expected": "The permission check shows the selected identity's applicable grants.",
+    "expected": "The permission check shows the selected identity's applicable grants, including the pages they open and the data tables they read, with the fields a field-limited read reaches.",
     "permission": true
   },
   {
@@ -50,6 +50,18 @@ function: Roles and permissions
     "key": "roles.restrictions",
     "title": "An administrator reviews restriction rules",
     "expected": "The page displays configured restrictions or an empty list.",
+    "permission": true
+  },
+  {
+    "key": "roles.sharingCreate",
+    "title": "An administrator shares in-stock devices with a user for one operation",
+    "expected": "The Custom Filter lists the device fields, the saved rule appears in the list, and the user can carry out that operation on matching devices but not on others.",
+    "permission": true
+  },
+  {
+    "key": "roles.restrictionsCreate",
+    "title": "An administrator limits which devices a user may reach for one operation",
+    "expected": "The Custom Filter lists the device fields, the saved rule appears in the list, and the user can no longer carry out that operation on devices outside the filter.",
     "permission": true
   },
   {

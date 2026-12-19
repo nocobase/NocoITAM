@@ -107,6 +107,11 @@ const adminFrFR: AdminResource = {
       'Un nouveau lien a été créé ; copiez-le pour l’envoyer vous-même',
     what: 'les invitations',
   },
+  permissionCheck: {
+    someFields: '{{count}} champs sur {{total}}',
+    fieldsTitle: 'Champs lus par cet utilisateur',
+    noFields: 'Aucun champ',
+  },
   pages: {
     itamSettings:
       'Paramètres : général, MDM, processus, réception d’après les bons de livraison, données de démonstration ; repères métier',

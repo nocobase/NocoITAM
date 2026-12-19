@@ -15,15 +15,20 @@ import {
   inspectorGuard,
   settingsRouteError,
 } from '@nocobase/app-plugin-authorization/server/route-kit';
+import { databaseManagerToken } from '@nocobase/db';
 import { Hono } from 'hono';
 
 // Application change (ITAM, 2026-12-18): the catalogue is read once and
-// kept, not described Collection by Collection on every request.
+// kept, not described Collection by Collection on every request; and it
+// lists every registered Collection, which the plugin's leaves out when it is
+// registered connection-qualified (`main.devices`), as this application's are
+// (`withRegisteredCollections`).
 import { cachedAuthorizationOptions } from '../../../../../providers/authorization-options.js';
 
 const authorizationListInspectorOptions: AppApiRouteContribution<AppPluginApplication> =
   defineApiRoutes(({ container }) => {
     const host = container.resolve(authorizationToken);
+    const database = container.resolve(databaseManagerToken);
 
     return new Hono().onError(settingsRouteError()).get(
       '/authorization/inspector/options',
@@ -42,7 +47,9 @@ const authorizationListInspectorOptions: AppApiRouteContribution<AppPluginApplic
         },
       }),
       async (context) =>
-        context.json({ data: await cachedAuthorizationOptions(host) }),
+        context.json({
+          data: await cachedAuthorizationOptions(host, { inspector: database }),
+        }),
     );
   });
 

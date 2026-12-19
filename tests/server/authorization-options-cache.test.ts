@@ -8,6 +8,8 @@ vi.mock('@nocobase/app-plugin-authorization/server/route-kit', () => ({
       ? Promise.reject(new Error('down'))
       : Promise.resolve({ rules: Boolean(options.rules), read: reads.count });
   },
+  // No database: the reading is answered as the plugin gave it.
+  databaseHost: () => undefined,
 }));
 
 const { AUTHORIZATION_OPTIONS_TTL_MS, cachedAuthorizationOptions } =

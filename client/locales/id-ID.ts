@@ -2483,6 +2483,12 @@ const idID: AppResource = {
       'This category requires a serial number':
         'Kategori ini wajib memiliki nomor seri',
       'Model not found': 'Model tidak ditemukan',
+      'Parent not found': 'Induk tidak ditemukan',
+      'Entitlement not found': 'Lisensi tidak ditemukan',
+      'Person not found': 'Orang tidak ditemukan',
+      'File not found': 'File tidak ditemukan',
+      'Record not found': 'Catatan tidak ditemukan',
+      'Software product not found': 'Produk perangkat lunak tidak ditemukan',
       "The line type does not match the model's category":
         'Jenis baris tidak sesuai dengan kategori model',
       'Unknown action type': 'Jenis tindakan tidak dikenal',
@@ -2953,7 +2959,7 @@ const idID: AppResource = {
     numbering: {
       title: 'Aturan penomoran',
       description:
-        'Prefiks, lebar, dan awal setiap nomor yang dihasilkan; penomoran per kategori berlaku untuk perangkat.',
+        'Nilai awal menentukan batas minimum untuk nomor berikutnya. Menurunkannya tidak akan mengulang penomoran.',
       prefix: 'Prefiks',
       width: 'Lebar',
       start: 'Awal',

@@ -2502,6 +2502,12 @@ const messages = {
       'This category requires a serial number':
         'This category requires a serial number',
       'Model not found': 'Model not found',
+      'Parent not found': 'Parent not found',
+      'Entitlement not found': 'Entitlement not found',
+      'Person not found': 'Person not found',
+      'File not found': 'File not found',
+      'Record not found': 'Record not found',
+      'Software product not found': 'Software product not found',
       "The line type does not match the model's category":
         "The line type does not match the model's category",
       'Unknown action type': 'Unknown action type',
@@ -2970,7 +2976,7 @@ const messages = {
     numbering: {
       title: 'Numbering rules',
       description:
-        'Prefix, width and start of every generated number; per-category numbering applies to devices.',
+        'Start sets the minimum for the next number. Lowering it won’t restart the sequence.',
       prefix: 'Prefix',
       width: 'Width',
       start: 'Start',

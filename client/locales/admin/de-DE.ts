@@ -109,6 +109,11 @@ const adminDeDE: AdminResource = {
       'Ein neuer Link wurde erstellt; kopieren Sie ihn, um ihn selbst zu versenden',
     what: 'die Einladungen',
   },
+  permissionCheck: {
+    someFields: '{{count}} von {{total}} Feldern',
+    fieldsTitle: 'Felder, die dieser Benutzer liest',
+    noFields: 'Keine Felder',
+  },
   pages: {
     itamSettings:
       'Einstellungen: Allgemein, MDM, Abläufe, Wareneingang per Lieferschein, Demodaten; Fachliche Anleitung',

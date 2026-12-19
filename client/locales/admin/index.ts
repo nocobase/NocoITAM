@@ -172,6 +172,17 @@ export const adminWording = {
   // The page grant the role editor names that no menu entry of its own
   // titles (client/pages/settings/page-permission-titles.ts): ITAM's settings
   // tabs and the business guidance page, which check the one grant.
+  // What the permission check (System settings → Roles & permissions →
+  // Permission check, client/pages/settings/permission-check/) adds to the
+  // plugin's: the fields a field-limited read reaches.
+  permissionCheck: {
+    someFields: [
+      '{{count}} of {{total}} fields',
+      '{{total}} 个字段中的 {{count}} 个',
+    ],
+    fieldsTitle: ['Fields this user reads', '此用户可读取的字段'],
+    noFields: ['No fields', '没有字段'],
+  },
   pages: {
     itamSettings: [
       'Settings: General, MDM, Flows, Receiving from delivery notes, Demo data; Business guidance',

@@ -107,6 +107,11 @@ const adminEsES: AdminResource = {
       'Se ha creado un nuevo enlace; cópielo para enviarlo usted mismo',
     what: 'las invitaciones',
   },
+  permissionCheck: {
+    someFields: '{{count}} de {{total}} campos',
+    fieldsTitle: 'Campos que lee este usuario',
+    noFields: 'Ningún campo',
+  },
   pages: {
     itamSettings:
       'Configuración: General, MDM, Flujos, Recepción desde albaranes, Datos de demostración; Guía de negocio',

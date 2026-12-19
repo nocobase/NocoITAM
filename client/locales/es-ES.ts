@@ -2502,6 +2502,12 @@ const esES: AppResource = {
       'This category requires a serial number':
         'Esta categoría requiere un número de serie',
       'Model not found': 'Modelo no encontrado',
+      'Parent not found': 'Elemento superior no encontrado',
+      'Entitlement not found': 'Licencia no encontrada',
+      'Person not found': 'Persona no encontrada',
+      'File not found': 'Archivo no encontrado',
+      'Record not found': 'Registro no encontrado',
+      'Software product not found': 'Producto de software no encontrado',
       "The line type does not match the model's category":
         'El tipo de línea no coincide con la categoría del modelo',
       'Unknown action type': 'Tipo de acción desconocido',
@@ -2675,7 +2681,7 @@ const esES: AppResource = {
       operationNotAllowed:
         'La operación «{{operation}}» no está permitida desde el estado «{{status}}»',
       holderStatus: 'El titular no puede cambiar desde el estado «{{status}}»',
-      notFoundNamed: '{{what}} no encontrado',
+      notFoundNamed: '{{what}}: no se encontró',
       fieldRequired: '{{field}} es obligatorio',
       duplicate: '{{field}} debe ser único',
       lifecycleFields:
@@ -2982,7 +2988,7 @@ const esES: AppResource = {
     numbering: {
       title: 'Reglas de numeración',
       description:
-        'Prefijo, longitud e inicio de cada número generado; la numeración por categoría se aplica a los dispositivos.',
+        'El valor inicial es el mínimo para el siguiente número. Reducirlo no reinicia la numeración.',
       prefix: 'Prefijo',
       width: 'Longitud',
       start: 'Inicio',

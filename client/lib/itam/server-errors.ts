@@ -149,6 +149,8 @@ const PATTERNS: readonly Pattern[] = [
     key: 'notReceiptField',
     params: ['fields'],
   },
+  // A known whole message ("Software product not found") is matched exactly
+  // before these patterns; an id may be any word, such as a position's name.
   {
     test: /^(\w+) (\S+) not found$/,
     key: 'recordNotFound',
@@ -156,7 +158,7 @@ const PATTERNS: readonly Pattern[] = [
   },
 ];
 
-const KNOWN_FIELD = /^[a-z][A-Za-z]*$/;
+const KNOWN_FIELD = /^[A-Za-z]+$/;
 
 /** Reference fields whose label is not their name without `Id`. */
 const FIELD_LABELS: Readonly<Record<string, string>> = {
@@ -165,11 +167,13 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
 
 function fieldLabel(field: string): string {
   if (!translate || !KNOWN_FIELD.test(field)) return field;
-  // `locationId` reads as its field, 存放位置, the way the form labels it.
+  // `locationId` reads as its field, 存放位置, the way the form labels it;
+  // `Location` in "Location not found" names the same field.
+  const name = field.charAt(0).toLowerCase() + field.slice(1);
   for (const key of [
-    FIELD_LABELS[field],
-    field,
-    field.endsWith('Id') ? field.slice(0, -2) : undefined,
+    FIELD_LABELS[name],
+    name,
+    name.endsWith('Id') ? name.slice(0, -2) : undefined,
   ]) {
     if (!key) continue;
     const label = translate(`fields.${key}`, { defaultValue: '' });
@@ -180,10 +184,16 @@ function fieldLabel(field: string): string {
 
 export function translateServerMessage(message: string): string {
   if (!translate) return message;
-  const exact = translate(`serverErrors.messages.${message}`, {
-    defaultValue: '',
-  });
-  if (exact) return exact;
+  // "person not found" (a holder type) is the same message as "Person not found".
+  for (const known of new Set([
+    message,
+    message.charAt(0).toUpperCase() + message.slice(1),
+  ])) {
+    const exact = translate(`serverErrors.messages.${known}`, {
+      defaultValue: '',
+    });
+    if (exact) return exact;
+  }
   for (const pattern of PATTERNS) {
     const match = pattern.test.exec(message);
     if (!match) continue;

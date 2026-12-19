@@ -27,7 +27,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUserId } from '@/lib/itam/permissions';
-import { useRememberRecord } from '@/lib/itam/search';
+import { recordOrTabTarget } from '@/lib/itam/record-view';
 
 /**
  * The search's state, in the global search plugin's provider around the
@@ -51,6 +51,7 @@ export function GlobalSearchProvider({
 const SHORTCUT = GLOBAL_SEARCH_SHORTCUT;
 
 const SearchDialogBody = lazyChunk(() => import('./global-search-dialog.js'));
+const RememberRecord = lazyChunk(() => import('./remember-record.js'));
 
 /**
  * The search the sidebar opens; the dialog itself is
@@ -64,21 +65,33 @@ const SearchDialogBody = lazyChunk(() => import('./global-search-dialog.js'));
  */
 export function GlobalSearchDialog(): ReactElement | null {
   const search = useGlobalSearch();
-  // A record's detail page counts as opening it, as the drawer does
-  // (record-drawer.tsx).
-  useRememberRecord(useLocation().pathname);
+  const { pathname } = useLocation();
   const [opened, setOpened] = useState(false);
   if (search?.open && !opened) setOpened(true);
-  if (!search || !opened) return null;
+  // A record's detail page counts as opening it, as the drawer does
+  // (record-drawer.tsx); only a record's page loads what that takes
+  // (2026-12-19).
+  const remember =
+    search && recordOrTabTarget(pathname) ? (
+      <ChunkBoundary variant='quiet'>
+        <Suspense fallback={null}>
+          <RememberRecord to={pathname} />
+        </Suspense>
+      </ChunkBoundary>
+    ) : null;
+  if (!search || !opened) return remember;
   return (
-    <ChunkBoundary
-      variant={search.open ? 'floating' : 'quiet'}
-      onClose={() => search.setOpen(false)}
-    >
-      <Suspense fallback={null}>
-        <SearchDialogBody />
-      </Suspense>
-    </ChunkBoundary>
+    <>
+      {remember}
+      <ChunkBoundary
+        variant={search.open ? 'floating' : 'quiet'}
+        onClose={() => search.setOpen(false)}
+      >
+        <Suspense fallback={null}>
+          <SearchDialogBody />
+        </Suspense>
+      </ChunkBoundary>
+    </>
   );
 }
 
