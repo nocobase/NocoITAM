@@ -34,7 +34,7 @@ import {
   type AuditTaskState,
 } from '../../lifecycles/audit-tasks.js';
 import { lifecycleRefusal, boundLifecycleIn } from './lifecycles.js';
-import { today } from './dates.js';
+import { isoDate, today } from './dates.js';
 
 /**
  * Audit tasks and their items. Starting a task snapshots the devices in
@@ -429,6 +429,16 @@ export function createAuditService(dependencies: {
     return decodeRow(item);
   };
 
+  const assertPlannedRange = (start: unknown, end: unknown): void => {
+    const day = (value: unknown) =>
+      value instanceof Date ? isoDate(value) : String(value);
+    if (day(end) < day(start))
+      throw new ValidationError(
+        'plannedEnd is before plannedStart',
+        'plannedEnd',
+      );
+  };
+
   const viewFilter = (view: unknown): ListOptions['filter'] => {
     switch (view) {
       case undefined:
@@ -469,11 +479,7 @@ export function createAuditService(dependencies: {
       assertInputFields(input, conditions.fieldAccess?.input ?? '*');
       if (!input.name?.trim())
         throw new ValidationError('name is required', 'name');
-      if (String(input.plannedEnd) < String(input.plannedStart))
-        throw new ValidationError(
-          'plannedEnd is before plannedStart',
-          'plannedEnd',
-        );
+      assertPlannedRange(input.plannedStart, input.plannedEnd);
       if (!Array.isArray(input.executorIds) || input.executorIds.length === 0)
         throw new ValidationError(
           'At least one executor is required',
@@ -542,6 +548,13 @@ export function createAuditService(dependencies: {
           throw new BusinessRuleError(
             'The scope is fixed once the task started',
             'INVALID_STATUS',
+          );
+        // An edit keeps the creation rule on the range it leaves, so changing
+        // only one end is checked against the other end already stored.
+        if (input.plannedStart !== undefined || input.plannedEnd !== undefined)
+          assertPlannedRange(
+            input.plannedStart ?? task.plannedStart,
+            input.plannedEnd ?? task.plannedEnd,
           );
         const values: Record<string, unknown> = { ...input };
         if (input.scope !== undefined) {
