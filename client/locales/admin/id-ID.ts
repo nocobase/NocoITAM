@@ -107,6 +107,11 @@ const adminIdID: AdminResource = {
     resentLink: 'Tautan baru dibuat; salin untuk mengirimnya sendiri',
     what: 'undangan',
   },
+  permissionCheck: {
+    someFields: '{{count}} dari {{total}} kolom',
+    fieldsTitle: 'Kolom yang dibaca pengguna ini',
+    noFields: 'Tidak ada kolom',
+  },
   pages: {
     itamSettings:
       'Pengaturan: Umum, MDM, Alur, Penerimaan dari surat jalan, Data demo; Panduan bisnis',

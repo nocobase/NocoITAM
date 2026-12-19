@@ -108,7 +108,9 @@ export function createNumberingService(
         .select('nextValue')
         .where('key', '=', key)
         .executeTakeFirst();
-      const value = current ? Number(current.nextValue) : rule.start;
+      const value = current
+        ? Math.max(Number(current.nextValue), rule.start)
+        : rule.start;
       if (current) {
         await query
           .updateTable('numberSequences')

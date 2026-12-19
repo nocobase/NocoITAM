@@ -2970,7 +2970,7 @@ const messages = {
     numbering: {
       title: 'Numbering rules',
       description:
-        'Prefix, width and start of every generated number; per-category numbering applies to devices.',
+        'Start sets the minimum for the next number. Lowering it won’t restart the sequence.',
       prefix: 'Prefix',
       width: 'Width',
       start: 'Start',

@@ -1021,6 +1021,57 @@ describe('repairs, audits and disposals', () => {
     expect((await patch({ scope: { deviceIds: [here.id] } })).status).toBe(422);
   });
 
+  it('refuses an edit that leaves the planned end before the start', async () => {
+    const task = await data<{ id: string }>(
+      await post('audits', {
+        name: 'Planned range',
+        scope: { deviceIds: [(await createDevice()).id] },
+        plannedStart: '2026-12-20',
+        plannedEnd: '2026-12-22',
+        executorIds: ['ann'],
+      }),
+    );
+    const patch = (body: Record<string, unknown>) =>
+      app.request(`/api/itam/audits/${task.id}`, {
+        ...json(body),
+        method: 'PATCH',
+        ...manager,
+      });
+    const stored = async () =>
+      data<{ plannedStart: string; plannedEnd: string }>(
+        await get(`audits/${task.id}`),
+      );
+
+    // Only the end changes: it is checked against the start already stored.
+    const endOnly = await patch({ plannedEnd: '2026-12-10' });
+    expect(endOnly.status).toBe(400);
+    expect(await endOnly.json()).toMatchObject({
+      code: 'VALIDATION',
+      field: 'plannedEnd',
+    });
+    // Only the start changes, past the stored end.
+    expect((await patch({ plannedStart: '2026-12-23' })).status).toBe(400);
+    expect(
+      (await patch({ plannedStart: '2026-12-12', plannedEnd: '2026-12-11' }))
+        .status,
+    ).toBe(400);
+    expect(await stored()).toMatchObject({
+      plannedStart: '2026-12-20',
+      plannedEnd: '2026-12-22',
+    });
+
+    // A valid revision, including a single-day range, is kept.
+    expect((await patch({ plannedEnd: '2026-12-20' })).status).toBe(200);
+    expect(
+      (await patch({ plannedStart: '2026-12-13', plannedEnd: '2026-12-15' }))
+        .status,
+    ).toBe(200);
+    expect(await stored()).toMatchObject({
+      plannedStart: '2026-12-13',
+      plannedEnd: '2026-12-15',
+    });
+  });
+
   it('deletes an audit not started yet rather than cancelling it', async () => {
     await createDevice();
     const created = await post('audits', {

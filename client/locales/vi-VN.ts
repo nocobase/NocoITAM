@@ -2918,7 +2918,7 @@ const viVN: AppResource = {
     numbering: {
       title: 'Quy tắc đánh số',
       description:
-        'Tiền tố, độ dài và số bắt đầu của mọi số được sinh ra; đánh số theo danh mục áp dụng cho thiết bị.',
+        'Giá trị bắt đầu là mức tối thiểu cho số tiếp theo. Giảm giá trị này không làm cho việc đánh số bắt đầu lại.',
       prefix: 'Tiền tố',
       width: 'Độ dài',
       start: 'Bắt đầu',

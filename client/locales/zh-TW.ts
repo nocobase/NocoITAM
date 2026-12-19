@@ -2735,7 +2735,7 @@ const zhTW: AppResource = {
     },
     numbering: {
       title: '編號規則',
-      description: '各類編號的前綴、位數與起始值；依分類區分僅適用於資產',
+      description: '起始值是下一個編號的下限。調低起始值不會讓編號倒退。',
       prefix: '前綴',
       width: '位數',
       start: '起始值',

@@ -26,6 +26,11 @@ function: Stocktakes
     "expected": "Reopening the task shows the revised details."
   },
   {
+    "key": "audits.editDateRange",
+    "title": "An operator moves a planned stocktake's end date before its start",
+    "expected": "Saving is refused with the message that the planned end is before the planned start, and the task keeps its previous planned dates."
+  },
+  {
     "key": "audits.start",
     "title": "An operator starts counting the scoped devices",
     "expected": "The previewed scope becomes a fixed list when counting starts.",

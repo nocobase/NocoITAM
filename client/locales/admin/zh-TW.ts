@@ -101,6 +101,11 @@ const adminZhTW: AdminResource = {
     resentLink: '已產生新連結，請複製後自行寄送',
     what: '邀請',
   },
+  permissionCheck: {
+    someFields: '{{total}} 個欄位中的 {{count}} 個',
+    fieldsTitle: '此使用者可讀取的欄位',
+    noFields: '沒有欄位',
+  },
   pages: {
     itamSettings: '設定：一般、MDM、流程、依送貨單入庫、示範資料；業務指引',
   },
