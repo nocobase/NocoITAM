@@ -53,6 +53,18 @@ function: Roles and permissions
     "permission": true
   },
   {
+    "key": "roles.sharingCreate",
+    "title": "An administrator shares in-stock devices with a user for one operation",
+    "expected": "The Custom Filter lists the device fields, the saved rule appears in the list, and the user can carry out that operation on matching devices but not on others.",
+    "permission": true
+  },
+  {
+    "key": "roles.restrictionsCreate",
+    "title": "An administrator limits which devices a user may reach for one operation",
+    "expected": "The Custom Filter lists the device fields, the saved rule appears in the list, and the user can no longer carry out that operation on devices outside the filter.",
+    "permission": true
+  },
+  {
     "key": "roles.remove",
     "title": "An administrator removes an IT role",
     "expected": "The account loses access provided only by that role.",
