@@ -2,6 +2,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { ChevronsUpDown, X } from 'lucide-react';
 import { Suspense, useState, type ReactElement } from 'react';
 
+import { ChunkBoundary } from '#components/chunk-boundary';
 import { lazyChunk } from '#lib/chunk-reload';
 import { Button } from '@/components/ui/button';
 import {
@@ -136,26 +137,30 @@ export function ReferenceSelect({
         className='w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-80 p-0'
         align='start'
       >
-        <Suspense
-          fallback={
-            <p className='px-3 py-6 text-center text-sm text-muted-foreground'>
-              {t('common.loading')}
-            </p>
-          }
-        >
-          <ReferenceOptions
-            reference={reference}
-            value={value}
-            onChange={onChange}
-            excludeId={excludeId}
-            tree={tree}
-            search={search}
-            onSearchChange={setSearch}
-            onClose={() => changeOpen(false)}
-            onCreate={onCreate}
-            createLabel={createLabel}
-          />
-        </Suspense>
+        {/* A chunk a release removed reloads the page once; after that the
+            reload card shows in the popover and the form keeps its input. */}
+        <ChunkBoundary>
+          <Suspense
+            fallback={
+              <p className='px-3 py-6 text-center text-sm text-muted-foreground'>
+                {t('common.loading')}
+              </p>
+            }
+          >
+            <ReferenceOptions
+              reference={reference}
+              value={value}
+              onChange={onChange}
+              excludeId={excludeId}
+              tree={tree}
+              search={search}
+              onSearchChange={setSearch}
+              onClose={() => changeOpen(false)}
+              onCreate={onCreate}
+              createLabel={createLabel}
+            />
+          </Suspense>
+        </ChunkBoundary>
       </PopoverContent>
     </Popover>
   );

@@ -144,6 +144,10 @@ export default function ReferenceOptions({
   return (
     <Command shouldFilter={false}>
       <CommandInput
+        // The popover moves focus into itself when it opens, before this
+        // chunk has loaded the first time: the search takes it here, so
+        // typing works on the first opening too (2026-12-19).
+        autoFocus
         placeholder={t('common.searchPlaceholder')}
         value={search}
         onValueChange={setSearch}
