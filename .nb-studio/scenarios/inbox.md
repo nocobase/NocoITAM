@@ -13,12 +13,24 @@ function: Inbox and notifications
   {
     "key": "inbox.read",
     "title": "A recipient reads a new notification",
-    "expected": "The selected notification is marked read in the notification list."
+    "expected": "The selected notification is marked read in the notification list. Other recipients’ notifications stay unchanged.",
+    "permission": true
   },
   {
     "key": "inbox.all",
     "title": "A recipient clears unread notifications",
-    "expected": "The reader has no remaining unread notifications after marking all as read."
+    "expected": "The reader has no remaining unread notifications after marking all as read. Other users keep their unread notifications.",
+    "permission": true
+  },
+  {
+    "key": "inbox.markUnread",
+    "title": "A recipient marks a read notification as unread again",
+    "expected": "The notification shows as unread again and the unread count goes up by one."
+  },
+  {
+    "key": "inbox.delete",
+    "title": "A recipient deletes a notification",
+    "expected": "The notification disappears from the inbox and stays gone after the page reloads."
   },
   {
     "key": "inbox.legacy",

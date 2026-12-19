@@ -57,12 +57,14 @@ function: AI form capture
   {
     "key": "capture.formSwitch",
     "title": "An administrator turns off Form capture's Purchasing forms while Asset Steward stays on",
-    "expected": "Without reloading the page, the new purchase order dialog opens as the plain form with no AI organise tab."
+    "expected": "Without reloading the page, the new purchase order dialog opens as the plain form with no AI organise tab. A user without agent configuration access cannot change this setting.",
+    "permission": true
   },
   {
     "key": "capture.formSwitchStewardOff",
     "title": "An administrator turns Asset Steward off while Form capture's Purchasing forms stay on",
-    "expected": "The new purchase order dialog still opens on AI organise."
+    "expected": "The new purchase order dialog still opens on AI organise. A user without agent configuration access cannot turn off Asset Steward.",
+    "permission": true
   }
 ]
 ```

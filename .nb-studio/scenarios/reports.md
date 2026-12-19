@@ -18,7 +18,8 @@ function: Reports
   {
     "key": "reports.ledger",
     "title": "An analyst exports the device ledger",
-    "expected": "The CSV contains the registered device number."
+    "expected": "The CSV contains the registered device number. A user without access to Reports cannot download the ledger.",
+    "permission": true
   },
   {
     "key": "reports.distribution",

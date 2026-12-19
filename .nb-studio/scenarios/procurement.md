@@ -148,7 +148,8 @@ function: Purchase orders
   {
     "key": "procurement.inlineCurrency",
     "title": "The owner changes a draft order's currency in place",
-    "expected": "Picking a currency from the list saves it, and the order shows the new currency."
+    "expected": "Picking a currency from the list saves it, and the order shows the new currency. A user who neither owns nor created the draft cannot change its currency.",
+    "permission": true
   }
 ]
 ```

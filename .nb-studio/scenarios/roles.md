@@ -69,6 +69,45 @@ function: Roles and permissions
     "title": "An administrator removes an IT role",
     "expected": "The account loses access provided only by that role.",
     "permission": true
+  },
+  {
+    "key": "roles.defaultsCreate",
+    "title": "An administrator adds a default access scope",
+    "expected": "The scope appears under Default access, and a user holding the operation reaches the records it adds.",
+    "permission": true
+  },
+  {
+    "key": "roles.defaultsEdit",
+    "title": "An administrator changes a default access scope",
+    "expected": "Reopening the scope shows the changed operations and data scope."
+  },
+  {
+    "key": "roles.defaultsDelete",
+    "title": "An administrator removes a default access scope",
+    "expected": "The scope leaves the Default access list, and the records it added are no longer reachable through it.",
+    "permission": true
+  },
+  {
+    "key": "roles.sharingEdit",
+    "title": "An administrator changes a sharing rule",
+    "expected": "The sharing rule list shows the rule's changed sentence and reason."
+  },
+  {
+    "key": "roles.sharingDelete",
+    "title": "An administrator removes a sharing rule",
+    "expected": "The rule leaves the list, and the people it named lose the access it gave.",
+    "permission": true
+  },
+  {
+    "key": "roles.restrictionsEdit",
+    "title": "An administrator changes a restriction rule",
+    "expected": "The restriction rule list shows the rule's changed sentence and reason."
+  },
+  {
+    "key": "roles.restrictionsDelete",
+    "title": "An administrator removes a restriction rule",
+    "expected": "The rule leaves the list, and the people it limited reach again what their roles allow.",
+    "permission": true
   }
 ]
 ```

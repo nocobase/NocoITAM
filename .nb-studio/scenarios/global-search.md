@@ -11,14 +11,15 @@ function: Global search
     "permission": true
   },
   {
-    "key": "globalSearch.page",
-    "title": "A user finds a page by name",
-    "expected": "Selecting a matching page opens its destination."
+    "key": "globalSearch.openRecord",
+    "title": "A user opens a record from the search results",
+    "expected": "Selecting a matching record in its group opens that record in a drawer on the current page, without leaving it."
   },
   {
     "key": "globalSearch.command",
     "title": "A user starts a new record from search",
-    "expected": "The creation form opens for the selected record type."
+    "expected": "The creation form opens for the selected record type. Users without create permission for that record type do not see its creation command.",
+    "permission": true
   },
   {
     "key": "globalSearch.commandSameList",
@@ -28,7 +29,8 @@ function: Global search
   {
     "key": "globalSearch.filterGroup",
     "title": "A user narrows search results to one group and searches for other words",
-    "expected": "With a group chip picked, the list and every chip count show only matches for the words now typed, never rows or counts from the earlier words."
+    "expected": "With a group chip picked, the list and every chip count show only matches for the words now typed, never rows or counts from the earlier words. The counts exclude records the reader cannot access.",
+    "permission": true
   },
   {
     "key": "globalSearch.askedQuestionListed",

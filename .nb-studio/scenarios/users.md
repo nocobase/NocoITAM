@@ -68,6 +68,14 @@ function: User administration
     "key": "users.invite",
     "title": "A recipient accepts an emailed invitation",
     "expected": "The invitation opens registration for the invited address.",
+    "permission": true,
+    "requires": ["mail"]
+  },
+  {
+    "key": "users.resend",
+    "title": "An administrator resends a pending invitation",
+    "expected": "The invitation stays pending with a new sending time, and the invited address receives the invitation again.",
+    "permission": true,
     "requires": ["mail"]
   },
   {
