@@ -31,7 +31,7 @@ function: Roles and permissions
   {
     "key": "roles.check",
     "title": "An administrator inspects configured access",
-    "expected": "The permission check shows the selected identity's applicable grants.",
+    "expected": "The permission check shows the selected identity's applicable grants, including the pages they open and the data tables they read, with the fields a field-limited read reaches.",
     "permission": true
   },
   {

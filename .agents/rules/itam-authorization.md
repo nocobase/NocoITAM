@@ -231,3 +231,18 @@ key>', ns: 'itam' }`, the way the plugin's own 成员 and 系统管理员 are
   storage, and apply the seed before reopening traffic. Recovery needs the
   coordinated database backup and old packages. Never recreate a wildcard
   Member assignment; the initialization safety test now rejects it too.
+
+- **Permission check copy (2026-12-18):** The plugin's inspector catalogue
+  (Authorization beta.46) lists no `main.*` Collection and leaves the page
+  subsection empty, so All permissions and Check one showed only business
+  operations. The application ejects the check page
+  (`client/overrides/@nocobase/app-plugin-authorization/settings/permission-check.tsx`,
+  content in `client/pages/settings/permission-check/`) and the inspector
+  options route. The route adds the registered Collections with their own
+  non-relation fields (`withRegisteredCollections()` in
+  `server/providers/authorization-options.ts`, its own `inspector` cache key;
+  the role editor's reading is unchanged). The page fills the page subsection
+  from `pagePermissionResources()` and shows the fields a field-limited read
+  reaches. Decisions are still the plugin's. On an Authorization upgrade,
+  merge the plugin's `permission-check-content.tsx` into the copy, and drop
+  both overrides once the plugin lists these itself.

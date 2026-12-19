@@ -44,7 +44,6 @@ import {
 } from '#components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '#components/ui/tabs';
 import {
-  AUTHORIZATION_NAMESPACE,
   authorizationSettingsToken,
   useAuthorizationClient,
   type AuthorizationDecision,
@@ -74,10 +73,9 @@ import {
   type PageResource,
   type ScopeDetail,
 } from './model.js';
+import { SettingsError, SettingsLoading } from './feedback.js';
 import {
   RULE_KINDS,
-  SettingsError,
-  SettingsLoading,
   useLocalizedText,
   type DataRule,
   type DataRuleKind,
@@ -268,7 +266,7 @@ function UserPicker({
   readonly value: string;
   readonly onChange: (id: string | undefined) => void;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const text = useLocalizedText();
   const authz = useAuthorizationClient();
   const [chosen, setChosen] = useState<SubjectOption>();
@@ -380,6 +378,7 @@ function UserPicker({
         <ul className='max-h-72 divide-y overflow-y-auto rounded-lg border'>
           {result.items.map((item) => (
             <li key={item.id}>
+              {/* ui-component-exception: kept as the Authorization plugin draws it, so the copied page matches the plugin's other tabs */}
               <button
                 type='button'
                 className='flex w-full flex-col items-start px-3 py-2 text-start hover:bg-muted'
@@ -421,7 +420,7 @@ function UserAccess({
   readonly action: string;
   readonly onPick: (resource: string, action: string) => void;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const text = useLocalizedText();
   const authz = useAuthorizationClient();
   const [configured, setConfigured] = useState<ConfiguredAccess>();
@@ -469,6 +468,7 @@ function UserAccess({
           <ul className='flex flex-wrap gap-1.5' data-slot='checked-roles'>
             {configured.sets.map((set) => (
               <li key={set.key}>
+                {/* ui-component-exception: kept as the Authorization plugin draws it, so the copied page matches the plugin's other tabs */}
                 <Badge variant='secondary'>{roleTitle(set.key)}</Badge>
               </li>
             ))}
@@ -507,7 +507,7 @@ function UserAccess({
 function useSourceLabel(
   roleTitle: (key: string) => string,
 ): (decision: AuthorizationDecision) => string {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   return (decision) => {
     const sources = matchedSources(decision);
     const roles = sources
@@ -540,7 +540,7 @@ function AllPermissions({
   readonly catalog: AuthorizationOptionsResponse;
   readonly roleTitle: (key: string) => string;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const text = useLocalizedText();
   const authz = useAuthorizationClient();
   const source = useSourceLabel(roleTitle);
@@ -673,7 +673,7 @@ function FieldsBadge({
   readonly decision: AuthorizationDecision;
   readonly catalog: AuthorizationOptionsResponse;
 }): ReactElement | null {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const fields = readableFields(decision);
   if (!fields) return null;
   const counts = fieldCount(collection, fields, catalog);
@@ -707,7 +707,7 @@ function FieldList({
 }: {
   readonly fields: readonly string[];
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   return fields.length ? (
     <ul
       className='flex flex-wrap gap-1 text-xs'
@@ -736,7 +736,7 @@ function ScopeBadge({
   readonly catalog: AuthorizationOptionsResponse;
   readonly roleTitle: (key: string) => string;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const text = useLocalizedText();
   const details = scopeDetails(decision, {
     $empty: t('settings.permissionFilter.operators.$empty'),
@@ -744,7 +744,11 @@ function ScopeBadge({
     $includes: t('settings.permissionFilter.operators.$includes'),
   });
   const label = t('settings.permissionCheck.withinScope');
-  if (!details.length) return <Badge variant='outline'>{label}</Badge>;
+  if (!details.length)
+    return (
+      // ui-component-exception: kept as the Authorization plugin draws it, so the copied page matches the plugin's other tabs
+      <Badge variant='outline'>{label}</Badge>
+    );
   const tableTitle = (name: string): string => {
     const found = catalog.collections.find(
       (collection) => collection.name === name,
@@ -839,7 +843,7 @@ function CheckOne({
   readonly action: string;
   readonly onPick: (resource: string, action: string) => void;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const text = useLocalizedText();
   const authz = useAuthorizationClient();
   const resources = useMemo(() => checkResources(catalog), [catalog]);
@@ -996,7 +1000,7 @@ function Verdict({
   readonly holders: readonly AuthorizationSubject[];
   readonly credential?: ConfiguredCredential | undefined;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const text = useLocalizedText();
   const allowed = decision.effect !== 'deny';
   const fields = readableFields(decision);
@@ -1009,13 +1013,14 @@ function Verdict({
   const rolesPath = useResolvedPath('../roles').pathname;
   return (
     <div className='flex flex-col gap-4'>
+      {/* Application change (ITAM, 2026-12-18): the allowed verdict in the theme's primary tone, not a fixed green. */}
       <div
         role='status'
         data-slot='permission-verdict'
         data-effect={decision.effect}
         className={
           allowed
-            ? 'flex items-center gap-2 rounded-lg border border-emerald-600/30 bg-emerald-600/10 px-4 py-3 font-medium'
+            ? 'flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-medium'
             : 'flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 font-medium text-destructive'
         }
       >
@@ -1091,6 +1096,7 @@ function Verdict({
         ))}
       </ol>
       <details className='text-sm'>
+        {/* ui-component-exception: kept as the Authorization plugin draws it, so the copied page matches the plugin's other tabs */}
         <summary className='cursor-pointer text-muted-foreground'>
           {t('settings.permissionCheck.reasons')}
         </summary>
@@ -1112,7 +1118,7 @@ function CredentialSummary({
 }: {
   readonly credential: ConfiguredCredential;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const actions = (credential.permissions ?? []).reduce(
     (total, grant) => total + grant.actions.length,
     0,
@@ -1173,7 +1179,7 @@ function CredentialStep({
   readonly resource: CheckResource;
   readonly action: string;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   if (credential.state !== 'active')
     return <>{t(`settings.permissionCheck.key.${credential.state}`)}</>;
   if (credential.permissions === null)
@@ -1222,7 +1228,7 @@ function ScopeRecords({
   readonly scope: string;
   readonly value: unknown;
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const authz = useAuthorizationClient();
   const ids = useMemo(() => {
     if (!value || typeof value !== 'object') return undefined;
@@ -1372,7 +1378,7 @@ function RuleStep({
   readonly action: string;
   readonly holders: readonly AuthorizationSubject[];
 }): ReactElement {
-  const { t } = useTranslation(AUTHORIZATION_NAMESPACE);
+  const { t } = useTranslation('@nocobase/app-plugin-authorization');
   const text = useLocalizedText();
   const api = useApiClient();
   const rulesPath = useResolvedPath('../default-access').pathname;
