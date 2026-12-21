@@ -3789,13 +3789,14 @@ const idID: AppResource = {
     triggers: 'Berjalan otomatis',
     assistant: {
       models: 'Model yang tersedia',
-      modelsAll: 'Semua model yang diaktifkan',
       modelsHint:
-        'Percakapan bisa menjawab dengan model ini. Tanpa pilihan, semua model dari layanan yang diaktifkan ditawarkan, termasuk yang ditambahkan nanti.',
+        'Percakapan bisa menjawab dengan model ini. Pilihannya adalah model chat dari layanan yang diaktifkan.',
+      modelsRequired: 'Pilih setidaknya satu model.',
       noModels: 'Tidak ada model yang cocok',
       defaultModel: 'Model bawaan',
-      defaultHint: 'Percakapan baru dimulai dengan model ini.',
-      auto: 'Otomatis ({{model}})',
+      defaultHint:
+        'Percakapan baru dimulai dengan model ini; bisa diganti di dalam percakapan.',
+      auto: 'Otomatis (yang pertama tersedia)',
     },
     setup: {
       defaultModel: 'Bawaan ({{model}})',

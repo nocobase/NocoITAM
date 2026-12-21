@@ -37,6 +37,7 @@ import { databaseManagerToken } from '@nocobase/db';
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { idGeneratorToken } from '@nocobase/app-server/id-generator';
 import { assistantBinding } from '../itam-agents/assistant-binding.js';
+import { startingModel } from '../itam-agents/chat-agents.js';
 import {
   ServiceProvider,
   type ServiceContainer,
@@ -730,6 +731,10 @@ export default class ItamProvider extends ServiceProvider<Application> {
           binding: async (userId) =>
             container.has(agentsToken)
               ? assistantBinding(container.resolve(agentsToken), userId)
+              : null,
+          model: async () =>
+            container.has(agentsToken)
+              ? startingModel(container.resolve(agentsToken))
               : null,
           nextId: () => container.resolve(idGeneratorToken).generateString(),
         },

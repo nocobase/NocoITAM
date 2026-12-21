@@ -42,7 +42,6 @@ describe('the demo’s Asset Steward conversations', () => {
         tool: [],
         skill: [],
         toolVersions: {},
-        model: ['deepseek/deepseek-flash'],
         agentId: 'online',
       },
       call: null,
@@ -142,6 +141,10 @@ describe('the demo’s Asset Steward conversations', () => {
       conversations: {
         plans: resolve(planServiceToken),
         binding: async () => (withAgents ? binding : null),
+        model: async () => ({
+          modelService: 'deepseek',
+          model: 'deepseek-flash',
+        }),
         nextId: () => String(900_000_000 + (ids += 1)),
       },
     });

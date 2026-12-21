@@ -154,7 +154,7 @@ describe('Asset Steward’s tools', () => {
     await app.destroy();
   });
 
-  it('gives every native conversation the tools, the chat models with the default first, and the instructions', async () => {
+  it('gives every native conversation the tools and the instructions, its model left to its Chat Agent', async () => {
     expect([...tools.keys()].sort()).toEqual(Object.values(ITAM_TOOLS).sort());
     if (!scope) throw new Error('no global scope');
     const given = await scope();
@@ -163,7 +163,7 @@ describe('Asset Steward’s tools', () => {
     expect(given.tool).toEqual(Object.values(ITAM_TOOLS));
     expect(given).not.toHaveProperty('webSearch');
     expect(given.systemPromptTemplate).toContain('`webSearch` tool');
-    expect(given.model).toEqual(['cloud/large', 'cloud/small']);
+    expect(given).not.toHaveProperty('model');
     expect(given.systemPromptTemplate).toContain(
       'Laptops are replaced every four years.',
     );

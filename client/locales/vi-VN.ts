@@ -3746,13 +3746,14 @@ const viVN: AppResource = {
     triggers: 'Tự động chạy',
     assistant: {
       models: 'Mô hình khả dụng',
-      modelsAll: 'Tất cả mô hình đã bật',
       modelsHint:
-        'Cuộc trò chuyện có thể trả lời bằng các mô hình này. Nếu không chọn, mọi mô hình của các dịch vụ đã bật đều được cung cấp, kể cả mô hình thêm sau.',
+        'Cuộc trò chuyện có thể trả lời bằng các mô hình này. Có thể chọn trong các mô hình trò chuyện của dịch vụ đã bật.',
+      modelsRequired: 'Chọn ít nhất một mô hình.',
       noModels: 'Không có mô hình phù hợp',
       defaultModel: 'Mô hình mặc định',
-      defaultHint: 'Cuộc trò chuyện mới bắt đầu với mô hình này.',
-      auto: 'Tự động ({{model}})',
+      defaultHint:
+        'Cuộc trò chuyện mới bắt đầu với mô hình này; có thể đổi trong cuộc trò chuyện.',
+      auto: 'Tự động (mô hình khả dụng đầu tiên)',
     },
     setup: {
       defaultModel: 'Mặc định ({{model}})',

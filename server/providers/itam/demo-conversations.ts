@@ -2,6 +2,7 @@ import type { DatabaseManager } from '@nocobase/db';
 
 import { addDays } from './dates.js';
 import type { PlanService } from './plans.js';
+import type { ModelRef } from './ai-setup.js';
 
 /**
  * Asset Steward conversations the demo comes with (2026-10-25): real
@@ -87,6 +88,8 @@ export interface DemoConversations {
    * the Agents plugin is not there.
    */
   binding(userId: string): Promise<Json | null>;
+  /** The model a new conversation starts on (`startingModel`). */
+  model(): Promise<ModelRef | null>;
   /** A conversation or message id, of the kind the plugin makes. */
   nextId(): string;
 }
@@ -345,10 +348,8 @@ export async function seedDemoConversations(options: {
     : null;
   if (!binding) return;
   const values = await lookups(database, set, options.today);
-  // The model a conversation starts on (the Agents page's default), as the
-  // scope gives it: the plugin's Chat Agents are left as they are, as
-  // NocoCRM leaves them (2026-12-11).
-  const model = modelOf(binding);
+  // The default Chat Agent's; the demo changes none of them.
+  const model = await conversations.model();
   const query = database.query();
   const now = Date.now();
   const entries = set.conversations.flatMap((fixture) =>
@@ -376,7 +377,7 @@ export async function seedDemoConversations(options: {
         userId,
         agentId: '0',
         mode: 'online',
-        modelService: model?.service ?? null,
+        modelService: model?.modelService ?? null,
         model: model?.model ?? null,
         fallbackFromAgentId: null,
         title: firstQuestion.slice(0, 200),
@@ -566,17 +567,4 @@ async function proposePlan(
     // The plan service refused it (a step no longer applies): the answer
     // still reads, without a card.
   }
-}
-
-/** The model a binding names first, as the conversation's columns hold it. */
-function modelOf(
-  binding: Json,
-): { service: string; model: string } | undefined {
-  const config = (binding as { onlineAgent?: { config?: { model?: Json } } })
-    .onlineAgent?.config;
-  const models: unknown = config?.model;
-  const first: unknown = Array.isArray(models) ? models[0] : undefined;
-  if (typeof first !== 'string' || !first.includes('/')) return undefined;
-  const [service = '', ...rest] = first.split('/');
-  return { service, model: rest.join('/') };
 }

@@ -220,17 +220,12 @@ export interface WorkSetup {
 /** Asset Steward's setup (`GET /itam/agents/assistant`). */
 export interface AssistantSetup {
   readonly enabled: boolean;
-  /** The models picked, as `service/model`; empty for every one. */
-  readonly models: readonly string[];
-  readonly defaultModel: string | null;
-  /** Every chat model to pick from. */
+  /** Every chat model of the enabled services, for the works to choose from. */
   readonly catalog: readonly {
     readonly key: string;
     readonly serviceTitle: string;
     readonly label: string;
   }[];
-  /** The models offered now, the default first. */
-  readonly offered: readonly string[];
 }
 
 const keys = {
@@ -325,16 +320,12 @@ export function useAssistantSetup(
 }
 
 /**
- * Saves Asset Steward's setup. The AI status (its switch) is read again.
+ * Switches Asset Steward. The AI status is read again.
  */
 export function useSaveAssistant(): UseMutationResult<
   unknown,
   Error,
-  {
-    readonly enabled?: boolean;
-    readonly models?: readonly string[];
-    readonly defaultModel?: string | null;
-  }
+  { readonly enabled: boolean }
 > {
   const api = useApi();
   const client = useQueryClient();

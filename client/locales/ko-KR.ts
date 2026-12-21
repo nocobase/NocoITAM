@@ -3712,13 +3712,13 @@ const koKR: AppResource = {
     triggers: '자동 실행',
     assistant: {
       models: '사용 가능한 모델',
-      modelsAll: '사용 설정된 모든 모델',
       modelsHint:
-        '대화는 이 모델들로 답할 수 있습니다. 선택하지 않으면 사용 설정된 서비스의 모든 모델이 제공되며, 나중에 추가된 모델도 포함됩니다.',
+        '대화는 이 모델들로 답합니다. 사용 설정된 모델 서비스의 채팅 모델 중에서 선택합니다.',
+      modelsRequired: '모델을 하나 이상 선택하세요.',
       noModels: '일치하는 모델이 없습니다',
       defaultModel: '기본 모델',
-      defaultHint: '새 대화는 이 모델로 시작합니다.',
-      auto: '자동({{model}})',
+      defaultHint: '새 대화는 이 모델로 시작하며, 대화 중에 바꿀 수 있습니다.',
+      auto: '자동(사용 가능한 첫 번째 모델)',
     },
     setup: {
       defaultModel: '기본({{model}})',

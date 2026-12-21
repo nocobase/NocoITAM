@@ -18,15 +18,13 @@ import type { ReadingTask } from './ai-reading.js';
 
 /**
  * How ITAM's AI is set up on the Agents page (`/agents`, 2026-12-11, after
- * NocoCRM's): Asset Steward's switch, the bottom ask box's switch, and the
- * models its conversations may answer with; and for each work agent the
- * model it asks, the skills its runs follow and its instructions. Kept in
+ * NocoCRM's): Asset Steward's switch, and for each work agent the model it
+ * asks, the skills its runs follow and its instructions. Kept in
  * `itamSettings` rows the settings service does not read, as the agents'
  * switches are (agent-switches.ts).
  *
- * The models chosen here reach the plugin through Asset Steward's scope
- * (`assistantModels`), as NocoCRM's do: ITAM creates, renames or switches no
- * Chat Agent (2026-12-11; it did for part of that day).
+ * The models Asset Steward's conversations may answer with are not here but
+ * the plugin's Chat Agents (2026-12-21, itam-agents/chat-agents.ts).
  */
 
 export type ModelRef = {
@@ -80,28 +78,37 @@ function catalogModels(services: readonly ModelService[]): ChatModel[] {
 
 const ASSISTANT = 'ai-assistant';
 
-export interface AssistantSetting {
-  /** Whether Asset Steward answers at all; off, no conversation starts. */
-  readonly enabled: boolean;
-  /** The models picked, as `service/model`; empty for every one. */
-  readonly models: readonly string[];
-  /** The one a new conversation starts on; null for the first offered. */
-  readonly defaultModel: string | null;
+/** Whether Asset Steward is switched on; off, no conversation starts. */
+export async function assistantOn(database: DatabaseManager): Promise<boolean> {
+  const value = await readMarker(database, ASSISTANT).catch(() => null);
+  return value?.enabled !== false;
 }
 
-export async function assistantSetting(
-  database: DatabaseManager,
-): Promise<AssistantSetting> {
-  const value = ((await readMarker(database, ASSISTANT).catch(() => null)) ??
-    {}) as Partial<Record<keyof AssistantSetting, unknown>>;
+/**
+ * The models picked for Asset Steward before 2026-12-21, as `service/model`
+ * (empty for every one), and the default: read once, to become Chat Agents.
+ */
+export async function assistantModels(database: DatabaseManager): Promise<{
+  readonly models: readonly string[];
+  readonly defaultModel: string | null;
+}> {
+  const value = (await readMarker(database, ASSISTANT)) ?? {};
   return {
-    enabled: value.enabled !== false,
     models: Array.isArray(value.models)
       ? value.models.filter((key): key is string => typeof key === 'string')
       : [],
     defaultModel:
       typeof value.defaultModel === 'string' ? value.defaultModel : null,
   };
+}
+
+/** Switches Asset Steward, keeping the rest of its row as it is. */
+export async function switchAssistant(
+  database: DatabaseManager,
+  enabled: boolean,
+): Promise<void> {
+  const current = await readMarker(database, ASSISTANT);
+  await writeSetting(database, ASSISTANT, { version: 1, ...current, enabled });
 }
 
 async function writeSetting(
@@ -111,93 +118,6 @@ async function writeSetting(
 ): Promise<void> {
   if (!(await claimMarker(database, key, value)))
     await writeMarker(database, key, value);
-}
-
-/** Whether Asset Steward is switched on. */
-export async function assistantOn(database: DatabaseManager): Promise<boolean> {
-  return (await assistantSetting(database)).enabled;
-}
-
-/**
- * The models a conversation is offered now, the one it starts on first:
- * those picked that an enabled service still offers, in the services'
- * order, else every one; the default first while it is among them, else
- * the system's default chat model.
- */
-export function offeredModels(
-  all: readonly string[],
-  setting: Pick<AssistantSetting, 'models' | 'defaultModel'>,
-  systemDefault: string | null = null,
-): string[] {
-  const picked = all.filter((key) => setting.models.includes(key));
-  const models = picked.length ? picked : [...all];
-  const first =
-    [setting.defaultModel, systemDefault].find(
-      (key): key is string => key !== null && models.includes(key),
-    ) ?? null;
-  return first ? [first, ...models.filter((key) => key !== first)] : models;
-}
-
-/** The system's default chat model, as `service/model`; null without one. */
-async function systemDefault(agents: Agents): Promise<string | null> {
-  try {
-    const chat = (await agents.models.services.defaults()).effectiveChat;
-    return chat ? modelKeyOf(chat) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The models Asset Steward's conversations may answer with, the default first. */
-export async function assistantModels(
-  agents: Agents,
-  database: DatabaseManager | null,
-): Promise<string[]> {
-  // No catalog, no model: the conversation then says so, as before.
-  const all = (await chatModels(agents).catch(() => [])).map(modelKeyOf);
-  const setting = database
-    ? await assistantSetting(database)
-    : { models: [], defaultModel: null };
-  return offeredModels(all, setting, await systemDefault(agents));
-}
-
-export type AssistantInput = Partial<AssistantSetting>;
-
-/**
- * An administrator's change. A model no enabled service offers is refused,
- * and so is a default outside the models picked.
- */
-export async function saveAssistant(
-  agents: Agents | null,
-  database: DatabaseManager,
-  input: AssistantInput,
-): Promise<
-  | { readonly invalid: 'models' | 'defaultModel' }
-  | { readonly setting: AssistantSetting }
-> {
-  const current = await assistantSetting(database);
-  const next: AssistantSetting = {
-    enabled: input.enabled ?? current.enabled,
-    models: input.models ? [...new Set(input.models)] : current.models,
-    defaultModel:
-      input.defaultModel === undefined
-        ? current.defaultModel
-        : input.defaultModel,
-  };
-  const modelsChanged =
-    input.models !== undefined || input.defaultModel !== undefined;
-  if (modelsChanged) {
-    const all = agents ? (await chatModels(agents)).map(modelKeyOf) : [];
-    if (next.models.some((key) => !all.includes(key)))
-      return { invalid: 'models' };
-    if (
-      next.defaultModel &&
-      !(next.models.length ? next.models : all).includes(next.defaultModel)
-    )
-      return { invalid: 'defaultModel' };
-  }
-  await writeSetting(database, ASSISTANT, { version: 1, ...next });
-  return { setting: next };
 }
 
 // ---------------------------------------------------------------------------

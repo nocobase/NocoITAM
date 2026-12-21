@@ -3522,13 +3522,13 @@ const zhTW: AppResource = {
     triggers: '自動觸發',
     assistant: {
       models: '可用模型',
-      modelsAll: '全部已啟用的模型',
       modelsHint:
-        '對話可以用這些模型回答。不選時提供所有已啟用服務的模型，之後新加的也會自動提供。',
+        '對話可以用這些模型回答。可選的是已啟用模型服務裡的對話模型。',
+      modelsRequired: '請至少選擇一個模型。',
       noModels: '沒有符合的模型',
       defaultModel: '預設模型',
-      defaultHint: '新對話預設使用它。',
-      auto: '自動（{{model}}）',
+      defaultHint: '新對話預設使用它，對話中可以切換。',
+      auto: '自動（第一個可用的模型）',
     },
     setup: {
       defaultModel: '預設（{{model}}）',

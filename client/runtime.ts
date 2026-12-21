@@ -15,8 +15,8 @@ import { userMenuItemOverrides, userMenuItems } from './user-menu.js';
 // Application change: the Agents plugin's Runtimes settings page lists
 // only the runners, and ITAM connects none (Asset Steward and the work
 // agents are ITAM's own). Its Agent page is left out too (2026-12-11, shown
-// for part of that day): the Agents page (/agents) picks Asset Steward's
-// models, which reach the chat through its scope, as NocoCRM's do.
+// for part of that day): Asset Steward's page (/agents/assistant) picks its
+// models, which are the plugin's Chat Agents (2026-12-21), as NocoCRM's does.
 const excludedRouteIds = [
   '@nocobase/app-plugin-agents:agents',
   '@nocobase/app-plugin-agents:runtimes',

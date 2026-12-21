@@ -172,13 +172,8 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `useChatController().submissions` as the composer does and resolves with
   the conversation's id. It answers with the reader's own choice on the
   panel — the Chat Agent picked, last used (`newAgentId`, `lastAgentId`)
-  or their default — while Asset Steward may answer with that model, else
-  Asset Steward's default from the Agents page (`stewardModel`, with the
-  models `/itam/ai/status` returns, default first), else the default chat
-  model when there is no catalog (2026-12-11). The team's default Chat
-  Agent does not override Asset Steward's default, and a model outside
-  Asset Steward's is never sent: the plugin refuses it ("outside this
-  configuration"). A model picked
+  or their default, the team's behind it — else the first Chat Agent, else
+  the default chat model when there is none (2026-12-21). A model picked
   in the panel's composer without a Chat Agent is the panel's own and is
   not followed. An ask box floats
   at the bottom of the main column (`AssistantDock` in
@@ -225,9 +220,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
 - **The web** (2026-10-20; the Agents plugin's native web search since
   2026-12-10, as NocoCRM): ITAM keeps no search of its own. Asset Steward
   searches with the plugin's `webSearch` tool, in a conversation created
-  with `webSearch` on. Because the global scope gives Asset Steward's
-  models, the plugin does not apply a Chat Agent's own web-search setting,
-  so ITAM's client sends it, as the plugin's own panel does:
+  with `webSearch` on. The plugin applies a Chat Agent's own web-search
+  setting only to conversations from its own panel, so ITAM's client sends
+  it, as that panel does:
   `useWebSearchFor` (`client/lib/itam/ai-chat.tsx`) is on when the model
   can search (`capabilities.webSearch`) and its Chat Agent may
   (`agent.webSearch`, on for new Chat Agents whose model can search), for
@@ -765,19 +760,25 @@ document-text`, which reads only a file uploaded within the hour and
   30-day runs and acceptance and its last run; a banner while no model
   answers. Switching and setting up need `itam.settings` update
   (`useCanSetUpAi`); 业务指导 is for those alone too.
-- **资产管家's models** (`server/providers/itam/ai-setup.ts`): the
-  `ai-assistant` marker keeps `enabled`, the `models` picked (empty for
-  every chat model of the enabled services, read from
-  `agents.models.gateway.catalog('chat')`) and the `defaultModel`. The
-  global scope gives `offeredModels` (the default first, else the system's
-  default chat model) and throws `ASSISTANT_SWITCHED_OFF` while it is off;
-  its tools refuse too. As NocoCRM's, ITAM creates, renames and switches no
-  Chat Agent: the models reach the chat through the scope alone, and the
-  plugin's Chat Agents keep the names it gives them (by model). For part of
-  2026-12-11 saving synced them (`syncChatAgents`) and the demo named the
-  default's 资产管家; both went. The plugin's own Agent page
-  (`/settings/agents`) is hidden (`excludedRouteIds` in `client/runtime.ts`),
-  as NocoCRM hides it.
+- **资产管家's models are the plugin's Chat Agents**, one per model
+  (2026-12-21, as NocoCRM's), and nothing else records them. Its page picks
+  them (`useAssistantModels`, `client/lib/itam/assistant-models.ts`) through
+  the plugin's own routes, for whoever holds `agents.agents` manage: a model
+  picked is its Chat Agent added or enabled, one let go is it disabled, the
+  default is the team's default agent, saved in that order; at least one
+  stays. The choices come from `settings/agents/models`, as `useChatModels`
+  answers only with models that have a Chat Agent. The global scope names no
+  model, so the Chat Agent decides. Until then ITAM kept `models` and
+  `defaultModel` in the `ai-assistant` marker and gave them through the
+  scope, so a model picked without a Chat Agent was not in the panel's list,
+  and one let go was listed and refused. `provisionChatAgents`
+  (`server/providers/itam-agents/chat-agents.ts`) converts that choice once
+  at start (the `agents-chat-models` marker; none picked meant every model),
+  and gives the models of a service `config.yml` creates theirs. A Demo Mode
+  deployment converts nothing. The marker now keeps `enabled` alone, and the
+  scope throws `ASSISTANT_SWITCHED_OFF` while it is off; its tools refuse
+  too. The plugin's own Agent page (`/settings/agents`) is hidden
+  (`excludedRouteIds` in `client/runtime.ts`), as NocoCRM hides it.
   Switched off, the ask box, the header button and every AI shortcut
   (`useItamAi().available`) hide; the forms do not (below).
 - **A work's setup** (the `ai-work-agents` marker, by work): the model

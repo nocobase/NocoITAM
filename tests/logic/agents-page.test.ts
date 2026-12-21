@@ -1,4 +1,3 @@
-import type { Agent } from '@nocobase/app-plugin-agents/shared/agents';
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,8 +6,7 @@ import { agentRunServiceToken } from '../../server/providers/itam/agent-runs.js'
 import { aiRoutes } from '../../server/routes/itam/ai.js';
 import { agentOn } from '../../server/providers/itam/agent-switches.js';
 import {
-  assistantSetting,
-  offeredModels,
+  assistantOn,
   workSettings,
 } from '../../server/providers/itam/ai-setup.js';
 import { workInstructions } from '../../server/providers/itam-agents/work-agents.js';
@@ -16,55 +14,13 @@ import { agentRoutes } from '../../server/routes/itam/agents.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
 
 /**
- * The Agents page (2026-12-11, after NocoCRM's): the models Asset Steward's
- * conversations are offered and the Chat Agents that follow them, a work's
- * model, skills and instructions, and 表单整理's switches by form — all an
- * administrator's.
+ * The Agents page (2026-12-11, after NocoCRM's): Asset Steward's switch, a
+ * work's model, skills and instructions, and 表单整理's switches by form — all
+ * an administrator's. Asset Steward's models are the plugin's Chat Agents
+ * (chat-agents.test.ts).
  */
 
-describe('offeredModels', () => {
-  const all = ['cloud/small', 'cloud/large', 'local/qwen'];
-  it('offers every model until some are picked, the default first', () => {
-    expect(
-      offeredModels(all, { models: [], defaultModel: null }, 'cloud/large'),
-    ).toEqual(['cloud/large', 'cloud/small', 'local/qwen']);
-    expect(
-      offeredModels(
-        all,
-        { models: ['local/qwen', 'cloud/small'], defaultModel: 'local/qwen' },
-        'cloud/large',
-      ),
-    ).toEqual(['local/qwen', 'cloud/small']);
-  });
-  it('drops a model no service offers any more and a default outside', () => {
-    expect(
-      offeredModels(
-        all,
-        { models: ['gone/old', 'cloud/small'], defaultModel: 'gone/old' },
-        'cloud/large',
-      ),
-    ).toEqual(['cloud/small']);
-  });
-});
-
 function fakeAgents() {
-  const agents: Agent[] = [
-    {
-      id: 'chat-small',
-      name: 'Asset Steward',
-      description: 'old',
-      status: 'enabled',
-      revision: 1,
-      chat: {
-        modelService: 'cloud',
-        model: 'small',
-        effort: null,
-        webSearch: false,
-      },
-    } as Agent,
-  ];
-  const calls: string[] = [];
-  let defaultAgentId: string | null = null;
   const fake = {
     models: {
       gateway: {
@@ -99,65 +55,8 @@ function fakeAgents() {
         { id: 's-other', slug: 'other', name: 'other' },
       ],
     },
-    agents: {
-      list: async () => agents,
-      createChatAgents: async (input: {
-        modelService: string;
-        agents: readonly { model: string }[];
-      }) => {
-        for (const item of input.agents) {
-          calls.push(`create ${input.modelService}/${item.model}`);
-          agents.push({
-            id: `chat-${item.model}`,
-            name: item.model,
-            description: null,
-            status: 'enabled',
-            revision: 1,
-            chat: {
-              modelService: input.modelService,
-              model: item.model,
-              effort: null,
-              webSearch: false,
-            },
-          } as Agent);
-        }
-        return [];
-      },
-      update: async (
-        id: string,
-        _by: string,
-        patch: {
-          enabled: boolean;
-          name?: string;
-          description?: string | null;
-        },
-      ) => {
-        calls.push(
-          `${patch.enabled ? 'enable' : 'disable'} ${id}${patch.name ? ` ${patch.name}` : ''}`,
-        );
-        const agent = agents.find((item) => item.id === id)!;
-        Object.assign(agent, {
-          ...(patch.name ? { name: patch.name } : {}),
-          ...(patch.description !== undefined
-            ? { description: patch.description }
-            : {}),
-          status: patch.enabled ? 'enabled' : 'disabled',
-          revision: agent.revision + 1,
-        });
-        return agent;
-      },
-    },
-    chat: {
-      updateSettings: async (
-        _by: string,
-        patch: { defaultAgentId: string },
-      ) => {
-        defaultAgentId = patch.defaultAgentId;
-        return patch;
-      },
-    },
   };
-  return { fake, calls, defaultAgentId: () => defaultAgentId };
+  return { fake };
 }
 
 const admin = { user: 'mia', role: 'manager' as const };
@@ -203,48 +102,24 @@ describe('the Agents page routes', () => {
     const setup = await data<{
       enabled: boolean;
       catalog: { key: string; serviceTitle: string; label: string }[];
-      offered: string[];
     }>(await call('GET', 'assistant', undefined, admin));
     expect(setup.enabled).toBe(true);
     expect(setup.catalog).toEqual([
       { key: 'cloud/small', serviceTitle: 'Cloud', label: 'Small' },
       { key: 'cloud/large', serviceTitle: 'Cloud', label: 'Large' },
     ]);
-    expect(setup.offered).toEqual(['cloud/small', 'cloud/large']);
 
     expect(
       (await call('PUT', 'assistant', { enabled: false }, admin)).status,
     ).toBe(200);
-    expect((await assistantSetting(database())).enabled).toBe(false);
-  });
-
-  it('offers the models picked through the scope, leaving the Chat Agents alone', async () => {
-    const saved = await call(
-      'PUT',
-      'assistant',
-      { models: ['cloud/large'], defaultModel: 'cloud/large' },
-      admin,
-    );
-    expect(saved.status).toBe(200);
-    expect(
-      await data<{ offered: string[] }>(
-        await call('GET', 'assistant', undefined, admin),
-      ),
-    ).toMatchObject({ models: ['cloud/large'], offered: ['cloud/large'] });
-    // As NocoCRM: no Chat Agent created, renamed or switched.
-    expect(plugin.calls).toEqual([]);
-    expect(plugin.defaultAgentId()).toBeNull();
-
-    // A model no service offers, or a default outside those picked.
-    expect(
-      (await call('PUT', 'assistant', { models: ['gone/old'] }, admin)).status,
-    ).toBe(400);
+    expect(await assistantOn(database())).toBe(false);
+    // Its models are not set here.
     expect(
       (
         await call(
           'PUT',
           'assistant',
-          { models: ['cloud/large'], defaultModel: 'cloud/small' },
+          { enabled: true, models: ['cloud/large'] },
           admin,
         )
       ).status,
@@ -330,7 +205,6 @@ describe('the Agents page routes', () => {
       available: true,
       webSearch: true,
       model: { modelService: 'cloud', model: 'small' },
-      models: ['cloud/small', 'cloud/large'],
     });
     const runs = app.container.resolve(agentRunServiceToken);
     const start = (subjectId: string) =>

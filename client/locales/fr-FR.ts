@@ -3827,13 +3827,14 @@ const frFR: AppResource = {
     triggers: 'Exécution automatique',
     assistant: {
       models: 'Modèles disponibles',
-      modelsAll: 'Tous les modèles activés',
       modelsHint:
-        'Les conversations peuvent répondre avec ces modèles. Sans choix, tous les modèles des services activés sont proposés, y compris ceux ajoutés plus tard.',
+        'Les conversations peuvent répondre avec ces modèles. Le choix porte sur les modèles de chat des services activés.',
+      modelsRequired: 'Choisissez au moins un modèle.',
       noModels: 'Aucun modèle correspondant',
       defaultModel: 'Modèle par défaut',
-      defaultHint: 'Une nouvelle conversation commence avec lui.',
-      auto: 'Automatique ({{model}})',
+      defaultHint:
+        'Une nouvelle conversation commence avec lui ; on peut en changer dans la conversation.',
+      auto: 'Automatique (le premier disponible)',
     },
     setup: {
       defaultModel: 'Par défaut ({{model}})',

@@ -3827,13 +3827,14 @@ const deDE: AppResource = {
     triggers: 'Läuft automatisch',
     assistant: {
       models: 'Verfügbare Modelle',
-      modelsAll: 'Alle aktivierten Modelle',
       modelsHint:
-        'Gespräche können mit diesen Modellen antworten. Ohne Auswahl wird jedes Modell der aktivierten Dienste angeboten, auch später hinzugefügte.',
+        'Gespräche können mit diesen Modellen antworten. Zur Auswahl stehen die Chat-Modelle der aktivierten Modelldienste.',
+      modelsRequired: 'Wählen Sie mindestens ein Modell.',
       noModels: 'Kein passendes Modell',
       defaultModel: 'Standardmodell',
-      defaultHint: 'Ein neues Gespräch beginnt damit.',
-      auto: 'Automatisch ({{model}})',
+      defaultHint:
+        'Ein neues Gespräch beginnt damit; im Gespräch kann gewechselt werden.',
+      auto: 'Automatisch (das erste verfügbare)',
     },
     setup: {
       defaultModel: 'Standard ({{model}})',

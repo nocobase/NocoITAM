@@ -3823,13 +3823,14 @@ const messages = {
     triggers: 'Runs automatically',
     assistant: {
       models: 'Available models',
-      modelsAll: 'All enabled models',
       modelsHint:
-        'Conversations may answer with these. With none chosen, every model of the enabled services is offered, those added later too.',
+        'Conversations may answer with these. The choice is among the chat models of the enabled model services.',
+      modelsRequired: 'Choose at least one model.',
       noModels: 'No matching model',
       defaultModel: 'Default model',
-      defaultHint: 'A new conversation starts on it.',
-      auto: 'Automatic ({{model}})',
+      defaultHint:
+        'A new conversation starts on it; people can switch in the conversation.',
+      auto: 'Automatic (the first available)',
     },
     setup: {
       defaultModel: 'Default ({{model}})',

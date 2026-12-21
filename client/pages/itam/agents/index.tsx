@@ -1,3 +1,7 @@
+import {
+  useChatAgents,
+  useChatPanel,
+} from '@nocobase/app-plugin-agents/client/chat';
 import { useTranslation } from '@nocobase/i18n/client';
 import { BrainCircuit, Clock3, ScrollText, Sparkles } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
@@ -15,11 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAiStatus } from '@/lib/itam/ai';
-import {
-  useAgentsOverview,
-  useAssistantSetup,
-  type AgentOverview,
-} from '@/lib/itam/agents';
+import { useAgentsOverview, type AgentOverview } from '@/lib/itam/agents';
 import { relativeTime } from '@/lib/itam/format';
 
 import GuidancePage from '../guidance.js';
@@ -27,7 +27,6 @@ import { AssistantPage } from './assistant-page.js';
 import {
   SLUGS,
   useCanSetUpAi,
-  useModelLabel,
   useWorkText,
   workOfSlug,
   workState,
@@ -154,9 +153,11 @@ function AssistantCard(): ReactElement {
   const { t } = useTranslation();
   const [error, setError] = useState<Error | null>(null);
   const admin = useCanSetUpAi();
-  const setup = useAssistantSetup(admin);
-  const label = useModelLabel();
-  const offered = setup.data?.offered ?? [];
+  const agents = useChatAgents(useChatPanel().available);
+  const offered = (agents.data ?? []).filter(
+    (agent) => agent.mode === 'online',
+  );
+  const start = offered.find((agent) => agent.isSystemDefault) ?? offered[0];
   return (
     <Card className={CARD}>
       <CardHeader>
@@ -179,11 +180,11 @@ function AssistantCard(): ReactElement {
         {error ? (
           <p className='relative z-10 text-destructive'>{error.message}</p>
         ) : null}
-        {offered.length ? (
+        {admin && start ? (
           <div className='mt-auto border-t border-border pt-3 text-xs text-muted-foreground'>
             {t('agentsPage.modelsSummary', {
               count: offered.length,
-              model: label(offered[0]),
+              model: start.name,
             })}
           </div>
         ) : null}

@@ -3563,13 +3563,13 @@ const zhCN: AppResource = {
     triggers: '自动触发',
     assistant: {
       models: '可用模型',
-      modelsAll: '全部已启用的模型',
       modelsHint:
-        '对话可以用这些模型回答。不选时提供所有已启用服务的模型，之后新加的也会自动提供。',
+        '对话可以用这些模型回答。可选的是已启用模型服务里的对话模型。',
+      modelsRequired: '请至少选择一个模型。',
       noModels: '没有匹配的模型',
       defaultModel: '默认模型',
-      defaultHint: '新对话默认使用它。',
-      auto: '自动（{{model}}）',
+      defaultHint: '新对话默认使用它，对话中可以切换。',
+      auto: '自动（第一个可用的模型）',
     },
     setup: {
       defaultModel: '默认（{{model}}）',

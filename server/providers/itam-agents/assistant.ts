@@ -9,7 +9,7 @@ import type { ServiceContainer } from '@nocobase/service-provider';
 import { z, type ZodType } from 'zod';
 
 import { readSkill } from '../itam/ai-model.js';
-import { assistantModels, assistantOn } from '../itam/ai-setup.js';
+import { assistantOn } from '../itam/ai-setup.js';
 import { planServiceToken } from '../itam/plans.js';
 import { asJson } from './assistant-binding.js';
 import { CreatePlanInput, planOps } from './plan-input.js';
@@ -276,9 +276,8 @@ export function registerAssistant(
       });
     return {
       tool: Object.values(ITAM_TOOLS),
-      // The models picked on the Agents page, the default first
-      // (ai-setup.ts); every chat model until some are picked.
-      model: await assistantModels(agents, database()).catch(() => []),
+      // No `model`: the Chat Agent a person picks decides it, one per model
+      // chosen on the Agents page (chat-agents.ts).
       systemPromptTemplate: systemPrompt(notes()),
       // Model calls one turn may make before it gives up (the plugin's 20 by
       // default): a question across the register reads statistics, lists and

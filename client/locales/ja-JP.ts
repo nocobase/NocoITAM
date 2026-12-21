@@ -3744,13 +3744,14 @@ const jaJP: AppResource = {
     triggers: '自動実行',
     assistant: {
       models: '利用可能なモデル',
-      modelsAll: '有効なすべてのモデル',
       modelsHint:
-        '会話はこれらのモデルで回答できます。選ばない場合は有効なサービスのすべてのモデルが提供され、後から追加されたものも含まれます。',
+        '会話はこれらのモデルで回答します。有効なモデルサービスのチャットモデルから選べます。',
+      modelsRequired: 'モデルを 1 つ以上選択してください。',
       noModels: '一致するモデルがありません',
       defaultModel: '既定のモデル',
-      defaultHint: '新しい会話はこのモデルで始まります。',
-      auto: '自動（{{model}}）',
+      defaultHint:
+        '新しい会話はこのモデルで始まります。会話中に切り替えられます。',
+      auto: '自動（最初に利用できるモデル）',
     },
     setup: {
       defaultModel: '既定（{{model}}）',

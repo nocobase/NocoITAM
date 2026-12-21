@@ -24,9 +24,7 @@ import {
   FORM_GROUPS,
   FORM_GROUP_KEYS,
   chatCatalog,
-  offeredModels,
-  modelKeyOf,
-  assistantSetting,
+  assistantOn,
 } from '../../providers/itam/ai-setup.js';
 import { settingsServiceToken } from '../../providers/itam/settings.js';
 import { EVAL_SKILLS, runEval } from '../../providers/itam/skill-evals.js';
@@ -108,23 +106,14 @@ export const aiRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
           // What the Agents page switched (2026-12-11): whether Asset
           // Steward answers, and the forms 表单整理 fills.
           const db = app.container.resolve(databaseManagerToken);
-          const assistant = await assistantSetting(db);
+          const assistant = await assistantOn(db);
           const forms = (await agentSwitches(db)).formCapture;
-          // The models Asset Steward's conversations may answer with, the
-          // default first (2026-12-11), so the ask box and the global
-          // search start on one the plugin takes (`useStartConversation`).
-          const models = offeredModels(
-            catalog?.models.map(modelKeyOf) ?? [],
-            assistant,
-            model && modelKeyOf(model),
-          );
           return context.json({
             data: {
               available: model !== null,
               model,
               webSearch,
-              assistant: assistant.enabled,
-              models,
+              assistant,
               forms: Object.fromEntries(
                 FORM_GROUP_KEYS.flatMap((group) =>
                   FORM_GROUPS[group].map((task) => [

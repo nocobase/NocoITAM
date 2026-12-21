@@ -27,6 +27,7 @@ import {
   registerLinkKinds,
   type ReadSnapshots,
 } from './context.js';
+import { provisionChatAgents } from './chat-agents.js';
 import { itamActionGate, platformRoutePolicy } from './gate.js';
 import { provisionSkills } from './library.js';
 import { provisionModelServices } from './model-services.js';
@@ -255,7 +256,11 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
         timeZone: (await settings.get('general')).timeZone,
       };
       if (!isDemoMode(this.app.container))
-        await provisionModelServices(this.app, agents);
+        await provisionChatAgents(
+          agents,
+          database,
+          await provisionModelServices(this.app, agents),
+        );
       await provisionSkills(agents, database);
     } catch (error) {
       if (this.app.container.has(loggingToken))

@@ -3808,13 +3808,14 @@ const ptBR: AppResource = {
     triggers: 'Executa automaticamente',
     assistant: {
       models: 'Modelos disponíveis',
-      modelsAll: 'Todos os modelos habilitados',
       modelsHint:
-        'As conversas podem responder com estes modelos. Sem escolha, todos os modelos dos serviços habilitados são oferecidos, inclusive os adicionados depois.',
+        'As conversas podem responder com estes modelos. A escolha é entre os modelos de chat dos serviços habilitados.',
+      modelsRequired: 'Escolha pelo menos um modelo.',
       noModels: 'Nenhum modelo corresponde',
       defaultModel: 'Modelo padrão',
-      defaultHint: 'Uma conversa nova começa com ele.',
-      auto: 'Automático ({{model}})',
+      defaultHint:
+        'Uma conversa nova começa com ele; é possível trocar na conversa.',
+      auto: 'Automático (o primeiro disponível)',
     },
     setup: {
       defaultModel: 'Padrão ({{model}})',

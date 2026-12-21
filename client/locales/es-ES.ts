@@ -3831,13 +3831,14 @@ const esES: AppResource = {
     triggers: 'Se ejecuta automáticamente',
     assistant: {
       models: 'Modelos disponibles',
-      modelsAll: 'Todos los modelos habilitados',
       modelsHint:
-        'Las conversaciones pueden responder con estos modelos. Si no eliges ninguno, se ofrecen todos los modelos de los servicios habilitados, también los que se añadan después.',
+        'Las conversaciones pueden responder con estos modelos. Se puede elegir entre los modelos de chat de los servicios habilitados.',
+      modelsRequired: 'Elige al menos un modelo.',
       noModels: 'Ningún modelo coincide',
       defaultModel: 'Modelo predeterminado',
-      defaultHint: 'Una conversación nueva empieza con él.',
-      auto: 'Automático ({{model}})',
+      defaultHint:
+        'Una conversación nueva empieza con él; se puede cambiar en la conversación.',
+      auto: 'Automático (el primero disponible)',
     },
     setup: {
       defaultModel: 'Predeterminado ({{model}})',

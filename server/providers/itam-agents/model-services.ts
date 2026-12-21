@@ -15,7 +15,8 @@ import type { ItamModelService } from '../../config/ai.js';
  * application's configuration. A configured service with a key appears on
  * the page under the same name; one that exists is never changed (an
  * administrator's edits stand); without `secrets.keys` it is skipped with a
- * warning rather than failing the start.
+ * warning rather than failing the start. Answers with the names of those
+ * created, whose models get their Chat Agents (chat-agents.ts).
  */
 
 // The provider names config.yml uses (the AI Employee plugin's, which ITAM
@@ -38,7 +39,7 @@ const DASHSCOPE_CHINA = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 export async function provisionModelServices(
   app: Application,
   agents: Agents,
-): Promise<void> {
+): Promise<readonly string[]> {
   const configured =
     app.config?.get<Record<string, ItamModelService>>('ai.llmServices') ?? {};
   let existing: Set<string>;
@@ -47,10 +48,11 @@ export async function provisionModelServices(
       (await agents.models.services.list()).map((service) => service.name),
     );
   } catch {
-    return;
+    return [];
   }
+  const made: string[] = [];
   // In the order config.yml sorts them, which is the order the plugin lists
-  // them in and so Asset Steward's models' (assistant.ts): its default is the first.
+  // them in.
   const ordered = Object.entries(configured).sort(
     ([, a], [, b]) => (a.sort ?? 0) - (b.sort ?? 0),
   );
@@ -86,6 +88,7 @@ export async function provisionModelServices(
           ...(model.label ? { label: model.label } : {}),
         })),
       });
+      made.push(created.name);
       if (service.title && service.title !== created.title)
         await agents.models.services.update(created.name, {
           title: service.title,
@@ -97,4 +100,5 @@ export async function provisionModelServices(
         .warn({ service: name, error }, 'model service not created');
     }
   }
+  return made;
 }
