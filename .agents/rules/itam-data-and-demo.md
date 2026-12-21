@@ -8,9 +8,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   wanted (no compensating seeds). An executed seed whose checksum changed
   is reported at start-up, and re-running a seed never rewrites present
   rows, so after editing one run `pnpm --silent data:reset --demo`
-  (`scripts/data-reset.ts`): it wipes the ITAM tables and the ITAM
-  seed history, re-runs the seeds and regenerates the demo, keeping users,
-  sessions and permission sets. It is a script, not a `pnpm nocobase app`
+  (`scripts/data-reset.ts`): it wipes the ITAM tables, every
+  conversation with an agent, every inbox notice (2026-12-21) and the ITAM seed history, re-runs the seeds and regenerates the demo, keeping users,
+  sessions, permission sets and the AI setup (`KEPT_SETTINGS`). It is a script, not a `pnpm nocobase app`
   command, because since `@nocobase/app-cli` 1.0 (template beta.49) every
   application command ships in the deployment's `dist/cli`, and one that
   wipes the database must not. Migrations stay immutable once applied.

@@ -33,8 +33,9 @@ import ItamProvider, {
 /**
  * Development only: wipe ITAM data and re-run the seeds.
  *
- * Deletes every ITAM table and the ITAM seed history, then runs the seeds
- * again so edited seed files take effect. Users, sessions and permission sets
+ * Deletes every ITAM table, every conversation with an agent, every inbox
+ * notice and the ITAM seed history, then runs the seeds again so edited seed
+ * files take effect. The AI setup stays. Users, sessions and permission sets
  * stay. `--demo` generates the demo data afterwards as the first user.
  *
  *   pnpm --silent data:reset [--demo]
@@ -94,14 +95,36 @@ const ITAM_TABLES = [
   'numberSequences',
 ] as const;
 
+/** The Agents plugin's conversations and what hangs on them, children first. */
+const CONVERSATION_TABLES = [
+  'agConversationLinks',
+  'agConversationShares',
+  'agChatAttachments',
+  'agConversationMessages',
+  'agConversations',
+] as const;
+
 /**
  * `itamSettings` rows that stay: the markers of what ITAM created in the
  * Agents plugin (Asset Steward, the work agents, the skills). The plugin's own
  * tables are not wiped, so without its marker the next start would create
  * a second Asset Steward beside the first, as a development database once did
- * (2026-10-17). Every other settings row is wiped as before.
+ * (2026-10-17). Every other settings row is wiped
+ * as before, but for the ones below.
  */
 const KEPT_SETTINGS_PREFIX = 'agents-';
+
+/**
+ * The AI setup stays with the plugin's model services it names (2026-12-21):
+ * Asset Steward's models, the work agents' and their switches, and the AI
+ * page's. Wiped, it had to be set up again after every reset.
+ */
+const KEPT_SETTINGS = [
+  'ai',
+  'ai-assistant',
+  'ai-work-agents',
+  'agent-switches',
+] as const;
 
 /**
  * The demo's container: the provider's own services, except that anyone may
@@ -156,11 +179,27 @@ async function main(): Promise<void> {
       .query()
       .deleteFrom('itamSettings')
       .where('key', 'not like', `${KEPT_SETTINGS_PREFIX}%`)
+      .where('key', 'not in', KEPT_SETTINGS)
       .execute();
     await database
       .query()
       .deleteFrom('__nocobase_seeds' as never)
       .where('packageName' as never, '=', 'itam')
+      .execute();
+    // Every conversation goes, whoever held it (2026-12-21): its answers
+    // speak of records wiped above, and the demo writes the first
+    // administrator's again, so theirs piled up with each reset.
+    for (const table of CONVERSATION_TABLES)
+      await database
+        .query()
+        .deleteFrom(table as never)
+        .allowAllRows()
+        .execute();
+    // The inbox too (2026-12-21): its notices open records wiped above.
+    await database
+      .query()
+      .deleteFrom('notificationInAppItems' as never)
+      .allowAllRows()
       .execute();
     // The demo's own sign-ins go with it. They are tracked in
     // `demoRecords`, which the wipe above empties, so they are removed by
@@ -181,29 +220,12 @@ async function main(): Promise<void> {
           .where('userId' as never, '=', id)
           .execute();
     for (const { id } of accounts) {
-      // The Agents plugin's conversations, their messages and chat
-      // preference were the demo account's, and go with it. Since Agents
-      // 1.0 (2026-10-20) they live in `ag*` tables; the old AI plugin's
-      // `ai*` tables are gone, and reading them stopped the reset.
-      const conversations = await database
+      // The Agents plugin's chat preference was the demo account's.
+      await database
         .query()
-        .selectFrom('agConversations' as never)
-        .select(['id' as never])
+        .deleteFrom('agChatPreferences' as never)
         .where('userId' as never, '=', id)
-        .execute<{ id: string }>();
-      const conversationIds = conversations.map((row) => row.id);
-      if (conversationIds.length > 0)
-        await database
-          .query()
-          .deleteFrom('agConversationMessages' as never)
-          .where('conversationId' as never, 'in', conversationIds as never)
-          .execute();
-      for (const table of ['agConversations', 'agChatPreferences'] as const)
-        await database
-          .query()
-          .deleteFrom(table as never)
-          .where('userId' as never, '=', id)
-          .execute();
+        .execute();
       await database
         .query()
         .deleteFrom('authorizationPermissionSetAssignments' as never)
@@ -230,7 +252,7 @@ async function main(): Promise<void> {
       .where('key' as never, 'in', sets as never)
       .execute();
     console.log(
-      `Wiped ${ITAM_TABLES.length} ITAM tables, the settings but the Agents markers, the seed history, ${accounts.length} demo accounts and ${sets.length} permission sets.`,
+      `Wiped ${ITAM_TABLES.length} ITAM tables, every conversation and notice, the settings but the AI setup, the seed history, ${accounts.length} demo accounts and ${sets.length} permission sets.`,
     );
   } finally {
     await database.destroy();
