@@ -3213,8 +3213,6 @@ const zhTW: AppResource = {
       },
     },
     unavailable: 'AI 暫時無法使用：請到「系統設定 → AI → 模型」檢查模型',
-    openChat: '開啟 AI 對話',
-    closeChat: '收合 AI 對話',
     sendFailed: '問題未能送出，請在對話中重試。',
     askFailed: '問題沒有送出。',
     demoReadOnly: '這是示範環境，無法發起新對話，可以查看既有的示範對話。',

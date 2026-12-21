@@ -3482,8 +3482,6 @@ const ptBR: AppResource = {
     },
     unavailable:
       'A IA não está disponível: verifique os modelos em Configurações do sistema → AI → Modelos',
-    openChat: 'Abrir o chat de IA',
-    closeChat: 'Fechar o chat de IA',
     sendFailed:
       'Não foi possível enviar a pergunta. Tente novamente pelo chat.',
     askFailed: 'Não foi possível enviar a pergunta.',

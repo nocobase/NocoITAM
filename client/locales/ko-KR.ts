@@ -3395,8 +3395,6 @@ const koKR: AppResource = {
     },
     unavailable:
       'AI를 사용할 수 없습니다. 시스템 설정 → AI → 모델에서 모델을 확인하십시오',
-    openChat: 'AI 채팅 열기',
-    closeChat: 'AI 채팅 닫기',
     sendFailed: '질문을 보낼 수 없습니다. 채팅에서 다시 시도하십시오.',
     askFailed: '질문을 보낼 수 없습니다.',
     demoReadOnly:

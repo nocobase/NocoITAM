@@ -14,7 +14,7 @@ import { AgentHeaderButton } from './components/itam/agent-header-button.js';
  * Where they appear follows `headerActionsMenu` in `client/config/header-menu.ts`.
  *
  * Application change (ITAM): a Demo Mode deployment says so, with its accounts to switch to (2026-10-25). The
- * assistant's button opens the Agents plugin's own panel, drawn as ITAM's sparkles on a round ground (2026-12-11). No 通知 bell (2026-10-17): notices are read in 收件箱, whose
+ * assistant's button is the Agents plugin's own (2026-12-21). No 通知 bell (2026-10-17): notices are read in 收件箱, whose
  * menu entry counts the unread, so the in-app plugin's own button is off (`client/plugins.ts`).
  */
 export const headerActions: readonly AppClientHeaderActionDefinition[] =
@@ -33,6 +33,6 @@ export const headerActions: readonly AppClientHeaderActionDefinition[] =
  */
 export const headerActionOverrides: readonly AppClientHeaderActionOverride[] =
   defineHeaderActionOverrides([
-    // The Agents plugin's button, with ITAM's sparkles on a round ground like the avatar (2026-12-11).
+    // The Agents plugin's own button, hidden while Asset Steward is switched off (2026-12-21).
     { name: 'agent', component: AgentHeaderButton },
   ]);

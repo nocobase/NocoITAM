@@ -3428,8 +3428,6 @@ const viVN: AppResource = {
     },
     unavailable:
       'AI không khả dụng: hãy kiểm tra mô hình tại Cài đặt hệ thống → AI → Mô hình',
-    openChat: 'Mở trò chuyện AI',
-    closeChat: 'Đóng trò chuyện AI',
     sendFailed: 'Không thể gửi câu hỏi. Hãy thử lại từ khung trò chuyện.',
     askFailed: 'Không gửi được câu hỏi.',
     demoReadOnly:

@@ -3468,8 +3468,6 @@ const idID: AppResource = {
     },
     unavailable:
       'AI tidak tersedia: periksa model di Pengaturan sistem → AI → Model',
-    openChat: 'Buka obrolan AI',
-    closeChat: 'Tutup obrolan AI',
     sendFailed: 'Pertanyaan tidak dapat dikirim. Coba lagi dari obrolan.',
     askFailed: 'Pertanyaan tidak dapat dikirim.',
     demoReadOnly:

@@ -3500,8 +3500,6 @@ const deDE: AppResource = {
     },
     unavailable:
       'KI ist nicht verfügbar: Prüfen Sie die Modelle unter Systemeinstellungen → AI → Modelle',
-    openChat: 'KI-Chat öffnen',
-    closeChat: 'KI-Chat schließen',
     sendFailed:
       'Die Frage konnte nicht gesendet werden. Versuchen Sie es im Chat erneut.',
     askFailed: 'Die Frage konnte nicht gesendet werden.',

@@ -3495,8 +3495,6 @@ const messages = {
     },
     unavailable:
       'AI is unavailable: check the models in System settings → AI → Model services',
-    openChat: 'Open the AI chat',
-    closeChat: 'Close the AI chat',
     sendFailed: 'The question could not be sent. Try again from the chat.',
     askFailed: 'The question could not be sent.',
     demoReadOnly:

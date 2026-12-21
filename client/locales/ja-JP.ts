@@ -3422,8 +3422,6 @@ const jaJP: AppResource = {
     },
     unavailable:
       'AI は現在利用できません。「システム設定 → AI → モデル」でモデルを確認してください',
-    openChat: 'AI チャットを開く',
-    closeChat: 'AI チャットを閉じる',
     sendFailed:
       '質問を送信できませんでした。チャットからもう一度お試しください。',
     askFailed: '質問を送信できませんでした。',

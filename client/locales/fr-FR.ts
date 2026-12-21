@@ -3500,8 +3500,6 @@ const frFR: AppResource = {
     },
     unavailable:
       'L’IA n’est pas disponible : vérifiez les modèles sous Paramètres système → AI → Modèles',
-    openChat: 'Ouvrir la conversation IA',
-    closeChat: 'Fermer la conversation IA',
     sendFailed:
       'La question n’a pas pu être envoyée. Réessayez depuis la conversation.',
     askFailed: "La question n'a pas pu être envoyée.",
