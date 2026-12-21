@@ -50,8 +50,7 @@ const viVN: AppResource = {
   },
   inbox: {
     views: { todo: 'Gợi ý của AI', all: 'Thông báo' },
-    tabs: { info: 'Thông báo' },
-    description: 'Thông báo của bạn và các gợi ý của AI cần xem xét.',
+    noticeLabel: 'Thông báo',
   },
   navigation: {
     ...systemViVN.navigation,
@@ -1988,8 +1987,6 @@ const viVN: AppResource = {
       all_other: 'Tất cả {{count}} mục',
     },
     title: 'Việc cần làm',
-    description:
-      'Mọi việc đang chờ nhóm xử lý, từ phê duyệt đến kiểm kê, xếp theo giai đoạn.',
     myWork: 'Việc cần làm',
     scope: {
       label: 'Hiển thị việc cần làm của ai',

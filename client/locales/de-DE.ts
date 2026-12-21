@@ -50,8 +50,7 @@ const deDE: AppResource = {
   },
   inbox: {
     views: { todo: 'KI-Vorschläge', all: 'Benachrichtigungen' },
-    tabs: { info: 'Benachrichtigungen' },
-    description: 'Benachrichtigungen und KI-Vorschläge zur Prüfung.',
+    noticeLabel: 'Benachrichtigungen',
   },
   navigation: {
     ...systemDeDE.navigation,
@@ -2029,8 +2028,6 @@ const deDE: AppResource = {
       all_other: 'Alle {{count}} Artikel',
     },
     title: 'Aufgaben',
-    description:
-      'Alles, was auf das Team wartet, von Genehmigungen bis zu Inventuren, nach Phase geordnet.',
     myWork: 'Aufgaben',
     scope: { label: 'Wessen Aufgaben anzeigen', all: 'Alle', mine: 'Meine' },
     seeAll: 'Alle ansehen',

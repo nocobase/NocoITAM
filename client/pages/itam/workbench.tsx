@@ -6,6 +6,8 @@ import {
   CalendarClock,
   Cloud,
   GitCompareArrows,
+  ChevronLeft,
+  ChevronRight,
   Columns3,
   List,
   UserMinus,
@@ -17,6 +19,7 @@ import {
   useState,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { Link } from 'react-router';
 
@@ -32,10 +35,11 @@ import { AssetTypeBadge } from '@/components/itam/asset-type-badge';
 import { BoardCards, type BoardCardSpec } from '@/components/itam/board-cards';
 import { DifferenceTag } from '@/components/itam/difference-tag';
 import { DocumentTypeBadge } from '@/components/itam/document-type-badge';
-import { Page, PageHeader } from '@/components/itam/page-header';
+import { Page } from '@/components/itam/page-header';
 import { SegmentedControl } from '@/components/itam/segmented-control';
 import { WorkScopeToggle } from '@/components/itam/work-scope-toggle';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDragPan } from '@/hooks/use-drag-pan';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -89,6 +93,32 @@ function readView(): WorkView {
   }
 }
 
+/** Whether a sticky element is held at the top of what scrolls it. */
+function usePinned(ref: RefObject<HTMLElement | null>): boolean {
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === 'undefined') return;
+    let root = element.parentElement;
+    while (root && !/auto|scroll/.test(getComputedStyle(root).overflowY))
+      root = root.parentElement;
+    // Held at the top it reaches into the pixel cut off there.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry)
+          setPinned(
+            entry.intersectionRatio < 1 &&
+              entry.boundingClientRect.top <= (entry.rootBounds?.top ?? 0),
+          );
+      },
+      { root, rootMargin: '-1px 0px 0px 0px', threshold: [1] },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return pinned;
+}
+
 export default function WorkbenchPage(): ReactElement {
   const { t } = useTranslation();
   const cards = useWorkCards();
@@ -115,6 +145,7 @@ export default function WorkbenchPage(): ReactElement {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  const pinned = usePinned(barRef);
   const columns = loading ? (
     <Column title={t('workbench.myWork')} layout={layout}>
       <Skeleton className='h-24 w-full rounded-lg' />
@@ -126,12 +157,11 @@ export default function WorkbenchPage(): ReactElement {
   );
   return (
     <Page wide>
-      <PageHeader
-        title={t('workbench.title')}
-        description={t('workbench.description')}
-      />
+      {/* No title on screen (2026-12-21): the header above names the page.
+          It stays the page's heading for assistive technology. */}
+      <h1 className='sr-only'>{t('workbench.title')}</h1>
       {/* 需要关注 first (2026-10-17): risks, not work, read before the
-          to-dos and scrolled away with the title. */}
+          to-dos and scrolled away with the page. */}
       <AttentionBand />
       {/* The switches and what waits stay pinned as the page scrolls: one
           count per column, which jumps to it — a column off the right edge
@@ -140,19 +170,24 @@ export default function WorkbenchPage(): ReactElement {
         ref={barRef}
         // The switches keep the top right (2026-10-22): wrapped as one row,
         // they fell to a line of their own under the counts; now the counts
-        // wrap within their own side, every one in view. Too narrow for
+        // keep to one line within their own side (2026-12-21). Too narrow for
         // both, the switches take a line above the counts rather than
         // covering them: wrap-reverse puts the later item on top, which
-        // also turns items-end into the top edge. No ground of its own
-        // while it sticks (2026-10-22, tried): the pills and switches carry
-        // their own.
+        // also turns items-end into the top edge. On the board no ground of
+        // its own while it sticks (2026-10-22, tried): the columns scroll
+        // their own cards, so nothing passes under it. The list does pass
+        // under it, and showed between and through the switches, so there it
+        // takes the page's ground while pinned (2026-12-21) — only then, as
+        // at rest the page's backdrop runs behind it.
         // Its own padding the room either side (2026-10-22): the page's
         // spacing on top of it set the counts far from the band and board.
         // On a phone (2026-11-03) one line, the counts scrolling sideways
-        // beside the switches, and a ground of its own: wrapped, the counts
-        // took four lines or five and, pinned, covered half the screen with
-        // the cards showing between the pills.
-        className='sticky top-0 z-10 -mx-6 mb-1 flex items-end justify-between gap-x-4 gap-y-2 px-6 py-2.5 max-md:items-center max-md:gap-x-2 max-md:bg-background/90 max-md:backdrop-blur-sm md:flex-wrap-reverse'
+        // beside the switches: wrapped, the counts took four lines or five
+        // and, pinned, covered half the screen.
+        className={cn(
+          'sticky top-0 z-10 -mx-6 mb-1 flex items-end justify-between gap-x-4 gap-y-2 px-6 py-2.5 max-md:items-center max-md:gap-x-2 md:flex-wrap-reverse',
+          view === 'list' && pinned && 'bg-background/95 backdrop-blur-sm',
+        )}
       >
         {loading ? <span /> : <WorkCounts cards={cards} offset={bar + 8} />}
         <div className='ml-auto flex shrink-0 items-center gap-2'>
@@ -221,9 +256,28 @@ function WorkViewToggle({
 }
 
 /**
+ * Marks the column a count led to (2026-12-21): a light wash and edge of the
+ * theme's colour that stays while the page scrolls there, then fades. Several
+ * columns are in view at once, and one already in view does not move.
+ */
+function highlightColumn(column: HTMLElement): void {
+  const on = {
+    backgroundColor: 'color-mix(in oklab, var(--primary) 9%, transparent)',
+    boxShadow:
+      'inset 0 0 0 1.5px color-mix(in oklab, var(--primary) 45%, transparent)',
+  };
+  // jsdom has no Web Animations.
+  if (typeof column.animate !== 'function') return;
+  column.animate([{ ...on, offset: 0 }, { ...on, offset: 0.6 }, {}], {
+    // Lit for some 1.6 s: a long list takes over a second to scroll there.
+    duration: 2600,
+  });
+}
+
+/**
  * What is waiting, one count per column, each a link to its column: the
  * board scrolls sideways to it, the list down. A column holding nothing
- * keeps its capsule, greyed and not a link (2026-10-30), so the bar does not
+ * keeps its place, greyed and not a link (2026-10-30), so the bar does not
  * vanish when everything is done.
  */
 function WorkCounts({
@@ -234,39 +288,126 @@ function WorkCounts({
   /** The pinned bar's height: a column lands below it, its title in view. */
   readonly offset: number;
 }): ReactElement | null {
-  if (cards.length === 0) return null;
-  // Each a small capsule (2026-10-17): the name, then its count in the pill
-  // the columns' headings wear, so the line reads as the columns it leads to.
+  const strip = useRef<HTMLDivElement>(null);
+  const empty = cards.length === 0;
+  // Which ends have counts scrolled out of view.
+  const [hidden, setHidden] = useState({ left: false, right: false });
+  const measure = () => {
+    const element = strip.current;
+    if (!element) return;
+    const left = element.scrollLeft > 1;
+    const right =
+      element.scrollLeft + element.clientWidth < element.scrollWidth - 1;
+    setHidden((was) =>
+      was.left === left && was.right === right ? was : { left, right },
+    );
+  };
+  // The names and counts change its width as well as the window does.
+  useEffect(measure, [cards]);
+  useEffect(() => {
+    const element = strip.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [empty]);
+  if (empty) return null;
+  // One strip, its frame the 需要关注 card's above (2026-12-21; a capsule each, its
+  // count in a pill, from 2026-10-17): the name, then its count, eight
+  // bubbles fewer. The strip is the ground they need over the cards while
+  // the bar is pinned.
   return (
-    // One line on a phone, scrolled sideways (2026-11-03): wrapped, nine
-    // counts took three lines above the first card. No scrollbar: its room
-    // under the pills set them above the switches' line.
-    <nav className='flex min-w-0 flex-1 basis-80 items-center gap-1.5 max-md:-ml-6 max-md:overflow-x-auto max-md:py-0.5 max-md:pl-6 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:flex-wrap'>
-      {cards.map((card) => (
-        // ui-component-exception: a pill-shaped to-do chip with its count badge
-        <button
-          key={card.key}
-          type='button'
-          disabled={card.count === 0}
-          className='flex h-8 shrink-0 items-center gap-2 rounded-full border border-border/60 bg-card pr-1 pl-3.5 text-sm text-muted-foreground shadow-xs transition-colors hover:border-border hover:text-foreground disabled:pointer-events-none disabled:opacity-50'
-          onClick={() => {
-            const target = document.getElementById(`work-${card.key}`);
-            if (!target) return;
-            target.style.scrollMarginTop = `${String(offset)}px`;
-            target.scrollIntoView({
-              behavior: 'smooth',
-              block: 'start',
-              inline: 'start',
-            });
-          }}
+    // One line at every width (2026-12-21; on a phone since 2026-11-03),
+    // the names closer together below `xl` and, where they still do not fit,
+    // scrolled sideways within the frame: wrapped, one left over took a line
+    // of its own. No scrollbar: it would make the strip taller than the
+    // switches. A mouse cannot swipe, so an end with more has an arrow.
+    <nav className='flex min-w-0 flex-1 basis-80'>
+      <div className='relative flex max-w-full overflow-hidden rounded-2xl border border-border/60 bg-card'>
+        <div
+          ref={strip}
+          onScroll={measure}
+          className='flex min-w-0 items-center overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
         >
-          {card.label}
-          <span className='rounded-full bg-muted px-2 leading-6 font-semibold text-foreground tabular-nums'>
-            {card.count}
-          </span>
-        </button>
-      ))}
+          {cards.map((card) => (
+            // ui-component-exception: a to-do's name and count, a jump to its column
+            <button
+              key={card.key}
+              type='button'
+              disabled={card.count === 0}
+              className='flex h-7 shrink-0 items-center gap-1.5 rounded-full px-1.5 text-sm text-muted-foreground transition-colors outline-none xl:px-2.5 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50'
+              onClick={() => {
+                const target = document.getElementById(`work-${card.key}`);
+                if (!target) return;
+                target.style.scrollMarginTop = `${String(offset)}px`;
+                target.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+                  inline: 'start',
+                });
+                highlightColumn(target);
+              }}
+            >
+              {card.label}
+              <span className='font-semibold text-foreground tabular-nums'>
+                {card.count}
+              </span>
+            </button>
+          ))}
+        </div>
+        {(['left', 'right'] as const).map((side) =>
+          hidden[side] ? (
+            <CountsArrow
+              key={side}
+              side={side}
+              onClick={() => {
+                const element = strip.current;
+                element?.scrollBy({
+                  left: element.clientWidth * (side === 'left' ? -0.7 : 0.7),
+                  behavior: 'smooth',
+                });
+              }}
+            />
+          ) : null,
+        )}
+      </div>
     </nav>
+  );
+}
+
+/**
+ * Brings the counts past one end of the strip into view. For the mouse only,
+ * so hidden from assistive technology: the keyboard reaches every count, and
+ * the strip scrolls to the one focused.
+ */
+function CountsArrow({
+  side,
+  onClick,
+}: {
+  readonly side: 'left' | 'right';
+  readonly onClick: () => void;
+}): ReactElement {
+  const Icon = side === 'left' ? ChevronLeft : ChevronRight;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute inset-y-0 flex items-center from-card from-60% to-transparent',
+        side === 'left'
+          ? 'left-0 bg-linear-to-r pr-4 pl-0.5'
+          : 'right-0 bg-linear-to-l pr-0.5 pl-4',
+      )}
+    >
+      <Button
+        tabIndex={-1}
+        variant='ghost'
+        size='icon-sm'
+        className='pointer-events-auto rounded-full text-muted-foreground'
+        onClick={onClick}
+      >
+        <Icon />
+      </Button>
+    </span>
   );
 }
 
@@ -393,6 +534,7 @@ function WorkColumn({
       ? { ...card, records: card.records.slice(0, limit) }
       : card;
   const folded = card.records.length - shown.records.length;
+  const foldable = layout === 'section' && card.records.length > limit;
   return (
     <Column
       id={`work-${card.key}`}
@@ -456,14 +598,17 @@ function WorkColumn({
               <ColumnCards card={shown} grid={layout === 'section'} />
             </div>
           ) : null}
-          {folded > 0 ? (
-            // ui-component-exception: an inline Show more text action under the cards
+          {foldable ? (
+            // ui-component-exception: an inline Show more / less text action under the cards
             <button
               type='button'
               className='mx-1.5 w-fit text-xs text-link'
-              onClick={() => setExpanded(true)}
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
             >
-              {t('workbench.showMoreCards', { count: folded })}
+              {expanded
+                ? t('common.showLess')
+                : t('workbench.showMoreCards', { count: folded })}
             </button>
           ) : null}
         </>
@@ -1007,11 +1152,13 @@ function AttentionBand(): ReactElement | null {
     <section
       aria-label={t('workbench.attention')}
       // Closer to the counts than the page's own spacing (2026-10-22).
-      // No heading (2026-10-22): the rows say what they are, and the
-      // section is named for assistive technology. The room above the first
-      // row as under the last.
-      className='mb-3 shrink-0 rounded-2xl border border-border/60 bg-card px-3 py-1.5'
+      className='mb-3 shrink-0 rounded-2xl border border-border/60 bg-card px-4 pt-3 pb-1.5'
     >
+      {/* A small heading again (2026-12-21; none from 2026-10-22): with the
+          page's title gone, it is what says these rows are risks. */}
+      <h2 className='mb-1 px-1.5 text-sm font-semibold'>
+        {t('workbench.attention')}
+      </h2>
       {reminders.isLoading ? (
         <Skeleton className='h-12 w-full rounded-lg' />
       ) : (
@@ -1051,7 +1198,12 @@ function AttentionBand(): ReactElement | null {
                       // rule's, not today's. A hairline between rows, none above
                       // the first of a column nor under the last (2026-10-22).
                       className={cn(
-                        'flex min-w-0 items-baseline gap-3 border-t border-border/60 px-1.5 py-2 transition-colors first:border-t-0 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                        'flex min-w-0 items-baseline gap-2 border-t border-border/60 px-1.5 py-1.5 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                        // None above a column's first; below `lg` the right
+                        // column runs on from the left, so it keeps its own.
+                        side === 'left'
+                          ? 'first:border-t-0'
+                          : 'lg:first:border-t-0',
                         // Folded away in one column; two columns show it.
                         folded > 0 &&
                           rows.indexOf(entry) >= ATTENTION_FOLDED &&
@@ -1060,7 +1212,8 @@ function AttentionBand(): ReactElement | null {
                     >
                       <span
                         className={cn(
-                          'w-7 shrink-0 text-right text-sm font-semibold tabular-nums',
+                          // From the left, under the heading (2026-12-21).
+                          'w-6 shrink-0 text-sm font-semibold tabular-nums',
                           SEVERITY_TEXT[entry.severity],
                         )}
                       >
@@ -1087,15 +1240,18 @@ function AttentionBand(): ReactElement | null {
               ),
             )}
           </div>
-          {folded > 0 ? (
-            // ui-component-exception: an inline Show more text row under the list on phones
+          {rows.length > ATTENTION_FOLDED ? (
+            // ui-component-exception: an inline Show more / less text row under the list on phones
             <button
               type='button'
               // Under the rows' hairline, as a row of its own.
               className='block w-full border-t border-border/60 py-2 text-center text-xs text-link lg:hidden'
-              onClick={() => setExpanded(true)}
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
             >
-              {t('workbench.attentionShowMore', { count: folded })}
+              {expanded
+                ? t('common.showLess')
+                : t('workbench.attentionShowMore', { count: folded })}
             </button>
           ) : null}
           {/* A rule that found nothing is left out (2026-10-22; listed

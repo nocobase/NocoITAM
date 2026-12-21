@@ -46,7 +46,8 @@ export const itamNoticeRenderer = defineInboxRenderer<unknown>({
         const target = path ? noticeRecord(path) : undefined;
         return target
           ? t(`${target.i18n}.object`)
-          : t('inbox.tabs.info', { defaultValue: 'Notifications' });
+          : // Not a key of the plugin's, whose translations answer first here.
+            t('inbox.noticeLabel', { defaultValue: 'Notifications' });
       },
       text: ({ item }) => ({
         title: item.title ?? '',

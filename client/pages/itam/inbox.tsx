@@ -98,25 +98,43 @@ export default function InboxPage(): ReactElement {
   ).length;
   return (
     // The views are ITAM's two tabs over the list (the list's footer, which
-    // the plugin draws in the bar at the list's top), so the plugin's rail
-    // and the list's kind filter, everything in that bar but the tabs, are
-    // hidden; without suggestions there are no tabs, and the kind filter's
-    // bar goes too. Application change: the plugin's InboxPage has no
-    // option for either, so this rests on its rail's test id and on the
-    // footer sharing the filter's bar; recheck after a plugin update.
-    <div className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-itam-inbox-tabs])>:not([data-itam-inbox-tabs])]:hidden [&_div:has(>[data-itam-inbox-tabs])]:border-b-0 [&_div:has(>[data-itam-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-itam-inbox-tabs]))]:hidden'>
+    // the plugin draws in the bar at the list's top), so the plugin's own
+    // tabs and its kind filter, everything in that bar but ITAM's tabs, are
+    // hidden; without suggestions there are no tabs and the whole bar goes.
+    // Application change: the plugin's InboxPage has no option for either, so
+    // this rests on its tabs' test id and on the footer sharing the kind
+    // filter's row, which tests/client/itam-inbox-bar.test.ts holds the
+    // plugin to (its 3.0.0-beta.2 moved both). The title starts where every
+    // ITAM page's does, under the header's first icon, not the plugin's 8px
+    // further in (2026-12-21).
+    <div
+      className={cn(
+        'contents [&_div:has(>header>div>h1)]:px-6',
+        shown
+          ? '[&_[data-slot=tabs]:has(>[data-testid=nocobase-inbox-views])]:hidden [&_div:has(>[data-itam-inbox-tabs])>:not([data-itam-inbox-tabs])]:hidden [&_div:has(>div>[data-itam-inbox-tabs])]:border-b-0 [&_div:has(>div>[data-itam-inbox-tabs])]:p-0'
+          : '[&_div:has(>[data-slot=tabs]>[data-testid=nocobase-inbox-views])]:hidden',
+      )}
+    >
       {/* The categories are fixed for a mounted inbox, whose collections are
-          hooks: a change remounts it. The line under the heading says
-          what the page is for, as every ITAM page's header does. */}
+          hooks: a change remounts it. The title stands alone, as 待办's
+          does (2026-12-21); left out, the description would be the
+          plugin's own sentence, so it is empty. */}
       <InboxBlock
         key={shown ? 'suggestions' : 'notifications'}
         registry={registry}
         source={itamInboxSource}
         title={t('navigation.inbox')}
-        description={t('inbox.description')}
+        description=''
         listFooter={
           shown ? (
-            <ItamInboxTabs registry={registry} waiting={waiting} />
+            <ItamInboxTabs
+              labels={{
+                todo: t('inbox.views.todo'),
+                all: t('inbox.views.all'),
+              }}
+              registry={registry}
+              waiting={waiting}
+            />
           ) : undefined
         }
       />

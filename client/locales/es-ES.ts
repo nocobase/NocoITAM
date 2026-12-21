@@ -50,8 +50,7 @@ const esES: AppResource = {
   },
   inbox: {
     views: { todo: 'Sugerencias de la IA', all: 'Notificaciones' },
-    tabs: { info: 'Notificaciones' },
-    description: 'Tus notificaciones y las sugerencias de la IA por revisar.',
+    noticeLabel: 'Notificaciones',
   },
   navigation: {
     ...systemEsES.navigation,
@@ -2018,8 +2017,6 @@ const esES: AppResource = {
       all_other: 'Los {{count}} elementos',
     },
     title: 'Pendientes',
-    description:
-      'Todo lo que espera al equipo, de las aprobaciones a los inventarios, agrupado por etapa.',
     myWork: 'Pendientes',
     scope: {
       label: 'De quién mostrar los pendientes',

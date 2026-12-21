@@ -5,8 +5,8 @@ import { MASTER_DATA } from '../../client/lib/itam/master-data.ts';
 import { STOCK_I18N } from '../../client/lib/itam/stock.ts';
 
 /**
- * Every ITAM list page and workbench says in one line, under its title, what
- * it is for: the generic list reads `${domain.i18n}.description`, and the
+ * Every ITAM list page says in one line, under its title, what it is for (待办
+ * and 收件箱 have none, 2026-12-21): the generic list reads `${domain.i18n}.description`, and the
  * pages with their own header read the keys named here. A missing key would
  * show the raw key or, in another language, the English line.
  */
@@ -19,8 +19,6 @@ const pageKeys = [
   'audits.description',
   'disposals.description',
   'repairs.description',
-  'workbench.description',
-  'inbox.description',
   'masterData.overviewDescription',
 ];
 

@@ -50,8 +50,7 @@ const zhTW: AppResource = {
   },
   inbox: {
     views: { todo: 'AI 建議', all: '通知' },
-    tabs: { info: '通知' },
-    description: '發給你的通知和待確認的 AI 建議。',
+    noticeLabel: '通知',
   },
   navigation: {
     ...systemZhTW.navigation,
@@ -1897,7 +1896,6 @@ const zhTW: AppResource = {
       all_other: '全部 {{count}} 項',
     },
     title: '待辦',
-    description: '團隊待處理的事項，從審批到盤點，依階段分列。',
     myWork: '待辦',
     scope: { label: '顯示誰的待辦', all: '全部', mine: '我的' },
     seeAll: '檢視全部',

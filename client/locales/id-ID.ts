@@ -50,8 +50,7 @@ const idID: AppResource = {
   },
   inbox: {
     views: { todo: 'Saran AI', all: 'Notifikasi' },
-    tabs: { info: 'Notifikasi' },
-    description: 'Notifikasi Anda dan saran AI untuk ditinjau.',
+    noticeLabel: 'Notifikasi',
   },
   navigation: {
     ...systemIdID.navigation,
@@ -2003,8 +2002,6 @@ const idID: AppResource = {
       all_other: 'Semua {{count}} item',
     },
     title: 'Tugas',
-    description:
-      'Semua yang menunggu tim, dari persetujuan hingga stock opname, dikelompokkan per tahap.',
     myWork: 'Tugas',
     scope: {
       label: 'Tugas siapa yang ditampilkan',

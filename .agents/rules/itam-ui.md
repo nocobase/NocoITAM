@@ -316,15 +316,16 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
 
 ## A list page's header says what the page is for
 
-Every list page, the workbench, the inbox and the reference data overview
-show one sentence under the title (2026-12-18): a title alone failed the UI
-baseline's header rule. The generic list reads `${domain.i18n}.description`,
-so a new `DomainConfig` needs that key; the others read
-`workbench.description`, `inbox.description` and
-`masterData.overviewDescription`. Write it in all twelve locales —
-`tests/client/itam-page-descriptions.test.ts` fails on a missing key or one
-left in English. The inbox clamps its line to two lines on a phone: keep it
-short. Detail pages keep the breadcrumb line above the title instead.
+Every list page and the reference data overview show one sentence under
+the title (2026-12-18): a title alone failed the UI baseline's header rule.
+收件箱 shows its title alone, and 待办 no title on screen either, only a
+screen-reader `h1` (2026-12-21, the owner's choice): do not add them back. The inbox passes an empty `description`, since
+the plugin shows its own sentence when the prop is left out. The generic
+list reads `${domain.i18n}.description`, so a new `DomainConfig` needs that
+key; the overview reads `masterData.overviewDescription`. Write it in all
+twelve locales — `tests/client/itam-page-descriptions.test.ts` fails on a
+missing key or one left in English. Detail pages keep the breadcrumb line
+above the title instead.
 
 ## Page width, not window width
 

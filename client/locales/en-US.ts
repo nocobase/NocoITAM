@@ -80,8 +80,7 @@ const messages = {
   // a notification about no record (inbox-notices.ts), 2026-12-09.
   inbox: {
     views: { todo: 'AI suggestions', all: 'Notifications' },
-    tabs: { info: 'Notifications' },
-    description: 'Notifications and AI suggestions for you to review.',
+    noticeLabel: 'Notifications',
   },
   navigation: {
     ...systemEnUS.navigation,
@@ -2044,8 +2043,6 @@ const messages = {
       all_other: 'All {{count}} items',
     },
     title: 'To-dos',
-    description:
-      'Everything waiting on the team, from approvals to audits, grouped by stage.',
     myWork: 'To-dos',
     scope: { label: 'Whose to-dos to show', all: 'All', mine: 'Mine' },
     seeAll: 'See all',

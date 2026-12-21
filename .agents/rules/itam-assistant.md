@@ -384,7 +384,10 @@ triage.tsx`, under the description) fills only what is still empty,
     list's footer (`ItamInboxTabs`, `client/components/itam/inbox-tabs.tsx`):
     AI 建议 (first, the default while any wait, counting what waits) and 通知;
     the plugin's own route and header button are off (`client/plugins.ts`),
-    and its rail and kind filter are hidden by the page's CSS. A suggestion
+    and its tabs and kind filter are hidden by the page's CSS
+    (`tests/client/itam-inbox-bar.test.ts` fails when a plugin update moves
+    them). The plugin draws the footer under its own translations, so the
+    page passes the tabs' names in (2026-12-21). A suggestion
     shows its request's own page beside the list. `/notifications` opens
     通知 (`?view=all`). A notification ITAM sent shows the record it is about
     beside the list — the record's own page through `RecordPane`, at the

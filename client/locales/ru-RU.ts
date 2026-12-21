@@ -50,8 +50,7 @@ const ruRU: AppResource = {
   },
   inbox: {
     views: { todo: 'Предложения ИИ', all: 'Уведомления' },
-    tabs: { info: 'Уведомления' },
-    description: 'Ваши уведомления и предложения ИИ для проверки.',
+    noticeLabel: 'Уведомления',
   },
   navigation: {
     ...systemRuRU.navigation,
@@ -2120,8 +2119,6 @@ const ruRU: AppResource = {
       all_other: 'Все: {{count}}',
     },
     title: 'Задачи',
-    description:
-      'Всё, что ждёт команду, от согласований до инвентаризаций, по этапам.',
     myWork: 'Задачи',
     scope: { label: 'Чьи задачи показывать', all: 'Все', mine: 'Мои' },
     seeAll: 'Все',

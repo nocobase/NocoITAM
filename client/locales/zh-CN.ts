@@ -51,8 +51,7 @@ const zhCN: AppResource = {
   },
   inbox: {
     views: { todo: 'AI 建议', all: '通知' },
-    tabs: { info: '通知' },
-    description: '发给你的通知和待确认的 AI 建议。',
+    noticeLabel: '通知',
   },
   navigation: {
     ...systemZhCN.navigation,
@@ -1920,7 +1919,6 @@ const zhCN: AppResource = {
       all_other: '全部 {{count}} 项',
     },
     title: '待办',
-    description: '团队待处理的事项，从审批到盘点，按阶段分列。',
     myWork: '待办',
     scope: { label: '显示谁的待办', all: '全部', mine: '我的' },
     seeAll: '查看全部',

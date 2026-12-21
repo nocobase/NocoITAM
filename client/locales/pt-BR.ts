@@ -49,8 +49,7 @@ const ptBR: AppResource = {
   },
   inbox: {
     views: { todo: 'Sugestões da IA', all: 'Notificações' },
-    tabs: { info: 'Notificações' },
-    description: 'Suas notificações e as sugestões da IA para revisar.',
+    noticeLabel: 'Notificações',
   },
   navigation: {
     ...systemPtBR.navigation,
@@ -2006,8 +2005,6 @@ const ptBR: AppResource = {
       all_other: 'Todos os {{count}} itens',
     },
     title: 'Pendências',
-    description:
-      'Tudo o que espera pela equipe, das aprovações aos inventários, agrupado por etapa.',
     myWork: 'Pendências',
     scope: {
       label: 'De quem mostrar as pendências',

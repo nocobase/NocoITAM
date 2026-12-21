@@ -159,9 +159,11 @@ it('folds 需要关注 after five rows in one column', () => {
     within(band).getByRole('button', { name: 'workbench.attentionShowMore' }),
   );
   expect(folded()).toHaveLength(0);
-  expect(
-    within(band).queryByRole('button', { name: 'workbench.attentionShowMore' }),
-  ).toBeNull();
+  // And folds them again (2026-12-21).
+  fireEvent.click(
+    within(band).getByRole('button', { name: 'common.showLess' }),
+  );
+  expect(folded()).toHaveLength(2);
   state.reminders = [];
 });
 
@@ -524,4 +526,42 @@ it('says on a joiner’s card what is still to buy, red past its last order day'
   expect(
     within(people).getByText('onboarding.shortfallTotal').className,
   ).not.toContain('text-destructive');
+});
+
+// A count leads to its column and lights it for a moment (2026-12-21): with
+// several columns in view, scrolling alone did not say which.
+it('scrolls to the column a count names and lights that one alone', () => {
+  state.items = [
+    {
+      key: 'awaitingReceipt',
+      count: 1,
+      url: '/procurement?view=awaitingReceipt',
+      records: [record('PO-000020', '2026-09-26', '/procurement/a')],
+    },
+  ];
+  const scrolled: Element[] = [];
+  const lit: Element[] = [];
+  const proto = Element.prototype;
+  const { scrollIntoView, animate } = proto;
+  proto.scrollIntoView = function (this: Element) {
+    scrolled.push(this);
+  };
+  proto.animate = function (this: Element) {
+    lit.push(this);
+    return {} as Animation;
+  };
+  try {
+    show();
+    fireEvent.click(
+      within(screen.getByRole('navigation')).getByRole('button', {
+        name: /workbench\.work\.purchasing/,
+      }),
+    );
+    const target = column('workbench.work.purchasing');
+    expect(scrolled).toEqual([target]);
+    expect(lit).toEqual([target]);
+  } finally {
+    proto.scrollIntoView = scrollIntoView;
+    proto.animate = animate;
+  }
 });

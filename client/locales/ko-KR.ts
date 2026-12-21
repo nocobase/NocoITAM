@@ -50,8 +50,7 @@ const koKR: AppResource = {
   },
   inbox: {
     views: { todo: 'AI 제안', all: '알림' },
-    tabs: { info: '알림' },
-    description: '나에게 온 알림과 검토할 AI 제안입니다.',
+    noticeLabel: '알림',
   },
   navigation: {
     ...systemKoKR.navigation,
@@ -1973,8 +1972,6 @@ const koKR: AppResource = {
       all_other: '전체 {{count}}건',
     },
     title: '할 일',
-    description:
-      '승인부터 재고 실사까지 팀이 처리해야 할 일을 단계별로 보여 줍니다.',
     myWork: '할 일',
     scope: { label: '표시할 할 일', all: '전체', mine: '내 할 일' },
     seeAll: '모두 보기',

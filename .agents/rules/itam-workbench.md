@@ -338,7 +338,11 @@ template's roomier spacing narrowed the column's text.
   2026-11-03);
   a line under
   it counts each column that
-  holds something and scrolls to it (`WorkCounts`); 离职交接 and 入职准备
+  holds something and scrolls to it, the column then lit for a moment, the bar on
+  the page's ground while it is pinned over the list (`usePinned`)
+  (`WorkCounts`, one strip framed as the
+  需要关注 card is, on one line at every width and scrolled sideways where it
+  does not fit, by an arrow at the end that has more, 2026-12-21; a capsule each before); 离职交接 and 入职准备
   are one column, 人员变动 (`people`) — `mergedCard` in
   `client/lib/itam/my-work.ts`, each record
   keeping the to-do it came from (`CardRecord.origin`) for how it is drawn
@@ -351,10 +355,11 @@ template's roomier spacing narrowed the column's text.
   cards in a grid. The workbench is a `Page wide` — a board's width, the
   page's own height — so the band and the counts scroll away with the page
   and the board, one window tall, then fills it, its columns still
-  scrolling their own cards. The page reads title, 需要关注 (its cards a
-  grid that fills each row), then a bar of the counts and the switches
+  scrolling their own cards. The page reads 需要关注 (a small heading over
+  its rows, in the card; the page's own title is for screen readers only,
+  2026-12-21), then a bar of the counts and the switches
   pinned atop as the page scrolls (a sticky bar whose measured height the
-  board's leaves); the title and 需要关注 scroll away. On a phone
+  board's leaves); 需要关注 scrolls away. On a phone
   (2026-11-03) the page reads the list whatever view was chosen, with no
   看板 / 列表 switch, and the bar is one line on a ground of its own, the
   counts scrolling sideways beside 全部 / 我的: wrapped, they took four

@@ -50,8 +50,7 @@ const frFR: AppResource = {
   },
   inbox: {
     views: { todo: 'Suggestions de l’IA', all: 'Notifications' },
-    tabs: { info: 'Notifications' },
-    description: 'Vos notifications et les suggestions de l’IA à examiner.',
+    noticeLabel: 'Notifications',
   },
   navigation: {
     ...systemFrFR.navigation,
@@ -2018,8 +2017,6 @@ const frFR: AppResource = {
       all_other: 'Les {{count}} éléments',
     },
     title: 'À faire',
-    description:
-      'Tout ce qui attend l’équipe, des approbations aux inventaires, classé par étape.',
     myWork: 'À faire',
     scope: { label: 'À faire de qui afficher', all: 'Tous', mine: 'Les miens' },
     seeAll: 'Tout voir',

@@ -6,7 +6,6 @@ import {
   type InboxRegistry,
   type InboxView,
 } from '@nocobase/app-plugin-notification-in-app/client';
-import { useTranslation } from '@nocobase/i18n/client';
 import { Bell, Sparkles } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useSearchParams } from 'react-router';
@@ -15,26 +14,28 @@ import { cn } from '@/lib/utils';
 
 /**
  * The inbox's two views as tabs over its list, in place of the in-app
- * plugin's rail (template 2.0, after NocoCRM's `inbox-tabs.tsx`; ITAM's copy
+ * plugin's own tabs (template 2.0, after NocoCRM's `inbox-tabs.tsx`; ITAM's copy
  * of the inbox block drew the same tabs before): AI 建议 (the plugin's To do)
  * first, then 通知 (its All), drawn as a record page's tabs are, each with
  * its count in muted figures — the suggestions waiting on the reader and the
- * unread notifications. Named by the plugin's own view keys, which ITAM's
- * locale files override (`overrides` in `client/locales/<L>.ts`). Picking a
- * tab sets the address as the rail does: the view, no kind or category,
+ * unread notifications. The page passes their
+ * names (2026-12-21): the plugin draws this footer under its own translations,
+ * whose `inbox.views` would answer for ITAM's keys. Picking a tab sets the
+ * address as the plugin's do: the view, no kind or category,
  * nothing selected, 通知 as `view=all`, since the page opens on the
  * suggestions without one (`client/pages/itam/inbox.tsx`, which hides the
- * rail and the list's kind filter and passes these as the list's footer).
+ * plugin's tabs and kind filter and passes these as the list's footer).
  */
 export function ItamInboxTabs({
+  labels,
   registry,
   waiting,
 }: {
+  readonly labels: { readonly todo: string; readonly all: string };
   readonly registry: InboxRegistry;
   /** The suggestions waiting on the reader. */
   readonly waiting: number;
 }): ReactElement {
-  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const categories = categoriesOfRegistry(registry);
   const { view } = readInboxFilter(params, categories);
@@ -53,11 +54,11 @@ export function ItamInboxTabs({
   const tabs = [
     {
       view: 'todo',
-      label: t('inbox.views.todo'),
+      label: labels.todo,
       icon: Sparkles,
       count: waiting,
     },
-    { view: 'all', label: t('inbox.views.all'), icon: Bell, count: unread },
+    { view: 'all', label: labels.all, icon: Bell, count: unread },
   ] as const;
   return (
     <div

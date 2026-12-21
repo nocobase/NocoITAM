@@ -50,8 +50,7 @@ const jaJP: AppResource = {
   },
   inbox: {
     views: { todo: 'AI の提案', all: '通知' },
-    tabs: { info: '通知' },
-    description: 'あなた宛ての通知と、確認待ちの AI の提案です。',
+    noticeLabel: '通知',
   },
   navigation: {
     ...systemJaJP.navigation,
@@ -1985,8 +1984,6 @@ const jaJP: AppResource = {
       all_other: 'すべて {{count}} 件',
     },
     title: 'ToDo',
-    description:
-      '承認から棚卸まで、チームが対応を待っている事項を段階ごとに表示します。',
     myWork: 'ToDo',
     scope: { label: '表示する ToDo', all: 'すべて', mine: '自分' },
     seeAll: 'すべて表示',
