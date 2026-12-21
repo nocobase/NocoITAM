@@ -116,7 +116,15 @@ describe('authentication translations', () => {
         name: '每一台设备在哪、谁在用，一目了然。',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'NocoITAM' })).toBeInTheDocument();
+    // One image per colour scheme; the `dark` class shows one of them.
+    expect(
+      screen
+        .getAllByRole('img', { name: 'NocoITAM' })
+        .map((image) => image.getAttribute('src')),
+    ).toEqual([
+      expect.stringMatching(/\/assets\/nocoitam-logo\.svg$/u),
+      expect.stringMatching(/\/assets\/nocoitam-logo-dark\.svg$/u),
+    ]);
     await act(() => value.changeLanguage('en-US'));
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
     expect(

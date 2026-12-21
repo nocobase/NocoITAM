@@ -4,6 +4,7 @@ import {
   appEdition,
   type ProductEdition,
 } from '../../client/lib/edition.js';
+import { DEFAULT_LOGO } from '../../client/lib/default-logo.js';
 import { themePresets } from '../../client/theme/theme-presets.js';
 
 const schemes = ['light', 'dark', 'system'];
@@ -157,7 +158,12 @@ export function clientConfig(edition: ProductEdition | undefined) {
   const customFooter = allowsCustomSidebarFooter(edition);
   const declared = customFooter ? { ...fields, ...footerFields } : fields;
   return defineAppConfig<ClientSettings>({
-    defaults: { personalSettings: { openMode: 'page' } },
+    // Application addition (ITAM, 2026-12-21): the NocoITAM logo is a default here, so Appearance shows and can replace it.
+    // The tab icon is not: a configured one replaces both links of index.html, the .ico for older browsers included.
+    defaults: {
+      app: { logo: DEFAULT_LOGO },
+      personalSettings: { openMode: 'page' },
+    },
     fields: declared,
     writable: Object.keys(declared),
     apply: Object.fromEntries(

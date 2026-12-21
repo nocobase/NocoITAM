@@ -67,6 +67,34 @@ describe('shell configuration', () => {
     ).toBe('https://cdn.example/m.svg');
   });
 
+  it('takes a logo set over the default ones, and lets defaults it outdates give way', () => {
+    const brand = (logo: Record<string, string>) =>
+      read({ app: { logo: { ...DEFAULT_LOGO, ...logo } } }).brand;
+    // As the server sends it with nothing set.
+    expect(brand({})).toMatchObject({ logo: DEFAULT_LOGO, customLogo: false });
+    // A light logo alone brands dark mode and the collapsed sidebar too.
+    expect(brand({ light: '/l.png' })).toMatchObject({
+      logo: {
+        light: '/l.png',
+        dark: '/l.png',
+        mark: '/l.png',
+        markDark: '/l.png',
+      },
+      customLogo: true,
+    });
+    expect(brand({ light: '/l.png', markDark: '/md.png' }).logo).toEqual({
+      light: '/l.png',
+      dark: '/l.png',
+      mark: '/l.png',
+      markDark: '/md.png',
+    });
+    // A mark alone leaves the full logo as it is.
+    expect(brand({ mark: '/m.png' })).toMatchObject({
+      logo: { ...DEFAULT_LOGO, mark: '/m.png', markDark: '/m.png' },
+      customLogo: true,
+    });
+  });
+
   it('draws the NocoBase watermark, an image of its own, or none, whatever the logo', () => {
     const watermark = (app: Record<string, unknown>) =>
       read({ app }).brand.watermark;

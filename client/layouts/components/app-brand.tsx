@@ -5,12 +5,6 @@ import { cn } from 'cn';
 
 import { brandImageSrc } from '#lib/brand-image';
 import { useShellConfig } from '#lib/shell-config';
-import { NocoItamLogo } from '#components/brand-logo';
-import {
-  BRAND_MARK_PATH,
-  BRAND_MARK_TRANSLATE,
-  BRAND_MARK_VIEW_BOX,
-} from '#components/brand-mark-geometry';
 
 export interface AppBrandProps {
   readonly compact?: boolean;
@@ -22,11 +16,8 @@ export interface AppBrandProps {
  * The sidebar's brand, linking home: the full logo, or in the collapsed sidebar the square mark, each in its light and
  * dark variant (`client.app.logo`). A logo that fails to load gives way to the application's title, or its initial.
  *
- * Application change (ITAM, 2026-10-19, as NocoCRM's): with no logo configured, the official NocoBase lockup with the
- * application's name, "Noco" heavy and "ITAM" light (components/brand-logo.tsx), in place of the NocoBase logo;
- * collapsed, the mark alone. Both fill with the text colour, so one drawing serves light and dark. The lockup keeps its
- * height and draws smaller where it has less width than it needs, as in a phone's header beside the Demo Mode entry in
- * a long language (2026-11-03).
+ * Application change (ITAM): `small` draws the full logo a size smaller on a phone, and a logo with less width than it
+ * needs, as in a phone's header beside the Demo Mode entry in a long language, draws smaller rather than cut (2026-11-03).
  */
 export function AppBrand(inputProps: AppBrandProps): ReactElement {
   const { t } = useTranslation();
@@ -43,24 +34,14 @@ export function AppBrand(inputProps: AppBrandProps): ReactElement {
       className='flex min-w-0 items-center text-foreground'
       to='/'
     >
-      {!brand.customLogo ? (
-        compact ? (
-          <svg
-            aria-hidden='true'
-            className='h-6 w-auto shrink-0'
-            fill='currentColor'
-            viewBox={BRAND_MARK_VIEW_BOX}
-          >
-            <path transform={BRAND_MARK_TRANSLATE} d={BRAND_MARK_PATH} />
-          </svg>
-        ) : (
-          <NocoItamLogo
-            aria-hidden='true'
-            className={`${small ? 'h-4 sm:h-5' : 'h-5'} w-auto max-w-full min-w-0`}
-          />
-        )
-      ) : compact ? (
-        <span className='size-9 shrink-0 overflow-hidden'>
+      {compact ? (
+        <span
+          className={cn(
+            'size-9 shrink-0 overflow-hidden',
+            // The NocoBase mark fills its image; the room keeps it the size of the full logo's (ITAM).
+            !brand.customLogo && 'p-1',
+          )}
+        >
           <ThemedLogo
             alt=''
             className='size-full object-contain'
@@ -77,7 +58,7 @@ export function AppBrand(inputProps: AppBrandProps): ReactElement {
         <span
           className={cn(
             'min-w-0 overflow-hidden',
-            small ? 'h-6 sm:h-8' : 'h-8',
+            small ? 'h-[1.6rem] sm:h-8' : 'h-8',
           )}
         >
           <ThemedLogo

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -9,6 +10,7 @@ import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { createAppTest } from '@nocobase/app-testing/server';
 import { expect } from 'vitest';
 
+import { DEFAULT_LOGO } from '../../client/lib/default-logo.js';
 import { createStandaloneServer } from '../../server/standalone.js';
 
 const test = createAppTest({
@@ -93,6 +95,33 @@ test('a role granted the appearance changes it, and a value the application refu
     reason: 'CONFIG_INVALID',
     metadata: { paths: [{ path: 'client.app.logo.light' }] },
   });
+});
+
+test('the NocoITAM logo is listed as the default until another is set', async ({
+  app,
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const logos = async () =>
+    Object.fromEntries(
+      (await read(admin)).items.flatMap(
+        (item: { path: string; value: unknown }) =>
+          item.path.startsWith('client.app.logo.')
+            ? [[item.path.slice('client.app.logo.'.length), item.value]]
+            : [],
+      ),
+    );
+  expect(await logos()).toEqual(DEFAULT_LOGO);
+  for (const path of Object.values(DEFAULT_LOGO))
+    expect(existsSync(`public${path}`)).toBe(true);
+
+  const set = await change(admin, { logoLight: '/assets/acme.svg' });
+  expect(set.status).toBe(200);
+  expect(app.config.get('client.app.logo.light')).toBe('/assets/acme.svg');
+
+  // Removing it returns to the NocoITAM logo.
+  await change(admin, { logoLight: null });
+  expect(await logos()).toEqual(DEFAULT_LOGO);
 });
 
 test('a new default language applies at once and leaves a language someone chose alone', async ({

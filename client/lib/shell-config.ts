@@ -4,6 +4,7 @@ import {
 } from '@nocobase/app-client';
 import { useContext, useMemo } from 'react';
 
+import { DEFAULT_LOGO } from './default-logo.js';
 import { allowsCustomSidebarFooter, appEdition } from './edition.js';
 import type {
   SidebarFooterConfig,
@@ -37,7 +38,7 @@ export interface AppLogo {
 export interface AppBranding {
   readonly title: string;
   readonly logo: AppLogo;
-  /** Whether the application configured its own logo: a white label, which drops the NocoBase marketing as well. */
+  /** Whether a logo other than the application's default is set: a white label, which drops the NocoBase marketing as well. */
   readonly customLogo: boolean;
   /** What is drawn behind the content: the NocoBase geometry, an image of the application's own, or nothing. */
   readonly watermark: AppWatermark | undefined;
@@ -47,17 +48,11 @@ export type AppWatermark =
   | { readonly kind: 'builtin' }
   | { readonly kind: 'image'; readonly url: string };
 
+export { DEFAULT_LOGO };
+
 type ConfigReader = Pick<AppClientConfig, 'get'>;
 
 const DEFAULT_TITLE = 'NocoITAM';
-
-/** The NocoBase logo the template ships under `public/assets/`. */
-export const DEFAULT_LOGO: AppLogo = Object.freeze({
-  light: '/assets/logo.png',
-  dark: '/assets/logo-dark.png',
-  mark: '/assets/logo-mark.png',
-  markDark: '/assets/logo-mark-dark.png',
-});
 
 const ENTRIES: readonly SystemSettingsEntry[] = ['sidebar', 'header', 'none'];
 const VARIANTS: readonly SidebarVariant[] = ['sidebar', 'floating', 'inset'];
@@ -76,14 +71,44 @@ export function readShellConfig(
 
 export function readAppBranding(config: ConfigReader | undefined): AppBranding {
   const title = config?.get<unknown>('app.title');
-  const logo = resolveLogo(config?.get<unknown>('app.logo'));
+  const logo = resolveLogo(
+    withoutOutdatedDefaults(config?.get<unknown>('app.logo')),
+  );
   const watermark = config?.get<unknown>('app.watermark');
   return {
     title:
       typeof title === 'string' && title.trim() ? title.trim() : DEFAULT_TITLE,
     logo: logo ?? DEFAULT_LOGO,
-    customLogo: logo !== undefined,
+    customLogo: logo !== undefined && !sameLogo(logo, DEFAULT_LOGO),
     watermark: readWatermark(watermark),
+  };
+}
+
+const sameLogo = (one: AppLogo, other: AppLogo): boolean =>
+  one.light === other.light &&
+  one.dark === other.dark &&
+  one.mark === other.mark &&
+  one.markDark === other.markDark;
+
+/**
+ * Application addition (ITAM, 2026-12-21): the configuration's defaults hold the NocoITAM logo, so a logo set for some
+ * variants only arrives together with the NocoITAM ones. A variant left at its default gives way when the one it falls
+ * back to was replaced: a light logo alone brands dark mode and the collapsed sidebar too.
+ */
+function withoutOutdatedDefaults(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const replaced = (variant: keyof AppLogo) =>
+    imageUrl(value[variant]) !== undefined &&
+    value[variant] !== DEFAULT_LOGO[variant];
+  const light = replaced('light');
+  const mark = replaced('mark');
+  const keep = (variant: keyof AppLogo, outdated: boolean) =>
+    outdated && !replaced(variant) ? undefined : value[variant];
+  return {
+    light: value.light,
+    dark: keep('dark', light),
+    mark: keep('mark', light),
+    markDark: keep('markDark', light || mark),
   };
 }
 

@@ -1,7 +1,6 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import type { ReactElement, ReactNode } from 'react';
 
-import { NocoItamLogo } from '#components/brand-logo';
 import { AuthSplitLayout } from '#extensions/nocobase-auth-split-layout/auth-split-layout';
 import { useShellConfig } from '#lib/shell-config';
 
@@ -35,9 +34,10 @@ export function AuthPage({
       asideLabel={t('auth.about')}
       className='auth-page'
       description={description}
-      // Application change (ITAM, 2026-10-19, as NocoCRM's): the official
-      // lockup with the application's name, unless the deployment configures a
-      // logo of its own (`client.app.logo`), which shows with its title.
+      // Application change (ITAM, 2026-10-19): the full NocoITAM logo
+      // in place of the boxed mark and the title, unless another logo is set
+      // (`client.app.logo`), which shows with its title. The image has room
+      // above and below its letters, which the margin takes back.
       logo={
         brand.customLogo ? (
           <ThemedLogo
@@ -52,10 +52,12 @@ export function AuthPage({
         brand.customLogo ? (
           brand.title
         ) : (
-          <NocoItamLogo
-            role='img'
-            aria-label={t('app.title')}
-            className='h-6 w-auto'
+          <ThemedLogo
+            alt={t('app.title')}
+            className='-my-[0.45rem] h-[2.4rem] w-auto'
+            dark={brand.logo.dark}
+            fallback={<>{brand.title}</>}
+            light={brand.logo.light}
           />
         )
       }
