@@ -26,6 +26,7 @@ import agents from '@nocobase/app-plugin-agents/server';
 import demoMode from '@nocobase/app-plugin-demo-mode/server';
 import importExport from '@nocobase/app-plugin-import-export/server';
 import globalSearch from '@nocobase/app-plugin-global-search/server';
+import tableViews from '@nocobase/app-plugin-table-views/server';
 
 const serverPlugins: AppServerPlugins = defineServerPlugins([
   concurrency,
@@ -53,6 +54,7 @@ const serverPlugins: AppServerPlugins = defineServerPlugins([
   demoMode,
   importExport,
   globalSearch,
+  tableViews,
 ]);
 
 export default serverPlugins;

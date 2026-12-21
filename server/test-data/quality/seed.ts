@@ -25,6 +25,7 @@ import {
   type Authorize,
 } from '../../providers/itam/authz-resources.js';
 import type { Row } from '../../providers/itam/collection-query.js';
+import { LIST_TABLES } from '../../providers/itam/list-tables.js';
 import {
   ITAM_COLLECTIONS,
   ITAM_SETTINGS_RESOURCE,
@@ -693,6 +694,18 @@ async function grantsOf(
     )
       grants.add(action);
   }
+  // Nobody is granted this one: whoever reads a main list reads its table
+  // settings (`accessTo` in server/providers/itam/table-views.ts).
+  if (
+    Object.values(LIST_TABLES).some(
+      ({ collection, settings }) =>
+        settings &&
+        ['', '.related'].some((reach) =>
+          grants.has(`itam.${collection}/read${reach}`),
+        ),
+    )
+  )
+    grants.add('tableViews/read');
   return [...grants].sort();
 }
 

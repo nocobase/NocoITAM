@@ -96,9 +96,9 @@ export function registerItamImportExport(
       collection === 'devices'
         ? await narrowBySyncState(
             container.resolve(deviceReviewServiceToken),
-            parseListOptions(context),
+            parseListOptions(context, collection),
           )
-        : parseListOptions(context);
+        : parseListOptions(context, collection);
     const result = await domains.list(
       collection,
       { ...options, page: 1, pageSize: 5000 },

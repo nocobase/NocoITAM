@@ -29,6 +29,7 @@ import agents from '@nocobase/app-plugin-agents/client';
 import demoMode from '@nocobase/app-plugin-demo-mode/client';
 import importExport from '@nocobase/app-plugin-import-export/client';
 import globalSearch from '@nocobase/app-plugin-global-search/client';
+import tableViews from '@nocobase/app-plugin-table-views/client';
 
 const auditLabels = defineClientPlugin({
   packageName: '@nocobase/audit',
@@ -85,6 +86,7 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   demoMode(),
   importExport(),
   globalSearch(),
+  tableViews(),
 ]);
 
 export default clientPlugins;

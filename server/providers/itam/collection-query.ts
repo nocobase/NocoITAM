@@ -1,4 +1,8 @@
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
+import type {
+  TableViewFilter,
+  TableViewSort,
+} from '@nocobase/app-plugin-table-views/shared';
 import type { DatabaseManager, SelectQuery } from '@nocobase/db';
 
 import { compileAuthzScope, outputFields, pickFields } from './authz-filter.js';
@@ -37,6 +41,14 @@ export interface ListOptions {
   /** Fixed predicates from views and related lists. Never copy request fields here. */
   readonly serverFilter?: ListOptions['filter'];
   readonly ids?: readonly string[];
+  /**
+   * The conditions of the reader's table settings, all of which hold beside
+   * `filter`; checked against the list's declaration (`list-tables.ts`) by
+   * the route, and dropped here for a field the reader may not see.
+   */
+  readonly conditions?: readonly TableViewFilter[];
+  /** Several sorts, each with its direction, in place of `sort` / `order`. */
+  readonly orderBy?: readonly TableViewSort[];
 }
 
 export interface ListResult<T = Row> {
@@ -53,6 +65,31 @@ const RANGE_OPERATORS: Readonly<Record<string, '>=' | '<=' | '<' | '>'>> = {
   lt: '<',
   gt: '>',
 };
+
+/** One condition of the table settings (`within` and `me` are resolved before). */
+function applyCondition(
+  query: SelectQuery,
+  column: string,
+  { op, value }: TableViewFilter,
+): SelectQuery {
+  switch (op) {
+    case 'eq':
+      return query.where(column, '=', value);
+    case 'ne':
+      return query.where(column, '!=', value);
+    case 'gte':
+    case 'lte':
+      return query.where(column, RANGE_OPERATORS[op], value);
+    case 'empty':
+      return query.where(column, 'is', null);
+    case 'notEmpty':
+      return query.where(column, 'is not', null);
+    default:
+      // No list declares it (`list-tables.ts`): a filter left out would show
+      // rows the reader asked not to see.
+      throw new Error(`Lists do not filter with "${op}"`);
+  }
+}
 
 export type ExtraWhere = (query: SelectQuery) => SelectQuery;
 
@@ -195,6 +232,8 @@ function applyListFilters(
         ? next.where(col(field), 'is', null)
         : next.where(col(field), '=', value);
   }
+  for (const condition of options.conditions ?? [])
+    next = applyCondition(next, col(condition.field), condition);
   // Searched word by word: every word must appear in one of the search
   // fields (or a referenced record's name), in any order, so "MacBook Pro
   // 14" finds "MacBook Pro 14 (M3)" and "M3 MacBook" does too. One string
@@ -295,6 +334,9 @@ export async function listCollection(
   const effective = {
     ...options,
     filter: { ...Object.fromEntries(clientFilter), ...options.serverFilter },
+    conditions: options.conditions?.filter(({ field }) =>
+      queryable.includes(field),
+    ),
   };
   // Search the same readable columns in LIKE and PostgreSQL's caseless pass.
   const searchable = {
@@ -311,15 +353,23 @@ export async function listCollection(
     return queryable.includes(reference ? reference.field : key);
   };
   // Ignore unavailable keys, including tie-breakers and implicit defaults.
-  const [sort, ...thenBy] = (options.sort ?? '')
-    .split(',')
-    .map((key) => key.trim())
-    .filter(canSort);
+  const requested = (
+    options.orderBy?.length
+      ? options.orderBy
+      : (options.sort ?? '')
+          .split(',')
+          .map((key) => ({ id: key.trim(), desc: options.order === 'desc' }))
+  ).filter(({ id }) => canSort(id));
   // Portable pagination needs an order even if both default keys are hidden.
-  const primary =
-    sort ?? [definition.defaultSort, 'id'].find(canSort) ?? queryable[0];
-  const byReference = primary && definition.sortByReference?.[primary];
-  const order = options.order === 'desc' ? 'desc' : 'asc';
+  const fallback = [definition.defaultSort, 'id'].find(canSort) ?? queryable[0];
+  const sorts =
+    requested.length > 0 || !fallback
+      ? requested
+      : [{ id: fallback, desc: options.order === 'desc' }];
+  // One referenced name per Collection is sorted by, so one join serves.
+  const byReference = sorts
+    .map(({ id }) => definition.sortByReference?.[id])
+    .find(Boolean);
   const caseless = await caselessMatches(database, searchable, options.q);
 
   const countRow = await applyListFilters(
@@ -352,22 +402,27 @@ export async function listCollection(
     extra,
     caseless,
   );
-  if (byReference) {
-    listQuery = listQuery.orderBy('sortRef.name', order);
-    if (queryable.includes('name'))
-      listQuery = listQuery.orderBy(`${definition.name}.name`, order);
-  } else if (primary) {
-    listQuery = listQuery.orderBy(primary, order);
-    for (const key of thenBy)
-      if (key !== primary && queryable.includes(key))
-        listQuery = listQuery.orderBy(key, order);
-    // Rows tied on the sort key (repairs sent the same day) keep a stable,
-    // newest-first order instead of insertion order.
-    if (primary !== 'createdAt' && queryable.includes('createdAt'))
-      listQuery = listQuery.orderBy(`${definition.name}.createdAt`, order);
-  } else {
+  const sorted = new Set<string>();
+  const sortBy = (key: string, desc: boolean) => {
+    if (sorted.has(key)) return;
+    sorted.add(key);
+    listQuery = listQuery.orderBy(
+      definition.sortByReference?.[key]
+        ? 'sortRef.name'
+        : `${definition.name}.${key}`,
+      desc ? 'desc' : 'asc',
+    );
+  };
+  for (const { id, desc } of sorts) sortBy(id, desc);
+  if (sorts.length === 0) {
     // With no unmasked columns, keep a fixed page order independent of input.
-    listQuery = listQuery.orderBy('id', 'asc');
+    sortBy('id', false);
+  } else {
+    // Rows tied on the sort key (repairs sent the same day) keep a stable,
+    // newest-first order instead of insertion order; ties on a referenced
+    // name fall back to the record's own.
+    const tie = byReference ? 'name' : 'createdAt';
+    if (queryable.includes(tie)) sortBy(tie, sorts[0].desc);
   }
   const rows = await listQuery
     .limit(pageSize)

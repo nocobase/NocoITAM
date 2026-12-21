@@ -156,6 +156,7 @@ export function parameters(
       subjectId: refs.userId,
     },
     '/api/globalSearch/records': { q: 'PERF' },
+    '/api/tableViewSettings': { table: 'itam.devices' },
   };
   const apiBindings: Record<
     string,

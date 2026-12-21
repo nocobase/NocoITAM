@@ -9,14 +9,21 @@ import {
   Plus,
   User,
 } from 'lucide-react';
-import { createElement, useMemo, useState, type ReactElement } from 'react';
+import {
+  createElement,
+  useMemo,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { useNavigate, useOutlet, useSearchParams } from 'react-router';
 
 import { FieldValue } from '@/components/itam/cells';
 import { FieldFilterMenu } from '@/components/itam/field-filter-menu';
 import { DeviceRelation } from '@/components/itam/device-relation';
 import { TreePath } from '@/components/itam/tree-path';
-import { DataTable, type DataTableColumn } from '@/components/itam/data-table';
+import type { DataTableColumn } from '@/components/itam/data-table';
+import { ListTable } from '@/components/itam/list-table';
 import { EmptyState } from '@/components/itam/empty-state';
 import { Page, PageHeader } from '@/components/itam/page-header';
 import { DeviceCreateDialog } from '@/components/itam/device-create-dialog';
@@ -41,6 +48,7 @@ import { useReferenceNames } from '@/lib/itam/references';
 import { isTreeReference } from '@/lib/itam/tree';
 import { useCollectionPermissions } from '@/lib/itam/permissions';
 import { FOUND_IDS, FOUND_TITLE, foundIds } from '@/lib/itam/search';
+import { useLastPage, useListTable } from '@/lib/itam/use-list-table';
 
 /**
  * Who has a device, by name and kind's icon, on a board card: plain text,
@@ -259,6 +267,9 @@ export default function DevicesListPage(): ReactElement {
   return outlet ?? <DevicesList />;
 }
 
+/** 所属部门、存放位置 and 更新时间 close the table, after the holder column. */
+const TRAILING: readonly string[] = ['departmentId', 'locationId', 'updatedAt'];
+
 /** The address keys that narrow the devices list: its search and filters. */
 const NARROWING = [
   'q',
@@ -274,11 +285,7 @@ function DevicesList(): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const page = Number(params.get('page') ?? 1);
-  const pageSize = Number(params.get('pageSize') ?? 20);
   const q = params.get('q') ?? '';
-  const sortField = params.get('sort') ?? 'deviceNo';
-  const sortOrder = params.get('order') === 'desc' ? 'desc' : 'asc';
   const view = params.get('view') ?? undefined;
   const status = params.get('status') ?? undefined;
   const modelId = params.get('modelId') ?? undefined;
@@ -305,6 +312,7 @@ function DevicesList(): ReactElement {
     setParams(next, { replace: true });
   };
 
+  const narrowed = NARROWING.some((key) => params.has(key));
   // What narrows the list, and so the export: never the page's own state
   // (its layout, an open create form, a prefill).
   const filter = {
@@ -316,24 +324,43 @@ function DevicesList(): ReactElement {
     departmentId,
     syncState,
   };
+  // Whether any management platform is connected: the 同步状态 filter and
+  // the 最后同步 column are only there then. The list's answer says so, and
+  // its request needs the columns first, so it is kept from the last one.
+  const [syncConnected, setSyncConnected] = useState(false);
+  const columns = DEVICE_FIELDS.filter((field) => field.column);
+  const layout = [
+    ...columns.filter((field) => !TRAILING.includes(field.key)).map(ofField),
+    { key: 'assignee', header: t('devices.holding') },
+    ...columns.filter((field) => TRAILING.includes(field.key)).map(ofField),
+    ...(syncConnected
+      ? [{ key: 'lastSyncAt', header: t('deviceSync.fields.lastSync') }]
+      : []),
+  ];
+  function ofField(field: FieldDefinition) {
+    return { key: field.key, header: t(field.label), field };
+  }
+  const listTable = useListTable({
+    table: 'devices',
+    columns: layout,
+    fields: DEVICE_FIELDS,
+    defaultSort: 'deviceNo',
+    ownRecords: Boolean(found) || Boolean(view),
+  });
   const list = useItamList<ItamRecord>(DEVICES_PATH, {
-    page,
-    pageSize,
+    ...listTable.query,
     q,
-    sort: sortField,
-    order: sortOrder,
     filter,
     ids: found,
-    // On the board each column reads its own; this only gives the total.
-    ...(board ? { pageSize: 1 } : {}),
+    // On the board each column reads its own; this only gives the total,
+    // which the table's own conditions do not narrow.
+    ...(board ? { page: 1, pageSize: 1, conditions: undefined } : {}),
   });
-  // Whether any management platform is connected: the 同步状态 filter and
-  // the 最后同步 column are only there then.
-  const syncConnected = Boolean(
-    (list.data as { syncConnected?: boolean } | undefined)?.syncConnected,
-  );
-
-  const columns = DEVICE_FIELDS.filter((field) => field.column);
+  useLastPage(listTable.query, board ? undefined : list.data?.total);
+  const connected = (list.data as { syncConnected?: boolean } | undefined)
+    ?.syncConnected;
+  if (connected !== undefined && connected !== syncConnected)
+    setSyncConnected(connected);
   // Model and category (device ones only), status, department and location
   // filter the list, in the columns' order. 型号 since 2026-10-23, as on the
   // stock lists.
@@ -399,75 +426,53 @@ function DevicesList(): ReactElement {
     setParams(next, { replace: true });
   };
 
-  // 所属部门、存放位置 and 更新时间 close the table, after the holder column.
-  const trailing = ['departmentId', 'locationId', 'updatedAt'];
-  const fieldColumn = (
-    field: FieldDefinition,
-  ): DataTableColumn<ItamRecord> => ({
-    key: field.key,
-    header: t(field.label),
-    sortable: field.type !== 'reference',
-    render: (row: ItamRecord) =>
-      field.key === 'deviceNo' ? (
-        <span className='font-medium'>{text(row.deviceNo)}</span>
-      ) : field.key === 'status' ? (
-        <DeviceStatusBadge status={row.status} />
-      ) : isTreeReference(field) && row[field.key] ? (
-        // The list keeps tree columns short: the device's own category,
-        // department and place (2026-10-21; the top-level department and
-        // site until then), the whole path on hover and on the detail page.
-        <TreePath
-          collection={field.reference!.collection}
-          nodeId={row[field.key]}
-          show='leaf'
-        />
-      ) : (
-        <FieldValue field={field} value={row[field.key]} names={names} />
-      ),
-  });
-  const tableColumns: DataTableColumn<ItamRecord>[] = [
-    ...columns
-      .filter((field) => !trailing.includes(field.key))
-      .map(fieldColumn),
-    {
-      key: 'assignee',
-      header: t('devices.holding'),
-      className: 'whitespace-nowrap',
-      // The holder with its kind's icon; the status column already says
-      // whether it is an assignment or a loan. A reservation is not a
-      // holder, so a reserved device reads as empty here. A place by its
-      // own name, its whole path on hover (2026-10-21; its top-level site
-      // until then, the same 上海总部 on most rows).
-      render: (row: ItamRecord) =>
-        row.assigneeId ? (
-          <DeviceRelation
-            device={row}
-            names={names}
-            locationShow='leaf'
-            dates={false}
-          />
-        ) : (
-          <span className='text-muted-foreground'>—</span>
-        ),
-    },
-    ...columns.filter((field) => trailing.includes(field.key)).map(fieldColumn),
+  const renderField = (field: FieldDefinition, row: ItamRecord): ReactNode =>
+    field.key === 'deviceNo' ? (
+      <span className='font-medium'>{text(row.deviceNo)}</span>
+    ) : field.key === 'status' ? (
+      <DeviceStatusBadge status={row.status} />
+    ) : isTreeReference(field) && row[field.key] ? (
+      // The list keeps tree columns short: the device's own category,
+      // department and place (2026-10-21; the top-level department and
+      // site until then), the whole path on hover and on the detail page.
+      <TreePath
+        collection={field.reference!.collection}
+        nodeId={row[field.key]}
+        show='leaf'
+      />
+    ) : (
+      <FieldValue field={field} value={row[field.key]} names={names} />
+    );
+  // The columns no field holds.
+  const renderOwn = (key: string, row: ItamRecord): ReactNode => {
     // When a platform last heard from it, while one is connected.
-    ...(syncConnected
-      ? [
-          {
-            key: 'lastSyncAt',
-            header: t('deviceSync.fields.lastSync'),
-            className: 'whitespace-nowrap tabular-nums',
-            render: (row: ItamRecord) =>
-              row.lastSyncAt ? (
-                formatDate(row.lastSyncAt, true)
-              ) : (
-                <span className='text-muted-foreground'>—</span>
-              ),
-          },
-        ]
-      : []),
-  ];
+    if (key === 'lastSyncAt' && row.lastSyncAt)
+      return formatDate(row.lastSyncAt, true);
+    // The holder with its kind's icon; the status column already says
+    // whether it is an assignment or a loan. A reservation is not a
+    // holder, so a reserved device reads as empty here. A place by its
+    // own name, its whole path on hover (2026-10-21; its top-level site
+    // until then, the same 上海总部 on most rows).
+    if (key === 'assignee' && row.assigneeId)
+      return (
+        <DeviceRelation
+          device={row}
+          names={names}
+          locationShow='leaf'
+          dates={false}
+        />
+      );
+    return <span className='text-muted-foreground'>—</span>;
+  };
+  const tableColumns = layout.map((column): DataTableColumn<ItamRecord> => ({
+    key: column.key,
+    header: column.header,
+    className: column.key === 'lastSyncAt' ? 'tabular-nums' : undefined,
+    render: (row) =>
+      'field' in column
+        ? renderField(column.field, row)
+        : renderOwn(column.key, row),
+  }));
 
   return (
     <Page fill={board}>
@@ -542,8 +547,11 @@ function DevicesList(): ReactElement {
                 q,
                 // Exporting the devices Asset Steward found exports those devices.
                 ids: found?.join(','),
-                sort: params.get('sort') ?? undefined,
-                order: params.get('order') ?? undefined,
+                sort: listTable.query.sort,
+                order: listTable.query.order,
+                orderBy: listTable.query.orderBy,
+                // A board shows every record, whatever the table is set to.
+                conditions: !board ? listTable.query.conditions : undefined,
                 ...Object.fromEntries(
                   Object.entries(filter).map(([key, value]) => [
                     `filter[${key}]`,
@@ -553,6 +561,7 @@ function DevicesList(): ReactElement {
               }}
               columns={columns.map((field) => field.key)}
             />
+            {board ? null : listTable.settings}
             {/* MDM 核对 has no menu entry (it is empty until a platform
                 is connected), so the device list leads to it while one is. */}
             {syncConnected ? <MdmReviewButton /> : null}
@@ -610,39 +619,31 @@ function DevicesList(): ReactElement {
           q={q}
         />
       ) : (
-        <DataTable
+        <ListTable
           columns={tableColumns}
           rows={list.data?.data}
+          total={list.data?.total}
+          table={listTable.table}
           loading={list.isFetching}
           error={list.error}
-          // A search or a filter narrows the list; a workbench view is a
-          // list of its own (2026-10-30, the template's list feedback).
-          filtered={NARROWING.some((key) => params.has(key))}
-          onClearFilters={() =>
-            setParam({
-              ...Object.fromEntries(NARROWING.map((key) => [key, undefined])),
-              page: undefined,
-            })
+          // A search, a filter or the reader's default conditions narrow the
+          // list; a workbench view is a list of its own (2026-10-30, the
+          // template's list feedback).
+          filtered={narrowed || listTable.conditioned}
+          onClearFilters={
+            narrowed
+              ? () =>
+                  setParam({
+                    ...Object.fromEntries(
+                      NARROWING.map((key) => [key, undefined]),
+                    ),
+                    page: undefined,
+                  })
+              : undefined
           }
           onRetry={() => void list.refetch()}
-          sort={{ field: sortField, order: sortOrder }}
-          onSortChange={(field) =>
-            setParam({
-              sort: field,
-              order:
-                sortField === field && sortOrder === 'asc' ? 'desc' : 'asc',
-            })
-          }
-          onRowClick={(row) => void navigate(`/devices/${row.id}`)}
+          rowPath={(row) => `/devices/${row.id}`}
           empty={<EmptyState title={t('devices.empty')} />}
-          pagination={{
-            page,
-            pageSize,
-            total: list.data?.total ?? 0,
-            onPageChange: (next) => setParam({ page: String(next) }),
-            onPageSizeChange: (next) =>
-              setParam({ pageSize: String(next), page: undefined }),
-          }}
         />
       )}
 

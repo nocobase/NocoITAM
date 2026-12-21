@@ -34,6 +34,10 @@ export interface ListQuery {
     Record<string, string | readonly string[] | undefined>
   >;
   readonly ids?: readonly string[];
+  /** The reader's default conditions, as `useListTable` writes them. */
+  readonly conditions?: string;
+  /** Several sorts, `status,updatedAt desc`, in place of `sort` / `order`. */
+  readonly orderBy?: string;
 }
 
 export interface ListResponse<T = ItamRecord> {
@@ -89,6 +93,8 @@ export function listQueryParams(query: ListQuery): ApiQuery {
     sort: query.sort,
     order: query.order,
     q: query.q || undefined,
+    conditions: query.conditions,
+    orderBy: query.orderBy,
     ids: query.ids && query.ids.length > 0 ? query.ids.join(',') : undefined,
   };
   for (const [field, value] of Object.entries(query.filter ?? {})) {

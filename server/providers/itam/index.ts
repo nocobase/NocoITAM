@@ -91,6 +91,8 @@ import { registerItamImportExport } from './import-export.js';
 import { importExportToken } from '@nocobase/app-plugin-import-export/server/tokens';
 import { globalSearchToken } from '@nocobase/app-plugin-global-search/server/tokens';
 import { registerItamGlobalSearch } from './global-search.js';
+import { tableViewSourcesToken } from '@nocobase/app-plugin-table-views/server/tokens';
+import { registerItamTableViews } from './table-views.js';
 import { installUserDeletion } from './user-deletion.js';
 import {
   createProcurementService,
@@ -383,6 +385,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
 
   /** Removes ITAM's collections from the import-export plugin. */
   private releaseImportExport: (() => void) | undefined;
+  private releaseTableViews: (() => void) | undefined;
   private releaseGlobalSearch: (() => void) | undefined;
   private releaseUserDeletion: (() => void) | undefined;
 
@@ -966,6 +969,8 @@ export default class ItamProvider extends ServiceProvider<Application> {
     for (const release of this.releaseTemplates.splice(0)) release();
     this.releaseImportExport?.();
     this.releaseImportExport = undefined;
+    this.releaseTableViews?.();
+    this.releaseTableViews = undefined;
     this.releaseGlobalSearch?.();
     this.releaseGlobalSearch = undefined;
     this.releaseUserDeletion?.();
@@ -977,6 +982,9 @@ export default class ItamProvider extends ServiceProvider<Application> {
     // CSV import and export of ITAM's lists, through the import-export plugin.
     if (this.app.container.has(importExportToken))
       this.releaseImportExport = registerItamImportExport(this.app.container);
+    // Personal settings of ITAM's main lists, through the table-views plugin.
+    if (this.app.container.has(tableViewSourcesToken))
+      this.releaseTableViews = registerItamTableViews(this.app.container);
     // The global search over ITAM's lists, through the global search plugin.
     if (this.app.container.has(globalSearchToken))
       this.releaseGlobalSearch = registerItamGlobalSearch(this.app.container);

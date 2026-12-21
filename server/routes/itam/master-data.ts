@@ -25,6 +25,7 @@ import { VIEW_ACTION } from '../../providers/itam-agents/actions.js';
 import {
   ItamRecord,
   LIST_QUERY,
+  TABLE_QUERY,
   OPT_OUT,
   historyResponse,
   itamAccess,
@@ -187,7 +188,7 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
         operationId: 'listMasterRecords',
         description:
           'Records of one master-data Collection (people, departments, locations, models, vendors, …) the reader may read.',
-        parameters: [collectionParam, ...LIST_QUERY],
+        parameters: [collectionParam, ...LIST_QUERY, ...TABLE_QUERY],
         response: pageResponse(),
         errors: [404],
         command: 'master list',
@@ -204,7 +205,7 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
           return context.json(
             await masterData.list(
               collection,
-              parseListOptions(context),
+              parseListOptions(context, collection),
               conditions,
             ),
           );

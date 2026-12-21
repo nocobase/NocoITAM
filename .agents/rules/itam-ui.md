@@ -376,8 +376,8 @@ be read whole. The Users list uses the template's `DataTable`.
 
 ## What a list is in
 
-ITAM's `DataTable` (`client/components/itam/data-table.tsx`) says what its
-list is in with the template's list feedback (2026-10-30, template
+ITAM's `DataTable` (`client/components/itam/data-table.tsx`) and `ListTable`
+say what their list is in with the template's list feedback (2026-10-30, template
 1.0.0-beta.86, `client/components/list-feedback.tsx` and `resolveListState`
 from `@nocobase/app-client`), as the settings pages do: a list that read
 nothing without filters keeps its own `empty` hint (with 新建 where the
@@ -390,6 +390,38 @@ filter, nor a named view such as 我的 or 待我审批, which is a list of its
 own), `onClearFilters` and `onRetry` (`domain-list.tsx`,
 `devices-list.tsx`); an embedded list passes neither and shows its empty
 hint and the failure line.
+
+## Table settings on the main lists
+
+Each person arranges a main list for themselves (2026-12-21): columns, order,
+widths, frozen columns, sort, default conditions, row height and rows per
+page, through `@nocobase/app-plugin-table-views`.
+
+- A list is declared once in `server/providers/itam/list-tables.ts`: its key,
+  its Collection, and the fields that may sort or filter. The browser and the
+  list routes read the same declaration, so the file holds data only. A new
+  main list is added there, and a new column on a declared list gets its field
+  there or its header cannot sort; `tests/logic/itam-list-tables.test.ts`
+  names what is missing.
+- A list page calls `useListTable` and `useLastPage`
+  (`client/lib/itam/use-list-table.ts`) and shows `ListTable`
+  (`client/components/itam/list-table.tsx`), the template's `DataTable`.
+  ITAM's own `DataTable` stays for embedded lists, detail tabs and pickers.
+  The cells of `ListTable` are components at module level: made in render,
+  each would mount again on every change and an open header menu would close.
+- The Filters menu stays ITAM's: the plugin's conditions cannot ask by
+  reference. Both apply together. A named view the workbench links to and the
+  records Asset Steward found leave the default conditions out, and so does a
+  board, so a count and the list it opens agree.
+- Sort is `?orderBy=field desc` in the address; rows per page live in the
+  settings, not the address.
+- The list routes take `conditions` and `orderBy`
+  (`parseListOptions(context, collection)`): a field the list does not declare
+  is a 400, and one the reader may not see neither narrows nor orders.
+- Reading a list is enough to read its settings (`table-views.ts`). Arranging
+  it, and setting everyone's default, are two permissions of their own that
+  start granted to nobody but the unrestricted administrator.
+- Trees (分类, 位置, 部门) are declared with `settings: false`.
 
 ## A label's qualifier
 

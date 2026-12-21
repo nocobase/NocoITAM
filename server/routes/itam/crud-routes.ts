@@ -21,6 +21,7 @@ import type { HistoryService } from '../../providers/itam/history.js';
 import type { OperationContext } from '../../providers/itam/devices.js';
 import {
   LIST_QUERY,
+  TABLE_QUERY,
   OPT_OUT,
   decideFor,
   errorResponse,
@@ -193,7 +194,7 @@ export function createCrudRoutes(
       summary: `List ${api.nouns}`,
       operationId: `list${api.names}`,
       description: `The ${api.nouns} the reader may read, one page at a time.`,
-      parameters: LIST_QUERY,
+      parameters: [...LIST_QUERY, ...TABLE_QUERY],
       response: pageResponse(),
       command: `${api.command} list`,
       action: api.action,
@@ -201,7 +202,7 @@ export function createCrudRoutes(
     async (context) => {
       try {
         const conditions = await decide(context, 'read');
-        const list = parseListOptions(context);
+        const list = parseListOptions(context, options.collection);
         return context.json(
           options.list
             ? await options.list(context, list, conditions)

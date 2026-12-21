@@ -9,11 +9,12 @@ import {
   List,
   Plus,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate, useOutlet, useSearchParams } from 'react-router';
 
 import { FieldValue } from '@/components/itam/cells';
-import { DataTable, type DataTableColumn } from '@/components/itam/data-table';
+import type { DataTableColumn } from '@/components/itam/data-table';
+import { ListTable } from '@/components/itam/list-table';
 import { DomainDeleteDialog } from './domain-delete-dialog.js';
 import { EmptyState } from '@/components/itam/empty-state';
 import { FoundRecords } from '@/components/itam/found-records';
@@ -33,7 +34,7 @@ import {
   useItamSettings,
   type ItamRecord,
 } from '@/lib/itam/api';
-import type { DomainConfig } from '@/lib/itam/domain';
+import type { DomainConfig, DomainListColumn } from '@/lib/itam/domain';
 import type { FieldDefinition, FieldType } from '@/lib/itam/fields';
 import { text } from '@/lib/itam/format';
 import {
@@ -42,6 +43,7 @@ import {
 } from '@/lib/itam/permissions';
 import { useReferenceNames } from '@/lib/itam/references';
 import { FOUND_IDS, FOUND_TITLE, foundIds } from '@/lib/itam/search';
+import { useLastPage, useListTable } from '@/lib/itam/use-list-table';
 
 /** Field types whose list cells read from the right (2026-12-18). */
 const NUMERIC_TYPES: ReadonlySet<FieldType> = new Set<FieldType>([
@@ -62,8 +64,12 @@ export function DomainListPage({
 
 const RESERVED = new Set([
   'page',
-  'pageSize',
   'q',
+  // The header sort (`useListTable`), and what addresses kept from before
+  // the table settings (2026-12-21) still carry.
+  'orderBy',
+  'where',
+  'pageSize',
   'sort',
   'order',
   'layout',
@@ -75,18 +81,7 @@ const RESERVED = new Set([
 ]);
 
 function listQuery(params: URLSearchParams, domain: DomainConfig) {
-  const page = Number(params.get('page') ?? 1);
-  const pageSize = Number(params.get('pageSize') ?? 20);
   const q = params.get('q') ?? '';
-  const sortField =
-    params.get('sort') ?? domain.defaultSort ?? domain.nameField;
-  // A column the reader sorts by starts ascending; the default sort reads
-  // in the domain's own order.
-  const sortOrder =
-    (params.get('order') ??
-      (params.get('sort') ? 'asc' : (domain.defaultOrder ?? 'asc'))) === 'desc'
-      ? 'desc'
-      : 'asc';
   const filter: Record<string, string | undefined> = { ...domain.listFilter };
   for (const [key, value] of params.entries()) {
     if (!RESERVED.has(key) && !key.startsWith('init.')) filter[key] = value;
@@ -99,15 +94,58 @@ function listQuery(params: URLSearchParams, domain: DomainConfig) {
       key === 'q' ||
       (!RESERVED.has(key) && !key.startsWith('init.') && key !== 'view'),
   );
-  return {
-    page,
-    pageSize,
-    q,
-    sortField,
-    sortOrder,
-    filter,
-    narrowedBy,
-  } as const;
+  return { q, filter, narrowedBy } as const;
+}
+
+/** A list column before it renders: a field's, or one of the domain's own. */
+interface LayoutColumn {
+  readonly key: string;
+  readonly header: string;
+  readonly numeric?: boolean;
+  readonly width?: string;
+  readonly className?: string;
+  readonly field?: FieldDefinition;
+  readonly Cell?: DomainListColumn['Cell'];
+}
+
+/** The list's columns in their default order. */
+function listLayout(
+  domain: DomainConfig,
+  fields: readonly FieldDefinition[],
+  prefixField: FieldDefinition | undefined,
+  t: (key: string) => string,
+): readonly LayoutColumn[] {
+  const layout: LayoutColumn[] = fields.map((field) => ({
+    key:
+      field.key === domain.nameField && domain.nameSort
+        ? domain.nameSort
+        : field.key,
+    header:
+      field.key === domain.nameField && prefixField
+        ? `${t(prefixField.label)} / ${t(field.label)}`
+        : t(field.label),
+    numeric: field.key !== domain.nameField && NUMERIC_TYPES.has(field.type),
+    field,
+  }));
+  // Columns that are not fields, each placed beside the column it names.
+  for (const column of domain.listColumns ?? []) {
+    const anchor = layout.findIndex(
+      (existing) => existing.key === (column.after ?? column.before),
+    );
+    layout.splice(
+      anchor === -1 ? layout.length : column.after ? anchor + 1 : anchor,
+      0,
+      {
+        key: column.key,
+        header: t(column.label),
+        numeric: column.numeric,
+        width: column.width,
+        className: column.className,
+        Cell: column.Cell,
+      },
+    );
+  }
+  return layout;
 }
 
 function DomainList({
@@ -118,8 +156,7 @@ function DomainList({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { page, pageSize, q, sortField, sortOrder, filter, narrowedBy } =
-    listQuery(params, domain);
+  const { q, filter, narrowedBy } = listQuery(params, domain);
   const settings = useItamSettings();
   const permissions = useCollectionPermissions(domain.name, [
     'create',
@@ -211,36 +248,6 @@ function DomainList({
         : `/${domain.route}/${String(id)}`,
     );
 
-  const list = useItamList<ItamRecord>(
-    domain.path,
-    {
-      page,
-      pageSize,
-      q,
-      sort: sortField,
-      order: sortOrder,
-      filter,
-      ids: found,
-    },
-    { enabled: layout !== 'board' },
-  );
-  // A page past the end — records removed since, or a link kept from a
-  // longer list — goes back to the last page that has rows (2026-10-22): it
-  // read 暂无人员 under a count of 1.
-  const lastPage = Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize));
-  useEffect(() => {
-    if (list.data && list.data.total > 0 && page > lastPage)
-      setParam({ page: lastPage === 1 ? undefined : String(lastPage) });
-  });
-  // On the board the columns fetch their own records, so the header's total
-  // is asked for on its own: one row, for the count (2026-10-20).
-  const boardTotal = useItamList<ItamRecord>(
-    domain.path,
-    { page: 1, pageSize: 1, q, filter },
-    { enabled: layout === 'board' },
-  );
-  const mutations = useItamMutations<ItamRecord>(domain.path);
-  const api = useApi();
   // A prefixed name carries its reference, which has no column of its own.
   const prefixField = domain.fields.find(
     (field) => field.key === domain.titlePrefixField,
@@ -257,18 +264,45 @@ function DomainList({
     );
     columns.splice(anchor + 1, 0, field);
   }
-  const rows = useMemo(() => list.data?.data ?? [], [list.data]);
-  const referenceRequests = useMemo(
-    () =>
-      [...columns, ...(prefixField ? [prefixField] : [])]
-        .filter((field) => field.type === 'reference' && field.reference)
-        .map((field) => ({
-          collection: field.reference!.collection,
-          ids: rows.map((row) => row[field.key] as string | null),
-        })),
-    [columns, prefixField, rows],
+  const layoutColumns = listLayout(domain, columns, prefixField, t);
+  const listTable = useListTable({
+    // Stock items have a page per kind, each arranged on its own.
+    table: domain.name === 'stockItems' ? domain.route : domain.name,
+    columns: layoutColumns,
+    fields: domain.fields,
+    defaultSort: domain.defaultSort ?? domain.nameField,
+    defaultOrder: domain.defaultOrder,
+    ownRecords:
+      Boolean(found) || (Boolean(filter.view) && filter.view !== 'mine'),
+  });
+
+  const list = useItamList<ItamRecord>(
+    domain.path,
+    { ...listTable.query, q, filter, ids: found },
+    { enabled: layout !== 'board' },
   );
-  const names = useReferenceNames(referenceRequests);
+  useLastPage(
+    listTable.query,
+    layout === 'table' ? list.data?.total : undefined,
+  );
+  // On the board the columns fetch their own records, so the header's total
+  // is asked for on its own: one row, for the count (2026-10-20).
+  const boardTotal = useItamList<ItamRecord>(
+    domain.path,
+    { page: 1, pageSize: 1, q, filter },
+    { enabled: layout === 'board' },
+  );
+  const mutations = useItamMutations<ItamRecord>(domain.path);
+  const api = useApi();
+  const rows = useMemo(() => list.data?.data ?? [], [list.data]);
+  const names = useReferenceNames(
+    [...columns, ...(prefixField ? [prefixField] : [])]
+      .filter((field) => field.type === 'reference' && field.reference)
+      .map((field) => ({
+        collection: field.reference!.collection,
+        ids: rows.map((row) => row[field.key] as string | null),
+      })),
+  );
   const prefixFor = (row: ItamRecord): string => {
     const value = prefixField ? row[prefixField.key] : undefined;
     if (!prefixField?.reference || value === null || value === undefined)
@@ -305,84 +339,46 @@ function DomainList({
   const objectLabel = t(`${domain.i18n}.object`);
   const currency = settings.data?.general.currency;
 
-  function buildColumns() {
-    const tableColumns: DataTableColumn<ItamRecord>[] = columns.map(
-      (field) => ({
-        key:
-          field.key === domain.nameField && domain.nameSort
-            ? domain.nameSort
-            : field.key,
-        header:
-          field.key === domain.nameField && prefixField
-            ? `${t(prefixField.label)} / ${t(field.label)}`
-            : t(field.label),
-        sortable: field.type !== 'multiselect' && field.type !== 'reference',
-        numeric:
-          field.key !== domain.nameField && NUMERIC_TYPES.has(field.type),
-        render: (row) =>
-          field.key === domain.nameField ? (
-            <span className='font-medium'>
-              {domain.image ? (
-                <RecordThumbnail
-                  fileId={text(row.imageFileId) || null}
-                  alt={text(row[domain.nameField])}
-                  credit={text(row.imageCredit) || null}
-                />
-              ) : null}
-              {prefixFor(row) ? (
-                <span className='font-normal text-muted-foreground'>
-                  {prefixFor(row)} /{' '}
-                </span>
-              ) : null}
-              {text(row[field.key])}
-              {/* A request waiting on this reader (2026-10-20). */}
-              {row.awaitingMe === true ? (
-                <AwaitingMeTag className='ml-2' />
-              ) : null}
-            </span>
-          ) : (
-            <FieldValue
-              field={field}
-              value={row[field.key]}
-              names={names}
-              currency={text(row.currency) || currency}
-              plainEnums={domain.plainCells}
-              // Every list shows a record's own category, place and department,
-              // the whole path on hover and on the detail page (2026-10-22;
-              // reference-data lists showed the path until then).
-              treeShow='leaf'
-              accountShow='tag'
-            />
-          ),
-      }),
+  const renderField = (field: FieldDefinition, row: ItamRecord): ReactNode =>
+    field.key === domain.nameField ? (
+      <span className='font-medium'>
+        {domain.image ? (
+          <RecordThumbnail
+            fileId={text(row.imageFileId) || null}
+            alt={text(row[domain.nameField])}
+            credit={text(row.imageCredit) || null}
+          />
+        ) : null}
+        {prefixFor(row) ? (
+          <span className='font-normal text-muted-foreground'>
+            {prefixFor(row)} /{' '}
+          </span>
+        ) : null}
+        {text(row[field.key])}
+        {/* A request waiting on this reader (2026-10-20). */}
+        {row.awaitingMe === true ? <AwaitingMeTag className='ml-2' /> : null}
+      </span>
+    ) : (
+      <FieldValue
+        field={field}
+        value={row[field.key]}
+        names={names}
+        currency={text(row.currency) || currency}
+        plainEnums={domain.plainCells}
+        // Every list shows a record's own category, place and department,
+        // the whole path on hover and on the detail page (2026-10-22;
+        // reference-data lists showed the path until then).
+        treeShow='leaf'
+        accountShow='tag'
+      />
     );
-    // Columns that are not fields, each placed beside the column it names.
-    for (const column of domain.listColumns ?? []) {
-      const Cell = column.Cell;
-      const entry: DataTableColumn<ItamRecord> = {
-        key: column.key,
-        header: t(column.label),
-        width: column.width,
-        className: column.className,
-        numeric: column.numeric,
-        render: (row) => <Cell row={row} />,
-      };
-      const anchor = tableColumns.findIndex(
-        (existing) => existing.key === (column.after ?? column.before),
-      );
-      tableColumns.splice(
-        anchor === -1
-          ? tableColumns.length
-          : column.after
-            ? anchor + 1
-            : anchor,
-        0,
-        entry,
-      );
-    }
-    return tableColumns;
-  }
-  const tableColumns = buildColumns();
+  const tableColumns = layoutColumns.map(
+    ({ field, Cell, ...column }): DataTableColumn<ItamRecord> => ({
+      ...column,
+      render: (row) =>
+        Cell ? <Cell row={row} /> : field ? renderField(field, row) : null,
+    }),
+  );
 
   // A row's menu holds deleting it and nothing else: editing is the
   // record's own page, where every field edits in place, so a 编辑 dialog
@@ -455,8 +451,12 @@ function DomainList({
             fields={domain.fields}
             exportQuery={{
               q,
-              sort: sortField,
-              order: sortOrder,
+              sort: listTable.query.sort,
+              order: listTable.query.order,
+              orderBy: listTable.query.orderBy,
+              // A board shows every record, whatever the table is set to.
+              conditions:
+                layout === 'table' ? listTable.query.conditions : undefined,
               // Exporting the records Asset Steward found exports those records.
               ids: found?.join(','),
               ...Object.fromEntries(
@@ -472,6 +472,7 @@ function DomainList({
                 : columns.map((field) => field.key)
             }
           />
+          {layout === 'table' ? listTable.settings : null}
           {layout === 'tree' ? (
             <Button
               variant='outline'
@@ -538,22 +539,17 @@ function DomainList({
     ) : layout === 'board' && domain.Board ? (
       <domain.Board filter={filter} q={q} />
     ) : (
-      <DataTable
+      <ListTable
         columns={tableColumns}
         rows={list.data?.data}
+        total={list.data?.total}
+        table={listTable.table}
         loading={list.isFetching}
         error={list.error}
-        filtered={narrowedBy.length > 0}
-        onClearFilters={clearFilters}
+        filtered={narrowedBy.length > 0 || listTable.conditioned}
+        onClearFilters={narrowedBy.length > 0 ? clearFilters : undefined}
         onRetry={() => void list.refetch()}
-        sort={{ field: sortField, order: sortOrder }}
-        onSortChange={(field) =>
-          setParam({
-            sort: field,
-            order: sortField === field && sortOrder === 'asc' ? 'desc' : 'asc',
-          })
-        }
-        onRowClick={(row) => void navigate(`/${domain.route}/${row.id}`)}
+        rowPath={(row) => `/${domain.route}/${row.id}`}
         empty={
           <EmptyState
             title={t(`${domain.i18n}.empty`)}
@@ -567,14 +563,6 @@ function DomainList({
             }
           />
         }
-        pagination={{
-          page,
-          pageSize,
-          total: list.data?.total ?? 0,
-          onPageChange: (next) => setParam({ page: String(next) }),
-          onPageSizeChange: (next) =>
-            setParam({ pageSize: String(next), page: undefined }),
-        }}
         rowActions={rowActions}
       />
     );
