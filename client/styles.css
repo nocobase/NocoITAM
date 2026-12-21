@@ -244,8 +244,9 @@
    template's Badge, so they did not look like the other plugins' tags. They
    take the template's compact badge shape here — the rule on
    `[data-slot='badge']` above, not ITAM's — and keep the plugin's tones and
-   status dot. To be proposed to the plugin: draw AgTag as the Badge. */
-span.rounded-full[data-tone] {
+   status dot. The header's count carries a tone too and stays the shell's
+   round badge. To be proposed to the plugin: draw AgTag as the Badge. */
+span.rounded-full[data-tone]:not([data-slot='header-action-badge']) {
   border-radius: var(--radius-md);
   min-height: calc(var(--spacing) * 5.5);
   padding-block: 0;
