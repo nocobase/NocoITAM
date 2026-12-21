@@ -3306,7 +3306,7 @@ const zhCN: AppResource = {
       showParams: '显示详情',
       hideParams: '收起详情',
       status: {
-        pending: '等待你确认',
+        pending: '等你确认',
         executing: '正在执行',
         executed: '已执行',
         failed: '执行中断',
@@ -3801,7 +3801,7 @@ const zhCN: AppResource = {
       myConversations: '我的对话',
       chat: {
         emptyTitle: '资产管家能帮你做什么？',
-        list: { confirm: '等待你确认' },
+        list: { confirm: '等你确认' },
       },
     },
   },

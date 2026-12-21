@@ -5,6 +5,7 @@ import {
 import type { ReactElement, ReactNode } from 'react';
 
 import { HistoryOpenPage } from '@/components/itam/ai/history-open-page';
+import { useAssistantMessages } from '@/lib/itam/assistant-messages';
 import { ITAM_CHAT_EXTENSIONS } from '@/lib/itam/chat-extensions';
 import { useDemoConversationFallback } from '@/lib/itam/conversations';
 import { useKeepPanelAcrossReload } from '@/lib/itam/panel-reload';
@@ -35,6 +36,7 @@ export function AgentChatShell({
     <ChatExtensionsContext.Provider value={ITAM_CHAT_EXTENSIONS}>
       <AIToolRendererProvider renderers={ITAM_TOOL_RENDERERS}>
         <ItamToolSteps />
+        <AssistantMessages />
         <DemoConversationFallback />
         <KeepPanelAcrossReload />
         <HistoryOpenPage />
@@ -47,6 +49,12 @@ export function AgentChatShell({
 /** Names Asset Steward's tools in the plugin's process steps. */
 function ItamToolSteps(): null {
   useItamToolSteps();
+  return null;
+}
+
+/** Heads each reply with the assistant's name instead of its model's. */
+function AssistantMessages(): null {
+  useAssistantMessages();
   return null;
 }
 

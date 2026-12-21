@@ -3265,7 +3265,7 @@ const zhTW: AppResource = {
       showParams: '顯示詳情',
       hideParams: '收合詳情',
       status: {
-        pending: '等待你確認',
+        pending: '等你確認',
         executing: '正在執行',
         executed: '已執行',
         failed: '執行中斷',
@@ -3761,7 +3761,7 @@ const zhTW: AppResource = {
       myConversations: '我的對話',
       chat: {
         emptyTitle: '資產管家能幫你做什麼？',
-        list: { confirm: '等待你確認' },
+        list: { confirm: '等你確認' },
       },
     },
   },

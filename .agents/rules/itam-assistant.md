@@ -126,7 +126,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
 - The chat keeps the plugin's look (2026-12-21): the styles that hid its
   agent and model picker and the agent's chip and shrank the list's buttons
   are gone. ITAM styles only its own plan card and hides its tools' names in
-  the process steps; propose anything else to the plugin.
+  the process steps, and heads each reply with the assistant's name instead
+  of its model's through the plugin's own `agents.components.replace`
+  (`useAssistantMessages`); propose anything else to the plugin.
 - The chat is the Agents plugin's own since 2026-12-11: its ✦ header
   button, its panel docked beside the page (420px, a full-screen dialog on
   a phone) and its conversation pages at `/agent-chat` (`chatPath` in
