@@ -288,3 +288,19 @@ test('a list applies the conditions and sorts of the settings, never on a hidden
       status: (await admin.fetch(`/itam/entitlements?${query}`)).status,
     }).toEqual({ query, status: 400 });
 });
+
+test('the IT roles arrange lists after a start, and only the asset manager sets the default', async ({
+  testApp,
+}) => {
+  const sets = await testApp.application.container
+    .resolve(authorizationToken)
+    .permissionSets.list();
+  const held = (key: string) =>
+    sets
+      .find((set) => set.key === key)
+      ?.grants.filter(({ resource }) => resource.id === 'tableViews')
+      .flatMap(({ actions }) => actions.map(({ action }) => action));
+  expect(held('itam-it-support')).toEqual(['customize']);
+  expect(held('itam-asset-manager')).toEqual(['customize', 'publish']);
+  expect(held('member') ?? []).toEqual([]);
+});

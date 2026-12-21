@@ -419,8 +419,10 @@ page, through `@nocobase/app-plugin-table-views`.
   (`parseListOptions(context, collection)`): a field the list does not declare
   is a 400, and one the reader may not see neither narrows nor orders.
 - Reading a list is enough to read its settings (`table-views.ts`). Arranging
-  it, and setting everyone's default, are two permissions of their own that
-  start granted to nobody but the unrestricted administrator.
+  it, and setting everyone's default, are two permissions of their own: both
+  IT roles use table settings, and only 资产管理员 sets the default (seed
+  `202612210002_grant_table_settings`, run once, so what an administrator
+  takes away stays away).
 - Trees (分类, 位置, 部门) are declared with `settings: false`.
 
 ## A label's qualifier
