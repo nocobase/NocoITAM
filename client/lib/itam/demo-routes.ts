@@ -28,7 +28,7 @@ export const demoSettingsRoutes = demoModeRoutes([
     ...card,
     name: 'itam-settings-demo',
     authz: {
-      resource: { type: 'settings', id: 'demoMode.data' },
+      resource: { type: 'resource', id: 'demoMode.data' },
       action: 'read',
     },
   },

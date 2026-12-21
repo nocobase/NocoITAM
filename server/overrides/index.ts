@@ -2,20 +2,6 @@
 import type { Application } from '@nocobase/app-server/application';
 import type { AppApiRouteContribution } from '@nocobase/app-server/router';
 
-import authorizationListGrantableOptions from './@nocobase/app-plugin-authorization/routes/permission-sets/list-grantable-options.js';
-import authorizationListInspectorOptions from './@nocobase/app-plugin-authorization/routes/inspector/list-inspector-options.js';
-import authorizationListPermissionSetOptions from './@nocobase/app-plugin-authorization/routes/permission-sets/list-permission-set-options.js';
-import authorizationListDefaultAccessRuleOptions from './@nocobase/app-plugin-authz-default-access/routes/default-access/list-default-access-rule-options.js';
-import authorizationListRestrictionRuleOptions from './@nocobase/app-plugin-authz-restriction-rules/routes/restriction-rules/list-restriction-rule-options.js';
-import authorizationListSharingRuleOptions from './@nocobase/app-plugin-authz-sharing-rules/routes/sharing-rules/list-sharing-rule-options.js';
-
-const apiRouteOverrides: readonly AppApiRouteContribution<Application>[] = [
-  authorizationListGrantableOptions,
-  authorizationListInspectorOptions,
-  authorizationListPermissionSetOptions,
-  authorizationListDefaultAccessRuleOptions,
-  authorizationListRestrictionRuleOptions,
-  authorizationListSharingRuleOptions,
-];
+const apiRouteOverrides: readonly AppApiRouteContribution<Application>[] = [];
 
 export default apiRouteOverrides;

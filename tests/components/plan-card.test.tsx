@@ -16,6 +16,7 @@ vi.mock('@nocobase/i18n/client', () => ({
   }),
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   useToaster: () => ({ show: () => undefined }),
 }));
 vi.mock('../../client/lib/itam/api.js', () => ({

@@ -12,7 +12,6 @@ const frFR: AppResource = {
   appearance: {
     ...systemFrFR.appearance,
     title: 'Apparence',
-    mode: 'Mode de couleur',
     preset: 'Thème',
     light: 'Clair',
     dark: 'Sombre',
@@ -2703,39 +2702,13 @@ const frFR: AppResource = {
   },
   settings: {
     ...systemFrFR.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Configuration métier' },
-    assignedRoles: 'Rôles attribués',
-    backToSource: 'Revenir à la page précédente',
-    disableTitle: "Désactiver l'utilisateur « {{name}} » ?",
-    disableHint:
-      'Cet utilisateur ne pourra plus se connecter et ses sessions en cours prendront fin.',
-    enableTitle: "Activer l'utilisateur « {{name}} » ?",
-    enableHint: 'Cet utilisateur pourra de nouveau se connecter.',
-    revokeTitle: 'Fermer les sessions de « {{name}} » ?',
-    revokeHint: 'Cet utilisateur devra se reconnecter.',
-    roleFilter: 'Filtrer par rôle',
-    allRoles: 'Tous les rôles',
-    roleFilterIncomplete:
-      'Choisissez à la fois une portée de rôle et un rôle, ou effacez les filtres.',
-    userSearch: "Rechercher par nom, nom d'utilisateur ou e-mail",
-    userActionSaved: {
-      disable: 'Utilisateur « {{name}} » désactivé',
-      enable: 'Utilisateur « {{name}} » activé',
-      revokeSessions: 'Sessions actives de « {{name}} » révoquées',
-    },
-    usersDescription: 'Gérer les comptes, les accès et les sessions actives.',
     itamModule: {
       title: 'Paramètres de la gestion des actifs',
       description:
         'Numérotation, seuils de rappel, synchronisation des appareils, processus d’approbation et réception d’après les bons de livraison.',
     },
-    noRoleAccess:
-      'Cet utilisateur peut se connecter et utiliser les fonctions de base du compte. Aucun accès métier ne lui est accordé par les rôles.',
-    noAssignedRoles: 'Aucun rôle attribué',
     deviceSyncRules: {
       title: 'Règles de revue',
       description:
@@ -4094,7 +4067,17 @@ const frFR: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'Rôles' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'Rôles' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            'Cette action est impossible pour le moment. Un utilisateur encore chargé de fiches, ou dont la personne liée détient encore des appareils, accessoires ou licences, ne peut pas être supprimé : transférez-les ou récupérez-les d’abord, ou désactivez plutôt le compte.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

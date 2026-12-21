@@ -4,6 +4,13 @@ import deviceApprovalFrFR from '#extensions/nocobase-device-approval/locales/fr-
 
 /** The French copy of what the template ships; see `./en-US.ts`. */
 const systemFrFR: SystemResource = {
+  'network.offline': 'Vous êtes hors ligne. Vérifiez votre connexion réseau.',
+  'network.unstable':
+    'La connexion réseau est instable ; les pages ne peuvent pas se mettre à jour automatiquement pour le moment. Reconnexion…',
+  'network.retry': 'Réessayer maintenant',
+  'network.showMore': 'Afficher l’avis complet',
+  'network.showLess': 'Réduire',
+  'navigation.contentFailed': 'Impossible de charger cette navigation.',
   databaseExplorer: {
     title: 'Explorateur de base de données',
     description:
@@ -85,6 +92,75 @@ const systemFrFR: SystemResource = {
       noTables: 'Cette connexion ne contient aucune table',
       noFields: 'Cette table ne contient aucun champ',
       noResults: 'Aucun résultat',
+      unresolvable:
+        'La définition enregistrée de cette table ne correspond pas à la base de données ; elle ne peut donc pas être affichée. Demandez à un administrateur de les rapprocher.',
+      nameConflict:
+        'Le nom d’une table ne respecte pas les règles de nommage de la connexion, ou deux tables obtiennent le même nom selon ces règles ; les tables ne peuvent donc pas être listées. Renommez la table ou modifiez les paramètres de nommage de la connexion.',
+      tableNameConflict:
+        'Le nom de cette table ne respecte pas les règles de nommage de la connexion ou donne le même nom qu’une autre table ; ses détails ne peuvent donc pas être affichés. Renommez la table ou modifiez les paramètres de nommage de la connexion.',
+      readDenied:
+        'Le compte de base de données n’est pas autorisé à lire ce schéma',
+      invalidRequest: 'La base de données a refusé cette requête',
+      timeout: 'La base de données n’a pas répondu à temps',
+    },
+    refresh: 'Actualiser',
+    tableComment: 'Commentaire :',
+    structureView: 'Vue de la structure',
+    view: { logical: 'Définition logique', physical: 'Structure physique' },
+    attribute: {
+      default: 'Par défaut {{value}}',
+      autoIncrement: 'Auto-incrémenté',
+      unique: 'Unique',
+      length: 'Longueur {{value}}',
+      precision: 'Précision {{value}}',
+      values_one: '{{count}} option',
+      values_other: '{{count}} options',
+    },
+    relation: {
+      belongsTo: 'Plusieurs à un',
+      hasOne: 'Un à un',
+      hasMany: 'Un à plusieurs',
+      belongsToMany: 'Plusieurs à plusieurs',
+    },
+    indexes: 'Index',
+    constraints: 'Contraintes',
+    itemCount_one: '{{count}} élément',
+    itemCount_other: '{{count}} éléments',
+    index: { partial: 'Partiel', valid: 'Valide', invalid: 'Non valide' },
+    sql: {
+      viewDefinition: 'Définition de la vue (SQL en lecture seule)',
+      copy: 'Copier le SQL',
+      copied: 'SQL copié',
+      copyFailed: 'Impossible de copier le SQL',
+      expand: 'Tout afficher',
+      collapse: 'Réduire',
+    },
+    physical: {
+      loading: 'Lecture de la structure physique',
+      columns: 'Colonnes',
+      foreignKeys: 'Clés étrangères',
+      indexes: 'Index',
+      constraints: 'Contraintes d’unicité et de vérification',
+      noDefault: 'Aucune valeur par défaut',
+    },
+    warning: {
+      partial: 'Lecture partielle seulement : {{aspect}}.',
+      incomplete: 'Lecture partielle seulement : {{aspect}}.',
+      unsupported:
+        'Cette base de données ne fournit pas cette information : {{aspect}}.',
+      jsonDefault:
+        'La valeur par défaut d’un champ JSON n’est pas un JSON valide ; elle est affichée telle que la base de données l’a écrite.',
+    },
+    aspect: {
+      columns: 'colonnes',
+      primaryKey: 'clé primaire',
+      uniqueConstraints: 'contraintes d’unicité',
+      indexes: 'index',
+      foreignKeys: 'clés étrangères',
+      checkConstraints: 'contraintes de vérification',
+      comments: 'commentaires',
+      viewDefinition: 'définition de la vue',
+      unknown: 'structure',
     },
   },
   pendingFeedback: {
@@ -149,10 +225,6 @@ const systemFrFR: SystemResource = {
     edgeHelp: 'Appuyez sur Entrée ou Espace pour sélectionner une transition.',
   },
   settings,
-  'auth.preparingSession': 'Préparation de votre session…',
-  'auth.connectionFailed': 'Connexion impossible',
-  'auth.connectionFailedDescription':
-    'La connexion en temps réel n’a pas pu être préparée. Réessayez pour entrer dans l’application, ou déconnectez-vous.',
 
   'auth.passwordResetSuccess':
     'Votre mot de passe a été réinitialisé. Connectez-vous avec votre nouveau mot de passe.',
@@ -280,183 +352,81 @@ const systemFrFR: SystemResource = {
     capabilitiesTitle: 'Capacités intégrées',
     capabilitiesDescription:
       'Votre agent les utilise directement au lieu de les construire de zéro. Ouvrez-en une pour obtenir une invite que vous pouvez modifier et copier.',
-    viewPrompts: 'Voir les invites ({{count}})',
+
     prompt: {
-      label: 'Invite',
-      hint: 'Adaptez l’invite à votre métier avant de la copier. Les modifications ne sont pas conservées après la fermeture de la boîte de dialogue.',
       copy: 'Copier',
       copiedShort: 'Copié',
       copied: 'Invite copiée',
       copyFailed:
         'Copie impossible. Sélectionnez le texte et copiez-le manuellement.',
-      reset: 'Rétablir la valeur par défaut',
     },
     capabilities: {
       auth: {
         title: 'Authentification',
         description:
           'Connexion, inscription, réinitialisation du mot de passe et authentification unique de l’entreprise.',
-        prompts: {
-          disableSignUp: {
-            label: 'Fermer l’inscription',
-            text: 'Cette application est réservée aux employés de l’entreprise. Les administrateurs créent tous les comptes.\nDésactivez l’inscription libre et retirez le lien d’inscription de la page de connexion.\nLes employés existants doivent toujours pouvoir se connecter avec leur compte et leur mot de passe.\nConservez le lien « Mot de passe oublié ».',
-          },
-          companySso: {
-            label: 'SSO de l’entreprise',
-            text: 'Permettez aux employés de se connecter avec la plateforme d’identité de l’entreprise via OIDC.\n\nConservez la connexion par compte et mot de passe et ajoutez un bouton « Compte de l’entreprise ».\nLe bouton ouvre la plateforme d’identité de l’entreprise. Après une connexion réussie, revenez à la page d’accueil de l’application.\n\nAutorisez la première connexion à créer un compte dans l’application, identifié par l’identifiant utilisateur stable de la plateforme.\nNe reliez pas automatiquement les comptes en comparant les noms ou les e-mails. Les nouveaux comptes reçoivent les permissions par défaut de l’application.\n\nListez les informations que l’administrateur de la plateforme d’identité doit fournir et l’URL de rappel qu’il doit enregistrer.',
-          },
-          apiKeys: {
-            label: 'Clés API',
-            text: 'Ajoutez une entrée « Clés d’intégration » au menu utilisateur, en utilisant la capacité de clés API intégrée à l’application.\nLes employés ne gèrent que les clés qu’ils ont créées, en saisissant un objet et une durée de validité en jours.\nN’affichez la clé complète qu’une seule fois après sa création, avec une invitation à la copier et à la conserver immédiatement.\nListez pour chaque clé son nom, un fragment identifiable, son statut, son expiration et sa dernière utilisation, et permettez de la révoquer après confirmation.\nN’affichez jamais la clé complète dans la liste, les journaux ou les détails.',
-          },
-        },
       },
-      dataSources: {
-        title: 'Sources de données',
-        description:
-          'Choisissez la base de données de l’application et utilisez les données métier de bases de données externes existantes.',
-        prompts: {
-          postgres: {
-            label: 'Changer de base de données',
-            text: 'Passez la base de données de l’application de SQLite à PostgreSQL.\nLisez les informations de connexion dans la configuration d’exécution du serveur, pas dans le code source.\nExpliquez quel pilote de base de données installer et quels paramètres renseigner, et rappelez-moi que les données existantes ne sont pas migrées automatiquement.',
-          },
-          externalDatabase: {
-            label: 'Base de données externe',
-            text: 'Connectez la base de données financière existante de l’entreprise comme source de données externe en lecture seule ; ne modifiez pas ses tables.\nFaites correspondre les fiches par numéro de fournisseur et ajoutez aux détails du fournisseur une section « Règlement » affichant le cycle de règlement, la limite de crédit et le statut de règlement, avec sa source indiquée.\nContinuez de lire les coordonnées des fournisseurs dans la base de données de l’application, et lisez les données de règlement directement dans la base externe sans les importer.\nLisez les identifiants de connexion dans la configuration d’exécution du serveur.',
-          },
-        },
-      },
+
       authorization: {
         title: 'Permissions',
         description:
           'Déterminez qui peut ouvrir quelles pages, exécuter quelles actions et voir quelles fiches.',
-        prompts: {
-          jobs: {
-            label: 'Fonctions',
-            text: 'Créez les fonctions « Demandeur d’achat » et « Vérificateur de commandes » pour l’application.\nLes demandeurs d’achat peuvent accéder à la page des commandes et voir les commandes qu’ils ont demandées.\nLes vérificateurs de commandes peuvent accéder à la page des commandes, voir les commandes, et approuver ou rejeter les commandes en attente.\nSeuls les administrateurs de l’application peuvent modifier les permissions et les attributions.\nUtilisez la capacité d’autorisation existante de l’application afin que les administrateurs puissent ajuster les permissions et affecter des personnes plus tard.',
-          },
-          dataScopes: {
-            label: 'Portées des données',
-            text: 'Permettez aux demandeurs d’achat de ne voir que leurs propres commandes, en utilisant le champ demandeur de la commande pour en déterminer la propriété.\nLes vérificateurs de commandes peuvent voir toutes les commandes et traiter les approbations en attente.\nLes administrateurs peuvent ajuster la portée de consultation des commandes de chaque fonction dans son jeu de permissions.',
-          },
-          restrictions: {
-            label: 'Restrictions',
-            text: 'Bob aide temporairement à vérifier les bons de commande et ne peut voir que les commandes de 2 000 ou moins.\nAjoutez une limite de montant à son action « Voir les commandes », en conservant sa fonction et ses portées de données existantes.\nAppliquez la limite à ses propres commandes et aux commandes partagées avec lui.\nLes administrateurs peuvent modifier le montant ou supprimer la règle ; avant la suppression, expliquez que sa portée visible peut s’élargir.',
-          },
-        },
       },
       workflow: {
         title: 'Workflows',
         description:
           'Faites passer les fiches métier par des étapes, avec attente, délais, nouvelles tentatives et un historique de qui a fait quoi.',
-        prompts: {
-          stages: {
-            label: 'Étapes',
-            text: 'Ajoutez un processus aux bons de commande : En attente d’approbation → En attente d’achat → Réceptionné → Terminé.\nLes vérificateurs approuvent ou rejettent ; un rejet exige un motif et renvoie la commande au demandeur pour qu’il la révise et la soumette à nouveau.\nUne fois l’achat passé par l’acheteur, la commande est en attente d’achat ; la confirmation de la livraison avec un accusé de réception signé la fait passer à Réceptionné, et la confirmation du demandeur la termine.\nLes détails de la commande ne proposent que les actions de l’étape en cours, et les modifications ordinaires ne peuvent pas changer l’étape.\nVérifiez les étapes et les informations requises sur le serveur, et n’écrasez jamais un résultat déjà soumis par quelqu’un d’autre.',
-          },
-          backgroundExport: {
-            label: 'Export en arrière-plan',
-            text: 'Ajoutez une page de rapport des commandes qui exporte les commandes existantes en CSV.\nAprès la soumission, l’export attend d’être traité, est généré en arrière-plan et se termine avec un lien de téléchargement.\nAffichez l’étape en cours, le nom du fichier, le nombre de commandes exportées, ainsi que la soumission et les traces de traitement du système.\nRelancez la génération en échec selon des règles, et conservez un échec définitif pour que le responsable le traite ; une nouvelle exécution ne doit pas créer de fichiers de rapport en double.\nGardez la progression et le résultat visibles après une actualisation de la page, et n’autorisez que les personnes habilitées à exporter les commandes.',
-          },
-          history: {
-            label: 'Historique',
-            text: 'Affichez l’étape en cours et l’historique de traitement dans les détails de la commande.\nChaque entrée indique qui a agi, quand, l’action, l’étape avant et après, ainsi que l’éventuel motif de rejet ou l’accusé de réception signé.\nIndiquez les actions effectuées automatiquement comme réalisées par le système.\nConservez la progression et l’historique après une actualisation de la page, afin que tout le processus puisse être relu une fois terminé.',
-          },
-        },
       },
       scheduler: {
         title: 'Tâches planifiées',
         description:
           'Exécutez des travaux métier à heures fixes, et voyez la prochaine exécution et ses résultats.',
-        prompts: {
-          reminder: {
-            label: 'Rappel quotidien',
-            text: 'Ajoutez un rappel des commandes en attente à l’application de commandes existante.\n\nÀ 09:00, heure de Pékin, chaque jour ouvré, trouvez les commandes en attente d’approbation, regroupez-les par vérificateur et envoyez à chaque vérificateur une notification dans l’application.\nIndiquez le nombre de commandes en attente et un lien vers la liste des commandes en attente. N’envoyez rien lorsqu’il n’y a aucune commande en attente.\nLes administrateurs peuvent voir la planification et les traces d’exécution, et suspendre ou reprendre les rappels.',
-          },
-          weeklyReport: {
-            label: 'Rapport hebdomadaire',
-            text: 'À 08:00, heure de Pékin, chaque lundi, générez la synthèse des ventes de la semaine précédente et notifiez le responsable des ventes.\nIncluez le chiffre d’affaires, le nombre de commandes et les totaux par région. Les administrateurs peuvent voir la tâche et les traces d’exécution.',
-          },
-        },
       },
       notification: {
         title: 'Notifications',
         description:
           'Envoyez des messages dans l’application, des e-mails ou des messages de bot de groupe lorsqu’un événement survient.',
-        prompts: {
-          inApp: {
-            label: 'Message dans l’application',
-            text: 'Ajoutez l’approbation des commandes à l’application actuelle et notifiez les demandeurs du résultat par des messages dans l’application.\n\nLes commandes comportent un numéro, un nom, un demandeur, un montant et un statut d’approbation.\nLes demandeurs peuvent voir leurs propres commandes. Les vérificateurs peuvent voir les commandes en attente et les approuver ou les rejeter. Réutilisez les fonctionnalités de commande et d’approbation existantes si elles sont disponibles.\n\nAprès une approbation ou un rejet, envoyez un seul message dans l’application, uniquement au demandeur de la commande.\nLe titre indique si la commande a été approuvée ou rejetée. Le corps comprend le numéro de commande, son nom et le résultat de l’approbation.\nCliquer sur le message ouvre les détails de la commande correspondante.\nN’envoyez rien tant que l’approbation est en attente. Ne notifiez qu’une seule fois pour un même résultat d’approbation.\nUn échec de notification n’affecte pas le résultat d’approbation enregistré.',
-          },
-          email: {
-            label: 'E-mail',
-            text: 'Ajoutez l’e-mail aux notifications d’approbation de commande existantes, en utilisant le canal e-mail configuré dans l’application.\n\nAprès l’approbation ou le rejet d’une commande, envoyez le résultat à l’adresse e-mail du compte du demandeur.\nIndiquez le numéro de commande dans l’objet, et le nom de la commande et le résultat dans le corps.\nConservez les messages existants dans l’application. Si le demandeur n’a pas d’adresse e-mail, envoyez uniquement le message dans l’application.\nUn échec d’e-mail ne doit affecter ni le résultat de l’approbation ni le message dans l’application.',
-          },
-        },
       },
       mail: {
         title: 'Messagerie',
         description:
           'Connectez des boîtes aux lettres personnelles, puis lisez, répondez à et envoyez des e-mails professionnels.',
-        prompts: {
-          providers: {
-            label: 'Fournisseur de messagerie',
-            text: 'Configurez mailbox.org pour l’application dans mail.providers de la configuration du serveur :\n- Serveur entrant IMAP : imap.mailbox.org, port 993, SSL/TLS.\n- Serveur sortant SMTP : smtp.mailbox.org, port 465, SSL/TLS.\nLes utilisateurs saisissent leur propre adresse e-mail, leur identifiant et leur mot de passe sur la page des comptes de messagerie et choisissent la date à partir de laquelle démarre la première synchronisation ; n’écrivez jamais de mots de passe de messagerie dans la configuration ou le code source.',
-          },
-          mailCenter: {
-            label: 'Centre de messagerie',
-            text: 'La messagerie est intégrée à cette application ; réutilisez-la au lieu de la reconstruire ou d’installer une autre extension.\nAjoutez les pages « Centre de messagerie » et « Comptes de messagerie » à la navigation, en utilisant l’espace de messagerie et les pages de comptes de messagerie fournis par la capacité de messagerie.\nLes utilisateurs peuvent connecter leurs propres boîtes aux lettres, synchroniser les messages entrants, lire les messages et les pièces jointes, et répondre en conservant l’objet d’origine et le contexte de la conversation, la réponse étant adressée à l’expéditeur d’origine.\nChaque utilisateur travaille avec ses propres boîtes aux lettres connectées.',
-          },
-          correspondence: {
-            label: 'E-mails des clients',
-            text: 'Ajoutez une section « Correspondance » aux détails du client, en réutilisant les composants de lecture et de rédaction d’e-mails intégrés à l’application.\nAffichez les messages dont l’expéditeur ou le destinataire correspond aux adresses e-mail de contact du client actuel. Les commerciaux peuvent lire les messages, voir les pièces jointes et répondre avec leurs propres boîtes aux lettres connectées.',
-          },
-        },
       },
       file: {
         title: 'Fichiers',
         description:
           'Téléversez des fichiers, joignez-les à des fiches, et prévisualisez-les ou téléchargez-les.',
-        prompts: {
-          attachments: {
-            label: 'Pièces jointes',
-            text: 'Ajoutez des pièces jointes d’achat à mon application de gestion des commandes existante.\n\nAjoutez une zone de pièces jointes aux détails de la commande. Chaque commande peut avoir plusieurs fichiers, dont des PDF, des images et des DOCX.\nAffichez les noms et tailles des fichiers, avec des actions pour prévisualiser, télécharger et retirer les pièces jointes.\nAprès le téléversement, permettez aux utilisateurs d’enregistrer les pièces jointes dans la commande en cours. Gardez-les disponibles lorsque la commande est rouverte.\nToute personne ayant accès à une commande peut voir et télécharger ses pièces jointes. Les demandeurs et les vérificateurs peuvent ajouter ou retirer des pièces jointes.\nRetirer une pièce jointe la détache seulement de la commande en cours ; conservez le fichier.',
-          },
-          avatar: {
-            label: 'Avatar',
-            text: 'Ajoutez un avatar à chaque employé, avec une image par employé.\nPermettez de téléverser et de remplacer l’avatar, et affichez-le dans les listes et les détails des employés.\nUtilisez le nouvel avatar après remplacement et gardez-le visible après actualisation de la page.',
-          },
-        },
       },
-      i18n: {
-        title: 'Langues',
+
+      agents: {
+        title: 'AI Agent',
         description:
-          'Changez la langue de l’interface, ajoutez des langues et définissez celle par défaut.',
-        prompts: {
-          addLanguage: {
-            label: 'Ajouter une langue',
-            text: 'Ajoutez l’espagnol à mon application. Traduisez l’interface et les messages du serveur, et ajoutez l’espagnol au menu des langues.',
-          },
-          defaultLanguage: {
-            label: 'Langue par défaut',
-            text: 'Faites du chinois simplifié la langue par défaut de l’application pour les personnes qui n’en ont pas choisi. Gardez l’anglais disponible dans le menu des langues.',
-          },
-        },
+          'L’assistant de discussion intégré, avec compétences, choix du modèle et suivi de l’utilisation.',
       },
-      theme: {
-        title: 'Thèmes',
+      knowledge: {
+        title: 'Base de connaissances',
         description:
-          'Ajustez les couleurs, les polices et la densité, et passez du clair au sombre.',
-        prompts: {
-          changeTheme: {
-            label: 'Modifier un thème',
-            text: 'Mettez à jour le thème Compact : utilisez le bleu comme couleur principale et augmentez légèrement le rayon des angles. Conservez les polices, les tailles de texte et l’espacement compact actuels.',
-          },
-          newTheme: {
-            label: 'Nouveau thème',
-            text: 'Créez un thème Forêt avec le vert comme couleur principale, des arrière-plans doux, des angles modérément arrondis et des ombres subtiles.',
-          },
-        },
+          'Organisez les documents et les règles d’équipe, recherchez-les par le sens et donnez-les à l’AI Agent comme contexte.',
+      },
+      users: {
+        title: 'Utilisateurs',
+        description:
+          'Invitez des membres et gérez les comptes et les services.',
+      },
+      apiKeys: {
+        title: 'Clés API',
+        description:
+          'Émettez des clés pour les intégrations et les scripts, consultez-les ou révoquez-les à tout moment.',
+      },
+      databaseExplorer: {
+        title: 'Explorateur de base de données',
+        description:
+          'Parcourez en lecture seule les tables, champs, index et contraintes des bases de données de l’application.',
+      },
+      appearance: {
+        title: 'Apparence et langue',
+        description:
+          'Changez de thème, de mode clair ou sombre et de langue d’interface.',
       },
     },
   },
@@ -469,6 +439,8 @@ const systemFrFR: SystemResource = {
     dark: 'Sombre',
     system: 'Système',
     themes: { default: 'Aéré', compact: 'Compact' },
+    saveFailed:
+      'Impossible d’enregistrer votre préférence. Veuillez réessayer.',
   },
   app: {
     title: 'NocoBase',

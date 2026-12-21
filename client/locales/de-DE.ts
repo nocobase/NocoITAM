@@ -12,7 +12,6 @@ const deDE: AppResource = {
   appearance: {
     ...systemDeDE.appearance,
     title: 'Darstellung',
-    mode: 'Farbmodus',
     preset: 'Design',
     light: 'Hell',
     dark: 'Dunkel',
@@ -2709,39 +2708,13 @@ const deDE: AppResource = {
   },
   settings: {
     ...systemDeDE.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Geschäftskonfiguration' },
-    assignedRoles: 'Zugewiesene Rollen',
-    backToSource: 'Zurück zur vorherigen Seite',
-    disableTitle: 'Benutzer „{{name}}“ deaktivieren?',
-    disableHint:
-      'Dieser Benutzer kann sich nicht mehr anmelden, und bestehende Sitzungen werden beendet.',
-    enableTitle: 'Benutzer „{{name}}“ aktivieren?',
-    enableHint: 'Dieser Benutzer kann sich wieder anmelden.',
-    revokeTitle: 'Sitzungen von „{{name}}“ beenden?',
-    revokeHint: 'Dieser Benutzer muss sich erneut anmelden.',
-    roleFilter: 'Nach Rolle filtern',
-    allRoles: 'Alle Rollen',
-    roleFilterIncomplete:
-      'Wählen Sie sowohl einen Rollenbereich als auch eine Rolle aus, oder setzen Sie die Filter zurück.',
-    userSearch: 'Nach Name, Benutzername oder E-Mail suchen',
-    userActionSaved: {
-      disable: 'Benutzer „{{name}}“ deaktiviert',
-      enable: 'Benutzer „{{name}}“ aktiviert',
-      revokeSessions: 'Aktive Sitzungen von „{{name}}“ beendet',
-    },
-    usersDescription: 'Konten, Zugriff und aktive Sitzungen verwalten.',
     itamModule: {
       title: 'Einstellungen des Asset-Managements',
       description:
         'Nummernkreise, Erinnerungsschwellen, Gerätesynchronisierung, Freigabeabläufe und Wareneingang per Lieferschein.',
     },
-    noRoleAccess:
-      'Dieser Benutzer kann sich weiterhin anmelden und grundlegende Kontofunktionen nutzen. Rollen gewähren keinen Zugriff auf Geschäftsfunktionen.',
-    noAssignedRoles: 'Keine Rollen zugewiesen',
     deviceSyncRules: {
       title: 'Prüfregeln',
       description:
@@ -4094,7 +4067,17 @@ const deDE: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'Rollen' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'Rollen' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            'Das ist derzeit nicht möglich. Ein Benutzer, der noch für Datensätze zuständig ist oder dessen verknüpfte Person noch Geräte, Zubehör oder Lizenzen hat, kann nicht gelöscht werden: Übergeben Sie diese oder nehmen Sie sie zurück, oder deaktivieren Sie das Konto stattdessen.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

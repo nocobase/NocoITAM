@@ -12,7 +12,6 @@ const ruRU: AppResource = {
   appearance: {
     ...systemRuRU.appearance,
     title: 'Оформление',
-    mode: 'Цветовой режим',
     preset: 'Тема',
     light: 'Светлая',
     dark: 'Тёмная',
@@ -2824,40 +2823,13 @@ const ruRU: AppResource = {
   },
   settings: {
     ...systemRuRU.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Бизнес-настройки' },
-    assignedRoles: 'Назначенные роли',
-    backToSource: 'Вернуться на предыдущую страницу',
-    disableTitle: 'Отключить пользователя «{{name}}»?',
-    disableHint:
-      'Пользователь не сможет войти, а текущие сеансы будут завершены.',
-    enableTitle: 'Включить пользователя «{{name}}»?',
-    enableHint: 'Пользователь снова сможет входить в систему.',
-    revokeTitle: 'Отозвать сеансы «{{name}}»?',
-    revokeHint: 'Пользователю потребуется войти снова.',
-    roleFilter: 'Фильтр по роли',
-    allRoles: 'Все роли',
-    roleFilterIncomplete:
-      'Выберите и область ролей, и роль или сбросьте фильтры.',
-    userSearch: 'Поиск по имени, имени пользователя или эл. почте',
-    userActionSaved: {
-      disable: 'Пользователь «{{name}}» отключён',
-      enable: 'Пользователь «{{name}}» включён',
-      revokeSessions: 'Активные сеансы «{{name}}» отозваны',
-    },
-    usersDescription:
-      'Управление учётными записями, доступом и активными сеансами.',
     itamModule: {
       title: 'Настройки управления активами',
       description:
         'Правила нумерации, пороги напоминаний, синхронизация устройств, процессы согласования и приёмка по накладным.',
     },
-    noRoleAccess:
-      'Этот пользователь по-прежнему может входить в систему и пользоваться основными функциями учётной записи. Роли не дают доступа к бизнес-данным.',
-    noAssignedRoles: 'Роли не назначены',
     deviceSyncRules: {
       title: 'Правила сверки',
       description: 'Когда показывать расхождение между MDM и реестром',
@@ -4232,7 +4204,17 @@ const ruRU: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'Роли' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'Роли' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            'Сейчас это сделать нельзя. Пользователя, который ещё отвечает за записи или у связанного сотрудника которого есть устройства, аксессуары или лицензии, нельзя удалить: сначала передайте или заберите их либо отключите учётную запись.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

@@ -180,6 +180,7 @@ function DecidedLines({ orderId }: { readonly orderId: string }): ReactElement {
     <div className='overflow-hidden rounded-lg border border-border text-sm'>
       <ul className='divide-y divide-border'>
         {rows.map((row) => (
+          // ui-component-exception: a card's short summary of an order's lines, not a list to sort or page
           <li key={text(row.id)} className='flex items-center gap-3 px-3 py-2'>
             <span className='min-w-0 flex-1 truncate'>
               {row.modelId

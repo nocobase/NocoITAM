@@ -162,6 +162,7 @@ export function ReceiptAgentCard(): ReactElement {
               </TableHeader>
               <TableBody>
                 {data.recent.map((run) => (
+                  // ui-component-exception: the last few runs in a settings card, with nothing to sort or page
                   <TableRow key={run.id}>
                     <TableCell className='whitespace-nowrap tabular-nums'>
                       {formatDate(run.createdAt, true)}

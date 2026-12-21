@@ -55,7 +55,7 @@ export function parameters(
     accountId: 'No mailbox is connected to this installation.',
     group: 'The API key scope catalogue exposes no groups.',
     business:
-      'No record picker is registered for API keys. ITAM composite resource IDs contain dots, which the API collector rejects.',
+      'No record picker is registered for API keys. ITAM resource IDs contain dots, which the API collector rejects.',
     kindId:
       'All registered notification kind IDs contain dots, which the API collector rejects.',
     scopeKind: 'No agent variable or skill attachment scope is configured.',
@@ -67,6 +67,10 @@ export function parameters(
     jobId: 'The baseline starts no runner jobs.',
     requestId: 'No agent run or diagnostic request is submitted.',
     syncRunId: 'No mailbox sync runs are started.',
+    '/api/me/agents/runAgents':
+      'The baseline registers no agent subject to run an agent on.',
+    '/api/settings/agents/runAgents':
+      'The baseline registers no agent subject to run an agent on.',
     '/api/apiKeys/scopeRecords':
       'The ITAM device scope references main.devices, which the API key record picker cannot resolve.',
     '/api/agents/skills/{skillId}/versions/{version}/file':
@@ -177,7 +181,7 @@ export function parameters(
       path.endsWith('/records/{collection}')
     ) {
       missing[path] =
-        'ITAM exposes composite resources but no selectable collection in the rule record picker.';
+        'ITAM exposes operation resources but no selectable collection in the rule record picker.';
       continue;
     }
     const values: Record<string, string> = { ...params };

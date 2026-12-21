@@ -1,6 +1,6 @@
 # ITAM: authorization and roles
 
-Read this before changing a grant, a composite resource, a page grant, a permission set or what a role may do.
+Read this before changing a grant, a resource, a page grant, a permission set or what a role may do.
 
 Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small; each rule is as it was written, with the date it was decided.
 
@@ -29,31 +29,39 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   shape.
 - A Collection owns `read`, `create`, `update` and `delete` and nothing else.
   This application's own operations (`assign`, `issue`, `approve`, `export`…)
-  are composite resources declared in
-  `server/providers/itam/authz-resources.ts` (`defineCompositeResource`,
-  stored as `{ type: 'composite', id }` with the policy
-  `{ type: 'composite', scopes: { <collection>: <record access> } }`): one
-  `itam.<collection>` per Collection that has them, each operation granting
-  that Collection. The provider registers them with
-  `authz.compositeResources.define` and lists them in the permission
-  workspace's ITAM subsection of 业务权限 (`authz.ui.place`); they were
-  "business resources" (`type: 'resource'`) until authorization
-  0.2.0-beta.21 (template beta.49), and `202609280007_composite_grants`
-  rewrote the stored grants. Asking
-  the Collection for `assign` is answered with
+  are resources declared in `server/providers/itam/authz-resources.ts`
+  (`ITAM_RESOURCES`, registered with `authz.resources.define`): one
+  `itam.<collection>` per Collection that has them, each operation naming the
+  Collection it works on as its data scope. A grant is stored as
+  `{ type: 'resource', id }`; its policy keeps the discriminator `composite`
+  (`{ type: 'composite', scopes: { <collection>: <record access> } }`), which
+  is the storage format, not a leftover. They were `type: 'composite'`
+  between template beta.49 and 3.0.0-beta.11; the migration
+  `202612210001_unified_resource_grants` rewrote the stored grants, and ITAM's
+  settings and page grants with them (`settings.*` page ids).
+  Asking the Collection for `assign` is answered with
   `UNKNOWN_DATABASE_RESOURCE_OR_ACTION` — a deny, with no error to notice.
   Every decision therefore goes through `decideWith` (routes reach it as
   `decideFor` in `server/routes/itam/http.ts`, the AI tools through
   `ai-bridge.ts`): it asks the resource whether the caller holds the
-  operation, then asks the Collection for that operation's conditions with
-  `params.operation`, and narrows the response fields to the caller's `read`
-  grant. A stored grant names `itam.devices/assign`, which
-  `202609240001_move_operations_to_resources` rewrote from the old
-  `main.devices/assign`; the seeds write the composite shape through their
-  `splitOperations` helper. `tests/support/test-app.ts` mirrors the
-  catalogue, so a route that asks the wrong resource fails in tests. A route
-  that decides by calling `authz.authorize` itself skips all of this: it is
-  how the master-data writes returned an empty record until 2026-09-26.
+  operation, reads the Collection's conditions **from that answer's
+  `conditions.checks`**, and narrows the response fields to the caller's
+  `read` grant. Since authorization 3.0 (2026-12-21) an operation's grants no
+  longer join its Collection's, so the former second question to the
+  Collection with `params.operation` is refused to everybody but `root`:
+  every assign, submit and approve answered 403 while an administrator saw
+  nothing wrong. The seeds write through their `splitOperations` helper, and
+  a new installation runs every migration before the seeds, so the seed
+  `202612210001_unify_seeded_grants` converts what the older seeds wrote.
+  `tests/support/test-app.ts` mirrors both halves, so a route that asks the
+  wrong resource fails in tests. A route that decides by calling
+  `authz.authorize` itself skips all of this: it is how the master-data
+  writes returned an empty record until 2026-09-26.
+- `reconcile-grants.ts` removes at start the stored `resource` grants nobody
+  declares. ITAM's settings item is of the same type as the operations since
+  3.0.0-beta.11 and is therefore listed in its `DECLARED_OPERATIONS`; a new
+  resource of ITAM's own that is not a Collection's must be added there, or
+  the first start deletes its grants.
 - Every title this application registers with authorization — an
   `itam.<collection>` resource and each of its operations and data scopes,
   each database Collection, the ITAM settings item and its actions — is a
@@ -66,18 +74,14 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   too. A new operation or Collection needs its key in both languages;
   `tests/logic/authz-titles.test.ts` fails without it.
 - The role editor is the Authorization plugin's page (System settings →
-  角色与权限, template 2.0.0-beta.13, 2026-12-09; the template's copied page
-  from 2026-10-24, ITAM's own 权限集 page before), and it shows **only what
-  the application opts into**: `permissionWorkspace` in
-  `client/pages/settings/permission-workspace.ts`, given to `authorization()`
-  in `client/plugins.ts`, lists every `itam.<collection>` composite with all
-  its operations — a new operation goes there too, or nobody can grant or
-  see it; `tests/logic/itam-permission-workspace.test.ts` holds the list
-  equal to the server's. The settings items are placed by their owners on
-  the server: ITAM's `itam.settings` (read, update) by
-  `server/providers/itam/index.ts` (`authz.ui.place`), the plugins' own
-  (`authorization.permission-sets`, `scheduler.schedules`, the Agents
-  plugin's) by the plugins. Collection grants (`main.<collection>` read,
+  角色与权限) and lists every resource registered on the server by itself
+  (template 3.0.0-beta.11, 2026-12-21): a new operation needs its entry in
+  `collections.ts` and its titles, and the page it is carried out on in
+  `PAGE_OF` (`authz-resources.ts`, the resource's `usedOn`). The list the
+  application used to keep in `client/pages/settings/permission-workspace.ts`
+  is the template's empty, deprecated one. 权限检查 → 配置健康检查 and `pnpm
+nocobase authorization check` name a stored grant that no longer applies.
+  Collection grants (`main.<collection>` read,
   create, update, delete with their fields) are not in the catalogue the
   editor draws and pass through a save untouched. Page grants are drawn as
   the menu's tree; `itam-settings`, checked by ITAM's settings tabs, is
@@ -180,8 +184,8 @@ key>', ns: 'itam' }`, the way the plugin's own 成员 and 系统管理员 are
   `itam-it-support` / `itam-asset-manager` and nothing else (the
   `itam-employee` set went on 2026-10-05), and this application's own
   settings belong to both IT roles (the settings item
-  `settings:itam.settings`, read + update — a resource type of its own,
-  `itam.settings` / `general`, before template beta.49); they were the Asset
+  `itam.settings`, read + update, of type `resource`; `settings` before
+  template 3.0.0-beta.11); they were the Asset
   Manager's alone until IT support became the manager minus approving and
   deleting. Routes refuse it with
   `requireGrant` (`server/routes/itam/http.ts`), which calls the context's
@@ -232,37 +236,21 @@ key>', ns: 'itam' }`, the way the plugin's own 成员 and 系统管理员 are
   coordinated database backup and old packages. Never recreate a wildcard
   Member assignment; the initialization safety test now rejects it too.
 
-- **Rule filters on `main.<collection>` (2026-12-19):** the Authorization
-  plugin (checked through 1.0.0-beta.51) describes a data scope's Collection
-  by asking the main connection for the literal id, and ITAM's ids are
-  connection-qualified (`main.devices`), so every `itam.<collection>` scope
-  came back with no fields and the sharing, restriction and default-access
-  Custom Filter had nothing to choose. `cachedAuthorizationOptions`
-  (`server/providers/authorization-options.ts`) fills those scopes' fields
-  and record access in the rules catalogue only (`rules: true`). The full
-  catalogue stays as the plugin answers it, because it is also narrowed into
-  `permissionSets/grantableOptions`, which every signed-in person reads, and
-  filling it there listed every field name of the operations they hold,
-  cost fields included. The rules catalogue's `collections` list is
-  deliberately left alone, or the rule pages would offer ITAM's tables
-  beside their composites. Remove the step once the plugin resolves
-  qualified names.
+- **Rule filters on `main.<collection>` (2026-12-19, again 2026-12-21):** the
+  Authorization plugin (checked through 3.0.0-beta.11's) describes a data
+  scope's Collection by asking the main connection for the literal id, and
+  ITAM's ids are connection-qualified (`main.devices`), so every
+  `itam.<collection>` scope came back with no fields and the sharing,
+  restriction and default-access Custom Filter had nothing to choose.
+  `server/providers/itam/describe-collections.ts` answers for those names.
+  Unlike the route overrides it replaced, it answers everywhere, the API
+  keys' grantable options included: they list the field names, cost fields
+  too, of an operation the reader holds. Names only; values stay behind the
+  `read` grant. Remove it once the plugin resolves qualified names.
   A rule on an operation narrows or widens only routes that decide through
-  that operation (`decideWith` with `params.operation`, such as reserve or
-  assign); CSV export decides on `read`, so a rule on `export` does not
-  change what an export returns.
-
-- **Permission check copy (2026-12-18):** The plugin's inspector catalogue
-  (Authorization beta.46) lists no `main.*` Collection and leaves the page
-  subsection empty, so All permissions and Check one showed only business
-  operations. The application ejects the check page
-  (`client/overrides/@nocobase/app-plugin-authorization/settings/permission-check.tsx`,
-  content in `client/pages/settings/permission-check/`) and the inspector
-  options route. The route adds the registered Collections with their own
-  non-relation fields (`withRegisteredCollections()` in
-  `server/providers/authorization-options.ts`, its own `inspector` cache key;
-  the role editor's reading is unchanged). The page fills the page subsection
-  from `pagePermissionResources()` and shows the fields a field-limited read
-  reaches. Decisions are still the plugin's. On an Authorization upgrade,
-  merge the plugin's `permission-check-content.tsx` into the copy, and drop
-  both overrides once the plugin lists these itself.
+  that operation (`decideWith`, such as reserve or assign); CSV export
+  decides on `read`, so a rule on `export` does not change what an export
+  returns.
+- **The permission check page is the plugin's own** (2026-12-21). ITAM's copy,
+  its inspector route and the five-minute catalogue cache went with template
+  3.0.0-beta.11, whose page lists pages, operations and Collections itself.

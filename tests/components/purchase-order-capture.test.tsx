@@ -31,6 +31,7 @@ vi.mock('@nocobase/i18n/client', () => ({
   }),
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   useService: () => ({}),
   // Unique enough for the row keys and message ids these tests create.
   createUuid: () => Math.random().toString(36).slice(2),

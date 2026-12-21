@@ -3,6 +3,7 @@ import { BrainCircuit, Clock3, ScrollText, Sparkles } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { Link, useLocation } from 'react-router';
 
+import { FadingText } from '#components/long-text';
 import { Page, PageHeader } from '@/components/itam/page-header';
 import {
   Alert,
@@ -172,9 +173,9 @@ function AssistantCard(): ReactElement {
         </CardTitle>
       </CardHeader>
       <CardContent className='flex h-full flex-col gap-3 text-sm'>
-        <p className='line-clamp-2 text-muted-foreground'>
+        <FadingText lines={2} className='text-muted-foreground'>
           {t('ai.assistantDescription')}
-        </p>
+        </FadingText>
         {error ? (
           <p className='relative z-10 text-destructive'>{error.message}</p>
         ) : null}
@@ -225,7 +226,9 @@ function WorkCard({ agent }: { readonly agent: AgentOverview }): ReactElement {
         </CardTitle>
       </CardHeader>
       <CardContent className='flex h-full flex-col gap-3 text-sm'>
-        <p className='line-clamp-2 text-muted-foreground'>{description}</p>
+        <FadingText lines={2} className='text-muted-foreground'>
+          {description}
+        </FadingText>
         {error ? (
           <p className='relative z-10 text-destructive'>{error.message}</p>
         ) : null}

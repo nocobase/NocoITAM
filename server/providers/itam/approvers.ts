@@ -233,8 +233,7 @@ export function createApproverDirectory(
   type Role = ApproverRole;
   type Holder = ApproverCandidate;
   const isItamGrant = (grant: Grant) =>
-    grant.resource.type === 'composite' &&
-    grant.resource.id.startsWith('itam.');
+    grant.resource.type === 'resource' && grant.resource.id.startsWith('itam.');
 
   /**
    * The accounts assigned a permission set that grants anything matching
@@ -293,7 +292,7 @@ export function createApproverDirectory(
     const roles = new Map<string, Role[]>();
     const ids = await assignedTo(
       (grant) =>
-        grant.resource.type === 'composite' &&
+        grant.resource.type === 'resource' &&
         grant.resource.id === resource &&
         grant.actions.some((entry) => entry.action === action),
       roles,

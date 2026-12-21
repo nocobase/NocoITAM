@@ -175,14 +175,14 @@ test('builds the quality dataset and role grants at startup', async ({
       'itam.devices/assign',
       'itam.purchaseOrders/approve',
       'itam.repairs/delete',
-      'settings:itam.settings/update',
+      'itam.settings/update',
     ]),
   );
   expect(identity('support').grants).toEqual(
     expect.arrayContaining([
       'itam.devices/assign',
       'itam.purchaseOrders/submit',
-      'settings:itam.settings/update',
+      'itam.settings/update',
     ]),
   );
   expect(identity('support').grants).not.toContain(
@@ -728,10 +728,11 @@ test('enforces the quality manifest for each identity and operation', async ({
     ...Object.keys(manifest.bindings.paths),
   ];
   expect(named.filter((key) => !documents(key))).toEqual([]);
-  // A grant is an exact action, `.related` where a record scope narrows it.
+  // A grant is an exact action, `.related` where a record scope narrows it;
+  // the Agents plugin names both reaches of its own (`edit.related`, `edit.all`).
   for (const { grants } of manifest.identities)
     expect(
-      grants.filter((g) => !/^[\w:.-]+\/\w+(\.related)?$/.test(g)),
+      grants.filter((g) => !/^[\w:.-]+\/\w+(\.(related|all))?$/.test(g)),
     ).toEqual([]);
   // The administrator holds every action the document declares, but the one
   // only a run holds, so each has a positive control.
@@ -743,8 +744,8 @@ test('enforces the quality manifest for each identity and operation', async ({
   ).toEqual(['agents.runs/self']);
   // The framework's actions the grants name are what the API does.
   for (const [key, path, allowed] of [
-    ['administrator', '/api/config', true],
-    ['manager', '/api/config', false],
+    ['administrator', '/api/config/appearance', true],
+    ['manager', '/api/config/appearance', false],
     ['administrator', '/api/mail/settings/overview', true],
     ['manager', '/api/mail/settings/overview', false],
     ['member', '/api/agents/available', true],

@@ -6,15 +6,6 @@ import { ListRecoveryError } from '../../client/hooks/use-table-url-state.js';
 import { SettingsError } from '../../client/pages/settings/shared.js';
 import enUS from '../../client/locales/en-US.js';
 import zhCN from '../../client/locales/zh-CN.js';
-// ITAM's additions to the Users page are tested in users-extras.test.tsx;
-// here the page is the template's.
-vi.mock('../../client/pages/settings/accounts/user-extras.js', () => ({
-  InviteUsersButton: () => null,
-  PendingInvitations: () => null,
-}));
-vi.mock('../../client/pages/settings/accounts/user-row-extras.js', () => ({
-  useUserExtras: () => ({ actions: [], dialogs: null }),
-}));
 
 const namespace = '@nocobase/settings-feedback-test';
 const namespaces = {

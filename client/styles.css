@@ -94,7 +94,7 @@
   }
 
   body {
-    @apply min-h-svh bg-background font-sans text-base text-foreground antialiased;
+    @apply min-h-dvh bg-background font-sans text-base text-foreground antialiased;
     margin: 0;
   }
 
@@ -341,47 +341,6 @@ code[title^='itam_'] {
   display: none;
 }
 
-/* Application change (ITAM, 2026-12-11): an unread reply in the
-   conversations list shows by the dot before its title alone; its 新回复
-   chip, marked by client/lib/itam/conversation-reply-chip.ts, is hidden. */
-[data-itam-reply] {
-  display: none;
-}
-
-/* Application change (ITAM, 2026-12-11): the conversations page's list.
-   A row's second line holds only its status chips; empty (or holding only
-   the hidden 新回复 chip) it still took a gap under the title, which sat
-   9px from the top and 16px from the bottom. It is left out, and the row's
-   padding made even. The unread dot goes after the title rather than
-   before it, so every title starts at the same place. */
-[data-conversation] {
-  padding-bottom: --spacing(2.5);
-}
-[data-conversation]
-  > div:nth-child(2):not(:has(> :not(span.ml-auto))):not(
-    :has(> span.ml-auto > :not([data-itam-reply]))
-  ) {
-  display: none;
-}
-[data-conversation] [data-testid='session-unread'] {
-  order: 1;
-}
-[data-conversation] > div:first-child > :last-child {
-  order: 2;
-}
-
-/* Application change (ITAM, 2026-12-11): a row looks like a navigation
-   item. Hovered, it takes the navigation's hover; the open conversation
-   takes the navigation's current item, the theme colour's tint and text,
-   where the plugin gave both the same grey. */
-[data-conversation]:hover {
-  background-color: var(--sidebar-accent);
-}
-[data-conversation][aria-current='page'] {
-  background-color: var(--sidebar-primary);
-  color: var(--sidebar-primary-foreground);
-}
-
 /* Application change (ITAM, 2026-12-11): on the conversations page the
    list's 新对话 and 收起 buttons (36px, gap-2) sat further apart than the
    conversation header's beside them (新对话, 详情, 更多: icon-sm, gap-1).
@@ -526,13 +485,13 @@ label:has(> .sr-only:focus-visible),
 :is([data-slot='dialog-content'], [data-slot='route-overlay-content'])
   > [data-slot='dialog-close'] {
   top: calc(var(--spacing) * 4);
-  right: calc(var(--spacing) * 4);
+  inset-inline-end: calc(var(--spacing) * 4);
 }
 /* Application change (2026-10-15): only the title shares a row with the
    close button, so only the title keeps clear of it; the template's padding
    on the whole header wrapped every description early. */
 [data-slot='dialog-header'] > [data-slot='dialog-title'] {
-  padding-right: calc(var(--spacing) * 8);
+  padding-inline-end: calc(var(--spacing) * 8);
 }
 [data-slot='alert-dialog-media'] {
   border-radius: var(--radius-lg);
@@ -637,10 +596,18 @@ label:has(> .sr-only:focus-visible),
   padding-right: calc(var(--spacing) * 24);
 }
 
-/* The navigation's rows are roomier than the sidebar primitive's: 10 units
-   high with half a unit between them, nested rows 8.5 high, in a sidebar 64
-   units wide (layouts/components/app-sidebar.tsx). The primitive's important
-   icon-mode sizes still control the collapsed rail. */
+/* The header's height (layouts/components/layout-header.tsx), in spacing units so it follows the density preset.
+   Pages that fill the content area use `h-full` rather than subtracting it from the viewport; the variable is for
+   what has to line up with the header, such as the sidebar's brand row. */
+:root {
+  --app-header-height: calc(var(--spacing) * 16);
+}
+
+/* The sidebar navigation rows (application, system settings, and personal
+   settings alike) are roomier than the sidebar primitive's: 10 units high with
+   half a unit between them, nested rows 8.5 high, in a sidebar 64 units wide
+   (layouts/components/app-sidebar.tsx). The primitive's important icon-mode
+   sizes still control the collapsed rail. */
 .app-navigation [data-slot='sidebar-menu'] {
   gap: calc(var(--spacing) * 0.5);
 }
@@ -730,6 +697,16 @@ label:has(> .sr-only:focus-visible),
   [data-slot='sidebar-menu-item']
   > :is([data-slot='sidebar-menu-badge'], [data-slot='sidebar-menu-action']) {
   top: calc(var(--spacing) * 1.75);
+}
+
+/* The preset pictures on Preferences (pages/me/appearance.tsx) draw a page in
+   the preset's own tokens. Their lengths follow the preset's --spacing ten
+   times as steeply as the page does, so the step from Compact (0.225rem) to
+   Spacious (0.25rem) reads at thumbnail size: rows of 13 and 18 pixels. */
+.theme-preview {
+  --preview-pad: calc(var(--spacing) * 7.5 - 1.3125rem);
+  --preview-gap: calc(var(--spacing) * 7.5 - 1.4375rem);
+  --preview-row: calc(var(--spacing) * 12.5 - 2rem);
 }
 
 /* Brand tint belongs to the application shell, independent of each page's content. */

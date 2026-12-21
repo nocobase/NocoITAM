@@ -888,13 +888,14 @@ export function findItamCollection(
 }
 
 /**
- * Settings and configuration are one settings item with two actions,
- * registered by the provider (`authz.settings.add`). It was a resource type
- * of its own (`itam.settings` / `general`) until authorization
- * 0.2.0-beta.21 made administration surfaces settings items; migration
- * `202609280007_composite_grants` moved the stored grants.
+ * Settings and configuration are one resource with two actions on the
+ * `settings` surface, registered by the provider (`authz.resources.define`).
+ * It was a resource type of its own until authorization 0.2.0-beta.21 and a
+ * settings item until 3.0 (template 3.0.0-beta.11); the migrations
+ * `202609280007_composite_grants` and `202612210001_unified_resource_grants`
+ * moved the stored grants.
  */
 export const ITAM_SETTINGS_RESOURCE = {
-  type: 'settings',
+  type: 'resource',
   id: 'itam.settings',
 } as const;

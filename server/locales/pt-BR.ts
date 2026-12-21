@@ -15,6 +15,13 @@ const ptBR: AppServerResource = {
     leaverRecovery: 'Recolher de {{name}}',
     leaverRecoveryBody: '{{count}} dos itens em seu nome cabem a você resolver',
   },
+  scheduler: {
+    prune: {
+      title: 'Limpar registros de envio',
+      description:
+        'Exclui os registros expirados usados para evitar envios duplicados.',
+    },
+  },
 };
 
 export default ptBR;

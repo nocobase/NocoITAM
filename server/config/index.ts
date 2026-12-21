@@ -1,4 +1,5 @@
 import { defineAuditConfig, type AuditConfig } from '@nocobase/audit';
+import apiKeys from './api-keys.js';
 import mailers from './mailers.js';
 import {
   defaultAppConfigs,
@@ -7,6 +8,7 @@ import {
 import auth from './auth.js';
 import authorization from './authorization.js';
 import notification from './notification.js';
+import push from './push.js';
 import mail from './mail.js';
 import secrets from './secrets.js';
 import session from './session.js';
@@ -22,6 +24,7 @@ import scheduler from './scheduler.js';
 import caching from './caching.js';
 import realtime from './realtime.js';
 import i18n from './i18n.js';
+import client from './client.js';
 import app from './app.js';
 import api from './api.js';
 import security from './security.js';
@@ -36,10 +39,12 @@ import demoMode from './demo-mode.js';
 const audit = defineAuditConfig();
 
 const defaultConfigs: AppConfigFactory<{
+  apiKeys: ReturnType<typeof apiKeys>;
   mailers: ReturnType<typeof mailers>;
   auth: ReturnType<typeof auth>;
   authorization: ReturnType<typeof authorization>;
   notification: ReturnType<typeof notification>;
+  push: ReturnType<typeof push>;
   mail: ReturnType<typeof mail>;
   secrets: ReturnType<typeof secrets>;
   session: ReturnType<typeof session>;
@@ -55,6 +60,7 @@ const defaultConfigs: AppConfigFactory<{
   caching: ReturnType<typeof caching>;
   realtime: ReturnType<typeof realtime>;
   i18n: ReturnType<typeof i18n>;
+  client: ReturnType<typeof client>;
   app: ReturnType<typeof app>;
   api: ReturnType<typeof api>;
   security: ReturnType<typeof security>;
@@ -69,10 +75,12 @@ const defaultConfigs: AppConfigFactory<{
   deviceSync: ReturnType<typeof deviceSync>;
   demoMode: ReturnType<typeof demoMode>;
 }> = defaultAppConfigs({
+  apiKeys,
   mailers,
   auth,
   authorization,
   notification,
+  push,
   mail,
   secrets,
   session,
@@ -88,6 +96,7 @@ const defaultConfigs: AppConfigFactory<{
   caching,
   realtime,
   i18n,
+  client,
   app,
   api,
   security,

@@ -17,7 +17,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   as `service/model` with the default chat model of 系统设置 → AI → 模型服务
   first, and a system prompt of its instructions (`preset.ts`), the work
   guide (`ITAM_WORK_GUIDE` in `skill.ts`), the time zone and the business
-  notes. Global rather than a named scope because the plugin's chat client
+  notes, and at most 40 model calls a turn (`maxSteps`; the plugin's 20
+  without it, and its configuration's `server.maxSteps` is read no more
+  since 3.0, 2026-12-21). Global rather than a named scope because the plugin's chat client
   creates a conversation with no scope of the application's choosing. A
   runner agent cannot take native tools, so ITAM's own ways of asking go to
   `online` alone (`ITAM_AGENT` in `client/lib/itam/ai-chat.tsx`). That is
@@ -37,7 +39,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   does not).
   `server/providers/itam-agents/` (`ItamAgentsProvider`) also gives the
   plugin ITAM's two business actions — `itam.records/view` and
-  `itam.plans/create` (`actions.ts`) — and the gate (`gate.ts`), the
+  `itam.plans/create` (`actions.ts`) — and the gate (`gate.ts`: a person
+  or run holds the plugins' own actions its permissions of the same name
+  give, less what the agent is not configured for), the
   conversation rules (`rules.ts`), the page-context kinds (`context.ts`) and
   the `itam` conversation source, all for an agent on a runner. At start it
   creates, once each, the model services from `ai.llmServices` in

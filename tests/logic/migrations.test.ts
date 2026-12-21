@@ -1,6 +1,7 @@
 // @vitest-environment node
 import addRepairNo from '../../database/main/migrations/202609190002_add_repair_no.js';
 import compositeGrants from '../../database/main/migrations/202609280007_composite_grants.js';
+import unifiedGrants from '../../database/main/migrations/202612210001_unified_resource_grants.js';
 import requestOwner from '../../database/main/migrations/202610050001_request_owner.js';
 import auditOwner from '../../database/main/migrations/202610050002_audit_owner.js';
 import disposalLifecycle from '../../database/main/migrations/202610180001_disposal_lifecycle.js';
@@ -349,6 +350,81 @@ describe('ITAM migrations', () => {
       },
     ]);
     await compositeGrants.down!(context);
+    expect(await grants()).toEqual(before);
+  });
+
+  it('moves stored operation and settings grants to one resource type and back', async () => {
+    db = await createTestDatabase();
+    const connection = db.database.connection();
+    const context = {
+      connection,
+      query: connection.query,
+      builder: connection.builder,
+    };
+    await connection.builder.createCollection(
+      'authorizationPermissionSets',
+      (collection) => {
+        collection.string('id', { length: 64, primary: true });
+        collection.string('key', { length: 255, nullable: false });
+        collection.string('revision', { length: 64 });
+        collection.json('grants', { nullable: false });
+        collection.datetime('createdAt', { nullable: false });
+        collection.datetime('updatedAt', { nullable: false });
+      },
+    );
+    const page = {
+      resource: { type: 'page', id: 'devices' },
+      actions: [{ action: 'access' }],
+    };
+    const assign = [
+      {
+        action: 'assign',
+        policy: { type: 'composite', scopes: { devices: 'allRecords' } },
+      },
+    ];
+    const settings = [{ action: 'read' }, { action: 'update' }];
+    const before = [
+      page,
+      { resource: { type: 'composite', id: 'itam.devices' }, actions: assign },
+      {
+        resource: { type: 'settings', id: 'itam.settings' },
+        actions: settings,
+      },
+    ];
+    const now = new Date();
+    await connection.query
+      .insertInto('authorizationPermissionSets')
+      .values({
+        id: 'set',
+        key: 'set',
+        grants: before,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .execute();
+    // The helper stores the list as a JSON string, as the plugin does.
+    const grants = async () => {
+      const row = await connection.query
+        .selectFrom('authorizationPermissionSets')
+        .select('grants')
+        .where('id', '=', 'set')
+        .executeTakeFirst<{ grants: unknown }>();
+      return typeof row?.grants === 'string'
+        ? (JSON.parse(row.grants) as unknown)
+        : row?.grants;
+    };
+
+    // The record scope stays: losing it would widen or empty the grant.
+    await unifiedGrants.up(context);
+    expect(await grants()).toEqual([
+      page,
+      { resource: { type: 'resource', id: 'itam.devices' }, actions: assign },
+      {
+        resource: { type: 'resource', id: 'itam.settings' },
+        actions: settings,
+      },
+    ]);
+    await unifiedGrants.down!(context);
     expect(await grants()).toEqual(before);
   });
 
@@ -708,7 +784,7 @@ describe('ITAM migrations', () => {
     expect(again.executed).toEqual([]);
 
     const rolledBack = await db.migrator.rollback();
-    expect(rolledBack.rolledBack.length).toBe(123);
+    expect(rolledBack.rolledBack.length).toBe(124);
     const client = await schemaClient(db.database);
     const remaining = Object.fromEntries(
       await Promise.all(

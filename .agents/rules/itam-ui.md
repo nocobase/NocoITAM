@@ -21,31 +21,15 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   [conventions](itam-conventions.md)). ITAM's tabs all check the page grant
   `itam-settings`, so no stored grant changed. A link written for the old
   `?tab=` still lands (`MOVED` in `itam-settings.tsx`).
-- 用户 and 角色 are **the plugins' pages** (template 2.0.0-beta.13,
-  2026-12-09; the template's copied pages from 2026-10-24, ITAM's own Users
-  and 权限集 pages before). The Users list is ITAM's `users.tsx`, put in the
-  plugin's place by `routeComponentOverrides` (`client/route-overrides.ts`,
-  `USERS_ROUTE_ID`), as NocoCRM's; the user form and detail are the plugin's.
-  Roles and permissions is the Authorization plugin's page with ITAM's
-  business objects (`permission-workspace.ts`, see
-  [authorization](itam-authorization.md)). A role is a permission set: the
-  stored keys (`itam-it-support`, `itam-asset-manager`) and grants are
-  unchanged.
-- What the prepared Users page leaves out ITAM keeps, in
-  `client/pages/settings/accounts/` (its own Users page's files): inviting by
-  email and the pending invitations under the table (`user-extras.tsx`,
-  `invite.tsx`, `invitations.tsx`, `role-checks.tsx`), and a row's Reset
-  password and Delete (`user-row-extras.tsx`, `password.tsx`), each offered
-  only to whoever holds the users plugin's action; a refused deletion says
-  why (oneself, records still naming the person, the last administrator).
-  The row's buttons are `size='xs'`, as the list's own Disable and
-  Revoke sessions beside them. The invite and reset-password dialogs open
-  from search parameters (`?invite=1`, `?password=<user id>`,
-  `accounts/dialog-param.ts`) over the list. Their shared helpers are in
-  `client/pages/settings/common/` (`hooks.ts`, `shared.tsx`), worded through
-  `admin.*` (`client/locales/admin/index.ts`) and tagged with `ToneBadge`.
-  Port a later CRM change the same way.
-  Every route overlay's footer is `py-3` rather than the UI Library's `p-6`
+- 用户 and 角色 are **the plugins' pages**, unchanged (template 3.0.0-beta.11,
+  2026-12-21). ITAM had its own Users list until then, for inviting, resetting
+  a password and deleting; the Users plugin does all three now. What ITAM adds
+  is on the server — a deletion is refused while records still name the person
+  (`server/providers/itam/user-deletion.ts`) — and the words for that refusal,
+  an `overrides['@nocobase/app-plugin-users']` block in every locale file. A
+  role is a permission set: the stored keys (`itam-it-support`,
+  `itam-asset-manager`) are unchanged.
+- Every route overlay's footer is `py-3` rather than the UI Library's `p-6`
   (an application change in `client/components/route-overlay.tsx`,
   2026-10-16): the drawers' 保存 row stood too tall.
 - An asset-type tag is outlined, not filled: the contract
@@ -105,8 +89,13 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   `record-form-dialog.tsx` uses: a dialog that asks for more than a sentence
   (the disposal's create form) otherwise runs off a short window and hides
   its own buttons.
-- Anything a person typed folds: `CollapsibleText` (200 characters or 6
-  lines, tighter through `chars` / `lines`) wraps every free-text value —
+- Anything a person typed folds. A text standing as its own block (a comment,
+  what a reading said) uses the template's `LongText`, a clamped card text its
+  `FadingText`, and one read whole in a pop-up its `LongTextPreview`
+  (`client/components/long-text.tsx`, 2026-12-21; never edit that copy). They
+  render a `div`, so their parent cannot be a `p`. Where the text runs on
+  inside a line, `CollapsibleText` (200 characters or 6
+  lines, tighter through `chars` / `lines`) wraps the free-text value —
   the cell renderer's `textarea` **and** default branches, a timeline
   summary, a change value, and the cancellation reason on the summary strip,
   where it also drops to the normal weight. A page that renders such a value

@@ -4,6 +4,13 @@ import deviceApprovalPtBR from '#extensions/nocobase-device-approval/locales/pt-
 
 /** The Brazilian Portuguese copy of what the template ships; see `./en-US.ts`. */
 const systemPtBR: SystemResource = {
+  'network.offline': 'Você está offline. Verifique sua conexão de rede.',
+  'network.unstable':
+    'A conexão de rede está instável, por isso as páginas não podem ser atualizadas automaticamente no momento. Reconectando…',
+  'network.retry': 'Tentar novamente agora',
+  'network.showMore': 'Mostrar o aviso completo',
+  'network.showLess': 'Mostrar menos',
+  'navigation.contentFailed': 'Não foi possível carregar esta navegação.',
   databaseExplorer: {
     title: 'Explorador de banco de dados',
     description:
@@ -87,6 +94,75 @@ const systemPtBR: SystemResource = {
       noTables: 'Esta conexão não tem tabelas',
       noFields: 'Esta tabela não tem campos',
       noResults: 'Nenhum resultado',
+      unresolvable:
+        'A definição salva desta tabela não corresponde ao banco de dados, por isso ela não pode ser exibida. Peça a um administrador para conciliá-las.',
+      nameConflict:
+        'O nome de uma tabela não segue as regras de nomenclatura da conexão, ou duas tabelas recebem o mesmo nome por essas regras, por isso não é possível listar as tabelas. Renomeie a tabela ou altere as configurações de nomenclatura da conexão.',
+      tableNameConflict:
+        'O nome desta tabela não segue as regras de nomenclatura da conexão ou resulta no mesmo nome de outra tabela, por isso não é possível exibir os detalhes dela. Renomeie a tabela ou altere as configurações de nomenclatura da conexão.',
+      readDenied:
+        'A conta do banco de dados não tem permissão para ler este esquema',
+      invalidRequest: 'O banco de dados recusou esta solicitação',
+      timeout: 'O banco de dados não respondeu a tempo',
+    },
+    refresh: 'Atualizar',
+    tableComment: 'Comentário:',
+    structureView: 'Visualização da estrutura',
+    view: { logical: 'Definição lógica', physical: 'Estrutura física' },
+    attribute: {
+      default: 'Padrão: {{value}}',
+      autoIncrement: 'Autoincremento',
+      unique: 'Único',
+      length: 'Comprimento {{value}}',
+      precision: 'Precisão {{value}}',
+      values_one: '{{count}} opção',
+      values_other: '{{count}} opções',
+    },
+    relation: {
+      belongsTo: 'Muitos para um',
+      hasOne: 'Um para um',
+      hasMany: 'Um para muitos',
+      belongsToMany: 'Muitos para muitos',
+    },
+    indexes: 'Índices',
+    constraints: 'Restrições',
+    itemCount_one: '{{count}} item',
+    itemCount_other: '{{count}} itens',
+    index: { partial: 'Parcial', valid: 'Válido', invalid: 'Inválido' },
+    sql: {
+      viewDefinition: 'Definição da visão (SQL somente leitura)',
+      copy: 'Copiar SQL',
+      copied: 'SQL copiado',
+      copyFailed: 'Não foi possível copiar o SQL',
+      expand: 'Mostrar tudo',
+      collapse: 'Mostrar menos',
+    },
+    physical: {
+      loading: 'Lendo a estrutura física',
+      columns: 'Colunas',
+      foreignKeys: 'Chaves estrangeiras',
+      indexes: 'Índices',
+      constraints: 'Restrições de unicidade e de verificação',
+      noDefault: 'Sem valor padrão',
+    },
+    warning: {
+      partial: 'Só foi possível ler uma parte: {{aspect}}.',
+      incomplete: 'Só foi possível ler uma parte: {{aspect}}.',
+      unsupported:
+        'Este banco de dados não fornece esta informação: {{aspect}}.',
+      jsonDefault:
+        'O valor padrão de um campo JSON não é um JSON válido; ele é exibido como o banco de dados o gravou.',
+    },
+    aspect: {
+      columns: 'colunas',
+      primaryKey: 'chave primária',
+      uniqueConstraints: 'restrições de unicidade',
+      indexes: 'índices',
+      foreignKeys: 'chaves estrangeiras',
+      checkConstraints: 'restrições de verificação',
+      comments: 'comentários',
+      viewDefinition: 'definição da visão',
+      unknown: 'estrutura',
     },
   },
   pendingFeedback: {
@@ -150,10 +226,6 @@ const systemPtBR: SystemResource = {
     edgeHelp: 'Pressione Enter ou Espaço para selecionar uma transição.',
   },
   settings,
-  'auth.preparingSession': 'Preparando sua sessão…',
-  'auth.connectionFailed': 'Não foi possível conectar',
-  'auth.connectionFailedDescription':
-    'Não foi possível preparar a conexão em tempo real. Tente novamente para entrar no aplicativo ou saia.',
 
   'auth.passwordResetSuccess':
     'Sua senha foi redefinida. Entre com a nova senha.',
@@ -278,183 +350,80 @@ const systemPtBR: SystemResource = {
     capabilitiesTitle: 'Recursos integrados',
     capabilitiesDescription:
       'O seu agente usa estes recursos diretamente em vez de construí-los do zero. Abra um para obter um prompt que você pode editar e copiar.',
-    viewPrompts: 'Ver prompts ({{count}})',
+
     prompt: {
-      label: 'Prompt',
-      hint: 'Edite o prompt para adequá-lo ao seu negócio antes de copiar. As alterações não são salvas depois que a caixa de diálogo é fechada.',
       copy: 'Copiar',
       copiedShort: 'Copiado',
       copied: 'Prompt copiado',
       copyFailed:
         'Não foi possível copiar. Selecione o texto e copie manualmente.',
-      reset: 'Restaurar padrão',
     },
     capabilities: {
       auth: {
         title: 'Autenticação',
         description:
           'Entrada, cadastro, redefinição de senha e login único da empresa.',
-        prompts: {
-          disableSignUp: {
-            label: 'Fechar cadastro',
-            text: 'Este aplicativo é apenas para funcionários da empresa. Os administradores criam todas as contas.\nDesative o cadastro por conta própria e remova o link de cadastro da página de entrada.\nOs funcionários existentes ainda devem poder entrar com suas contas e senhas.\nMantenha o link de esqueci a senha.',
-          },
-          companySso: {
-            label: 'SSO da empresa',
-            text: 'Permita que os funcionários entrem com a plataforma de identidade da empresa usando OIDC.\n\nMantenha a entrada com conta e senha e adicione um botão Conta da empresa.\nO botão abre a plataforma de identidade da empresa. Depois de entrar com sucesso, volte à página inicial do aplicativo.\n\nPermita que a primeira entrada crie uma conta no aplicativo, identificada pelo identificador de usuário estável da plataforma.\nNão vincule contas automaticamente comparando nomes ou e-mails. As novas contas usam as permissões padrão do aplicativo.\n\nListe as informações que o administrador da plataforma de identidade deve fornecer e a URL de retorno que ele precisa registrar.',
-          },
-          apiKeys: {
-            label: 'Chaves de API',
-            text: 'Adicione uma entrada Chaves de integração ao menu do usuário, usando o recurso integrado de chaves de API do aplicativo.\nOs funcionários gerenciam apenas as chaves que criaram, informando uma finalidade e um prazo de validade em dias.\nMostre a chave completa apenas uma vez após a criação, com um aviso para copiá-la e guardá-la imediatamente.\nListe o nome de cada chave, um fragmento identificável, o status, a expiração e o último uso, e permita revogá-la após confirmação.\nNunca mostre a chave completa na lista, nos logs ou nos detalhes.',
-          },
-        },
       },
-      dataSources: {
-        title: 'Fontes de dados',
-        description:
-          'Escolha o banco de dados do aplicativo e use dados de negócio de bancos de dados externos existentes.',
-        prompts: {
-          postgres: {
-            label: 'Trocar banco de dados',
-            text: 'Troque o banco de dados do aplicativo de SQLite para PostgreSQL.\nLeia os dados de conexão da configuração de execução do servidor, não do código-fonte.\nExplique qual driver de banco de dados instalar e quais configurações preencher, e lembre-me de que os dados existentes não são migrados automaticamente.',
-          },
-          externalDatabase: {
-            label: 'Banco de dados externo',
-            text: 'Conecte o banco de dados financeiro existente da empresa como fonte de dados externa somente leitura; não modifique suas tabelas.\nRelacione os registros pelo número do fornecedor e adicione uma seção Liquidação aos detalhes do fornecedor mostrando o ciclo de liquidação, o limite de crédito e o status da liquidação, identificada com a sua origem.\nContinue lendo os contatos do fornecedor no banco de dados do aplicativo e leia os dados de liquidação diretamente do banco de dados externo, sem importá-los.\nLeia as credenciais de conexão da configuração de execução do servidor.',
-          },
-        },
-      },
+
       authorization: {
         title: 'Permissões',
         description:
           'Controle quem pode abrir quais páginas, executar quais ações e ver quais registros.',
-        prompts: {
-          jobs: {
-            label: 'Cargos',
-            text: 'Crie os cargos Solicitante de compras e Revisor de pedidos para o aplicativo.\nOs solicitantes de compras podem entrar na página de pedidos e ver os pedidos que solicitaram.\nOs revisores de pedidos podem entrar na página de pedidos, ver os pedidos e aprovar ou rejeitar os pedidos pendentes.\nSomente os administradores do aplicativo podem alterar permissões e atribuições.\nUse o recurso de autorização existente do aplicativo para que os administradores possam ajustar as permissões e atribuir pessoas depois.',
-          },
-          dataScopes: {
-            label: 'Escopos de dados',
-            text: 'Permita que os solicitantes de compras vejam apenas os próprios pedidos, usando o campo de solicitante do pedido para determinar a quem pertence.\nOs revisores de pedidos podem ver todos os pedidos e tratar as aprovações pendentes.\nOs administradores podem ajustar o escopo de visualização de pedidos de cada cargo no seu conjunto de permissões.',
-          },
-          restrictions: {
-            label: 'Restrições',
-            text: 'Bob está ajudando temporariamente a revisar pedidos de compra e pode ver apenas pedidos de até 2.000.\nAdicione um limite de valor à ação Ver pedidos dele, mantendo o cargo e os escopos de dados existentes.\nAplique o limite aos pedidos dele e aos pedidos compartilhados com ele.\nOs administradores podem alterar o valor ou remover a regra; antes da remoção, explique que o escopo visível dele pode aumentar.',
-          },
-        },
       },
       workflow: {
         title: 'Fluxos de trabalho',
         description:
           'Leve os registros de negócio por etapas, com espera, prazos, novas tentativas e um histórico de quem fez o quê.',
-        prompts: {
-          stages: {
-            label: 'Etapas',
-            text: 'Adicione um processo aos pedidos de compra: Aguardando aprovação → Aguardando compra → Recebido → Concluído.\nOs revisores aprovam ou rejeitam; uma rejeição exige um motivo e devolve o pedido ao solicitante para revisar e reenviar.\nDepois que o comprador faz a compra, o pedido fica aguardando compra; confirmar a entrega com um recibo assinado o leva a Recebido, e a confirmação do solicitante o conclui.\nOs detalhes do pedido oferecem apenas as ações da etapa atual, e as edições comuns não podem alterar a etapa.\nVerifique as etapas e as informações obrigatórias no servidor e nunca sobrescreva um resultado que outra pessoa já enviou.',
-          },
-          backgroundExport: {
-            label: 'Exportação em segundo plano',
-            text: 'Adicione uma página de relatório de pedidos que exporta os pedidos existentes para CSV.\nDepois do envio, a exportação aguarda processamento, é gerada em segundo plano e termina com um link para download.\nMostre a etapa atual, o nome do arquivo, o número de pedidos exportados e os registros de envio e de processamento do sistema.\nTente novamente as gerações que falharem conforme as regras e mantenha uma falha definitiva para o responsável tratar; executar de novo não pode criar arquivos de relatório duplicados.\nMantenha o progresso e o resultado visíveis depois de atualizar a página e permita que apenas pessoas autorizadas exportem pedidos.',
-          },
-          history: {
-            label: 'Histórico',
-            text: 'Mostre a etapa atual e o histórico de processamento nos detalhes do pedido.\nCada entrada mostra quem agiu, quando, a ação, a etapa antes e depois e qualquer motivo de rejeição ou recibo assinado.\nMarque as ações executadas automaticamente como feitas pelo sistema.\nMantenha o progresso e o histórico depois de atualizar a página, para que todo o processo possa ser revisado depois de concluído.',
-          },
-        },
       },
       scheduler: {
         title: 'Tarefas agendadas',
         description:
           'Execute trabalhos de negócio em horários definidos e veja a próxima execução e seus resultados.',
-        prompts: {
-          reminder: {
-            label: 'Lembrete diário',
-            text: 'Adicione um lembrete de Pedidos pendentes ao aplicativo de pedidos existente.\n\nÀs 09:00, horário de Pequim, em todos os dias úteis, encontre os pedidos aguardando aprovação, agrupe-os por revisor e envie a cada revisor uma notificação no aplicativo.\nInclua a contagem de pedidos pendentes e um link para a lista de pedidos pendentes. Não envie nada quando não houver pedidos pendentes.\nOs administradores podem ver o agendamento e os registros de execução e pausar ou retomar os lembretes.',
-          },
-          weeklyReport: {
-            label: 'Relatório semanal',
-            text: 'Às 08:00, horário de Pequim, toda segunda-feira, gere o resumo de vendas da semana anterior e notifique o gerente de vendas.\nInclua a receita de vendas, a contagem de pedidos e os totais por região. Os administradores podem ver a tarefa e os registros de execução.',
-          },
-        },
       },
       notification: {
         title: 'Notificações',
         description:
           'Envie mensagens no aplicativo, e-mails ou mensagens de bots de grupo quando algo acontecer.',
-        prompts: {
-          inApp: {
-            label: 'Mensagem no aplicativo',
-            text: 'Adicione a aprovação de pedidos ao aplicativo atual e notifique os solicitantes sobre os resultados por meio de mensagens no aplicativo.\n\nOs pedidos incluem número, nome, solicitante, valor e status de aprovação.\nOs solicitantes podem ver os próprios pedidos. Os revisores podem ver os pedidos pendentes e aprová-los ou rejeitá-los. Reutilize os recursos de pedidos e aprovações existentes, se houver.\n\nDepois da aprovação ou rejeição, envie uma mensagem no aplicativo apenas ao solicitante do pedido.\nO título indica se o pedido foi aprovado ou rejeitado. O corpo inclui o número do pedido, o nome e o resultado da aprovação.\nClicar na mensagem abre os detalhes do pedido correspondente.\nNão envie enquanto a aprovação estiver pendente. Notifique apenas uma vez para o mesmo resultado de aprovação.\nUma falha na notificação não afeta o resultado de aprovação salvo.',
-          },
-          email: {
-            label: 'E-mail',
-            text: 'Adicione e-mail às notificações de aprovação de pedidos existentes, usando o canal de e-mail configurado do aplicativo.\n\nDepois que um pedido for aprovado ou rejeitado, envie o resultado ao e-mail da conta do solicitante.\nInclua o número do pedido no assunto e o nome do pedido e o resultado no corpo.\nMantenha as mensagens no aplicativo existentes. Se o solicitante não tiver endereço de e-mail, envie apenas a mensagem no aplicativo.\nUma falha no e-mail não pode afetar o resultado da aprovação nem a mensagem no aplicativo.',
-          },
-        },
       },
       mail: {
         title: 'Correio',
         description:
           'Conecte caixas de correio pessoais e depois leia, responda e envie e-mails de negócio.',
-        prompts: {
-          providers: {
-            label: 'Provedor de e-mail',
-            text: 'Configure o mailbox.org para o aplicativo em mail.providers da configuração do servidor:\n- Servidor de entrada IMAP: imap.mailbox.org, porta 993, SSL/TLS.\n- Servidor de saída SMTP: smtp.mailbox.org, porta 465, SSL/TLS.\nOs usuários informam o próprio endereço de e-mail, nome de usuário e senha na página de contas de correio e escolhem a data a partir da qual a primeira sincronização começa; nunca grave senhas de correio na configuração ou no código-fonte.',
-          },
-          mailCenter: {
-            label: 'Central de correio',
-            text: 'O correio está integrado a este aplicativo; reutilize-o em vez de construí-lo novamente ou instalar outro plugin.\nAdicione as páginas Central de correio e Contas de correio à navegação, usando as páginas de espaço de trabalho de correio e de contas de correio que o recurso de correio oferece.\nOs usuários podem conectar as próprias caixas de correio, sincronizar as mensagens recebidas, ler mensagens e anexos e responder, mantendo o assunto original e o contexto da conversa e endereçando a resposta ao remetente original.\nCada usuário trabalha com as próprias caixas de correio conectadas.',
-          },
-          correspondence: {
-            label: 'E-mails de clientes',
-            text: 'Adicione uma seção de correspondência aos detalhes do cliente, reutilizando os componentes integrados de leitura e composição de e-mail do aplicativo.\nMostre as mensagens cujo remetente ou destinatário corresponda aos endereços de e-mail de contato do cliente atual. Os representantes de vendas podem ler mensagens, ver anexos e responder usando as próprias caixas de correio conectadas.',
-          },
-        },
       },
       file: {
         title: 'Arquivos',
         description:
           'Envie arquivos, anexe-os a registros e visualize-os ou baixe-os.',
-        prompts: {
-          attachments: {
-            label: 'Anexos',
-            text: 'Adicione anexos de compra ao meu aplicativo de gestão de pedidos existente.\n\nAdicione uma área de anexos aos detalhes do pedido. Cada pedido pode ter vários arquivos, incluindo PDF, imagens e DOCX.\nMostre os nomes e tamanhos dos arquivos, com ações para visualizar, baixar e remover anexos.\nDepois do envio, permita que os usuários salvem os anexos no pedido atual. Mantenha-os disponíveis quando o pedido for reaberto.\nQualquer pessoa com acesso a um pedido pode ver e baixar seus anexos. Solicitantes e revisores podem adicionar ou remover anexos.\nRemover um anexo apenas o desvincula do pedido atual; mantenha o arquivo.',
-          },
-          avatar: {
-            label: 'Avatar',
-            text: 'Adicione um avatar a cada funcionário, com uma imagem por funcionário.\nPermita enviar e substituir o avatar e mostre-o nas listas e nos detalhes de funcionários.\nUse o novo avatar após a substituição e mantenha-o visível depois de atualizar a página.',
-          },
-        },
       },
-      i18n: {
-        title: 'Idiomas',
+
+      agents: {
+        title: 'AI Agent',
         description:
-          'Troque o idioma da interface, adicione idiomas e defina o padrão.',
-        prompts: {
-          addLanguage: {
-            label: 'Adicionar um idioma',
-            text: 'Adicione espanhol ao meu aplicativo. Traduza a interface e as mensagens do servidor e adicione espanhol ao menu de idiomas.',
-          },
-          defaultLanguage: {
-            label: 'Idioma padrão',
-            text: 'Torne o chinês simplificado o idioma padrão do aplicativo para quem ainda não escolheu um. Mantenha o inglês disponível no menu de idiomas.',
-          },
-        },
+          'O assistente de chat integrado, com habilidades, escolha de modelo e acompanhamento do uso.',
       },
-      theme: {
-        title: 'Temas',
+      knowledge: {
+        title: 'Base de conhecimento',
         description:
-          'Ajuste cores, fontes e densidade, e alterne entre claro e escuro.',
-        prompts: {
-          changeTheme: {
-            label: 'Alterar um tema',
-            text: 'Atualize o tema Compacto: use azul como cor principal e aumente levemente o raio dos cantos. Mantenha as fontes, os tamanhos de texto e o espaçamento compacto atuais.',
-          },
-          newTheme: {
-            label: 'Novo tema',
-            text: 'Crie um tema Floresta com verde como cor principal, fundos suaves, cantos moderadamente arredondados e sombras sutis.',
-          },
-        },
+          'Organize documentos e diretrizes da equipe, pesquise por significado e forneça-os ao AI Agent como contexto.',
+      },
+      users: {
+        title: 'Usuários',
+        description: 'Convide membros e gerencie contas e departamentos.',
+      },
+      apiKeys: {
+        title: 'Chaves de API',
+        description:
+          'Emita chaves para integrações e scripts, e revise-as ou revogue-as a qualquer momento.',
+      },
+      databaseExplorer: {
+        title: 'Explorador de banco de dados',
+        description:
+          'Navegue, somente para leitura, pelas tabelas, campos, índices e restrições dos bancos de dados do aplicativo.',
+      },
+      appearance: {
+        title: 'Aparência e idioma',
+        description:
+          'Troque o tema, o modo claro ou escuro e o idioma da interface.',
       },
     },
   },
@@ -467,6 +436,7 @@ const systemPtBR: SystemResource = {
     dark: 'Escuro',
     system: 'Sistema',
     themes: { default: 'Espaçoso', compact: 'Compacto' },
+    saveFailed: 'Não foi possível salvar sua preferência. Tente novamente.',
   },
   app: {
     title: 'NocoBase',

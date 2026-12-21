@@ -33,6 +33,7 @@ vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
   useDemoMode: () => state.demo,
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   useToaster: () => ({ show: state.toast }),
 }));
 vi.mock('@nocobase/app-plugin-agents/client/chat', () => ({

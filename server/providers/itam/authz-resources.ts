@@ -1,9 +1,8 @@
-import { defineCompositeResource } from '@nocobase/authorization/core';
+import type { ResourceDefinition } from '@nocobase/authorization/core';
 import { APP_NS } from '@nocobase/i18n';
-import {
-  defineDatabasePermission,
-  type DatabaseAuthorizationConditions,
-  type DatabaseAuthorizationParams,
+import type {
+  DatabaseAuthorizationConditions,
+  DatabaseAuthorizationParams,
 } from '@nocobase/app-plugin-authorization/server';
 
 import {
@@ -20,9 +19,11 @@ import {
  * `assign` or `issue` on the Collection instead makes every one of them deny
  * with `UNKNOWN_DATABASE_RESOURCE_OR_ACTION`.
  *
- * Since authorization 0.2.0-beta.21 such a resource is a *composite*
- * (`defineCompositeResource`, stored as `type: 'composite'`), listed in the
- * permission workspace under the ITAM subsection rather than a resource group.
+ * Since authorization 3.0 (template 3.0.0-beta.11) such a resource is defined
+ * with `authz.resources.define` and stored as `type: 'resource'`; it was a
+ * *composite* before. The policy of a stored grant still has the
+ * discriminator `composite`, which is part of the storage format. The role
+ * editor lists every resource defined, on the pages `usedOn` names.
  *
  * Each operation grants the Collection it works on, so a stored grant on
  * `itam.devices/assign` expands at resolve time into a database grant whose
@@ -32,7 +33,6 @@ import {
  * why the rules of the default-access, sharing and restriction plugins keep
  * applying to what an operation may touch.
  */
-export const ITAM_RESOURCE_SECTION = 'itam';
 
 /**
  * A title the permission workspace translates in this application's
@@ -51,11 +51,6 @@ export const collectionTitleOf = (collection: string) =>
 const operationTitleOf = (collection: string, action: string) =>
   authzTitle(`operations.${collection}.${action}`);
 
-/** The settings item 设置 → 通用 is granted through, and its two actions. */
-export const ITAM_SETTINGS_TITLE = authzTitle('settings');
-export const settingsActionTitleOf = (action: 'read' | 'update') =>
-  authzTitle(`settingsActions.${action}`);
-
 /** The four a Collection owns; everything else is an operation of its own. */
 const CRUD = new Set(['read', 'create', 'update', 'delete']);
 
@@ -66,7 +61,7 @@ const CRUD = new Set(['read', 'create', 'update', 'delete']);
  */
 const READ_ONLY = new Set(['export', 'viewKey']);
 
-const databaseActionOf = (action: string): 'read' | 'update' =>
+export const databaseActionOf = (action: string): 'read' | 'update' =>
   READ_ONLY.has(action) ? 'read' : 'update';
 
 export const operationsOf = (
@@ -77,49 +72,66 @@ export const operationsOf = (
 export const resourceIdOf = (collection: string): string =>
   `itam.${collection}`;
 
-const resourceOf = (collection: ItamCollectionDefinition) => {
-  // An operation grants **no readable field of its own**. It used to grant
-  // the Collection's whole field list, on the reasoning that a response is
-  // narrowed again by the caller's `read` grant — but that narrowing asks
-  // the Collection for the caller's plain `read` decision, and this grant is
-  // one of the branches that decision is composed from. Granting every field
-  // here therefore widened the very answer it was supposed to be narrowed by:
-  // IT support, whose `read` excludes the cost fields, saw `purchasePrice`,
-  // `bookValue` and `depreciatedAmount` on every device and the product key
-  // and price on every entitlement, because they also hold `assign` and
-  // `export` (found 2026-09-27). What an operation may *write* is still its
-  // own grant, below.
-  const permission = defineDatabasePermission((definition) =>
-    definition
-      .collection(`main.${collection.name}`)
-      .title(collectionTitleOf(collection.name))
-      .read([]),
-  );
-  // A resource is validated as it is defined and must already carry its
-  // actions, so they are added inside the callback rather than after it.
-  return defineCompositeResource(resourceIdOf(collection.name), (resource) =>
-    operationsOf(collection).reduce(
-      (builder, action) =>
-        builder.action(action, (declaration) =>
-          declaration
-            .title(operationTitleOf(collection.name, action))
-            .grant(
-              collection.name,
-              databaseActionOf(action) === 'read'
-                ? permission
-                : permission.update([...collection.fields]),
-              { title: collectionTitleOf(collection.name) },
-            ),
-        ),
-      resource.title(collectionTitleOf(collection.name)),
+/**
+ * The page each Collection's operations are carried out on, by its route name
+ * (the id its page grant names); the role editor lists them together. Stock
+ * items have three pages and approvals none of their own, so neither is here.
+ */
+const PAGE_OF: Readonly<Record<string, string>> = {
+  people: 'people',
+  devices: 'devices',
+  entitlements: 'entitlements',
+  purchaseOrders: 'procurement',
+  repairs: 'repairs',
+  auditTasks: 'audits',
+  disposals: 'disposals',
+};
+
+const resourceOf = (
+  collection: ItamCollectionDefinition,
+): ResourceDefinition => {
+  const page = PAGE_OF[collection.name];
+  return {
+    id: resourceIdOf(collection.name),
+    title: collectionTitleOf(collection.name),
+    ...(page ? { usedOn: [page] } : {}),
+    // The slot is the Collection's bare name, which is the scope key the
+    // stored grants and rules have used since they were composites.
+    collections: { [collection.name]: `main.${collection.name}` },
+    actions: Object.fromEntries(
+      operationsOf(collection).map((action) => [
+        action,
+        {
+          title: operationTitleOf(collection.name, action),
+          // An operation grants **no readable field of its own**: one that
+          // only reads names none. It used to grant the Collection's whole
+          // field list, on the reasoning that a response is narrowed again by
+          // the caller's `read` grant — but that narrowing asks the
+          // Collection for the caller's plain `read` decision, and this grant
+          // is one of the branches that decision is composed from, so IT
+          // support, whose `read` excludes the cost fields, saw
+          // `purchasePrice` on every device because they also hold `assign`
+          // and `export` (found 2026-09-27).
+          scopes: [
+            databaseActionOf(action) === 'read'
+              ? { slot: collection.name, on: 'read', fields: [] }
+              : {
+                  slot: collection.name,
+                  on: 'update',
+                  fields: [...collection.fields],
+                },
+          ],
+        },
+      ]),
     ),
-  );
+  };
 };
 
 /** One resource per Collection that has operations; registered at boot. */
-export const ITAM_RESOURCES = ITAM_COLLECTIONS.filter(
-  (collection) => operationsOf(collection).length > 0,
-).map((collection) => resourceOf(collection));
+export const ITAM_RESOURCES: readonly ResourceDefinition[] =
+  ITAM_COLLECTIONS.filter(
+    (collection) => operationsOf(collection).length > 0,
+  ).map((collection) => resourceOf(collection));
 
 interface DecisionLike {
   readonly effect: string;
@@ -140,15 +152,41 @@ const asConditions = (
     ? (decision.conditions as DatabaseAuthorizationConditions)
     : undefined;
 
+/** The conditions an operation's decision states for one Collection it works on. */
+function checkOf(
+  held: DecisionLike,
+  collection: string,
+  action: string,
+): DatabaseAuthorizationConditions | undefined {
+  if (held.effect !== 'conditional') return undefined;
+  const checks = (
+    held.conditions as
+      | {
+          readonly checks?: readonly {
+            readonly resource: { readonly id: string };
+            readonly action: string;
+            readonly decision: DecisionLike;
+          }[];
+        }
+      | undefined
+  )?.checks;
+  const check = checks?.find(
+    (entry) => entry.resource.id === collection && entry.action === action,
+  );
+  return check && asConditions(check.decision);
+}
+
 /**
  * The conditions one operation works under, or `undefined` when the caller
  * does not hold it.
  *
  * `read` / `create` / `update` / `delete` belong to the Collection and are
- * asked for directly. Everything else is a business operation: holding it is
- * decided on its own resource, and the Collection is then asked for the
- * conditions of that operation alone — `params.operation` is what keeps one
- * operation's record scope out of another's answer.
+ * asked for directly, with the input fields `params` names. Everything else is
+ * a business operation, decided on its own resource. Since authorization 3.0
+ * that decision carries the conditions of each Collection the operation works
+ * on, and they are found nowhere else: asking the Collection with
+ * `params.operation`, as this did before, is refused to everybody who is not
+ * unrestricted (2026-12-21).
  *
  * What the operation may touch is its own grant; what its response may show
  * stays the caller's `read` grant, so an operation never reveals a field — a
@@ -176,19 +214,11 @@ export async function decideWith(
       ? withReadableOutput(authorize, resource, conditions)
       : conditions;
   }
-  const operation = { resource: resourceIdOf(collection), action } as const;
   const held = await authorize({
-    resource: { type: 'composite', id: operation.resource },
+    resource: { type: 'resource', id: resourceIdOf(collection) },
     action,
   });
-  if (held.effect === 'deny') return undefined;
-  const conditions = asConditions(
-    await authorize<DatabaseAuthorizationParams>({
-      resource,
-      action: databaseActionOf(action),
-      params: { ...(params ?? { fields: {} }), operation },
-    }),
-  );
+  const conditions = checkOf(held, resource.id, databaseActionOf(action));
   if (!conditions) return undefined;
   return withReadableOutput(authorize, resource, conditions);
 }

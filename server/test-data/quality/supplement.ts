@@ -72,7 +72,7 @@ export async function createReaderRole(app: Application) {
         ],
       },
       {
-        resource: { type: 'composite', id: 'itam.' + collection },
+        resource: { type: 'resource', id: 'itam.' + collection },
         actions: [
           {
             action: 'export',

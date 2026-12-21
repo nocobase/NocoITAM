@@ -12,7 +12,6 @@ const idID: AppResource = {
   appearance: {
     ...systemIdID.appearance,
     title: 'Tampilan',
-    mode: 'Mode warna',
     preset: 'Tema',
     light: 'Terang',
     dark: 'Gelap',
@@ -2685,39 +2684,13 @@ const idID: AppResource = {
   },
   settings: {
     ...systemIdID.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Konfigurasi bisnis' },
-    assignedRoles: 'Peran yang ditetapkan',
-    backToSource: 'Kembali ke halaman sebelumnya',
-    disableTitle: 'Nonaktifkan pengguna "{{name}}"?',
-    disableHint:
-      'Pengguna ini tidak akan dapat masuk dan sesi yang ada akan berakhir.',
-    enableTitle: 'Aktifkan pengguna "{{name}}"?',
-    enableHint: 'Pengguna ini akan dapat masuk lagi.',
-    revokeTitle: 'Cabut sesi "{{name}}"?',
-    revokeHint: 'Pengguna ini harus masuk lagi.',
-    roleFilter: 'Filter menurut peran',
-    allRoles: 'Semua peran',
-    roleFilterIncomplete:
-      'Pilih cakupan peran dan peran sekaligus, atau hapus filter.',
-    userSearch: 'Cari nama, nama pengguna, atau email',
-    userActionSaved: {
-      disable: 'Pengguna "{{name}}" dinonaktifkan',
-      enable: 'Pengguna "{{name}}" diaktifkan',
-      revokeSessions: 'Sesi aktif "{{name}}" dicabut',
-    },
-    usersDescription: 'Kelola akun, akses, dan sesi aktif.',
     itamModule: {
       title: 'Pengaturan manajemen aset',
       description:
         'Aturan penomoran, ambang pengingat, sinkronisasi perangkat, alur persetujuan, dan penerimaan dari surat jalan.',
     },
-    noRoleAccess:
-      'Pengguna ini tetap dapat masuk dan menggunakan fungsi dasar akun. Peran tidak memberikan akses bisnis.',
-    noAssignedRoles: 'Belum ada peran yang ditetapkan',
     deviceSyncRules: {
       title: 'Aturan tinjauan',
       description: 'Kapan perbedaan antara platform dan register diangkat',
@@ -4056,7 +4029,17 @@ const idID: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'Peran' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'Peran' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            'Tindakan ini belum dapat dilakukan. Pengguna yang masih menangani catatan, atau yang orang terkaitnya masih memegang perangkat, aksesori, atau lisensi, tidak dapat dihapus: serahkan atau ambil kembali dulu, atau nonaktifkan akunnya saja.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

@@ -10,6 +10,7 @@ import reactProviders from './react-providers.js';
 import routeComponentOverrides from './route-overrides.js';
 import { createApplicationRoutes } from './routes.js';
 import serviceProviders from './service-provider.js';
+import { userMenuItemOverrides, userMenuItems } from './user-menu.js';
 
 // Application change: the Agents plugin's Runtimes settings page lists
 // only the runners, and ITAM connects none (Asset Steward and the work
@@ -37,6 +38,8 @@ const appRuntime = defineAppRuntime({
   // copied (the module is generated) and ITAM's hand-written ones
   // (route-overrides.ts).
   routeComponentOverrides: [...ejectedOverrides, ...routeComponentOverrides],
+  userMenuItems,
+  userMenuItemOverrides,
 });
 
 export default appRuntime;

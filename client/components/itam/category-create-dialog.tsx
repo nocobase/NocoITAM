@@ -13,7 +13,7 @@ import {
 
 import { CaptureFailure } from '@/components/itam/ai/capture-failure';
 import { CaptureTurns } from '@/components/itam/ai/capture-turns';
-import { CollapsibleText } from '@/components/itam/collapsible-text';
+import { LongText } from '#components/long-text';
 import {
   FieldTemplateEditor,
   type FieldMarks,
@@ -526,16 +526,14 @@ function CategoryCreateForm({
       aside={
         filled ? (
           <div className='grid gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm'>
-            <p className='flex gap-2'>
+            <div className='flex gap-2'>
               <Sparkles className='mt-0.5 size-4 shrink-0 text-primary' />
-              <span className='min-w-0'>
-                <CollapsibleText
-                  text={said ?? t('masterCapture.filled')}
-                  chars={200}
-                  lines={4}
-                />
-              </span>
-            </p>
+              <div className='min-w-0'>
+                <LongText lines={4} className='wrap-anywhere'>
+                  {said ?? t('masterCapture.filled')}
+                </LongText>
+              </div>
+            </div>
             <div className='grid gap-2 border-t border-border pt-2'>
               <CaptureTurns turns={turns}>
                 {failure && turns.length > 0 ? (

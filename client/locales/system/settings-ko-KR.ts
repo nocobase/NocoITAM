@@ -3,16 +3,7 @@ import type settingsEnUS from './settings-en-US.js';
 
 // The template's Settings copy (client/locales/system/settings-en-US.ts) in ko-KR.
 const settings: LocaleResource<typeof settingsEnUS> = {
-  workflows: {
-    title: '워크플로 관리',
-    description: '워크플로 정의와 실행 기록을 봅니다.',
-    definitions: '정의',
-    executions: '실행 기록',
-    managementHint:
-      '프로젝트 저장소에서 만들거나 변경하거나 삭제할 워크플로를 Agent에게 알려 주세요.',
-    documentation: '문서 보기',
-    emptyExecutions: '아직 기록된 워크플로 실행이 없습니다.',
-  },
+  defaultAccess: { title: '기본 데이터 범위' },
   listChanged: '목록이 변경되었습니다. 다시 시도하세요.',
   setup: {
     title: '기능 사전 요건',
@@ -29,88 +20,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       '이 사전 요건을 확인할 수 없습니다. 애플리케이션 관리자에게 구성 확인을 요청하십시오.',
   },
   permissionManagement: '권한 관리',
-  defaultAccess: {
-    kindBusiness: 'business operations',
-    kindTable: 'data table',
-    kindLabel: '{{title}} ({{kind}})',
-    noResourcesShort: '구성할 수 있는 업무 개체가 없습니다',
-    scopeInvalid: '유효한 데이터 범위를 선택하거나 필터 조건을 완성하십시오.',
-    deleteChanged:
-      '이 규칙이 변경되었거나 삭제되었습니다. 목록을 새로 고쳤으니 검토한 후 삭제하십시오.',
-    filterDescription:
-      '이 규칙 초안에 조건을 적용합니다. 규칙을 저장하면 적용됩니다.',
-    fieldLabels: {
-      name: '이름',
-      id: 'ID',
-    },
-    delete: '삭제',
-    title: '기본 데이터 범위',
-    description:
-      '작업 권한이 있는 사용자에게 데이터 접근을 추가합니다. 역할로 부여된 범위와 함께 적용되며 제한 규칙을 따릅니다.',
-    manage: '기본 데이터 범위 관리',
-    new: '새 기본 범위',
-    edit: '기본 범위 세부 정보',
-    resource: '업무 개체',
-    chooseResource: '업무 개체 선택',
-    action: '작업',
-    scope: '데이터 범위',
-    scopes: '작업 및 데이터 범위',
-    none: '기본 범위 없음',
-    all: '모든 레코드',
-    custom: '사용자 지정 필터',
-    records: '선택한 레코드({{count}}개)',
-    retained: '기존 구성 유지',
-    search: '업무 개체 또는 키 검색',
-    noResources:
-      '사용 가능한 모든 업무 개체에 이미 기본 규칙이 있거나, 구성할 수 있는 개체가 등록되어 있지 않습니다.',
-    unsupported:
-      '이 규칙에는 현재 플러그인 카탈로그에 없는 구성이 포함되어 있습니다. 구성은 보존되며 읽기 전용으로 표시됩니다.',
-    changed:
-      '편집하는 동안 이 규칙이 변경되었거나 삭제되었습니다. 저장하기 전에 다시 불러오십시오. 초안은 저장되지 않았습니다.',
-    duplicate:
-      '이 키 또는 업무 개체에는 이미 기본 규칙이 있습니다. 다른 키를 사용하거나 기존 규칙을 편집하십시오.',
-    invalid:
-      '이 구성은 허용되지 않습니다. 업무 개체, 작업, 데이터 범위를 확인하십시오.',
-    keyRequired: 'options, subjects, records 이외의 키를 입력하십시오.',
-    resourceRequired: '업무 개체를 선택하십시오.',
-    reload: '규칙 다시 불러오기',
-    saved: '기본 범위 "{{name}}"을(를) 저장했습니다',
-    deleted: '기본 범위 "{{name}}"을(를) 삭제했습니다',
-    deleteTitle: '기본 범위 "{{name}}"을(를) 삭제하시겠습니까?',
-    deleteHint:
-      '이 규칙이 제공하던 기본 접근 권한이 제거됩니다. 기존 역할 부여와 다른 규칙은 그대로 유지됩니다. 이 작업은 되돌릴 수 없습니다.',
-    back: '기본 범위로 돌아가기',
-    open: '보기 / 편집',
-  },
-  scopeHintFor: '{{name}}의 데이터 범위 안내',
-  scopeExplanation:
-    '각 범위는 해당하는 데이터에 적용됩니다. 작업은 그 권한 검사도 통과해야 합니다.',
-  noAdditionalScopeHint:
-    '이 역할은 레코드를 추가하지 않습니다. 실제 접근 권한은 다른 역할과 기본, 공유, 제한 규칙에 따라서도 달라집니다.',
-  systemToolsHint:
-    '시스템 구성과 도구를 관리합니다. 권한을 부여하기 전에 각 작업에 포함된 기능을 검토하십시오.',
-  userAccountsHint:
-    '사용자 정보, 계정 보안, 역할 할당을 관리합니다. 권한을 하나씩 검토하십시오.',
-  businessOperationsHint:
-    '이 역할이 수행할 수 있는 작업과 각 작업에서 사용할 수 있는 데이터를 선택합니다.',
-  roleAssignment: '역할 할당',
-  accountSecurity: '계정 보안',
-  userInformation: '사용자 정보',
-  unnamedPage: '이름 없는 페이지({{path}})',
-  revokeRoles: '역할 해제',
-  keyConflict: '이미 사용 중인 역할 키입니다.',
-  userPermissions: '사용자 및 계정',
-  readUsers: '사용자 보기',
-  createUsers: '사용자 만들기',
-  updateUsers: '사용자 편집',
-  inviteUsers: '사용자 초대',
-  deleteUsers: '사용자 삭제',
-  resetUserPassword: '비밀번호 재설정',
-  assignRole: '역할 할당',
-  actionSaved: '"{{name}}"의 접근 권한을 업데이트했습니다',
+
   identityConflict: '이미 사용 중인 이메일 또는 사용자 이름입니다.',
   signInAgain: '다시 로그인',
-  reload: '역할 다시 불러오기',
+
   title: '시스템 설정',
   back: '뒤로',
   navigation: '설정 탐색',
@@ -122,6 +35,12 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       title: '환경설정',
       description:
         '계정 메뉴의 언어 및 테마와 같은 설정이며, 이 브라우저에서 본인에게만 적용됩니다.',
+      pageDescription:
+        '나만의 인터페이스 언어, 색상 모드, 테마를 선택합니다. 변경 사항은 내 계정에만 적용됩니다.',
+      languageSection: '언어',
+      language: '인터페이스 언어',
+      appearanceSection: '색상 모드 및 테마',
+      preset: '테마',
     },
   },
   home: {
@@ -131,48 +50,20 @@ const settings: LocaleResource<typeof settingsEnUS> = {
     '각 역할이 열 수 있는 페이지, 수행할 수 있는 작업, 볼 수 있는 데이터를 설정합니다.',
   users: '사용자',
   roles: '역할 및 권한',
-  rolesDescription: '각 역할이 접근하고 수행할 수 있는 것을 정의합니다.',
-  roleSearch: '역할 이름 검색',
+
   newUser: '새 사용자',
-  editUserFor: '{{name}} 편집',
+
   newRole: '새 역할',
   editRole: '역할 편집',
   name: '이름',
-  username: '사용자 이름',
-  email: '이메일',
-  password: '초기 비밀번호',
-  roleType: '역할 유형',
-  roleName: '역할 이름',
-  key: '키',
-  status: '상태',
-  actions: '작업',
-  actionsFor: '{{name}} 작업',
-  all: '모든 상태',
+
   enabled: '사용',
   disabled: '사용 안 함',
-  clear: '필터 지우기',
-  noResults: '일치하는 결과가 없습니다',
-  clearHint: '다른 조건으로 검색하거나 필터를 지우십시오.',
-  noUsers: '아직 사용자가 없습니다',
-  noRoles: '아직 역할이 없습니다',
-  create: '만들기',
-  edit: '편집',
-  save: '저장',
+
   cancel: '취소',
   saving: '저장하는 중…',
   confirm: '확인',
-  enable: '사용',
-  disable: '사용 안 함',
-  revokeSessions: '세션 해제',
-  created: '사용자 "{{name}}"을(를) 만들었습니다',
-  saved: '"{{name}}"을(를) 저장했습니다',
-  rolesSaved: '"{{name}}"의 역할을 업데이트했습니다',
-  required: '이 항목을 입력하십시오',
-  protected: '보호됨',
-  custom: '사용자 지정',
-  protectedHint:
-    '이 역할은 보호되어 있습니다. 명시적으로 허용된 변경만 할 수 있습니다.',
-  unsaved: '저장하지 않은 변경 사항',
+
   discardTitle: '변경 사항을 버리시겠습니까?',
   discardHint: '저장하지 않은 변경 사항이 사라집니다.',
   failed: '요청을 완료할 수 없습니다. 다시 시도하십시오.',
@@ -185,147 +76,14 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   conflict:
     '요청이 현재 데이터와 충돌합니다. 최신 레코드를 확인한 후 다시 시도하십시오.',
   sessionEnded: '세션이 종료되었습니다. 다시 로그인하십시오.',
-  previous: '이전',
-  next: '다음',
-  total_one: '사용자 {{count}}명',
-  total_other: '사용자 {{count}}명',
+
   access: '접근 권한',
-  expandPermissionGroup: '{{name}} 펼치기',
-  collapsePermissionGroup: '{{name}} 접기',
-  pagesOutsideNavigation: '탐색 메뉴 밖의 페이지',
-  configurationPermissions: '구성 권한',
-  configurationPermissionsHint:
-    '시스템 설정, 사용자 관리, 업무 구성에 대한 접근과 작업을 관리합니다. 애플리케이션에 실제로 있는 기능만 표시됩니다.',
-  permissionSearch: '카테고리, 그룹 또는 권한 검색',
-  permissionAll: '전체',
-  permissionGranted: '허용됨',
-  permissionUngranted: '허용 안 됨',
-  permissionStatus: '권한 상태',
-  permissionClearSearch: '검색 지우기',
-  permissionCollapseAll: '모두 접기',
-  permissionExpandAll: '모두 펼치기',
-  enabledOnly: '사용 중인 항목만',
-  noPermissions: '구성할 권한이 없습니다',
-  permissionEmptyHint:
-    '이 역할에서 구성할 수 있는 권한을 공개하도록 애플리케이션 개발자에게 요청하십시오.',
-  permissionReadOnlyHint: '이 권한은 읽기 전용입니다.',
-  permissionManagedHint: '이 권한은 애플리케이션에서 관리합니다.',
-  permissionSaveHint: '권한 변경 사항은 저장한 후에 적용됩니다.',
-  permissionCategories: '권한 카테고리',
-  selectAllPermissions: '전체',
-  dataRanges: '데이터 범위({{count}})',
-  selectVisiblePermissions: '{{name}}에 표시된 권한 선택',
-  permissionSummary: '{{total}}개 중 {{enabled}}개 사용',
-  preservedRecordScope: '기존 구성 유지',
-  noRecordScope: '기본 규칙 사용',
-  permissionFilter: {
-    limit: '최대 20개 조건',
-    configure: '조건',
-    title: '레코드 필터 구성',
-    description: '역할 초안에 조건을 적용합니다. 역할을 저장하면 적용됩니다.',
-    all: '모든 조건 일치',
-    any: '하나 이상의 조건 일치',
-    field: '필드',
-    operator: '연산자',
-    valueType: '값 유형',
-    value: '값',
-    text: '텍스트',
-    number: '숫자',
-    boolean: '불리언',
-    true: '예',
-    false: '아니요',
-    add: '조건 추가',
-    remove: '제거',
-    cancel: '취소',
-    apply: '적용',
-    invalid:
-      '유효한 필드를 선택하고 모든 값을 입력하십시오. 조건은 하나 이상 필요합니다.',
-    advanced:
-      '이 기존 필터는 고급 조건을 사용합니다. 명시적으로 다시 구성하지 않는 한 그대로 보존됩니다.',
-    reconfigure: '다시 구성',
-    operators: {
-      $eq: '같음',
-      $ne: '같지 않음',
-      $includes: '포함',
-      $gt: '초과',
-      $gte: '이상',
-      $lt: '미만',
-      $lte: '이하',
-      $empty: '비어 있음',
-      $notEmpty: '비어 있지 않음',
-    },
-  },
-  copyOfRole: '{{name}} (copy)',
-  selectRole: 'Select a role',
-  duplicateRole: 'Duplicate as new role',
-  discardChanges: 'Discard changes',
-  unrestrictedRole: 'All permissions',
-  openPage: 'Open page',
-  escalation: {
-    roles:
-      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
-    users:
-      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
-  },
-  permissionEditor: {
-    menusTab: 'Page access',
-    objectsTab: 'Operations',
-    settingsTab: 'System settings',
-    tabCount: '{{count}} / {{total}}',
-    noMenus: 'No pages',
-    emptyPage:
-      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
-    openView: 'Turn on “{{action}}”',
-    opensWith: 'Shown with “{{action}}”',
-    attention_one: '{{count}} page needs attention',
-    attention_other: '{{count}} pages need attention',
-    objects: 'Operations',
-    search: 'Search objects or operations',
-    clearSearch: 'Clear search',
-    noResults: 'No matching objects or operations',
-    empty:
-      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
-    objectEnabled: '{{enabled}} of {{total}} on',
-    objectOff: 'Off',
-    enableAll: '모두 켜기',
-    viewOnly: '보기만',
-    disableAll: '모두 끄기',
-    sameAsView: 'Same as view ({{scope}})',
-    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
-    needsView: 'Needs {{object}} view',
-    scopeFor: 'Data scope of {{action}}',
-    scopeForSlot: '{{action}}: {{scope}}',
-    managed: 'Managed by the application',
-    unrestrictedTitle: 'All permissions (unrestricted)',
-    unrestrictedDescription:
-      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
-    confirmDisable_one:
-      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
-    confirmDisable_other:
-      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
-    confirm: 'Turn off',
-    dismiss: 'Dismiss',
-    noticeScopeReset_one:
-      '{{actions}} now follows the view scope ({{view}}) again.',
-    noticeScopeReset_other:
-      '{{actions}} now follow the view scope ({{view}}) again.',
-    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
-    noticeStaysOff: '{{action}} stays off.',
-    noticeTurnOnFirst_one:
-      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
-    noticeTurnOnFirst_other:
-      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
-    noticeManagedRequirement_one:
-      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
-    noticeManagedRequirement_other:
-      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
-    noticeManagedDependent_one:
-      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
-    noticeManagedDependent_other:
-      'Nothing was turned off: {{actions}} are managed by the application and need it.',
-  },
-  recordScope: '레코드 범위',
-  levelFor: '{{name}}의 범위',
+
+  open: '시스템 설정 열기',
+  leave: '시스템 설정 나가기',
+  search: '설정 검색',
+  clearSearch: '검색 지우기',
+  noMatches: '일치하는 설정이 없습니다',
 };
 
 export default settings;

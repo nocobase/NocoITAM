@@ -29,6 +29,7 @@ vi.mock('@nocobase/i18n/client', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   createUuid: () => Math.random().toString(36).slice(2),
   // The upload waits until the test lets it finish.
   useService: () => ({

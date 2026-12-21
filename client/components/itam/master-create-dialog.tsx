@@ -12,7 +12,7 @@ import {
 
 import { CaptureFailure } from '@/components/itam/ai/capture-failure';
 import { CaptureTurns } from '@/components/itam/ai/capture-turns';
-import { CollapsibleText } from '@/components/itam/collapsible-text';
+import { LongText } from '#components/long-text';
 import { ManufacturerCaptureDialog } from '@/components/itam/manufacturer-capture-dialog';
 import {
   initialFormValues,
@@ -566,16 +566,18 @@ function CaptureNotes({
   };
   return (
     <div className='grid gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm'>
-      <p className='flex gap-2'>
+      <div className='flex gap-2'>
         <Sparkles className='mt-0.5 size-4 shrink-0 text-primary' />
-        <span className='min-w-0'>
+        <div className='min-w-0'>
           {capture.summary ? (
-            <CollapsibleText text={capture.summary} chars={200} lines={4} />
+            <LongText lines={4} className='wrap-anywhere'>
+              {capture.summary}
+            </LongText>
           ) : (
             t('masterCapture.filled')
           )}
-        </span>
-      </p>
+        </div>
+      </div>
       {/* Where it came from — or that it came from nowhere but the model,
           which is when every value wants checking. */}
       {capture.searched && result.sources.length > 0 ? (

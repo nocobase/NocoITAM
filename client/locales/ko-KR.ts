@@ -12,7 +12,6 @@ const koKR: AppResource = {
   appearance: {
     ...systemKoKR.appearance,
     title: '화면 모양',
-    mode: '색상 모드',
     preset: '테마',
     light: '라이트',
     dark: '다크',
@@ -2630,38 +2629,13 @@ const koKR: AppResource = {
   },
   settings: {
     ...systemKoKR.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: '업무 구성' },
-    assignedRoles: '할당된 역할',
-    backToSource: '이전 페이지로 돌아가기',
-    disableTitle: '사용자 "{{name}}"을(를) 비활성화하시겠습니까?',
-    disableHint: '이 사용자는 로그인할 수 없게 되며 기존 세션은 종료됩니다.',
-    enableTitle: '사용자 "{{name}}"을(를) 활성화하시겠습니까?',
-    enableHint: '이 사용자가 다시 로그인할 수 있게 됩니다.',
-    revokeTitle: '"{{name}}"의 세션을 해제하시겠습니까?',
-    revokeHint: '이 사용자는 다시 로그인해야 합니다.',
-    roleFilter: '역할로 필터',
-    allRoles: '모든 역할',
-    roleFilterIncomplete:
-      '역할 범위와 역할을 모두 선택하거나 필터를 지우십시오.',
-    userSearch: '이름, 사용자 이름 또는 이메일 검색',
-    userActionSaved: {
-      disable: '사용자 "{{name}}"을(를) 비활성화했습니다',
-      enable: '사용자 "{{name}}"을(를) 활성화했습니다',
-      revokeSessions: '"{{name}}"의 활성 세션을 해제했습니다',
-    },
-    usersDescription: '계정, 접근 권한, 활성 세션을 관리합니다.',
     itamModule: {
       title: '자산 관리 설정',
       description:
         '번호 규칙, 알림 기준값, 기기 동기화, 승인 흐름, 납품서로 입고.',
     },
-    noRoleAccess:
-      '이 사용자는 계속 로그인하여 계정 기본 기능을 사용할 수 있습니다. 역할에 따른 업무 접근 권한은 없습니다.',
-    noAssignedRoles: '할당된 역할 없음',
     deviceSyncRules: {
       title: '검토 규칙',
       description: '플랫폼과 자산 대장의 차이를 언제 표시할지',
@@ -3965,7 +3939,17 @@ const koKR: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: '역할' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: '역할' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            '지금은 이 작업을 할 수 없습니다. 레코드를 맡고 있거나 연결된 인원이 장치, 액세서리 또는 라이선스를 보유한 사용자는 삭제할 수 없습니다. 먼저 인계하거나 회수하고, 아니면 계정을 비활성화하십시오.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

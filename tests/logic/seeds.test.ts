@@ -274,7 +274,7 @@ describe('ITAM seeds', () => {
       (manager?.grants ?? [])
         .find(
           (grant) =>
-            grant.resource.type === 'settings' &&
+            grant.resource.type === 'resource' &&
             grant.resource.id === 'itam.settings',
         )
         ?.actions.map((action) => action.action)
@@ -471,7 +471,7 @@ describe('ITAM seeds', () => {
             ],
           },
           {
-            resource: { type: 'composite', id: 'itam.auditTasks' },
+            resource: { type: 'resource', id: 'itam.auditTasks' },
             actions: [
               {
                 action: 'count',
@@ -510,7 +510,7 @@ describe('ITAM seeds', () => {
           ],
         },
         {
-          resource: { type: 'composite', id: 'itam.auditTasks' },
+          resource: { type: 'resource', id: 'itam.auditTasks' },
           actions: [
             {
               action: 'count',
@@ -603,8 +603,12 @@ describe('ITAM seeds', () => {
     for (const key of ['itam-asset-manager', 'custom']) {
       expect(updated.get(key)).not.toContainEqual(schedulerPage);
       expect(updated.get(key)).toContainEqual({
-        resource: { type: 'settings', id: 'scheduler.schedules' },
+        resource: { type: 'resource', id: 'scheduler.schedules' },
         actions: [{ action: 'read' }, { action: 'manage' }],
+      });
+      expect(updated.get(key)).toContainEqual({
+        resource: { type: 'page', id: 'settings.schedules' },
+        actions: [{ action: 'access' }],
       });
     }
     expect(updated.has('other')).toBe(false);
@@ -612,7 +616,7 @@ describe('ITAM seeds', () => {
 
   it('strips operations and resources the application no longer declares', async () => {
     const grant = (actions: readonly string[], id = 'itam.entitlements') => ({
-      resource: { type: 'composite', id },
+      resource: { type: 'resource', id },
       actions: actions.map((action) => ({ action })),
     });
     const updated: {

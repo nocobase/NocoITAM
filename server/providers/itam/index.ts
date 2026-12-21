@@ -96,14 +96,10 @@ import {
   createProcurementService,
   procurementServiceToken,
 } from './procurement.js';
+import { APP_NS } from '@nocobase/i18n';
 import { ITAM_COLLECTIONS, ITAM_SETTINGS_RESOURCE } from './collections.js';
-import {
-  collectionTitleOf,
-  ITAM_RESOURCE_SECTION,
-  ITAM_RESOURCES,
-  ITAM_SETTINGS_TITLE,
-  settingsActionTitleOf,
-} from './authz-resources.js';
+import { describeQualifiedCollections } from './describe-collections.js';
+import { collectionTitleOf, ITAM_RESOURCES } from './authz-resources.js';
 import {
   createEntitlementService,
   entitlementServiceToken,
@@ -767,7 +763,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
             if (
               set.grants.some(
                 (grant) =>
-                  grant.resource.type === 'composite' &&
+                  grant.resource.type === 'resource' &&
                   grant.resource.id === 'itam.purchaseOrders' &&
                   grant.actions.some((entry) => entry.action === 'approve'),
               )
@@ -1051,8 +1047,8 @@ export default class ItamProvider extends ServiceProvider<Application> {
 
     // Registration is the opt-in for granting on a collection. Since beta.43
     // a Collection owns only read / create / update / delete; this
-    // application's own operations (assign, issue, approve…) are composite
-    // resources, declared in `authz-resources.ts` and registered below.
+    // application's own operations (assign, issue, approve…) are
+    // resources of their own, declared in `authz-resources.ts` and registered below.
     const crud = new Set(['read', 'create', 'update', 'delete']);
     for (const collection of ITAM_COLLECTIONS) {
       authz.database.collections.add({
@@ -1065,32 +1061,22 @@ export default class ItamProvider extends ServiceProvider<Application> {
         actions: collection.actions.filter((name) => crud.has(name)),
       });
     }
-    // The permission workspace lists the operations under one ITAM
-    // subsection of 业务, and the settings item under one of 管理.
-    authz.ui.sections.add({
-      name: ITAM_RESOURCE_SECTION,
-      title: 'ITAM',
-      parent: 'business',
-    });
-    for (const resource of ITAM_RESOURCES)
-      authz.ui.place(authz.compositeResources.define(resource), {
-        section: ITAM_RESOURCE_SECTION,
-      });
-    authz.ui.sections.add({
-      name: `${ITAM_RESOURCE_SECTION}.admin`,
-      title: 'ITAM',
-      parent: 'administration',
-    });
-    authz.settings.add({
+    describeQualifiedCollections(
+      authz.database,
+      this.app.container.resolve(databaseManagerToken),
+    );
+    // The role editor lists every resource defined here: the operations among
+    // the application's, the settings among the settings pages'.
+    for (const resource of ITAM_RESOURCES) authz.resources.define(resource);
+    authz.resources.define({
       id: ITAM_SETTINGS_RESOURCE.id,
-      title: ITAM_SETTINGS_TITLE,
-      actions: [
-        { name: 'read', title: settingsActionTitleOf('read') },
-        { name: 'update', title: settingsActionTitleOf('update') },
-      ],
-    });
-    authz.ui.place(ITAM_SETTINGS_RESOURCE, {
-      section: `${ITAM_RESOURCE_SECTION}.admin`,
+      surface: 'settings',
+      title: { key: 'settings.itamModule.title', ns: APP_NS },
+      usedOn: ['itam-settings'],
+      actions: {
+        read: { title: { key: 'common.view', ns: APP_NS } },
+        update: { title: { key: 'actions.edit', ns: APP_NS } },
+      },
     });
 
     return Promise.resolve();

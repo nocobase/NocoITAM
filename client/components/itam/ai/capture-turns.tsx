@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 
-import { CollapsibleText } from '@/components/itam/collapsible-text';
+import { LongText } from '#components/long-text';
 import { cn } from '@/lib/utils';
 
 export interface CaptureTurn {
@@ -52,17 +52,19 @@ export function CaptureTurns({
             {turn.text}
           </p>
         ) : (
-          <p
+          <div
             key={turn.id}
             className='flex max-w-[90%] gap-1.5 text-muted-foreground'
           >
             <span className='flex h-[1lh] shrink-0 items-center'>
               <Sparkles className='size-3.5 text-primary' />
             </span>
-            <span className='min-w-0'>
-              <CollapsibleText text={turn.text} chars={200} lines={3} />
-            </span>
-          </p>
+            <div className='min-w-0'>
+              <LongText lines={3} className='wrap-anywhere'>
+                {turn.text}
+              </LongText>
+            </div>
+          </div>
         ),
       )}
       {children}

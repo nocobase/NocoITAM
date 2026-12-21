@@ -15,6 +15,13 @@ const frFR: AppServerResource = {
     leaverRecovery: 'À récupérer auprès de {{name}}',
     leaverRecoveryBody: '{{count}} de ses éléments sont à régler par vous',
   },
+  scheduler: {
+    prune: {
+      title: 'Nettoyer les reçus d’envoi',
+      description:
+        'Supprime les reçus expirés qui évitent les envois en double.',
+    },
+  },
 };
 
 export default frFR;

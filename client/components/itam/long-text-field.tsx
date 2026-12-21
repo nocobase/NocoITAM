@@ -1,13 +1,9 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 
 import { Pencil } from 'lucide-react';
+
+import { FadingText } from '#components/long-text';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -127,7 +123,11 @@ export function LongTextField({
           {blank ? (
             <span className='text-muted-foreground'>—</span>
           ) : (
-            <FadePreview>{value}</FadePreview>
+            // The row's own line height (2026-10-23): relaxed, a one-line
+            // value stood taller than its neighbours.
+            <FadingText className='leading-normal wrap-anywhere'>
+              {value}
+            </FadingText>
           )}
         </PopoverTrigger>
         {/* Beside the column, toward the page's middle; a very long text
@@ -231,80 +231,5 @@ export function LongTextField({
         </PopoverContent>
       </Popover>
     </FieldActions>
-  );
-}
-
-/**
- * A long text that is read, not edited, inside a field that shows more
- * (2026-10-23: 评估修还是换's reasons under its tag): the same three
- * fading lines as `LongTextField`, opening on a click into the same pop-up
- * to be read whole.
- */
-export function LongTextPreview({
-  text,
-  label,
-}: {
-  readonly text: string;
-  readonly label: string;
-}): ReactElement {
-  return (
-    <Popover>
-      <PopoverTrigger
-        nativeButton={false}
-        aria-label={label}
-        render={<div />}
-        className='-mx-1.5 -my-0.5 block cursor-pointer rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-      >
-        <FadePreview>{text}</FadePreview>
-      </PopoverTrigger>
-      <PopoverContent
-        side='right'
-        align='start'
-        sideOffset={8}
-        className='max-h-[min(36rem,70vh)] w-[28rem] max-w-[calc(100vw-2rem)] gap-2 overflow-y-auto p-4'
-      >
-        <span className='truncate text-xs font-medium text-muted-foreground'>
-          {label}
-        </span>
-        <div className='text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere'>
-          {text}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-/** Three lines of a long text, the last fading out while there is more. */
-function FadePreview({
-  children,
-}: {
-  readonly children: ReactNode;
-}): ReactElement {
-  const ref = useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const measure = (): void =>
-      setOverflows(element.scrollHeight > element.clientHeight + 1);
-    // The observer reports once when it starts, then on every resize.
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [children]);
-  return (
-    // The row's own line height (2026-10-23): relaxed, a one-line value
-    // stood taller than its neighbours and its icons sat off its line.
-    <div
-      ref={ref}
-      className={`line-clamp-3 whitespace-pre-wrap wrap-anywhere ${
-        overflows
-          ? '[mask-image:linear-gradient(to_bottom,black_55%,transparent)]'
-          : ''
-      }`}
-    >
-      {children}
-    </div>
   );
 }

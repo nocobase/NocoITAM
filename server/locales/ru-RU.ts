@@ -15,6 +15,13 @@ const ruRU: AppServerResource = {
     leaverRecovery: 'Вернуть имущество: {{name}}',
     leaverRecoveryBody: 'Позиций, которые вам нужно урегулировать: {{count}}',
   },
+  scheduler: {
+    prune: {
+      title: 'Очистка квитанций отправки',
+      description:
+        'Удаляет просроченные квитанции, предотвращающие повторную отправку.',
+    },
+  },
 };
 
 export default ruRU;

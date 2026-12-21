@@ -1,169 +1,9 @@
-// ITAM's own copy for the administration pages of 设置 (client/pages/settings/):
-// what it adds to NocoBase 3's prepared Users page (inviting, the pending
-// invitations, a password reset, deletion; accounts/), API keys and
-// Scheduled tasks, the page grants' titles in the role editor, and the
-// titles authorization shows for ITAM's resources. The prepared Users and
-// Roles pages and the permission editor read the template's copy instead
-// (client/locales/system/settings-*.ts, 2026-10-24). English first, Chinese
-// second; `adminIn` picks one.
+// ITAM's own copy for the administration pages: the page grants' titles in the
+// role editor, the titles authorization shows for ITAM's resources and the
+// notification templates' variables. The users pages are the Users plugin's
+// since template 3.0.0-beta.11. English first, Chinese second; `adminIn`
+// picks one.
 export const adminWording = {
-  common: {
-    loading: ['Loading', '加载中'],
-    retry: ['Retry', '重试'],
-    signInAgain: ['Sign in again', '重新登录'],
-    loadFailed: ['Could not load {{what}}.', '无法加载{{what}}。'],
-    forbidden: [
-      'You do not have access to {{what}}.',
-      '你没有权限查看{{what}}。',
-    ],
-    sessionEnded: ['Your session has ended.', '你的登录已过期。'],
-    notFound: [
-      'This record does not exist or has been deleted.',
-      '记录不存在或已被删除。',
-    ],
-    backToList: ['Back to the list', '返回列表'],
-    cancel: ['Cancel', '取消'],
-    save: ['Save', '保存'],
-    create: ['Create', '创建'],
-    done: ['Done', '完成'],
-    actions: ['Actions', '操作'],
-    actionsFor: ['Actions for "{{name}}"', '“{{name}}”的操作'],
-    refresh: ['Refresh', '刷新'],
-    loadMore: ['Load more', '加载更多'],
-    copy: ['Copy', '复制'],
-    copied: ['Copied', '已复制'],
-    failed: ['Something went wrong. Try again.', '操作没有成功，请重试。'],
-    network: [
-      'The server could not be reached. Check the connection and try again.',
-      '无法连接服务器，请检查网络后重试。',
-    ],
-  },
-  users: {
-    what: ['the users', '用户'],
-    invite: ['Invite users', '邀请用户'],
-    managedRole: ['Managed by the application', '由应用管理'],
-    actions: {
-      password: ['Reset password', '重置密码'],
-      delete: ['Delete', '删除'],
-    },
-    dialogs: {
-      passwordTitle: ['Reset password', '重置密码'],
-      passwordDescription: [
-        'A new password for "{{name}}". Their other sessions stay signed in; sign them out everywhere as well if the old password leaked.',
-        '为“{{name}}”设置新密码。对方已登录的会话不受影响；如果旧密码泄露，请同时让对方退出所有登录。',
-      ],
-      inviteTitle: ['Invite users', '邀请用户'],
-      inviteDescription: [
-        'Each address gets a link to create an account, valid for seven days.',
-        '每个地址会收到一个创建账号的链接，七天内有效。',
-      ],
-    },
-    fields: {
-      newPassword: ['New password', '新密码'],
-      confirmPassword: ['Confirm password', '确认密码'],
-      roles: ['Roles', '角色'],
-      emails: ['Email addresses', '邮箱地址'],
-    },
-    hints: {
-      password: ['At least 8 characters.', '至少 8 位。'],
-      emails: [
-        'One per line, or separated by commas, semicolons or spaces.',
-        '每行一个，或用逗号、分号、空格分隔。',
-      ],
-      rolesDefault: [
-        'Every signed-in user also gets the default access, whatever their roles.',
-        '无论角色如何，每个登录用户都有默认权限。',
-      ],
-    },
-    errors: {
-      name: ['Enter a name', '请输入姓名'],
-      emailFormat: ['The email address is invalid', '邮箱格式不正确'],
-      username: [
-        'A username uses letters, digits, dots, hyphens and underscores',
-        '用户名只能包含字母、数字、点、连字符和下划线',
-      ],
-      password: ['The password needs at least 8 characters', '密码至少 8 位'],
-      mismatch: ['The passwords do not match', '两次输入的密码不一致'],
-      roles: ['Choose at least one role', '至少选择一个角色'],
-      emailTaken: ['This email address is already in use', '这个邮箱已被使用'],
-      usernameTaken: ['This username is already in use', '这个用户名已被使用'],
-      lastAdministrator: [
-        'The last administrator cannot lose the role.',
-        '最后一位管理员不能失去这个角色。',
-      ],
-      self: ['You cannot delete yourself.', '不能删除自己。'],
-      holdsRecords: [
-        'This user is still responsible for records (as the owner of an asset or an open request, the onboarding owner of a joiner, or the approver of a pending request), so the account can’t be deleted. Hand those over to someone else first, or disable the account instead.',
-        '该用户仍负责一些记录（资产或未结单据的负责人、新员工的入职负责人，或待审批请求的审批人），不能删除。请先交接给其他人，或改为停用账号。',
-      ],
-      personHoldsAssets: [
-        'The person linked to this user still holds devices, accessories or licenses, so the account can’t be deleted. Take those back first on the person’s “In their name” tab, or disable the account instead.',
-        '与该用户关联的人员名下仍有设备、配件或许可，不能删除。请先在该人员的“归属”页收回，或改为停用账号。',
-      ],
-      emailsRequired: ['Enter at least one address', '请至少输入一个地址'],
-      emailsInvalid: [
-        'These addresses are invalid: {{list}}',
-        '这些地址无效：{{list}}',
-      ],
-      emailsTooMany: [
-        'Invite at most {{max}} addresses at a time',
-        '每次最多邀请 {{max}} 个地址',
-      ],
-    },
-    toasts: {
-      password: ['Reset the password of "{{name}}"', '已重置“{{name}}”的密码'],
-      deleted: ['Deleted user "{{name}}"', '已删除用户“{{name}}”'],
-    },
-    confirm: {
-      deleteTitle: ['Delete user "{{name}}"?', '删除用户“{{name}}”？'],
-      deleteBody: [
-        'This cannot be undone. Someone who still answers for records cannot be deleted; disable them instead.',
-        '删除后无法恢复。仍是记录负责人的用户不能删除，请改为停用。',
-      ],
-    },
-  },
-  invitations: {
-    title: ['Pending invitations', '待接受的邀请'],
-    description: [
-      'Invitations not yet accepted; a link works once, for seven days.',
-      '还没有被接受的邀请；每个链接只能用一次，七天内有效。',
-    ],
-    invitedBy: [
-      'Invited by {{name}} · expires {{date}}',
-      '邀请人 {{name}} · {{date}} 过期',
-    ],
-    pending: ['Pending', '待接受'],
-    expired: ['Expired', '已过期'],
-    resend: ['Resend', '重新发送'],
-    copyLink: ['Copy link', '复制链接'],
-    revoke: ['Revoke', '撤销'],
-    send: ['Send', '发送'],
-    sent: ['Invitation sent', '邀请已发送'],
-    linkOnly: [
-      'Invitation created; copy the link to send it yourself',
-      '邀请已创建，请复制链接自行发送',
-    ],
-    existing: ['Already has an account', '已有账号'],
-    resultsTitle: ['Invitations', '邀请结果'],
-    revokeTitle: [
-      'Revoke the invitation to {{email}}?',
-      '撤销给 {{email}} 的邀请？',
-    ],
-    revokeBody: ['The invitation link stops working.', '邀请链接将失效。'],
-    revoked: [
-      'Revoked the invitation to {{email}}',
-      '已撤销给 {{email}} 的邀请',
-    ],
-    resent: [
-      'Sent the invitation to {{email}} again',
-      '已重新发送给 {{email}} 的邀请',
-    ],
-    resentLink: [
-      'A new link was created; copy it to send it yourself',
-      '已生成新链接，请复制后自行发送',
-    ],
-    what: ['the invitations', '邀请'],
-  },
   // How a permission set's 权限 drawer names this application's Collections
   // and their operations: server/providers/itam/authz-resources.ts registers
   // these keys as the titles (`authzTitle`), worded as the pages word the
@@ -175,14 +15,6 @@ export const adminWording = {
   // What the permission check (System settings → Roles & permissions →
   // Permission check, client/pages/settings/permission-check/) adds to the
   // plugin's: the fields a field-limited read reaches.
-  permissionCheck: {
-    someFields: [
-      '{{count}} of {{total}} fields',
-      '{{total}} 个字段中的 {{count}} 个',
-    ],
-    fieldsTitle: ['Fields this user reads', '此用户可读取的字段'],
-    noFields: ['No fields', '没有字段'],
-  },
   pages: {
     itamSettings: [
       'Settings: General, MDM, Flows, Receiving from delivery notes, Demo data; Business guidance',
@@ -190,8 +22,6 @@ export const adminWording = {
     ],
   },
   authz: {
-    settings: ['ITAM settings', 'ITAM 设置'],
-    settingsActions: { read: ['View', '查看'], update: ['Edit', '编辑'] },
     collections: {
       manufacturers: ['Manufacturers', '制造商'],
       vendors: ['Vendors', '供应商'],

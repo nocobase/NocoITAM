@@ -9,8 +9,6 @@ import zhCN from '../../client/locales/zh-CN.ts';
 import {
   collectionTitleOf,
   ITAM_RESOURCES,
-  ITAM_SETTINGS_TITLE,
-  settingsActionTitleOf,
 } from '../../server/providers/itam/authz-resources.js';
 import { ITAM_COLLECTIONS } from '../../server/providers/itam/collections.js';
 
@@ -48,30 +46,29 @@ function untranslated(
 }
 
 describe('the authorization catalog’s titles', () => {
-  const resources = ITAM_RESOURCES.map((resource) => resource.build());
+  const resources = ITAM_RESOURCES;
 
   it('titles every ITAM operation and its heading', () => {
     expect(resources.length).toBeGreaterThan(0);
-    expect(resources.every(({ actions }) => actions.length > 0)).toBe(true);
+    expect(
+      resources.every(({ actions }) => Object.keys(actions).length > 0),
+    ).toBe(true);
     const missing = resources.flatMap((resource) => [
-      untranslated(resource.title, resource.name),
-      ...resource.actions.flatMap((action) => [
-        untranslated(action.title, action.name),
-        ...(action.dataScopes ?? []).map((scope) =>
-          untranslated(scope.title, scope.key),
-        ),
-      ]),
+      untranslated(resource.title, resource.id),
+      ...Object.entries(resource.actions).map(([name, action]) =>
+        untranslated(action.title, name),
+      ),
     ]);
     expect(missing.filter(Boolean)).toEqual([]);
   });
 
   it('words an operation as its page does', () => {
-    const devices = resources.find(({ name }) => name === 'itam.devices');
+    const devices = resources.find(({ id }) => id === 'itam.devices');
     const title = (name: string) =>
       lookup(
         zhCN,
         (
-          devices!.actions.find((action) => action.name === name)!.title as {
+          devices!.actions[name]!.title as {
             key: string;
           }
         ).key,
@@ -89,9 +86,9 @@ describe('the authorization catalog’s titles', () => {
       ...ITAM_COLLECTIONS.map((collection) =>
         untranslated(collectionTitleOf(collection.name), collection.name),
       ),
-      untranslated(ITAM_SETTINGS_TITLE, 'settings'),
-      untranslated(settingsActionTitleOf('read'), 'read'),
-      untranslated(settingsActionTitleOf('update'), 'update'),
+      ...['settings.itamModule.title', 'common.view', 'actions.edit'].map(
+        (key) => untranslated({ key, ns: APP_NS }, key),
+      ),
     ];
     expect(missing.filter(Boolean)).toEqual([]);
   });
