@@ -4060,7 +4060,10 @@ const ptBR: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: 'Minhas conversas',
-      chat: { emptyTitle: 'Como o Guardião de Ativos pode ajudar você?' },
+      chat: {
+        emptyTitle: 'Como o Guardião de Ativos pode ajudar você?',
+        list: { confirm: 'Aguardando você' },
+      },
     },
   },
 };

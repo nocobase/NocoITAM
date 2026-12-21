@@ -3985,7 +3985,10 @@ const jaJP: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: '自分の会話',
-      chat: { emptyTitle: '資産管理エージェントに何を手伝ってもらいますか？' },
+      chat: {
+        emptyTitle: '資産管理エージェントに何を手伝ってもらいますか？',
+        list: { confirm: 'あなたの確認待ち' },
+      },
     },
   },
 };

@@ -4079,7 +4079,10 @@ const deDE: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: 'Meine Unterhaltungen',
-      chat: { emptyTitle: 'Wobei kann Ihnen Asset Steward helfen?' },
+      chat: {
+        emptyTitle: 'Wobei kann Ihnen Asset Steward helfen?',
+        list: { confirm: 'Wartet auf Sie' },
+      },
     },
   },
 };

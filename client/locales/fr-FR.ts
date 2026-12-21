@@ -4079,7 +4079,10 @@ const frFR: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: 'Mes conversations',
-      chat: { emptyTitle: "Que peut faire l'Intendant des actifs pour vous ?" },
+      chat: {
+        emptyTitle: "Que peut faire l'Intendant des actifs pour vous ?",
+        list: { confirm: 'En attente de vous' },
+      },
     },
   },
 };

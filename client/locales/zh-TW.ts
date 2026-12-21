@@ -3759,7 +3759,10 @@ const zhTW: AppResource = {
     // (2026-12-11).
     '@nocobase/app-plugin-agents': {
       myConversations: '我的對話',
-      chat: { emptyTitle: '資產管家能幫你做什麼？' },
+      chat: {
+        emptyTitle: '資產管家能幫你做什麼？',
+        list: { confirm: '等待你確認' },
+      },
     },
   },
 };

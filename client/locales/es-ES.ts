@@ -4080,7 +4080,10 @@ const esES: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: 'Mis conversaciones',
-      chat: { emptyTitle: '¿En qué puede ayudarte el Custodio de Activos?' },
+      chat: {
+        emptyTitle: '¿En qué puede ayudarte el Custodio de Activos?',
+        list: { confirm: 'Pendiente de usted' },
+      },
     },
   },
 };

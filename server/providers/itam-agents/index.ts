@@ -30,6 +30,7 @@ import {
 import { itamActionGate, platformRoutePolicy } from './gate.js';
 import { provisionSkills } from './library.js';
 import { provisionModelServices } from './model-services.js';
+import { createPlanAttention, type PlanAttention } from './plan-attention.js';
 import { deliverPlanOutcome } from './plan-news.js';
 import { itamConversationRules } from './rules.js';
 
@@ -55,6 +56,7 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
   // The settings the conversation rules read, which run where nothing may
   // be read; kept current as they are saved.
   private notes = { businessNotes: '', timeZone: 'Asia/Shanghai' };
+  private planAttention?: PlanAttention;
 
   public override register(): void {
     this.app.container.singleton(readSnapshotsToken, () =>
@@ -88,9 +90,28 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
     const planNews = deliverPlanOutcome(agents, () =>
       this.app.container.resolve(databaseManagerToken),
     );
-    this.app.container.resolve(planServiceToken).onDecided = async (
-      outcome,
-    ) => {
+    // A conversation whose plan waits counts as 需要我 (2026-12-21).
+    const attention = createPlanAttention(
+      agents,
+      () => this.app.container.resolve(databaseManagerToken),
+      (error) => {
+        if (this.app.container.has(loggingToken))
+          this.app.container
+            .resolve(loggingToken)
+            .getLogger('itam')
+            .warn({ err: error }, 'A waiting plan was not marked');
+      },
+    );
+    this.planAttention = attention;
+    const plans = this.app.container.resolve(planServiceToken);
+    plans.onProposed = async (plan) => {
+      if (plan.conversationId) await attention.sync(plan.conversationId);
+    };
+    plans.onDecided = async (outcome) => {
+      if (outcome.plan.conversationId)
+        await attention
+          .sync(outcome.plan.conversationId)
+          .catch(() => undefined);
       await planNews(outcome);
       await this.app.container
         .resolve(deviceSyncFollowUpToken)
@@ -206,6 +227,9 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
 
   public override async start(): Promise<void> {
     if (!this.app.container.has(agentsToken)) return;
+    // A Demo Mode deployment changes nothing of its own accord; its demo's
+    // plans are marked as they are generated.
+    if (!isDemoMode(this.app.container)) this.planAttention?.start();
     const agents = this.app.container.resolve(agentsToken);
     const settings = this.app.container.resolve(settingsServiceToken);
     const database = this.app.container.resolve(databaseManagerToken);
@@ -240,5 +264,10 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
           .getLogger('itam')
           .warn({ err: error }, 'The ITAM assistant was not set up');
     }
+  }
+
+  public override shutdown(): Promise<void> {
+    this.planAttention?.stop();
+    return Promise.resolve();
   }
 }

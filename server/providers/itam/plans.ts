@@ -182,6 +182,8 @@ const DAY = 24 * 60 * 60 * 1000;
 export const MAX_STEPS = 30;
 
 export interface PlanService {
+  /** Tells the conversation a plan was proposed in that it waits. */
+  onProposed?: (plan: PlanView) => Promise<void>;
   /** Tells the proposing conversation how a decision came out. */
   onDecided?: (outcome: PlanOutcome) => Promise<void>;
   create(actor: Actor, input: PlanInput, source: PlanSource): Promise<PlanView>;
@@ -510,7 +512,9 @@ export function createPlanService(container: ServiceContainer): PlanService {
             })
             .execute();
       });
-      return get(actor, id);
+      const proposed = await get(actor, id);
+      await service.onProposed?.(proposed).catch(() => undefined);
+      return proposed;
     },
 
     get,

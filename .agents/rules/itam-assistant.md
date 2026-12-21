@@ -101,7 +101,12 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   an earlier one created by `$n` or its `ref`. A plan is its proposer's,
   kept with the conversation it was proposed in (the tool context's
   `sessionId` is the conversation's id), expires after a day, and its
-  outcome goes back to the conversation as news (`plan-news.ts`). The card
+  outcome goes back to the conversation as news (`plan-news.ts`). While it
+  waits, its conversation counts as 需要我 (2026-12-21,
+  `plan-attention.ts`): told to the plugin as an owner question
+  (`askOwnerFromRun` / `settleOwnerQuestion`), since its page passes the
+  list's `row.facts` nothing from the application. Reading or writing in the
+  conversation leaves the mark; deciding or expiry takes it away. The card
   is `client/components/itam/ai/plan-card.tsx`, placed among a
   conversation's messages through the plugin's `ChatExtensionsContext`
   (`client/lib/itam/chat-extensions.tsx`, the conversation's plans by their
@@ -118,6 +123,10 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   step, so a plan proposed before reads as it did. Submitting, deciding, ordering,
   cancelling, executing a disposal and deleting are never plan steps — they
   stay on the pages.
+- The chat keeps the plugin's look (2026-12-21): the styles that hid its
+  agent and model picker and the agent's chip and shrank the list's buttons
+  are gone. ITAM styles only its own plan card and hides its tools' names in
+  the process steps; propose anything else to the plugin.
 - The chat is the Agents plugin's own since 2026-12-11: its ✦ header
   button, its panel docked beside the page (420px, a full-screen dialog on
   a phone) and its conversation pages at `/agent-chat` (`chatPath` in

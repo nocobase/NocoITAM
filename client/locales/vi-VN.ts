@@ -3998,7 +3998,10 @@ const viVN: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: 'Cuộc trò chuyện của tôi',
-      chat: { emptyTitle: 'Quản gia Tài sản có thể giúp gì cho bạn?' },
+      chat: {
+        emptyTitle: 'Quản gia Tài sản có thể giúp gì cho bạn?',
+        list: { confirm: 'Chờ bạn' },
+      },
     },
   },
 };

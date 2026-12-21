@@ -4216,7 +4216,10 @@ const ruRU: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: 'Мои беседы',
-      chat: { emptyTitle: 'Чем может помочь Хранитель активов?' },
+      chat: {
+        emptyTitle: 'Чем может помочь Хранитель активов?',
+        list: { confirm: 'Ждёт вас' },
+      },
     },
   },
 };

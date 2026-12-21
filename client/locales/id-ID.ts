@@ -4041,7 +4041,10 @@ const idID: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: 'Percakapan saya',
-      chat: { emptyTitle: 'Apa yang bisa dibantu Penjaga Aset?' },
+      chat: {
+        emptyTitle: 'Apa yang bisa dibantu Penjaga Aset?',
+        list: { confirm: 'Menunggu Anda' },
+      },
     },
   },
 };

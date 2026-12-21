@@ -3951,7 +3951,10 @@ const koKR: AppResource = {
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
       myConversations: '내 대화',
-      chat: { emptyTitle: '자산 관리 에이전트가 무엇을 도와드릴까요?' },
+      chat: {
+        emptyTitle: '자산 관리 에이전트가 무엇을 도와드릴까요?',
+        list: { confirm: '확인 대기' },
+      },
     },
   },
 };

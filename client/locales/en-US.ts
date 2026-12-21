@@ -26,8 +26,13 @@ const messages = {
     // (2026-12-11).
     '@nocobase/app-plugin-agents': {
       // The plugin's own wording; the override's shape is en-US's.
+      // `confirm` marks a conversation whose plan waits, in the plan
+      // card's words (`ai.plans.status.pending`, 2026-12-21).
       myConversations: 'My conversations',
-      chat: { emptyTitle: 'What can Asset Steward do for you?' },
+      chat: {
+        emptyTitle: 'What can Asset Steward do for you?',
+        list: { confirm: 'Waiting for you' },
+      },
     },
   },
   // The agents' chat (client/extensions/nocobase-agent-chat), whose views

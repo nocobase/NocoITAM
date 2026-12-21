@@ -3799,7 +3799,10 @@ const zhCN: AppResource = {
     // (2026-12-11).
     '@nocobase/app-plugin-agents': {
       myConversations: '我的对话',
-      chat: { emptyTitle: '资产管家能帮你做什么？' },
+      chat: {
+        emptyTitle: '资产管家能帮你做什么？',
+        list: { confirm: '等待你确认' },
+      },
     },
   },
 };

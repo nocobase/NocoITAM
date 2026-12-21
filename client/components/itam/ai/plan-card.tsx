@@ -173,7 +173,7 @@ export function PlanCard({
       className={
         bare
           ? 'text-sm'
-          : 'my-2 rounded-lg border border-border bg-card p-3 text-sm'
+          : 'itam-plan-card rounded-lg border border-border bg-card p-3 text-sm'
       }
     >
       {bare ? null : (
