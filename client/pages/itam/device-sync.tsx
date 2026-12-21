@@ -117,7 +117,7 @@ export default function DeviceSyncReviewPage(): ReactElement {
   // MDM settings (connections, runs, the rules behind these lists)
   // for whoever may change them, the grant its API asks for.
   const { can: canSettle } = useCan({
-    resource: { type: 'settings', id: 'itam.settings' },
+    resource: { type: 'resource', id: 'itam.settings' },
     action: 'update',
   });
   const counts = useReviewCounts();

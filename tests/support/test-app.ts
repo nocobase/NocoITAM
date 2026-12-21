@@ -9,7 +9,10 @@ import { createSeeder, databaseManagerToken } from '@nocobase/db';
 import { ServiceContainer } from '@nocobase/service-provider';
 import { Hono, type MiddlewareHandler } from 'hono';
 
-import { ITAM_RESOURCES } from '../../server/providers/itam/authz-resources.js';
+import {
+  databaseActionOf,
+  ITAM_RESOURCES,
+} from '../../server/providers/itam/authz-resources.js';
 import { findItamCollection } from '../../server/providers/itam/collections.js';
 import importExport from '@nocobase/app-plugin-import-export/server';
 import globalSearch from '@nocobase/app-plugin-global-search/server';
@@ -148,64 +151,95 @@ export async function createTestApp(
 
   const scopeFor = (user: string, role: TestRole) => {
     const allowed = ROLE_GRANTS[role] ?? ROLE_GRANTS.employee;
+    const decide = (request: {
+      resource: { type: string; id: string };
+      action: string;
+      params?: { fields?: { input?: readonly string[] | '*' } };
+    }) =>
+      actionBelongsToResource(request.resource, request.action) &&
+      allowed(request.resource.id, request.action) &&
+      inputFieldsRegistered(request.resource.id, request.params)
+        ? {
+            effect: 'conditional',
+            reasons: [],
+            conditions: {
+              type: 'database',
+              collection: request.resource.id,
+              action: request.action,
+              // The plugin's condition shape since template beta.43: a
+              // scope (`true` or a filter AST) and the readable fields,
+              // with the input / output split under `fieldAccess`.
+              scope:
+                role === 'employee'
+                  ? {
+                      kind: 'filter',
+                      version: 1,
+                      collection: request.resource.id,
+                      root: {
+                        kind: 'group',
+                        logic: 'and',
+                        items: [
+                          {
+                            kind: 'condition',
+                            path: ['requesterUserId'],
+                            operator: '$eq',
+                            value: user,
+                          },
+                        ],
+                      },
+                    }
+                  : true,
+              fields: [],
+              // A grant states one field list per action, so a write
+              // decision says nothing about what may be read back: the
+              // real plugin reports no output for it. Mirroring that is
+              // what makes a route that decides without `decideWith`
+              // (which merges the caller's `read` grant) return an empty
+              // record here rather than only in the browser.
+              fieldAccess: {
+                input: '*',
+                output:
+                  request.action === 'read'
+                    ? readOutput(role, request.resource.id)
+                    : [],
+              },
+              allFields: true,
+            },
+          }
+        : { effect: 'deny', reasons: [] };
     return {
       identity: { principal: { type: 'user', id: user }, subjects: [] },
       authorize: async (request: {
         resource: { type: string; id: string };
         action: string;
-        params?: { fields?: { input?: readonly string[] | '*' } };
-      }) =>
-        actionBelongsToResource(request.resource, request.action) &&
-        allowed(request.resource.id, request.action) &&
-        inputFieldsRegistered(request.resource.id, request.params)
-          ? {
-              effect: 'conditional',
-              reasons: [],
-              conditions: {
-                type: 'database',
-                collection: request.resource.id,
-                action: request.action,
-                // The plugin's condition shape since template beta.43: a
-                // scope (`true` or a filter AST) and the readable fields,
-                // with the input / output split under `fieldAccess`.
-                scope:
-                  role === 'employee'
-                    ? {
-                        kind: 'filter',
-                        version: 1,
-                        collection: request.resource.id,
-                        root: {
-                          kind: 'group',
-                          logic: 'and',
-                          items: [
-                            {
-                              kind: 'condition',
-                              path: ['requesterUserId'],
-                              operator: '$eq',
-                              value: user,
-                            },
-                          ],
-                        },
-                      }
-                    : true,
-                fields: [],
-                // A grant states one field list per action, so a write
-                // decision says nothing about what may be read back: the
-                // real plugin reports no output for it. Mirroring that is
-                // what makes a route that decides without `decideWith`
-                // (which merges the caller's `read` grant) return an empty
-                // record here rather than only in the browser.
-                fieldAccess: {
-                  input: '*',
-                  output:
-                    request.action === 'read'
-                      ? readOutput(role, request.resource.id)
-                      : [],
-                },
-                allFields: true,
-              },
-            }
-          : { effect: 'deny', reasons: [] },
+        params?: {
+          fields?: { input?: readonly string[] | '*' };
+          operation?: unknown;
+        };
+      }) => {
+        // An operation's grants never join its Collection's since
+        // authorization 3.0, so asking the Collection for one is refused.
+        if (request.params?.operation) return { effect: 'deny', reasons: [] };
+        if (request.resource.type !== 'resource') return decide(request);
+        // Its own decision carries the conditions of the Collection it works on.
+        if (decide(request).effect === 'deny')
+          return { effect: 'deny', reasons: [] };
+        const target = {
+          resource: {
+            type: 'database.collection',
+            id: request.resource.id.replace(/^itam\./, 'main.'),
+          },
+          action: databaseActionOf(request.action),
+        };
+        return {
+          effect: 'conditional',
+          reasons: [],
+          conditions: {
+            type: 'resource',
+            checks: [{ ...target, decision: decide(target) }],
+          },
+        };
+      },
       can: async (request: {
         resource: { type: string; id: string };
         action: string;
@@ -229,7 +263,7 @@ export async function createTestApp(
    * A Collection owns `read`, `create`, `update` and `delete` and nothing
    * else: since template beta.43 the real authorizer answers any other action
    * on one with `UNKNOWN_DATABASE_RESOURCE_OR_ACTION`. A business operation
-   * (`assign`, `issue`, `approve`…) is asked for on the composite resource
+   * (`assign`, `issue`, `approve`…) is asked for on the resource
    * declared for it in `server/providers/itam/authz-resources.ts`. Mirroring both halves
    * here is what makes a route that asks the wrong one fail in tests rather
    * than in the browser.
@@ -238,11 +272,9 @@ export async function createTestApp(
     resource: { type: string; id: string },
     action: string,
   ): boolean => {
-    if (resource.type === 'composite')
+    if (resource.type === 'resource')
       return (
-        ITAM_RESOURCES.some(
-          (declared) => declared.build().name === resource.id,
-        ) &&
+        ITAM_RESOURCES.some((declared) => declared.id === resource.id) &&
         (findItamCollection(
           resource.id.replace(/^itam\./, ''),
         )?.actions.includes(action) ??

@@ -1,7 +1,7 @@
 import { CircleAlert, Sparkles } from 'lucide-react';
 import type { ReactElement } from 'react';
 
-import { CollapsibleText } from '@/components/itam/collapsible-text';
+import { LongText } from '#components/long-text';
 import { cn } from '@/lib/utils';
 
 /**
@@ -25,7 +25,7 @@ export function CaptureFailure({
 }): ReactElement {
   if (answered)
     return (
-      <p
+      <div
         className={cn(
           'flex gap-2 text-sm',
           inline
@@ -40,17 +40,21 @@ export function CaptureFailure({
             inline ? 'size-3.5' : 'size-4',
           )}
         />
-        <span className='min-w-0'>
-          <CollapsibleText text={text} chars={200} lines={4} />
-        </span>
-      </p>
+        <div className='min-w-0'>
+          <LongText lines={4} className='wrap-anywhere'>
+            {text}
+          </LongText>
+        </div>
+      </div>
     );
   return (
-    <p className={cn('flex gap-2 text-sm text-destructive', className)}>
+    <div className={cn('flex gap-2 text-sm text-destructive', className)}>
       <CircleAlert className='mt-0.5 size-4 shrink-0' />
-      <span className='min-w-0'>
-        <CollapsibleText text={text} chars={160} lines={3} />
-      </span>
-    </p>
+      <div className='min-w-0'>
+        <LongText lines={3} className='wrap-anywhere'>
+          {text}
+        </LongText>
+      </div>
+    </div>
   );
 }

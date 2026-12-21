@@ -30,7 +30,7 @@ export const workOfSlug = (slug: string): WorkName | undefined =>
 /** Whether the reader may change ITAM's settings: switch and set up the AI. */
 export function useCanSetUpAi(): boolean {
   return useCan({
-    resource: { type: 'settings', id: 'itam.settings' },
+    resource: { type: 'resource', id: 'itam.settings' },
     action: 'update',
   }).can;
 }

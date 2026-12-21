@@ -25,6 +25,7 @@ import {
   type Authorize,
 } from '../../providers/itam/authz-resources.js';
 import type { Row } from '../../providers/itam/collection-query.js';
+import { LIST_TABLES } from '../../providers/itam/list-tables.js';
 import {
   ITAM_COLLECTIONS,
   ITAM_SETTINGS_RESOURCE,
@@ -636,7 +637,7 @@ async function documentedActions(app: Application): Promise<string[]> {
  * API document declares that they hold — `<type>:<id>/<action>` (pages,
  * settings items) as the authorization decides it, any other as the Agents
  * plugin's caller gate allows it (on the Agents routes that is all ITAM asks
- * of a signed-in person) or, failing that, as the settings item of that id.
+ * of a signed-in person) or, failing that, as the resource of that id.
  */
 async function grantsOf(
   app: Application,
@@ -662,16 +663,9 @@ async function grantsOf(
       const name = `itam.${collection.name}/${action}`;
       grants.add(conditions.scope === true ? name : `${name}.related`);
     }
-  if (
-    await access.can({
-      resource: { type: 'settings', id: 'notification' },
-      action: 'read',
-    })
-  )
-    grants.add('settings:notification/read');
   for (const action of ['read', 'update'])
     if (await access.can({ resource: ITAM_SETTINGS_RESOURCE, action }))
-      grants.add(`settings:${ITAM_SETTINGS_RESOURCE.id}/${action}`);
+      grants.add(`${ITAM_SETTINGS_RESOURCE.id}/${action}`);
   for (const action of await itamActionGate(container).allowed({
     kind: 'user',
     userId,
@@ -690,16 +684,28 @@ async function grantsOf(
             action: typed[3],
           })
         : gate.has(action) ||
-          // The Config plugin documents its settings item by its bare id
-          // (`config.application/read` for `settings:config.application`).
+          // A plugin documents a resource's action by the resource's bare
+          // id (`config.application/read`).
           (!!bare &&
             (await access.can({
-              resource: { type: 'settings', id: bare[1] },
+              resource: { type: 'resource', id: bare[1] },
               action: bare[2],
             })))
     )
       grants.add(action);
   }
+  // Nobody is granted this one: whoever reads a main list reads its table
+  // settings (`accessTo` in server/providers/itam/table-views.ts).
+  if (
+    Object.values(LIST_TABLES).some(
+      ({ collection, settings }) =>
+        settings &&
+        ['', '.related'].some((reach) =>
+          grants.has(`itam.${collection}/read${reach}`),
+        ),
+    )
+  )
+    grants.add('tableViews/read');
   return [...grants].sort();
 }
 

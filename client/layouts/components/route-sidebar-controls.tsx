@@ -1,0 +1,362 @@
+import {
+  resolveMenuIcon,
+  resolveMenuTitle,
+  useNavigationSelectionValue,
+} from '@nocobase/app-client';
+import type {
+  AppClientRegisteredRoute,
+  AppClientRouteIcon,
+  AppClientRouteSidebarContentLoader,
+  AppClientRouteSidebarContentProps,
+  AppClientRouteSidebarLink,
+} from '@nocobase/app-client/plugins';
+import { useTranslation } from '@nocobase/i18n/client';
+import { Plus, RefreshCw, RotateCw } from 'lucide-react';
+import {
+  Suspense,
+  use,
+  useCallback,
+  useMemo,
+  useState,
+  type ReactElement,
+} from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
+import { Link, matchPath, useLocation } from 'react-router';
+
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
+  useSidebar,
+} from '#components/ui/sidebar';
+
+import { menuIcons } from '../../config/menu-icons.js';
+import {
+  useAllowedPageIds,
+  useRouteTree,
+} from '../../routing/route-context.js';
+import {
+  declaredNavigationKey,
+  findRouteById,
+  routeKey,
+  selectedNavigationId,
+} from '../../routing/route-navigation.js';
+import { NavigationItem } from './navigation-menu.js';
+
+interface ResolvedLink {
+  readonly link: AppClientRouteSidebarLink;
+  readonly target: AppClientRegisteredRoute;
+}
+
+/**
+ * The sidebar links the viewer may open: the target page exists (an excluded one is left out) and its permission check
+ * admits them. Empty while that check runs, so an administration shortcut never shows before access is known.
+ */
+function useAllowedLinks(
+  links: readonly AppClientRouteSidebarLink[],
+): readonly ResolvedLink[] {
+  const routes = useRouteTree();
+  const allowed = useAllowedPageIds();
+  return useMemo(
+    () =>
+      links.flatMap((link) => {
+        if (!allowed.has(link.routeId)) return [];
+        const target = findRouteById(routes, link.routeId);
+        return target ? [{ link, target }] : [];
+      }),
+    [links, allowed, routes],
+  );
+}
+
+/** A link's label: its own title, else the target page's menu title, else its breadcrumb title. */
+function useLinkLabel(
+  sidebarRoute: AppClientRegisteredRoute,
+): (resolved: ResolvedLink) => string {
+  const { t, i18n } = useTranslation();
+  return ({ link, target }) => {
+    if (link.title !== undefined)
+      return resolveMenuTitle(
+        link.title,
+        t,
+        i18n.language,
+        sidebarRoute.packageName,
+      );
+    const key = target.navigation?.title ?? target.breadcrumb?.title ?? '';
+    return t(key, { ns: target.packageName, defaultValue: key });
+  };
+}
+
+function LinkIcon({
+  icon: Icon,
+}: {
+  readonly icon: AppClientRouteIcon;
+}): ReactElement {
+  return <Icon />;
+}
+
+const NO_LINKS: readonly AppClientRouteSidebarLink[] = [];
+
+/**
+ * The route sidebar's primary action below Back (`sidebar.primaryAction`): a full-width primary button, an icon button
+ * with a tooltip in the desktop icon mode, and on a phone a button that closes the sheet as it navigates.
+ */
+export function RouteSidebarPrimaryAction({
+  sidebarRoute,
+}: {
+  readonly sidebarRoute: AppClientRegisteredRoute;
+}): ReactElement | null {
+  const action = sidebarRoute.sidebar?.primaryAction;
+  const links = useMemo(() => (action ? [action] : NO_LINKS), [action]);
+  const [resolved] = useAllowedLinks(links);
+  const labelOf = useLinkLabel(sidebarRoute);
+  const { pathname } = useLocation();
+  const { isMobile, setOpenMobile } = useSidebar();
+  if (!resolved) return null;
+  const label = labelOf(resolved);
+  const Icon =
+    resolveMenuIcon(resolved.link.icon, menuIcons) ??
+    resolved.target.navigation?.icon ??
+    Plus;
+  const current = Boolean(
+    matchPath({ path: resolved.target.path, end: false }, pathname),
+  );
+  return (
+    <SidebarMenu data-route-sidebar-primary-action=''>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          render={
+            <Link
+              to={resolved.target.path}
+              aria-current={current ? 'page' : undefined}
+              onClick={() => {
+                if (isMobile) setOpenMobile(false);
+              }}
+            />
+          }
+          tooltip={{ children: label, role: 'tooltip', sideOffset: 8 }}
+          className='justify-center bg-primary font-medium text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground focus-visible:ring-ring active:bg-primary/90 active:text-primary-foreground data-active:bg-primary data-active:text-primary-foreground group-data-[collapsible=icon]:justify-center'
+        >
+          <LinkIcon icon={Icon} />
+          <span>{label}</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+/**
+ * The route sidebar's shortcuts pinned above the sidebar footer (`sidebar.footerItems`), drawn like the main sidebar's
+ * System settings entry, with its tooltips in the icon mode and the sheet closing on a phone.
+ */
+export function RouteSidebarFooterItems({
+  sidebarRoute,
+}: {
+  readonly sidebarRoute: AppClientRegisteredRoute;
+}): ReactElement | null {
+  const links = sidebarRoute.sidebar?.footerItems ?? NO_LINKS;
+  const resolved = useAllowedLinks(links);
+  const labelOf = useLinkLabel(sidebarRoute);
+  const routes = useRouteTree();
+  const { pathname } = useLocation();
+  const items = useMemo(
+    () => resolved.map(({ target }) => ({ route: target, children: [] })),
+    [resolved],
+  );
+  // A page may name the entry to highlight (`useNavigationSelection`), as the menu above does.
+  const declaredSelection = useNavigationSelectionValue();
+  if (resolved.length === 0) return null;
+  const selectedKey =
+    declaredNavigationKey(items, declaredSelection, sidebarRoute.packageName) ??
+    selectedNavigationId(routes, pathname, undefined, items);
+  return (
+    <div
+      className='app-navigation shrink-0 border-t border-sidebar-border'
+      data-sidebar-footer-items=''
+    >
+      <SidebarGroup>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            {resolved.map((entry, index) => (
+              <NavigationItem
+                key={routeKey(entry.target)}
+                item={items[index]}
+                selectedKey={selectedKey}
+                labelOverride={labelOf(entry)}
+                iconOverride={resolveMenuIcon(entry.link.icon, menuIcons)}
+              />
+            ))}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </div>
+  );
+}
+
+type RouteSidebarContentModule = Awaited<
+  ReturnType<AppClientRouteSidebarContentLoader>
+>;
+
+// One successful load per loader for the page's lifetime: re-rendering the layout or coming back to the route reuses the
+// module, so its component keeps its identity and the content is never remounted.
+const contentModules = new WeakMap<
+  AppClientRouteSidebarContentLoader,
+  Promise<RouteSidebarContentModule>
+>();
+
+function loadContentModule(
+  loader: AppClientRouteSidebarContentLoader,
+): Promise<RouteSidebarContentModule> {
+  let module = contentModules.get(loader);
+  if (!module) {
+    // Through a promise, so a loader that throws instead of rejecting fails the same way.
+    module = Promise.resolve().then(loader);
+    contentModules.set(loader, module);
+  }
+  return module;
+}
+
+/**
+ * Drops a failed load once the error boundary has caught it, so the next attempt loads again. Dropping it as soon as it
+ * rejects would let Suspense's re-render start a new load before the boundary sees the failure, retrying forever.
+ */
+function forgetContentModule(
+  loader: AppClientRouteSidebarContentLoader,
+  module: Promise<RouteSidebarContentModule>,
+): void {
+  if (contentModules.get(loader) === module) contentModules.delete(loader);
+}
+
+/** Suspends until the content's module has loaded, then renders its component. */
+function LoadedRouteSidebarContent({
+  module,
+  ...props
+}: AppClientRouteSidebarContentProps & {
+  readonly module: Promise<RouteSidebarContentModule>;
+}): ReactElement {
+  const { default: Content } = use(module);
+  return <Content {...props} />;
+}
+
+/**
+ * In place of content that failed to load or render: what happened, and a way to try again without leaving. Once a
+ * retry failed too it also offers a full reload, because a browser may keep answering a failed module import from its
+ * module map without fetching it again, as the page's own load error does.
+ */
+function RouteSidebarContentError({
+  onRetry,
+  retried,
+}: {
+  readonly onRetry: () => void;
+  readonly retried: boolean;
+}): ReactElement {
+  const { t } = useTranslation();
+  const retry = t('status.retry', { defaultValue: 'Retry' });
+  const reload = t('status.reloadPage', { defaultValue: 'Reload page' });
+  return (
+    <SidebarGroup role='alert'>
+      <p className='px-2 pb-2 text-sm text-muted-foreground group-data-[collapsible=icon]:hidden'>
+        {retried
+          ? t('status.retryFailedDescription', {
+              defaultValue:
+                'It still could not be loaded. Reloading the whole page may help; unsaved changes on this page may be lost.',
+            })
+          : t('navigation.contentFailed', {
+              defaultValue: 'Unable to load this navigation.',
+            })}
+      </p>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            onClick={onRetry}
+            tooltip={{ children: retry, role: 'tooltip', sideOffset: 8 }}
+          >
+            <RotateCw />
+            <span>{retry}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        {retried ? (
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              onClick={() => window.location.reload()}
+              tooltip={{ children: reload, role: 'tooltip', sideOffset: 8 }}
+            >
+              <RefreshCw />
+              <span>{reload}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        ) : null}
+      </SidebarMenu>
+    </SidebarGroup>
+  );
+}
+
+function RouteSidebarContentSkeleton(): ReactElement {
+  return (
+    <SidebarGroup aria-busy='true'>
+      <SidebarMenu>
+        {Array.from({ length: 4 }, (_, index) => (
+          <SidebarMenuItem key={index}>
+            <SidebarMenuSkeleton showIcon />
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
+  );
+}
+
+/**
+ * The route sidebar's own content (`sidebar.contentLoader`) in place of the menu built from the route's children: the
+ * module draws navigation from its data, and learns whether the desktop sidebar is collapsed and how to close the
+ * phone's drawer.
+ */
+export function RouteSidebarContent({
+  sidebarRoute,
+  contentLoader,
+}: {
+  readonly sidebarRoute: AppClientRegisteredRoute;
+  readonly contentLoader: AppClientRouteSidebarContentLoader;
+}): ReactElement {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  // This mount's load, held outside the Suspense boundary: re-rendering after it settles reuses it, so a failure reaches
+  // the error boundary instead of starting another load. The layout keys this component by route, so leaving and
+  // entering the route again starts from the cache.
+  const [module, setModule] = useState(() => loadContentModule(contentLoader));
+  const [retried, setRetried] = useState(false);
+  const collapsed = state === 'collapsed' && !isMobile;
+  const closeMobile = useCallback(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [isMobile, setOpenMobile]);
+  return (
+    <div
+      className='flex min-h-0 flex-1 flex-col'
+      data-route-sidebar-content={sidebarRoute.id}
+    >
+      {/* A content that fails to load or render leaves Back, the primary action and the footer usable. */}
+      <ErrorBoundary
+        resetKeys={[module]}
+        onError={() => forgetContentModule(contentLoader, module)}
+        fallbackRender={() => (
+          <RouteSidebarContentError
+            retried={retried}
+            onRetry={() => {
+              setRetried(true);
+              setModule(loadContentModule(contentLoader));
+            }}
+          />
+        )}
+      >
+        <Suspense fallback={<RouteSidebarContentSkeleton />}>
+          <LoadedRouteSidebarContent
+            module={module}
+            routeId={sidebarRoute.id}
+            collapsed={collapsed}
+            closeMobile={closeMobile}
+          />
+        </Suspense>
+      </ErrorBoundary>
+    </div>
+  );
+}

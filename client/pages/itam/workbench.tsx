@@ -638,6 +638,7 @@ function ColumnCards({
   return (
     <ul className={grid ? CARD_GRID : 'flex flex-col gap-2'}>
       {card.records.map((record) => (
+        // ui-component-exception: to-do cards of the board, each opening its record
         <li key={record.url}>
           <RecordCard column={record.origin ?? card.key} record={record} />
         </li>

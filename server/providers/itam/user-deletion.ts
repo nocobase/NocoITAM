@@ -159,12 +159,16 @@ export function installUserDeletion(
   permissionSets: PermissionSetsApi,
 ): (() => void) | undefined {
   const scope = registry.get('app');
-  if (!scope || scope.assertCanDelete || scope.onDelete) return undefined;
+  if (!scope || scope.onDelete) return undefined;
+  // The plugin's own check, since template 3.0.0-beta.11: nobody deletes an
+  // account holding roles they could not assign. It comes first.
+  const previous = scope.assertCanDelete?.bind(scope);
   const assertCanDelete: NonNullable<UserRoleScope['assertCanDelete']> = async (
     userId,
-    _actorId,
+    actorId,
     connection,
   ) => {
+    await previous?.(userId, actorId, connection);
     const blocker = await deletionBlocker(connection, userId);
     if (blocker)
       throw new UserRoleScopeError(
@@ -196,7 +200,10 @@ export function installUserDeletion(
   // hooks of; it reads them on every deletion and every `user/delete` check.
   Object.assign(scope, { assertCanDelete, onDelete });
   return () => {
-    if (scope.assertCanDelete === assertCanDelete) delete scope.assertCanDelete;
+    if (scope.assertCanDelete === assertCanDelete) {
+      if (previous) Object.assign(scope, { assertCanDelete: previous });
+      else delete scope.assertCanDelete;
+    }
     if (scope.onDelete === onDelete) delete scope.onDelete;
   };
 }

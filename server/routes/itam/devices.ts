@@ -34,6 +34,7 @@ import {
 } from '../../providers/itam/devices.js';
 import {
   LIST_QUERY,
+  TABLE_QUERY,
   OPT_OUT,
   historyResponse,
   itamAccess,
@@ -144,7 +145,7 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
         operationId: 'listDevices',
         description:
           'The devices the reader may read, one page at a time. `filter[syncState]` narrows to a device-sync state; while a platform is connected each row has `lastSyncAt`.',
-        parameters: LIST_QUERY,
+        parameters: [...LIST_QUERY, ...TABLE_QUERY],
         response: pageResponse(),
         command: 'devices list',
         action: read,
@@ -155,7 +156,10 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
           const review = app.container.resolve(deviceReviewServiceToken);
           // 同步状态 is no column: it narrows to the devices in that state.
           const result = await devices.list(
-            await narrowBySyncState(review, parseListOptions(context)),
+            await narrowBySyncState(
+              review,
+              parseListOptions(context, 'devices'),
+            ),
             conditions,
           );
           // While a platform is connected, each row says when a platform

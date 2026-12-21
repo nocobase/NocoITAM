@@ -16,6 +16,13 @@ const idID: AppServerResource = {
     leaverRecoveryBody:
       '{{count}} aset yang dipegangnya menjadi tanggung jawab Anda',
   },
+  scheduler: {
+    prune: {
+      title: 'Bersihkan tanda terima pengiriman',
+      description:
+        'Menghapus tanda terima kedaluwarsa yang dipakai untuk mencegah pengiriman ganda.',
+    },
+  },
 };
 
 export default idID;

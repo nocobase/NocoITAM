@@ -75,8 +75,12 @@ vi.mock('../../client/lib/itam/references.js', async (importOriginal) => ({
 vi.mock('../../client/components/itam/import-export.js', () => ({
   ImportExport: () => null,
 }));
-vi.mock('../../client/components/itam/data-table.js', () => ({
-  DataTable: () => null,
+vi.mock('../../client/lib/itam/use-list-table.js', async () => ({
+  useLastPage: () => undefined,
+  useListTable: (await import('../support/list-table.js')).useListTableStub,
+}));
+vi.mock('../../client/components/itam/list-table.js', () => ({
+  ListTable: () => null,
 }));
 vi.mock('../../client/components/itam/record-form-dialog.js', () => ({
   RecordFormDialog: () => null,

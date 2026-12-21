@@ -13,7 +13,6 @@ const zhCN: AppResource = {
   appearance: {
     ...systemZhCN.appearance,
     title: '外观',
-    mode: '颜色模式',
     preset: '主题',
     light: '浅色',
     dark: '深色',
@@ -2520,35 +2519,12 @@ const zhCN: AppResource = {
   },
   settings: {
     ...systemZhCN.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: '业务配置' },
-    assignedRoles: '已分配角色',
-    backToSource: '返回原页面',
-    disableTitle: '禁用用户“{{name}}”？',
-    disableHint: '该用户将无法登录，现有会话将失效。',
-    enableTitle: '启用用户“{{name}}”？',
-    enableHint: '该用户可以重新登录。',
-    revokeTitle: '撤销用户“{{name}}”的会话？',
-    revokeHint: '该用户需要重新登录。',
-    roleFilter: '按角色筛选',
-    allRoles: '全部角色',
-    roleFilterIncomplete: '请同时指定角色范围与角色，或清除筛选条件。',
-    userSearch: '搜索姓名、用户名或邮箱',
-    userActionSaved: {
-      disable: '已禁用用户“{{name}}”',
-      enable: '已启用用户“{{name}}”',
-      revokeSessions: '已撤销“{{name}}”的登录会话',
-    },
-    usersDescription: '管理用户账户、角色及登录会话。',
     itamModule: {
       title: '资产管理设置',
       description: '编号规则、提醒阈值、设备同步、审批流程和按送货单入库。',
     },
-    noRoleAccess: '此用户仍可登录并使用账号基础功能，角色未授予业务访问。',
-    noAssignedRoles: '未分配角色',
     deviceSyncRules: {
       title: '核对规则',
       description: 'MDM 与台账不一致时，什么情况下提示',
@@ -3809,7 +3785,17 @@ const zhCN: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: '角色' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: '角色' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            '现在不能执行此操作。仍负责某些记录，或关联人员名下仍有设备、配件或许可的用户不能删除：请先交接或收回，或改为停用账号。',
+        },
+      },
+    },
     // The conversations page's title: ITAM calls them 对话 everywhere
     // (2026-12-11), the plugin 会话.
     // The empty conversation's greeting names Asset Steward, which

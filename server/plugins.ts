@@ -14,6 +14,7 @@ import i18n from '@nocobase/app-plugin-i18n/server';
 import notification from '@nocobase/app-plugin-notification/server';
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/server';
 import notificationProviders from '@nocobase/app-plugin-notification-providers/server';
+import webPush from '@nocobase/app-plugin-notification-web-push/server';
 import {
   defineServerPlugins,
   type AppServerPlugins,
@@ -25,6 +26,7 @@ import agents from '@nocobase/app-plugin-agents/server';
 import demoMode from '@nocobase/app-plugin-demo-mode/server';
 import importExport from '@nocobase/app-plugin-import-export/server';
 import globalSearch from '@nocobase/app-plugin-global-search/server';
+import tableViews from '@nocobase/app-plugin-table-views/server';
 
 const serverPlugins: AppServerPlugins = defineServerPlugins([
   concurrency,
@@ -37,11 +39,13 @@ const serverPlugins: AppServerPlugins = defineServerPlugins([
   restrictionRules,
   databaseExplorer,
   users,
+  // Not the template's Department plugin; see client/plugins.ts.
   apiKeys,
   i18n,
   notification,
   notificationInApp,
   notificationProviders,
+  webPush,
   file,
   scheduler,
   mail,
@@ -50,6 +54,7 @@ const serverPlugins: AppServerPlugins = defineServerPlugins([
   demoMode,
   importExport,
   globalSearch,
+  tableViews,
 ]);
 
 export default serverPlugins;

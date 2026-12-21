@@ -15,6 +15,12 @@ const zhTW: AppServerResource = {
     leaverRecovery: '待收回：{{name}} 的資產',
     leaverRecoveryBody: '其中 {{count}} 項由你處理',
   },
+  scheduler: {
+    prune: {
+      title: '清理提交回執',
+      description: '刪除用於防止重複提交的過期回執。',
+    },
+  },
 };
 
 export default zhTW;

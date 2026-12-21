@@ -703,6 +703,7 @@ export function ReceiptDialog({
         const stock = stocks[lineId];
         const seat = seats[lineId];
         return (
+          // ui-component-exception: one form section per order line, not a list of records
           <section
             key={lineId}
             className='grid gap-3 rounded-lg border border-border p-3'

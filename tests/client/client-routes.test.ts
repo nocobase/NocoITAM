@@ -96,25 +96,25 @@ describe('app client routes', () => {
       'itam-settings',
       'itam-settings',
       'itam-settings',
-      // 账号与权限: the Users plugin's pages (its list ITAM's, through a
-      // route override) check the plugin's own actions.
-      'user:*',
-      'user:*',
-      'user:*',
-      'user:*',
-      // The Authorization plugin's pages: roles, default access, the data
-      // rules, and reading anyone's permissions, for an unrestricted role.
-      'settings:authorization.permission-sets',
-      'settings:authorization.permission-sets',
-      'settings:authorization.permission-sets',
-      'settings:authorization.default-access',
-      'settings:authorization.default-access',
-      'settings:authorization.default-access',
-      'settings:authorization.sharing-rules',
-      'settings:authorization.restriction-rules',
+      // 账号与权限: the Users plugin's own list since template
+      // 3.0.0-beta.11, then the Authorization plugin's pages. A page grant
+      // opens the list and the detail; creating asks for the operation.
+      'settings.users',
+      'resource:users',
+      'settings.users',
+      'settings.users',
+      'settings.roles',
+      'resource:authorization.roles',
+      'settings.roles',
+      'settings.defaultAccess',
+      'resource:authorization.defaultAccess',
+      'settings.defaultAccess',
+      'settings.sharingRules',
+      'settings.restrictionRules',
+      // Reading anyone's permissions, for an unrestricted role.
       'unrestricted',
       // 系统: the template's Database Explorer.
-      'database-explorer',
+      'settings.databaseExplorer',
     ]);
     // A detail page is not a menu entry and carries no grant of its own.
     expect(
@@ -132,7 +132,7 @@ function resolveRoutes() {
       source: 'application',
     },
     registeredPluginRoutes('@nocobase/app-plugin-users'),
-    authorizationPages(),
+    ...authorizationPages(),
   ]);
 }
 
@@ -171,9 +171,11 @@ function pageAuthorizations(
                 ? null
                 : route.authz === 'unrestricted'
                   ? 'unrestricted'
-                  : route.authz.resource.type === 'page'
-                    ? route.authz.resource.id
-                    : `${route.authz.resource.type}:${route.authz.resource.id}`,
+                  : !('resource' in route.authz)
+                    ? JSON.stringify(route.authz)
+                    : route.authz.resource.type === 'page'
+                      ? route.authz.resource.id
+                      : `${route.authz.resource.type}:${route.authz.resource.id}`,
           },
         ]
       : []),

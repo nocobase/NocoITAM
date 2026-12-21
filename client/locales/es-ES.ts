@@ -12,7 +12,6 @@ const esES: AppResource = {
   appearance: {
     ...systemEsES.appearance,
     title: 'Apariencia',
-    mode: 'Modo de color',
     preset: 'Tema',
     light: 'Claro',
     dark: 'Oscuro',
@@ -2706,39 +2705,13 @@ const esES: AppResource = {
   },
   settings: {
     ...systemEsES.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Configuración del negocio' },
-    assignedRoles: 'Roles asignados',
-    backToSource: 'Volver a la página anterior',
-    disableTitle: '¿Deshabilitar al usuario "{{name}}"?',
-    disableHint:
-      'Este usuario no podrá iniciar sesión y sus sesiones abiertas finalizarán.',
-    enableTitle: '¿Habilitar al usuario "{{name}}"?',
-    enableHint: 'Este usuario podrá volver a iniciar sesión.',
-    revokeTitle: '¿Revocar las sesiones de "{{name}}"?',
-    revokeHint: 'Este usuario tendrá que volver a iniciar sesión.',
-    roleFilter: 'Filtrar por rol',
-    allRoles: 'Todos los roles',
-    roleFilterIncomplete:
-      'Elige un ámbito de rol y un rol, o borra los filtros.',
-    userSearch: 'Buscar por nombre, nombre de usuario o correo',
-    userActionSaved: {
-      disable: 'Usuario "{{name}}" deshabilitado',
-      enable: 'Usuario "{{name}}" habilitado',
-      revokeSessions: 'Sesiones activas de "{{name}}" revocadas',
-    },
-    usersDescription: 'Gestiona cuentas, accesos y sesiones activas.',
     itamModule: {
       title: 'Configuración de la gestión de activos',
       description:
         'Numeración, recordatorios, sincronización de dispositivos, flujos de aprobación y recepción desde albaranes.',
     },
-    noRoleAccess:
-      'Este usuario puede iniciar sesión y usar las funciones básicas de la cuenta. Los roles no conceden acceso a las operaciones.',
-    noAssignedRoles: 'Sin roles asignados',
     deviceSyncRules: {
       title: 'Reglas de revisión',
       description:
@@ -4095,7 +4068,17 @@ const esES: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'Roles' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'Roles' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            'Ahora no se puede hacer. Un usuario que sigue a cargo de registros, o cuya persona vinculada aún tiene dispositivos, accesorios o licencias, no se puede eliminar: traspáselos o recupérelos primero, o desactive la cuenta en su lugar.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

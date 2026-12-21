@@ -121,7 +121,7 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
                   }
                 : {
                     resource: {
-                      type: 'composite',
+                      type: 'resource',
                       id: resourceIdOf(collection),
                     },
                     action,

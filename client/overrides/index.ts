@@ -5,15 +5,6 @@ import {
 } from '@nocobase/app-client/plugins';
 
 const routeComponentOverrides: readonly AppClientRouteComponentOverrideDefinition[] =
-  defineClientRouteComponentOverrides([
-    {
-      routeId: '@nocobase/app-plugin-authorization:settingsPermissionCheck',
-      componentEntry:
-        './@nocobase/app-plugin-authorization/settings/permission-check.js',
-      componentLoader: () =>
-        import('./@nocobase/app-plugin-authorization/settings/permission-check.js'),
-      presentation: 'inherit',
-    },
-  ]);
+  defineClientRouteComponentOverrides([]);
 
 export default routeComponentOverrides;

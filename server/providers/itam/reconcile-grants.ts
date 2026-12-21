@@ -5,7 +5,7 @@ import type {
 import type { PermissionSetsApi } from '@nocobase/authorization/permission-sets';
 
 import { operationsOf, resourceIdOf } from './authz-resources.js';
-import { ITAM_COLLECTIONS } from './collections.js';
+import { ITAM_COLLECTIONS, ITAM_SETTINGS_RESOURCE } from './collections.js';
 
 /**
  * Collections and pages the application no longer has: tickets (removed
@@ -39,12 +39,18 @@ const STALE_COLLECTIONS = new Set([
  * makes the authorization plugin skip it with a warning, and throw at a
  * development start, so it is dropped here rather than listed by hand.
  */
-const DECLARED_OPERATIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
-  ITAM_COLLECTIONS.map((collection) => [
-    resourceIdOf(collection.name),
-    new Set(operationsOf(collection)),
-  ]),
-);
+const DECLARED_OPERATIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ...ITAM_COLLECTIONS.map(
+    (collection) =>
+      [
+        resourceIdOf(collection.name),
+        new Set(operationsOf(collection)),
+      ] as const,
+  ),
+  // The settings item shares the operations' resource type since
+  // authorization 3.0, so it is listed here or it would be dropped.
+  [ITAM_SETTINGS_RESOURCE.id, new Set(['read', 'update'])] as const,
+]);
 const STALE_PAGES = new Set([
   'tickets',
   'my-tickets',
@@ -79,6 +85,32 @@ const STALE_PAGES = new Set([
  */
 const SCHEDULER_SETTINGS = 'scheduler.schedules';
 const SCHEDULER_ROLES = new Set(['itam-it-support', 'itam-asset-manager']);
+
+/**
+ * The page that shows them. Since authorization 3.0 a settings page checks a
+ * page grant of its own, apart from the resource its API checks.
+ */
+const SCHEDULER_PAGE = 'settings.schedules';
+
+/**
+ * A grant still in the form before authorization 3.0: an `itam.*` operation
+ * as a composite, a settings item under `settings`. The migrations and the
+ * seed `202612210001_unify_seeded_grants` move those the application still
+ * declares; one it no longer does is moved here, so the filter below drops it.
+ */
+const SETTINGS_ITEMS = new Set(['itam.settings', SCHEDULER_SETTINGS]);
+function unifyResource(grant: PermissionGrant): {
+  grant: PermissionGrant;
+  changed: boolean;
+} {
+  const { type, id } = grant.resource;
+  const old =
+    (type === 'composite' && id.startsWith('itam.')) ||
+    (type === 'settings' && SETTINGS_ITEMS.has(id));
+  return old
+    ? { grant: { ...grant, resource: { type: 'resource', id } }, changed: true }
+    : { grant, changed: false };
+}
 
 /**
  * Permission sets the application no longer has. Employees stopped signing
@@ -269,7 +301,7 @@ function unscopeOperations(grant: PermissionGrant): {
   grant: PermissionGrant;
   changed: boolean;
 } {
-  if (grant.resource.type === 'composite') {
+  if (grant.resource.type === 'resource') {
     const operations = UNSCOPED_OPERATIONS.get(grant.resource.id);
     if (!operations) return { grant, changed: false };
     let changed = false;
@@ -584,7 +616,9 @@ export async function reconcileGrants(
           entry.resource.id === SCHEDULER_SETTINGS,
       );
     const grants = set.grants.flatMap((entry) => {
-      const normalized = normalizeGrantFields(entry);
+      const unified = unifyResource(entry);
+      if (unified.changed) changed = true;
+      const normalized = normalizeGrantFields(unified.grant);
       if (normalized.changed) changed = true;
       const widened = addWriteFields(normalized.grant);
       if (widened.changed) changed = true;
@@ -604,7 +638,7 @@ export async function reconcileGrants(
         return [];
       }
       if (
-        grant.resource.type !== 'composite' ||
+        grant.resource.type !== 'resource' ||
         !grant.resource.id.startsWith('itam.')
       )
         return [grant];
@@ -642,13 +676,20 @@ export async function reconcileGrants(
       scheduler &&
       !grants.some(
         (grant) =>
-          grant.resource.type === 'settings' &&
+          grant.resource.type === 'resource' &&
           grant.resource.id === SCHEDULER_SETTINGS,
       )
     ) {
       grants.push({
-        resource: { type: 'settings', id: SCHEDULER_SETTINGS },
+        resource: { type: 'resource', id: SCHEDULER_SETTINGS },
         actions: [{ action: 'read' }, { action: 'manage' }],
+      });
+      changed = true;
+    }
+    if (scheduler && !held.has(SCHEDULER_PAGE)) {
+      grants.push({
+        resource: { type: 'page', id: SCHEDULER_PAGE },
+        actions: [{ action: 'access' }],
       });
       changed = true;
     }

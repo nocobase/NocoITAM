@@ -389,7 +389,7 @@ export function qualityDeclarations(): QualityDeclaration[] {
   declare('POST /api/itam/master/people/{id}/mark-left', 'people', 'markLeft');
   declarations.push({
     on: ['PUT /api/itam/settings/{key}'],
-    action: 'settings:itam.settings/update',
+    action: 'itam.settings/update',
   });
   declarations.push({
     on: [
@@ -398,7 +398,7 @@ export function qualityDeclarations(): QualityDeclaration[] {
       'GET /api/notifications/deliveries',
       'GET /api/notifications/deliveries/{deliveryId}',
     ],
-    action: 'settings:notification/read',
+    action: 'notification/read',
   });
   return declarations;
 }

@@ -15,6 +15,12 @@ const viVN: AppServerResource = {
     leaverRecovery: 'Thu hồi từ {{name}}',
     leaverRecoveryBody: '{{count}} tài sản người này đứng tên do bạn xử lý',
   },
+  scheduler: {
+    prune: {
+      title: 'Dọn dẹp biên nhận gửi',
+      description: 'Xóa các biên nhận đã hết hạn dùng để ngăn gửi trùng lặp.',
+    },
+  },
 };
 
 export default viVN;

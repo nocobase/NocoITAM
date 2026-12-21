@@ -5,7 +5,7 @@ import { useRef, useState, type DragEvent, type ReactElement } from 'react';
 
 import { CaptureFailure } from '@/components/itam/ai/capture-failure';
 import { CaptureTurns } from '@/components/itam/ai/capture-turns';
-import { CollapsibleText } from '@/components/itam/collapsible-text';
+import { LongText } from '#components/long-text';
 import { QuickCreateDialog } from '@/components/itam/quick-create-dialog';
 import { ReferenceSelect } from '@/components/itam/reference-select';
 import { Button } from '@/components/ui/button';
@@ -212,16 +212,18 @@ export function CaptureNotice({
   };
   return (
     <div className='flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm md:h-full md:overflow-y-auto'>
-      <p className='flex gap-2'>
+      <div className='flex gap-2'>
         <Sparkles className='mt-0.5 size-4 shrink-0 text-primary' />
-        <span className='min-w-0'>
+        <div className='min-w-0'>
           {capture.summary ? (
-            <CollapsibleText text={capture.summary} chars={200} lines={3} />
+            <LongText lines={3} className='wrap-anywhere'>
+              {capture.summary}
+            </LongText>
           ) : (
             t('procurement.capture.filled')
           )}
-        </span>
-      </p>
+        </div>
+      </div>
       {result.unmatched.length > 0 ? (
         <div className='grid gap-1.5 pl-6'>
           <p className='text-warning-foreground'>

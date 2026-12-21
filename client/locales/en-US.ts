@@ -10,7 +10,17 @@ const messages = {
   // user form read "Permission sets" in English (2026-10-24); drop that one
   // once it does.
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'Roles' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'Roles' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            'This can’t be done now. A user who still answers for records, or whose person still holds devices, accessories or licenses, can’t be deleted: hand those over or take them back first, or disable the account instead.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).
@@ -30,7 +40,6 @@ const messages = {
   appearance: {
     ...systemEnUS.appearance,
     title: 'Appearance',
-    mode: 'Color mode',
     preset: 'Theme',
     light: 'Light',
     dark: 'Dark',
@@ -2703,39 +2712,13 @@ const messages = {
   },
   settings: {
     ...systemEnUS.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Business configuration' },
-    assignedRoles: 'Assigned roles',
-    backToSource: 'Return to previous page',
-    disableTitle: 'Disable user "{{name}}"?',
-    disableHint:
-      'This user will be unable to sign in and existing sessions will end.',
-    enableTitle: 'Enable user "{{name}}"?',
-    enableHint: 'This user will be able to sign in again.',
-    revokeTitle: 'Revoke sessions for "{{name}}"?',
-    revokeHint: 'This user will need to sign in again.',
-    roleFilter: 'Filter by role',
-    allRoles: 'All roles',
-    roleFilterIncomplete:
-      'Choose both a role scope and a role, or clear the filters.',
-    userSearch: 'Search names, usernames or emails',
-    userActionSaved: {
-      disable: 'Disabled user "{{name}}"',
-      enable: 'Enabled user "{{name}}"',
-      revokeSessions: 'Revoked active sessions for "{{name}}"',
-    },
-    usersDescription: 'Manage accounts, access and active sessions.',
     itamModule: {
       title: 'Asset management settings',
       description:
         'Numbering, reminders, device sync, approval flows and receiving by delivery note.',
     },
-    noRoleAccess:
-      'This user can still sign in and use account basics. Roles grant no business access.',
-    noAssignedRoles: 'No assigned roles',
     deviceSyncRules: {
       title: 'Review rules',
       description:

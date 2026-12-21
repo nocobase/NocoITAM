@@ -43,6 +43,7 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   useToaster: () => ({ show: vi.fn() }),
 }));
 vi.mock('../../client/lib/itam/agents.js', () => ({

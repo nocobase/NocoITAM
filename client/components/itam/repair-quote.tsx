@@ -7,7 +7,7 @@ import { AiShortcut } from '@/components/itam/ai/ai-shortcut';
 import { DocumentReading } from '@/components/itam/ai/document-reading';
 import { ConfirmDialog } from '@/components/itam/confirm-dialog';
 import { FieldInput } from '@/components/itam/field-input';
-import { LongTextPreview } from '@/components/itam/long-text-field';
+import { LongTextPreview } from '#components/long-text';
 import { ReviewMark } from '@/components/itam/review-mark';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -446,10 +446,9 @@ export function QuoteAdvice({
       {/* Folded as every long field is (2026-10-23): three lines that
           fade, the whole on a click. */}
       {reasons.length ? (
-        <LongTextPreview
-          label={t('fields.quoteRecommendation')}
-          text={reasons.map((reason) => `• ${reason}`).join('\n')}
-        />
+        <LongTextPreview label={t('fields.quoteRecommendation')}>
+          {reasons.map((reason) => `• ${reason}`).join('\n')}
+        </LongTextPreview>
       ) : null}
       {open && canDecide ? (
         <div className='flex flex-wrap gap-2 pt-1'>

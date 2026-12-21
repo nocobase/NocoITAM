@@ -18,6 +18,7 @@ vi.mock('@nocobase/i18n/client', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   realtimeClientToken: Symbol('realtime'),
   useApiClient: () => ({}),
   useService: () => ({}),

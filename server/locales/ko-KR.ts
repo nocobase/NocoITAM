@@ -15,6 +15,12 @@ const koKR: AppServerResource = {
     leaverRecovery: '{{name}}님 보유 자산 회수',
     leaverRecoveryBody: '보유 항목 중 {{count}}건을 회원님이 처리해야 합니다',
   },
+  scheduler: {
+    prune: {
+      title: '제출 기록 정리',
+      description: '중복 제출을 막기 위해 쓰인 만료된 기록을 삭제합니다.',
+    },
+  },
 };
 
 export default koKR;

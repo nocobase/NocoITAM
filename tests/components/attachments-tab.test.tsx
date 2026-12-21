@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   empty: false,
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   useService: () => ({ repository: () => ({}) }),
 }));
 vi.mock('@nocobase/i18n/client', () => ({

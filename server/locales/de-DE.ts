@@ -15,6 +15,13 @@ const deDE: AppServerResource = {
     leaverRecovery: 'Rücknahme von {{name}}',
     leaverRecoveryBody: 'Sie klären {{count}} der Zuweisungen dieser Person',
   },
+  scheduler: {
+    prune: {
+      title: 'Übermittlungsbelege bereinigen',
+      description:
+        'Löscht abgelaufene Belege, die doppelte Übermittlungen verhindern.',
+    },
+  },
 };
 
 export default deDE;

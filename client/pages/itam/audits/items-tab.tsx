@@ -451,6 +451,7 @@ export default function AuditItemsTab(): ReactElement {
               AUDIT_DIFFERENCES.includes(text(row.result)) &&
               row.resolution === 'unresolved';
             return (
+              // ui-component-exception: a counted device with its result and the actions that settle it, paged by the tab itself
               <li
                 key={row.id}
                 className='flex flex-wrap items-center justify-between gap-2 px-3 py-2'

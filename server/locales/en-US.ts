@@ -21,6 +21,13 @@ const enUS = {
     leaverRecovery: 'Recover from {{name}}',
     leaverRecoveryBody: '{{count}} of their holdings are yours to settle',
   },
+  scheduler: {
+    prune: {
+      title: 'Clean up submission receipts',
+      description:
+        'Delete expired receipts used to prevent duplicate submissions.',
+    },
+  },
 };
 
 export type AppServerResource = LocaleResource<typeof enUS>;

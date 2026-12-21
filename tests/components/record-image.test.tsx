@@ -9,6 +9,7 @@ vi.mock('@nocobase/i18n/client', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   useService: () => ({
     repository: () => ({
       uploadOne: ({ file }: { file: File }) => {

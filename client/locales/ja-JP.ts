@@ -12,7 +12,6 @@ const jaJP: AppResource = {
   appearance: {
     ...systemJaJP.appearance,
     title: '外観',
-    mode: 'カラーモード',
     preset: 'テーマ',
     light: 'ライト',
     dark: 'ダーク',
@@ -2659,39 +2658,13 @@ const jaJP: AppResource = {
   },
   settings: {
     ...systemJaJP.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: '業務設定' },
-    assignedRoles: '割り当て済みのロール',
-    backToSource: '前のページに戻る',
-    disableTitle: 'ユーザー「{{name}}」を無効にしますか？',
-    disableHint:
-      'このユーザーはログインできなくなり、既存のセッションは終了します。',
-    enableTitle: 'ユーザー「{{name}}」を有効にしますか？',
-    enableHint: 'このユーザーは再びログインできるようになります。',
-    revokeTitle: '「{{name}}」のセッションを取り消しますか？',
-    revokeHint: 'このユーザーは再ログインが必要になります。',
-    roleFilter: 'ロールで絞り込む',
-    allRoles: 'すべてのロール',
-    roleFilterIncomplete:
-      'ロールの範囲とロールの両方を選ぶか、フィルターをクリアしてください。',
-    userSearch: '名前、ユーザー名、メールアドレスを検索',
-    userActionSaved: {
-      disable: 'ユーザー「{{name}}」を無効にしました',
-      enable: 'ユーザー「{{name}}」を有効にしました',
-      revokeSessions: '「{{name}}」のアクティブなセッションを取り消しました',
-    },
-    usersDescription: 'アカウント、アクセス、有効なセッションを管理します。',
     itamModule: {
       title: '資産管理の設定',
       description:
         '採番ルール、通知のしきい値、デバイス同期、承認フロー、納品書からの入荷。',
     },
-    noRoleAccess:
-      'このユーザーは引き続きサインインしてアカウントの基本機能を使用できます。ロールによる業務アクセス権はありません。',
-    noAssignedRoles: 'ロール未割り当て',
     deviceSyncRules: {
       title: '照合ルール',
       description: 'MDM と台帳の差異をどのような場合に表示するか',
@@ -4000,7 +3973,17 @@ const jaJP: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'ロール' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'ロール' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            '現在この操作は実行できません。レコードを担当しているユーザーや、紐づく人員がデバイス、アクセサリ、ライセンスを保有しているユーザーは削除できません。先に引き継ぐか回収するか、代わりにアカウントを無効にしてください。',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

@@ -3,6 +3,9 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { NocoItamLogo } from '#components/brand-logo';
 import { AuthSplitLayout } from '#extensions/nocobase-auth-split-layout/auth-split-layout';
+import { useShellConfig } from '#lib/shell-config';
+
+import { ThemedLogo } from '../../layouts/components/app-brand.js';
 
 import { ActivityPanel } from './activity-panel.js';
 import './auth-page.css';
@@ -24,21 +27,37 @@ export function AuthPage({
   title,
 }: AuthPageProps): ReactElement {
   const { t } = useTranslation();
+  // The square mark and the title of `client.app`, as in the collapsed sidebar.
+  const { brand } = useShellConfig();
   return (
     <AuthSplitLayout
       aside={<ActivityPanel />}
       asideLabel={t('auth.about')}
       className='auth-page'
       description={description}
-      // The official lockup with the application's name (2026-10-19, as
-      // NocoCRM's), in place of the template's boxed mark beside the name in
-      // text.
+      // Application change (ITAM, 2026-10-19, as NocoCRM's): the official
+      // lockup with the application's name, unless the deployment configures a
+      // logo of its own (`client.app.logo`), which shows with its title.
+      logo={
+        brand.customLogo ? (
+          <ThemedLogo
+            alt=''
+            dark={brand.logo.markDark}
+            fallback={<span aria-hidden />}
+            light={brand.logo.mark}
+          />
+        ) : undefined
+      }
       name={
-        <NocoItamLogo
-          role='img'
-          aria-label={t('app.title')}
-          className='h-6 w-auto'
-        />
+        brand.customLogo ? (
+          brand.title
+        ) : (
+          <NocoItamLogo
+            role='img'
+            aria-label={t('app.title')}
+            className='h-6 w-auto'
+          />
+        )
       }
       title={title}
     >

@@ -12,7 +12,6 @@ const viVN: AppResource = {
   appearance: {
     ...systemViVN.appearance,
     title: 'Giao diện',
-    mode: 'Chế độ màu',
     preset: 'Chủ đề',
     light: 'Sáng',
     dark: 'Tối',
@@ -2652,40 +2651,13 @@ const viVN: AppResource = {
   },
   settings: {
     ...systemViVN.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Cấu hình nghiệp vụ' },
-    assignedRoles: 'Vai trò đã gán',
-    backToSource: 'Quay lại trang trước',
-    disableTitle: 'Tắt người dùng "{{name}}"?',
-    disableHint:
-      'Người dùng này sẽ không thể đăng nhập và các phiên hiện có sẽ kết thúc.',
-    enableTitle: 'Bật người dùng "{{name}}"?',
-    enableHint: 'Người dùng này sẽ có thể đăng nhập lại.',
-    revokeTitle: 'Thu hồi các phiên của "{{name}}"?',
-    revokeHint: 'Người dùng này sẽ cần đăng nhập lại.',
-    roleFilter: 'Lọc theo vai trò',
-    allRoles: 'Tất cả vai trò',
-    roleFilterIncomplete:
-      'Hãy chọn cả phạm vi vai trò và vai trò, hoặc xóa bộ lọc.',
-    userSearch: 'Tìm tên, tên người dùng hoặc email',
-    userActionSaved: {
-      disable: 'Đã tắt người dùng "{{name}}"',
-      enable: 'Đã bật người dùng "{{name}}"',
-      revokeSessions: 'Đã thu hồi các phiên đang hoạt động của "{{name}}"',
-    },
-    usersDescription:
-      'Quản lý tài khoản, quyền truy cập và các phiên đang hoạt động.',
     itamModule: {
       title: 'Cài đặt quản lý tài sản',
       description:
         'Quy tắc đánh số, ngưỡng nhắc nhở, đồng bộ thiết bị, quy trình phê duyệt và nhận hàng từ phiếu giao hàng.',
     },
-    noRoleAccess:
-      'Người dùng này vẫn có thể đăng nhập và sử dụng các chức năng cơ bản của tài khoản. Vai trò không cấp quyền truy cập nghiệp vụ.',
-    noAssignedRoles: 'Chưa gán vai trò',
     deviceSyncRules: {
       title: 'Quy tắc rà soát',
       description:
@@ -4014,7 +3986,17 @@ const viVN: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'Vai trò' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'Vai trò' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            'Hiện chưa thể thực hiện. Không thể xóa người dùng còn phụ trách hồ sơ, hoặc người được liên kết còn giữ thiết bị, phụ kiện hay giấy phép: hãy bàn giao hoặc thu hồi trước, hoặc vô hiệu hóa tài khoản.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

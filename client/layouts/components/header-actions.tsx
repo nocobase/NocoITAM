@@ -1,11 +1,15 @@
 import {
   badgeCount,
+  collectHeaderActionItems,
+  resolveHeaderActionsMenu,
   useHeaderActions,
   type AppClientBadge,
   type AppClientBadgeHook,
+  type AppClientNavigationVisibility,
   type AppClientRegisteredHeaderAction,
+  type HeaderActionsMenuConfig,
+  type HeaderActionsMenuNode,
 } from '@nocobase/app-client';
-import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
 import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { Ellipsis } from 'lucide-react';
@@ -24,6 +28,7 @@ import {
 import { createPortal } from 'react-dom';
 import { cn } from 'cn';
 
+import manifest from '../../../package.json' with { type: 'json' };
 import { Button } from '#components/ui/button';
 import {
   Popover,
@@ -33,9 +38,26 @@ import {
 import { TooltipProvider } from '#components/ui/tooltip';
 import { useIsMobile } from '#hooks/use-mobile';
 
-import { useRouteAccess, useRouteTree } from '../../routing/route-context.js';
-import { routeKey } from '../../routing/route-navigation.js';
+import { headerActionsMenu as defaultHeaderActionsMenu } from '../../config/header-menu.js';
+import { useAllowedPageIds } from '../../routing/route-context.js';
+import { SystemSettingsButton } from './system-settings-button.js';
 import { UserMenu } from './user-menu.js';
+
+/**
+ * The System settings entry as a header action named `systemSettings`. By default it sits last among the ordinary
+ * actions, just left of the account menu, and on a phone moves into More with them.
+ */
+const SYSTEM_SETTINGS_HEADER_ACTION: AppClientRegisteredHeaderAction =
+  Object.freeze({
+    name: 'systemSettings',
+    order: Number.MAX_SAFE_INTEGER,
+    component: SystemSettingsButton,
+    auth: 'required',
+    packageName: manifest.name,
+    source: 'application',
+  });
+const OPTIONAL_SYSTEM_SETTINGS_HEADER_ACTION: AppClientRegisteredHeaderAction =
+  Object.freeze({ ...SYSTEM_SETTINGS_HEADER_ACTION, visibility: 'optional' });
 
 /**
  * How many shown actions a phone's header holds beside the account menu. With more, the first stays and the rest move
@@ -45,27 +67,39 @@ const PHONE_INLINE_ACTIONS = 2;
 
 /**
  * The header's right-hand actions: the buttons the application and its plugins register (`headerActions`) that the
- * viewer may see, in their order, then the account menu, always last.
+ * viewer may see, composed by `headerActionsMenu` (`client/config/header-menu.ts`), then the account menu, always last.
+ * `systemSettings` adds the built-in System settings entry for a viewer who may open a settings page: `default` (or
+ * `true`, with `client.systemSettings.entry: header`) follows the ordinary actions, and `optional` shows it only where
+ * `headerActionsMenu` names it.
  */
-export function HeaderActions(): ReactElement {
+export function HeaderActions({
+  systemSettings = false,
+  menu = defaultHeaderActionsMenu,
+}: {
+  readonly systemSettings?: boolean | AppClientNavigationVisibility;
+  /** Replaces `headerActionsMenu` from `client/config/header-menu.ts`, for tests or custom shells. */
+  readonly menu?: HeaderActionsMenuConfig;
+} = {}): ReactElement {
   const { session } = useAuthentication();
   const actions = useHeaderActions({ signedIn: Boolean(session?.user) });
-  const routes = useRouteTree();
-  const { denied, loading } = useRouteAccess();
-  const visible = useMemo(() => {
-    const allowedPages = new Set<string>();
-    const visit = (route: AppClientRegisteredRoute): void => {
-      if (denied.has(routeKey(route))) return;
-      if (route.componentLoader) allowedPages.add(route.id);
-      route.children?.forEach(visit);
-    };
-    if (!loading) routes.forEach(visit);
-    return actions.filter(
+  const allowedPages = useAllowedPageIds();
+  const nodes = useMemo(() => {
+    const allowed = actions.filter(
       ({ routeId }) => routeId === undefined || allowedPages.has(routeId),
     );
-  }, [actions, denied, loading, routes]);
+    const catalog =
+      systemSettings === false
+        ? allowed
+        : [
+            ...allowed,
+            systemSettings === 'optional'
+              ? OPTIONAL_SYSTEM_SETTINGS_HEADER_ACTION
+              : SYSTEM_SETTINGS_HEADER_ACTION,
+          ];
+    return resolveHeaderActionsMenu(catalog, menu);
+  }, [actions, allowedPages, systemSettings, menu]);
   return (
-    <HeaderActionBar actions={visible}>
+    <HeaderActionBar menu={nodes}>
       <UserMenu />
     </HeaderActionBar>
   );
@@ -74,15 +108,30 @@ export function HeaderActions(): ReactElement {
 /**
  * The actions, each with its badge, and `children` after them. An action that renders nothing, such as a feature this
  * viewer cannot use, takes no place: the phone's More popover holds only actions that render something, and a badge
- * shows only on a shown action.
+ * shows only on a shown action. A divider in `menu` draws a vertical line before the next shown action, never at
+ * either end, twice in a row or inside More.
  */
 export function HeaderActionBar({
   actions,
+  menu,
   children,
 }: {
-  readonly actions: readonly AppClientRegisteredHeaderAction[];
+  readonly actions?: readonly AppClientRegisteredHeaderAction[];
+  /** A resolved header with dividers (`resolveHeaderActionsMenu`); takes the place of `actions`. */
+  readonly menu?: readonly HeaderActionsMenuNode[];
   readonly children?: ReactNode;
 }): ReactElement {
+  const nodes = useMemo(
+    () =>
+      menu ??
+      (actions ?? []).map((action): HeaderActionsMenuNode => ({
+        kind: 'item',
+        id: action.name,
+        action,
+      })),
+    [actions, menu],
+  );
+  const items = useMemo(() => collectHeaderActionItems(nodes), [nodes]);
   const isMobile = useIsMobile();
   // Each action's component and badge hook stay mounted once, whether the action sits in the bar, in the More popover
   // or nowhere: the component renders into an element of its own, which moves between those places as plain DOM, so
@@ -130,7 +179,21 @@ export function HeaderActionBar({
     focusLostRef.current = false;
     moreRef.current?.focus();
   });
-  const shown = actions.filter((action) => rendered[action.name]);
+  const shown = items.filter((action) => rendered[action.name]);
+  // A divider counts only between two shown actions: it is drawn before the next shown action after it.
+  const dividerBefore = new Set<string>();
+  let pendingDivider = false;
+  let anyShown = false;
+  for (const node of nodes) {
+    if (node.kind === 'divider') {
+      pendingDivider = anyShown;
+      continue;
+    }
+    if (!rendered[node.action.name]) continue;
+    if (pendingDivider) dividerBefore.add(node.action.name);
+    pendingDivider = false;
+    anyShown = true;
+  }
   const regular = shown.filter(
     (action) => action.placement !== 'beforeAccount',
   );
@@ -141,22 +204,46 @@ export function HeaderActionBar({
       : regular.length;
   const inline = regular.slice(0, inlineCount);
   const overflow = regular.slice(inlineCount);
-  const renderSlot = (action: AppClientRegisteredHeaderAction) => (
-    <HeaderActionSlot
-      key={action.name}
-      name={action.name}
-      host={hostOf(action.name)}
-      badge={badges[action.name]}
-      onFocusedDetach={onFocusedDetach}
-    />
-  );
+  // The bar in display order; a line never leads the bar, and More takes the line of its first action.
+  const bar: ReactNode[] = [];
+  const place = (key: string, divider: boolean, element: ReactNode): void => {
+    if (divider && bar.length > 0)
+      bar.push(<HeaderActionDivider key={`divider:${key}`} />);
+    bar.push(element);
+  };
+  const renderSlot = (action: AppClientRegisteredHeaderAction): void =>
+    place(
+      action.name,
+      dividerBefore.has(action.name),
+      <HeaderActionSlot
+        key={action.name}
+        name={action.name}
+        host={hostOf(action.name)}
+        badge={badges[action.name]}
+        onFocusedDetach={onFocusedDetach}
+      />,
+    );
+  inline.forEach(renderSlot);
+  if (overflow.length)
+    place(
+      'more',
+      dividerBefore.has(overflow[0].name),
+      <MoreActions
+        key='more'
+        actions={overflow}
+        hostOf={hostOf}
+        badges={badges}
+        triggerRef={moreRef}
+      />,
+    );
+  pinned.forEach(renderSlot);
   return (
     <TooltipProvider>
       <div
         className='flex shrink-0 items-center gap-2'
         data-testid='header-actions'
       >
-        {actions.map((action) => (
+        {items.map((action) => (
           <ActionHost
             key={action.name}
             action={action}
@@ -164,7 +251,7 @@ export function HeaderActionBar({
             report={reportRendered}
           />
         ))}
-        {actions.map((action) =>
+        {items.map((action) =>
           action.badge ? (
             <BadgeProbe
               key={action.name}
@@ -174,19 +261,21 @@ export function HeaderActionBar({
             />
           ) : null,
         )}
-        {inline.map(renderSlot)}
-        {overflow.length ? (
-          <MoreActions
-            actions={overflow}
-            hostOf={hostOf}
-            badges={badges}
-            triggerRef={moreRef}
-          />
-        ) : null}
-        {pinned.map(renderSlot)}
+        {bar}
         {children}
       </div>
     </TooltipProvider>
+  );
+}
+
+/** A vertical line between two groups of header actions, like the one beside the sidebar toggle. */
+function HeaderActionDivider(): ReactElement {
+  return (
+    <div
+      aria-hidden
+      data-slot='header-action-divider'
+      className='h-5 w-px shrink-0 bg-border'
+    />
   );
 }
 
@@ -205,17 +294,25 @@ function MoreActions({
   readonly triggerRef: RefObject<HTMLButtonElement | null>;
 }): ReactElement {
   const { t } = useTranslation();
+  // Controlled so that following a link inside, such as System settings, closes it; focus then returns to More.
+  const [open, setOpen] = useState(false);
   const count = actions.reduce(
     (sum, action) => sum + badgeCount(badges[action.name]),
     0,
   );
-  const attention = actions.some(
-    (action) =>
-      badgeCount(badges[action.name]) > 0 &&
-      badges[action.name]?.tone === 'attention',
+  const tones = new Set(
+    actions
+      .filter((action) => badgeCount(badges[action.name]) > 0)
+      .map((action) => badges[action.name]?.tone),
   );
+  // The most urgent tone among the actions it holds.
+  const tone = tones.has('danger')
+    ? 'danger'
+    : tones.has('attention')
+      ? 'attention'
+      : 'default';
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
           <Button
@@ -229,12 +326,15 @@ function MoreActions({
         }
       >
         <Ellipsis />
-        {count > 0 ? <CornerBadge count={count} attention={attention} /> : null}
+        {count > 0 ? <CornerBadge count={count} tone={tone} /> : null}
       </PopoverTrigger>
       <PopoverContent
         align='end'
         className='w-auto flex-row flex-wrap items-center gap-2 p-2'
         aria-label={t('navigation.moreActions')}
+        onClick={(event) => {
+          if ((event.target as Element).closest('a[href]')) setOpen(false);
+        }}
       >
         {actions.map((action) => (
           <HeaderActionSlot
@@ -322,7 +422,7 @@ function HeaderActionSlot({
     <div className='relative flex shrink-0' data-header-action={name}>
       <div ref={anchorRef} className='contents' />
       {count > 0 ? (
-        <CornerBadge count={count} attention={badge?.tone === 'attention'} />
+        <CornerBadge count={count} tone={badge?.tone ?? 'default'} />
       ) : null}
     </div>
   );
@@ -334,22 +434,24 @@ function HeaderActionSlot({
  */
 function CornerBadge({
   count,
-  attention,
+  tone,
 }: {
   readonly count: number;
-  readonly attention: boolean;
+  readonly tone: NonNullable<AppClientBadge['tone']>;
 }): ReactElement {
   return (
     // ui-component-exception: an 11 px count badge on an icon button; text-xs would overflow its 18 px circle
     <span
       aria-hidden
       data-slot='header-action-badge'
-      data-tone={attention ? 'attention' : 'default'}
+      data-tone={tone}
       className={cn(
         'pointer-events-none absolute -top-1.5 -right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[0.6875rem] leading-none font-medium tabular-nums ring-2 ring-background',
-        attention
-          ? 'bg-primary text-primary-foreground'
-          : 'bg-muted-foreground text-background',
+        tone === 'danger'
+          ? 'bg-destructive text-background'
+          : tone === 'attention'
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-muted-foreground text-background',
       )}
     >
       {count > 99 ? '99+' : count}

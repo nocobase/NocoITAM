@@ -26,6 +26,8 @@ import {
   type DescribeRouteOptions,
   type OpenAPIV3_1,
 } from '@nocobase/app-server/router';
+import { parseViewQuery } from '@nocobase/app-plugin-table-views/server';
+import { resolveViewFilters } from '@nocobase/app-plugin-table-views/shared';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import type { Context, MiddlewareHandler } from 'hono';
 import { z, type ZodError, type ZodType } from 'zod';
@@ -42,6 +44,7 @@ import {
   decideWith,
   type Authorize,
 } from '../../providers/itam/authz-resources.js';
+import { listSourceOf } from '../../providers/itam/list-tables.js';
 import type { ListOptions } from '../../providers/itam/master-data.js';
 
 /** Shared HTTP plumbing for the ITAM routes: decisions, query parsing, errors. */
@@ -191,7 +194,15 @@ export function principalId(context: ItamContext): string {
   return context.get('authz').identity.principal.id;
 }
 
-export function parseListOptions(context: ItamContext): ListOptions {
+/**
+ * The query of a list. With `collection`, one of the main lists, it also
+ * reads what the reader's table settings send: `conditions` and `orderBy`,
+ * refused with 400 when they name a field that list does not offer.
+ */
+export function parseListOptions(
+  context: ItamContext,
+  collection?: string,
+): ListOptions {
   const url = new URL(context.req.url);
   const params = url.searchParams;
   // `filter={"status":"inUse"}` as the command line sends an object, beside
@@ -219,6 +230,23 @@ export function parseListOptions(context: ItamContext): ListOptions {
     q: params.get('q') ?? undefined,
     filter,
     ids: ids ? ids.split(',').filter(Boolean) : undefined,
+    ...(collection ? tableQuery(collection, params) : {}),
+  };
+}
+
+function tableQuery(
+  collection: string,
+  params: URLSearchParams,
+): Pick<ListOptions, 'conditions' | 'orderBy'> {
+  const source = listSourceOf(collection);
+  if (!source) return {};
+  const query = parseViewQuery(source, {
+    filter: params.get('conditions') ?? undefined,
+    orderBy: params.get('orderBy') ?? undefined,
+  });
+  return {
+    conditions: resolveViewFilters(source, query.filters),
+    orderBy: query.sort,
   };
 }
 
@@ -456,6 +484,20 @@ export const LIST_QUERY: readonly RouteParameter[] = [
     { type: 'object', additionalProperties: true },
   ),
   query('ids', 'Only these records, comma-separated ids.', { type: 'string' }),
+];
+
+/** What a main list reads besides, from the reader's table settings. */
+export const TABLE_QUERY: readonly RouteParameter[] = [
+  query(
+    'conditions',
+    'Conditions that all hold beside `filter`, as a JSON list: `[{"field":"seatCount","op":"gte","value":10}]`. Operators: `eq`, `ne`, `gte`, `lte`, `empty`, `notEmpty`, and `within` for a range of days.',
+    { type: 'string' },
+  ),
+  query(
+    'orderBy',
+    'Several sorts in place of `sort` and `order`: `status,updatedAt desc`.',
+    { type: 'string' },
+  ),
 ];
 
 /**

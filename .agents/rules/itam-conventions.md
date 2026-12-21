@@ -46,9 +46,8 @@ tabs (`SettingsModulePage`). ITAM adds one category, 业务配置 (first, in
 as one module's tabs (通用, MDM, 流程, in
 `client/pages/itam/settings/`), and, on a Demo Mode deployment only, 演示数据
 (`client/lib/itam/demo-routes.ts`). The rest is the plugins' own pages:
-账号与权限 the Users plugin's (its list ITAM's, through a route override,
-with ITAM's additions in `accounts/`) and the Authorization plugin's roles
-and permissions; AI the Agents plugin's models, skills and usage, in ITAM's
+账号与权限 the Users plugin's and the Authorization plugin's roles and
+permissions, both unchanged; AI the Agents plugin's models, skills and usage, in ITAM's
 look; messages, automation and system the notification, scheduler,
 Database Explorer and Foundation pages. Each keeps its route name, its
 `/settings/...` address and its grant; see [the shell](shell.md).
@@ -120,11 +119,6 @@ the shell keeps what a reader may never use out of it:
   hidden; on a phone it reads the media query on the first render.
 - The onboarding planner reads every joiner's runs, kits, devices, stock and
   seats in one batch per table (`joinerFacts`), not per person.
-- The authorization catalogue the permission settings pages' six
-  `…/options` routes answer is read once and kept for five minutes
-  (`server/providers/authorization-options.ts`, used by the ejected copies
-  under `server/overrides/@nocobase/`): read per request it described every
-  Collection with four queries each.
 
 What still loads with every signed-in page is the framework and the
 plugins' client registrations (the main bundle, about 1.45 MB), every

@@ -280,6 +280,11 @@ export function registerAssistant(
       // (ai-setup.ts); every chat model until some are picked.
       model: await assistantModels(agents, database()).catch(() => []),
       systemPromptTemplate: systemPrompt(notes()),
+      // Model calls one turn may make before it gives up (the plugin's 20 by
+      // default): a question across the register reads statistics, lists and
+      // several records before answering. It was `agents.server.maxSteps` in
+      // the configuration until Agents 3.0, which no longer reads it.
+      maxSteps: 40,
     };
   });
 }

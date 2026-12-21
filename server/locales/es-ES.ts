@@ -16,6 +16,13 @@ const esES: AppServerResource = {
     leaverRecoveryBody:
       'Le corresponde resolver {{count}} de los elementos a su nombre',
   },
+  scheduler: {
+    prune: {
+      title: 'Limpiar los registros de envío',
+      description:
+        'Elimina los registros caducados que evitan envíos duplicados.',
+    },
+  },
 };
 
 export default esES;

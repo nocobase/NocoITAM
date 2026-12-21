@@ -15,6 +15,12 @@ const jaJP: AppServerResource = {
     leaverRecovery: '{{name}} さんからの回収',
     leaverRecoveryBody: '保有品のうち {{count}} 件をあなたが処理します',
   },
+  scheduler: {
+    prune: {
+      title: '送信記録のクリーンアップ',
+      description: '重複送信の防止に使う期限切れの記録を削除します。',
+    },
+  },
 };
 
 export default jaJP;

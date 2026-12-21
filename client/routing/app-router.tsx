@@ -17,6 +17,7 @@ import { StandalonePageLayout } from './standalone-page-layout.js';
 import { SessionPreparation } from './session-preparation.js';
 import { SettingsRedirect } from './settings-redirect.js';
 import { SETTINGS_REDIRECTS } from '#lib/settings-redirects';
+import { useShellConfig } from '#lib/shell-config';
 
 // Application change (ITAM, 2026-12-18): the signed-in shell — sidebar,
 // header, search, the assistant's dock and chat extensions — is a chunk of its
@@ -77,9 +78,14 @@ function RequiredPageLayout({
 }
 
 export function AppRouter({ clientRoutes }: AppRouterProps): ReactElement {
+  // `client.systemSettings.enabled: false` mounts no System settings page, so `/settings` is not found.
+  const settingsEnabled = useShellConfig().systemSettings.enabled;
   const routeGroups = useMemo(() => {
     // Settings pages render in the same shell, under the application's own Settings group.
-    const routes = withSettingsShell(clientRoutes);
+    const mounted = settingsEnabled
+      ? clientRoutes
+      : clientRoutes.filter((route) => route.surface !== 'systemSettings');
+    const routes = withSettingsShell(mounted);
     const required = filterRouteTree(
       routes,
       (route) => route.auth === 'required',
@@ -89,8 +95,11 @@ export function AppRouter({ clientRoutes }: AppRouterProps): ReactElement {
       optional: routes.filter((route) => route.auth === 'optional'),
       required,
       hasStandalone: hasStandaloneRoutes(required),
+      hasSystemSettings: mounted.some(
+        (route) => route.surface === 'systemSettings',
+      ),
     };
-  }, [clientRoutes]);
+  }, [clientRoutes, settingsEnabled]);
 
   return (
     <Routes>
@@ -133,7 +142,7 @@ export function AppRouter({ clientRoutes }: AppRouterProps): ReactElement {
       </Route>
 
       {/* Settings pages moved under `/settings` keep their former URLs (`#lib/settings-redirects`). */}
-      {clientRoutes.some((route) => route.surface === 'systemSettings') &&
+      {routeGroups.hasSystemSettings &&
         SETTINGS_REDIRECTS.map(([from]) => (
           // `/users/*` also matches `/users` itself.
           <Route key={from} path={`${from}/*`} element={<SettingsRedirect />} />

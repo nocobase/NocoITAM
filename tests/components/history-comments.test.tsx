@@ -14,6 +14,7 @@ vi.mock('@nocobase/app-plugin-authentication/client', () => ({
   useAuthentication: () => ({ session: null }),
 }));
 vi.mock('@nocobase/app-client', () => ({
+  useOverlayBackDismiss: () => ({}),
   useService: () => ({ repository: () => ({}) }),
   resolveAppUrl: (path: string) => `/main${path}`,
 }));

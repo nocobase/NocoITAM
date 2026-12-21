@@ -31,7 +31,7 @@ it.each([true, false, undefined])(
     );
     if (enabled) {
       expect(demo?.authz).toEqual({
-        resource: { type: 'settings', id: 'demoMode.data' },
+        resource: { type: 'resource', id: 'demoMode.data' },
         action: 'read',
       });
       await expect(demo!.componentLoader!()).resolves.toMatchObject({

@@ -2,8 +2,8 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useState, type ReactElement } from 'react';
 
 /** Text longer than this many characters or lines is collapsed. */
-export const COLLAPSE_CHARS = 200;
-export const COLLAPSE_LINES = 6;
+const COLLAPSE_CHARS = 200;
+const COLLAPSE_LINES = 6;
 
 /** Free text with its line breaks, folded past the limit until expanded. */
 export function CollapsibleText({

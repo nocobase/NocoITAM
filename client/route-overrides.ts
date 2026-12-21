@@ -8,7 +8,6 @@ import {
   skillsRoute,
   usageRoute,
 } from '@nocobase/app-plugin-agents/client/routes';
-import { USERS_ROUTE_ID } from '@nocobase/app-plugin-users/client';
 
 /**
  * ITAM's hand-written page overrides (template 2.0, after NocoCRM's), passed
@@ -20,9 +19,6 @@ import { USERS_ROUTE_ID } from '@nocobase/app-plugin-users/client';
  *   Agent and Runtimes pages are left out (`excludedRouteIds` in
  *   runtime.ts): ITAM's Agents page keeps the Chat Agents, and ITAM
  *   connects no runner.
- * - The Users plugin's list page, replaced by ITAM's
- *   (pages/settings/users.tsx), which adds Invite, Reset password, Delete
- *   and the pending invitations.
  */
 const itamStyled =
   (loader: AppClientRouteComponentLoader): AppClientRouteComponentLoader =>
@@ -46,11 +42,6 @@ const routeComponentOverrides: readonly AppClientRouteComponentOverrideDefinitio
       routeId: `@nocobase/app-plugin-agents:${name}`,
       componentLoader: itamStyled(route.componentLoader),
     })),
-    {
-      routeId: USERS_ROUTE_ID,
-      componentEntry: './pages/settings/users.js',
-      componentLoader: () => import('./pages/settings/users.js'),
-    },
   ]);
 
 export default routeComponentOverrides;

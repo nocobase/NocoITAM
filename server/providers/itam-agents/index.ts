@@ -1,8 +1,6 @@
+import { authenticationToken } from '@nocobase/app-plugin-authentication';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
-import {
-  agentsAccessToken,
-  agentsToken,
-} from '@nocobase/app-plugin-agents/server/tokens';
+import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import type { Application } from '@nocobase/app-server/application';
 import { jobExecutorServiceToken } from '@nocobase/app-server/jobs';
 import { loggingToken } from '@nocobase/app-server/logging';
@@ -29,7 +27,7 @@ import {
   registerLinkKinds,
   type ReadSnapshots,
 } from './context.js';
-import { itamActionGate, itamAgentsAccess } from './gate.js';
+import { itamActionGate, platformRoutePolicy } from './gate.js';
 import { provisionSkills } from './library.js';
 import { provisionModelServices } from './model-services.js';
 import { deliverPlanOutcome } from './plan-news.js';
@@ -59,9 +57,6 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
   private notes = { businessNotes: '', timeZone: 'Asia/Shanghai' };
 
   public override register(): void {
-    this.app.container.singleton(agentsAccessToken, () =>
-      itamAgentsAccess(this.app.container),
-    );
     this.app.container.singleton(readSnapshotsToken, () =>
       createReadSnapshots(),
     );
@@ -72,6 +67,12 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
     const agents = this.app.container.resolve(agentsToken);
     agents.actions.provide(agentActionOptions);
     agents.gate.set(itamActionGate(this.app.container));
+    if (this.app.container.has(authenticationToken))
+      this.app.container
+        .resolve(authenticationToken)
+        .addCredentialRoutePolicy(
+          platformRoutePolicy((identity) => agents.gate.allowed(identity)),
+        );
     // Asset Steward: ITAM's tools and its conversations' scope on the
     // plugin's OnlineAgent service (assistant.ts, Agents plugin 1.0).
     registerAssistant(agents, this.app.container, () => this.notes);

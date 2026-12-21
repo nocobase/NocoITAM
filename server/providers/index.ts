@@ -37,9 +37,6 @@ export {
 const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   SubmissionProvider,
   ConversationSharingProvider,
-  // Not the template's CliActionGateProvider (2.0.0-beta.13): the Agents
-  // plugin keeps one gate, ITAM's, which adds the template's actions
-  // (itam-agents/gate.ts, `heldCliActions`).
   ItamProvider,
   ItamDemoModeProvider,
   ItamSampleDataProvider,

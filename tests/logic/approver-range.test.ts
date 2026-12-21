@@ -37,11 +37,11 @@ const USERS = [
 ];
 
 const approve = {
-  resource: { type: 'composite', id: 'itam.disposals' },
+  resource: { type: 'resource', id: 'itam.disposals' },
   actions: [{ action: 'approve' }],
 };
 const approveOrders = {
-  resource: { type: 'composite', id: 'itam.purchaseOrders' },
+  resource: { type: 'resource', id: 'itam.purchaseOrders' },
   actions: [{ action: 'approve' }],
 };
 const SETS = [
@@ -57,7 +57,7 @@ const SETS = [
     title: 'IT Support',
     grants: [
       {
-        resource: { type: 'composite', id: 'itam.repairs' },
+        resource: { type: 'resource', id: 'itam.repairs' },
         actions: [{ action: 'complete' }],
       },
     ],

@@ -256,6 +256,10 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
       name: 'workbench',
       path: '/',
       auth: 'required',
+      authz: {
+        resource: { type: 'page', id: 'workbench' },
+        action: 'access',
+      },
       navigation: { title: 'navigation.workbench', icon: LayoutDashboard },
       componentLoader: () => import('./pages/itam/workbench.js'),
     },
@@ -283,6 +287,7 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
       name: 'device-sync',
       path: '/device-sync',
       auth: 'required',
+      authz: 'skip',
       componentLoader: () => import('./pages/itam/device-sync.js'),
     },
     // A conversation's own page is the Agents plugin's (`/agent-chat`,
@@ -291,6 +296,8 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
       name: 'notifications',
       path: '/notifications',
       auth: 'required',
+      // It opens the inbox's own notices, the reader's alone.
+      authz: 'skip',
       componentLoader: () => import('./pages/itam/notifications.js'),
     },
     {
@@ -689,8 +696,7 @@ const ITAM_SETTINGS_GRANT = {
  * NocoCRM's does; ITAM's four configuration pages are one module, their tabs
  * (`SettingsModulePage`), and the demo data sits beside them. Users, Roles
  * and permissions, API keys, Notifications and Schedules are the plugins' own
- * pages since this upgrade, in the built-in categories; ITAM's Users list
- * replaces the plugin's list page alone (route-overrides.ts).
+ * pages since this upgrade, in the built-in categories.
  */
 const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
   {

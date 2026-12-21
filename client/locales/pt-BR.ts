@@ -11,7 +11,6 @@ const ptBR: AppResource = {
   appearance: {
     ...systemPtBR.appearance,
     title: 'Aparência',
-    mode: 'Modo de cor',
     preset: 'Tema',
     light: 'Claro',
     dark: 'Escuro',
@@ -2694,39 +2693,13 @@ const ptBR: AppResource = {
   },
   settings: {
     ...systemPtBR.settings,
-    // ITAM's own settings category (client/routes.ts) and the Users
-    // list's wording (client/pages/settings/users.tsx, which replaces
-    // the plugin's list), which the template's copy left with its Users
-    // pages in 2.0.
+    // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Configuração do negócio' },
-    assignedRoles: 'Funções atribuídas',
-    backToSource: 'Voltar à página anterior',
-    disableTitle: 'Desativar o usuário "{{name}}"?',
-    disableHint:
-      'Este usuário não poderá entrar e as sessões existentes serão encerradas.',
-    enableTitle: 'Ativar o usuário "{{name}}"?',
-    enableHint: 'Este usuário poderá entrar novamente.',
-    revokeTitle: 'Revogar as sessões de "{{name}}"?',
-    revokeHint: 'Este usuário precisará entrar novamente.',
-    roleFilter: 'Filtrar por função',
-    allRoles: 'Todas as funções',
-    roleFilterIncomplete:
-      'Escolha um escopo de função e uma função, ou limpe os filtros.',
-    userSearch: 'Pesquisar por nome, nome de usuário ou e-mail',
-    userActionSaved: {
-      disable: 'Usuário "{{name}}" desativado',
-      enable: 'Usuário "{{name}}" ativado',
-      revokeSessions: 'Sessões ativas de "{{name}}" revogadas',
-    },
-    usersDescription: 'Gerencie contas, acessos e sessões ativas.',
     itamModule: {
       title: 'Configurações da gestão de ativos',
       description:
         'Numeração, limites de lembrete, sincronização de dispositivos, fluxos de aprovação e recebimento por nota de entrega.',
     },
-    noRoleAccess:
-      'Este usuário ainda pode entrar e usar as funções básicas da conta. Nenhum acesso às operações é concedido por funções.',
-    noAssignedRoles: 'Nenhuma função atribuída',
     deviceSyncRules: {
       title: 'Regras de revisão',
       description:
@@ -4075,7 +4048,17 @@ const ptBR: AppResource = {
     },
   },
   overrides: {
-    '@nocobase/app-plugin-users': { page: { roles: 'Funções' } },
+    '@nocobase/app-plugin-users': {
+      page: { roles: 'Funções' },
+      // Said for a refusal the plugin has no words for: here, a deletion ITAM
+      // refuses (server/providers/itam/user-deletion.ts).
+      management: {
+        errors: {
+          precondition:
+            'Não é possível fazer isso agora. Um usuário que ainda responde por registros, ou cuja pessoa vinculada ainda tem dispositivos, acessórios ou licenças, não pode ser excluído: transfira-os ou recolha-os primeiro, ou desative a conta em vez disso.',
+        },
+      },
+    },
     // The empty conversation's greeting names Asset Steward, which
     // answers every conversation, not the Chat Agent named by its model
     // (2026-12-11).

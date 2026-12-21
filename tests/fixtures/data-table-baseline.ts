@@ -1,12 +1,10 @@
+// Application change (ITAM): the outline button's fill and the small button's text size are ITAM's (client/components/ui/button.tsx).
 /**
  * The structure `DataTable` rendered before the `views`, `conditions` and `searchBox` extension points existed, as
  * `tests/client/data-table.test.tsx` serializes it: elements, classes, roles, ARIA state, widths and text. A table that
  * passes none of those props must keep rendering exactly this. Kept as plain strings rather than a Vitest snapshot so
  * the comparison does not depend on snapshot state, which is missing when the test runs from a copied template.
  * Update an entry only for a change that is meant to alter every table.
- *
- * Application change (ITAM, 2026-12-09): the buttons are ITAM's (`client/components/ui/button.tsx`: an outline button
- * on `bg-card`, a small one in `text-[0.8rem]`).
  */
 export const dataTableBaseline: Readonly<Record<string, string>> = {
   'pages, sorts and selects as before': `<div class="flex flex-col gap-4">
@@ -114,7 +112,7 @@ export const dataTableBaseline: Readonly<Record<string, string>> = {
   <div class="flex flex-wrap items-center gap-2" data-slot="data-table-toolbar">
     <div class="flex min-w-0 flex-1 basis-40 md:max-w-sm">
       <input aria-label="Search tickets">
-    <button aria-expanded="false" aria-haspopup="dialog" aria-label="Filters · 1" class="group/button inline-flex items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-card hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 size-8 relative shrink-0" data-slot="sheet-trigger" type="button">
+    <button aria-expanded="false" aria-haspopup="dialog" aria-label="Filters · 1" class="group/button inline-flex items-center justify-center rounded-lg border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-card hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 size-8 relative shrink-0" data-slot="button" type="button">
       <svg class="lucide lucide-funnel">
         <path>
       <span aria-hidden="true" class="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground tabular-nums"> 1
@@ -316,14 +314,15 @@ export const dataTableBaseline: Readonly<Record<string, string>> = {
         <tbody class="[&_tr:last-child]:border-0" data-slot="table-body">
           <tr class="border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted" data-slot="table-row">
             <td class="align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 p-0" colspan="3" data-slot="table-cell">
-              <div class="flex w-full min-w-0 items-center justify-center border-dashed p-6 text-center min-h-24 flex-row flex-none gap-2 rounded-none border-0 px-4 py-6 text-pretty text-card-foreground" data-slot="empty" role="status">
-                <div class="flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-transparent mb-0 size-4 text-muted-foreground" data-slot="empty-icon">
-                  <svg aria-hidden="true" class="lucide lucide-inbox size-4">
-                    <polyline>
-                    <path>
-                <div class="font-heading tracking-tight text-sm font-medium text-muted-foreground" data-slot="empty-title"> No data yet
-              <div class="flex w-full min-w-0 flex-col items-center gap-2.5 text-sm text-balance max-w-full px-4 pb-4 text-center" data-slot="empty-content">
-                <div class="text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary max-w-md wrap-anywhere" data-slot="empty-description"> No tickets`,
+              <div class="min-w-0">
+                <div class="flex w-full min-w-0 items-center justify-center border-dashed p-6 text-center min-h-24 flex-row flex-none gap-2 rounded-none border-0 px-4 py-6 text-pretty text-card-foreground" data-slot="empty" role="status">
+                  <div class="flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-transparent mb-0 size-4 text-muted-foreground" data-slot="empty-icon">
+                    <svg aria-hidden="true" class="lucide lucide-inbox size-4">
+                      <polyline>
+                      <path>
+                  <div class="font-heading tracking-tight text-sm font-medium text-muted-foreground" data-slot="empty-title"> No data yet
+                <div class="flex w-full min-w-0 flex-col items-center gap-2.5 text-sm text-balance max-w-full px-4 pb-4 text-center" data-slot="empty-content">
+                  <div class="text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary max-w-md wrap-anywhere" data-slot="empty-description"> No tickets`,
   'renders the loading table as before': `<div class="flex flex-col gap-4">
   <div class="flex flex-wrap items-center gap-2" data-slot="data-table-toolbar">
     <div class="flex min-w-0 flex-1 basis-40 md:max-w-sm">

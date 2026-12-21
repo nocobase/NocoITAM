@@ -396,6 +396,7 @@ function SearchPanel({
           <Search className='size-4 shrink-0 text-muted-foreground' />
         )}
         {asking ? (
+          // ui-component-exception: the borderless question box in the search dialog's own input row
           <input
             autoFocus
             className='h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground'
@@ -432,13 +433,13 @@ function SearchPanel({
             className='gap-0'
           >
             <TabsList className='h-10'>
-              <TabsTrigger value='search' className='px-3 text-[13px]'>
+              <TabsTrigger value='search' className='px-3 text-sm'>
                 <Search />
                 {t('searchTab')}
               </TabsTrigger>
               <TabsTrigger
                 value='ask'
-                className='px-3 text-[13px] text-primary!'
+                className='px-3 text-sm text-primary!'
               >
                 <Sparkles className='text-primary' />
                 {t('askTab')}
@@ -501,17 +502,19 @@ function SearchPanel({
             {rows.map((section) => {
               const Icon = section.icon;
               return (
+                // ui-component-exception: a group of command chips, not a list of records
                 <div key={section.key} role='group' aria-label={section.label}>
                   <div className='px-2 py-1.5 text-xs font-medium text-muted-foreground'>
                     {section.label}
                   </div>
                   <div className='flex flex-wrap gap-1.5 px-2 pt-0.5 pb-2'>
                     {section.items.map((item) => (
+                      // ui-component-exception: a command chip that lights up as the search results do
                       <button
                         key={item.id}
                         type='button'
                         onClick={item.onSelect}
-                        className='inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2.5 text-[13px] whitespace-nowrap transition-colors outline-none hover:bg-sidebar-primary hover:text-sidebar-primary-foreground focus-visible:bg-sidebar-primary focus-visible:text-sidebar-primary-foreground [&_svg]:size-3.5 [&_svg]:shrink-0 hover:[&_svg]:text-sidebar-primary-foreground focus-visible:[&_svg]:text-sidebar-primary-foreground'
+                        className='inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2.5 text-sm whitespace-nowrap transition-colors outline-none hover:bg-sidebar-primary hover:text-sidebar-primary-foreground focus-visible:bg-sidebar-primary focus-visible:text-sidebar-primary-foreground [&_svg]:size-3.5 [&_svg]:shrink-0 hover:[&_svg]:text-sidebar-primary-foreground focus-visible:[&_svg]:text-sidebar-primary-foreground'
                       >
                         {item.icon ??
                           (Icon ? (
@@ -557,6 +560,7 @@ function FilterChip({
   readonly onClick: () => void;
 }>): ReactElement {
   return (
+    // ui-component-exception: a filter chip with a pressed state in the search row
     <button
       type='button'
       aria-pressed={active}

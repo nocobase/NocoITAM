@@ -24,6 +24,22 @@ interface Grant {
   }[];
 }
 
+/** The authorization plugin's table, which the seeds write to when it is there. */
+async function createPermissionSets({ database }: TestDatabase) {
+  await database
+    .builder()
+    .createCollection('authorizationPermissionSets', (collection) => {
+      collection.string('id', { length: 64 }).notNull();
+      collection.string('key', { length: 255 }).notNull();
+      collection.string('title', { length: 255 }).nullable();
+      collection.json('grants').notNull();
+      collection.datetime('createdAt').notNull();
+      collection.datetime('updatedAt').notNull();
+      collection.primary('id');
+      collection.unique('key');
+    });
+}
+
 describe('ITAM seeds', () => {
   let db: TestDatabase | undefined;
 
@@ -60,6 +76,48 @@ describe('ITAM seeds', () => {
     );
     expect(logs.every((row) => row.origin === 'install')).toBe(true);
     expect(logs.every((row) => row.actorId === null)).toBe(true);
+  });
+
+  // Both IT roles arrange lists; only the asset manager sets the default
+  // (2026-12-21). Once: what an administrator takes away stays away.
+  it('grants table settings to the IT roles once', async () => {
+    db = await createTestDatabase();
+    await createPermissionSets(db);
+    const seeder = createSeeder({
+      database: db.database,
+      packageName: 'itam',
+      directory: seedsDirectory,
+    });
+    await seeder.run();
+    const query = db.database.query();
+    const held = async () => {
+      const rows = await query
+        .selectFrom('authorizationPermissionSets')
+        .select(['key', 'grants'])
+        .execute<{ key: string; grants: Grant[] }>();
+      return Object.fromEntries(
+        rows
+          .filter(({ key }) => key.startsWith('itam-'))
+          .map(({ key, grants }) => [
+            key,
+            grants
+              .filter(({ resource }) => resource.id === 'tableViews')
+              .flatMap(({ actions }) => actions.map(({ action }) => action)),
+          ]),
+      );
+    };
+    expect(await held()).toEqual({
+      'itam-it-support': ['customize'],
+      'itam-asset-manager': ['customize', 'publish'],
+    });
+
+    await query
+      .updateTable('authorizationPermissionSets')
+      .set({ grants: [] })
+      .where('key', '=', 'itam-it-support')
+      .execute();
+    await seeder.run();
+    expect((await held())['itam-it-support']).toEqual([]);
   });
 
   it('seeds settings and categories once', async () => {
@@ -167,18 +225,7 @@ describe('ITAM seeds', () => {
 
   it('creates the ITAM permission sets when the authorization tables exist', async () => {
     db = await createTestDatabase();
-    await db.database
-      .builder()
-      .createCollection('authorizationPermissionSets', (collection) => {
-        collection.string('id', { length: 64 }).notNull();
-        collection.string('key', { length: 255 }).notNull();
-        collection.string('title', { length: 255 }).nullable();
-        collection.json('grants').notNull();
-        collection.datetime('createdAt').notNull();
-        collection.datetime('updatedAt').notNull();
-        collection.primary('id');
-        collection.unique('key');
-      });
+    await createPermissionSets(db);
     const now = new Date();
     await db.database
       .query()
@@ -274,7 +321,7 @@ describe('ITAM seeds', () => {
       (manager?.grants ?? [])
         .find(
           (grant) =>
-            grant.resource.type === 'settings' &&
+            grant.resource.type === 'resource' &&
             grant.resource.id === 'itam.settings',
         )
         ?.actions.map((action) => action.action)
@@ -471,7 +518,7 @@ describe('ITAM seeds', () => {
             ],
           },
           {
-            resource: { type: 'composite', id: 'itam.auditTasks' },
+            resource: { type: 'resource', id: 'itam.auditTasks' },
             actions: [
               {
                 action: 'count',
@@ -510,7 +557,7 @@ describe('ITAM seeds', () => {
           ],
         },
         {
-          resource: { type: 'composite', id: 'itam.auditTasks' },
+          resource: { type: 'resource', id: 'itam.auditTasks' },
           actions: [
             {
               action: 'count',
@@ -603,8 +650,12 @@ describe('ITAM seeds', () => {
     for (const key of ['itam-asset-manager', 'custom']) {
       expect(updated.get(key)).not.toContainEqual(schedulerPage);
       expect(updated.get(key)).toContainEqual({
-        resource: { type: 'settings', id: 'scheduler.schedules' },
+        resource: { type: 'resource', id: 'scheduler.schedules' },
         actions: [{ action: 'read' }, { action: 'manage' }],
+      });
+      expect(updated.get(key)).toContainEqual({
+        resource: { type: 'page', id: 'settings.schedules' },
+        actions: [{ action: 'access' }],
       });
     }
     expect(updated.has('other')).toBe(false);
@@ -612,7 +663,7 @@ describe('ITAM seeds', () => {
 
   it('strips operations and resources the application no longer declares', async () => {
     const grant = (actions: readonly string[], id = 'itam.entitlements') => ({
-      resource: { type: 'composite', id },
+      resource: { type: 'resource', id },
       actions: actions.map((action) => ({ action })),
     });
     const updated: {

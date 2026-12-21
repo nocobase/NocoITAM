@@ -37,7 +37,7 @@ const SETS = [
     title: 'IT Asset Manager',
     grants: [
       {
-        resource: { type: 'composite', id: 'itam.devices' },
+        resource: { type: 'resource', id: 'itam.devices' },
         actions: [{ action: 'assign' }],
       },
     ],
@@ -47,7 +47,7 @@ const SETS = [
     title: 'IT Support',
     grants: [
       {
-        resource: { type: 'composite', id: 'itam.repairs' },
+        resource: { type: 'resource', id: 'itam.repairs' },
         actions: [{ action: 'complete' }],
       },
     ],
