@@ -31,7 +31,7 @@ const editionLabel = edition ? EDITION_BADGE_LABELS[edition] : undefined;
 
 /**
  * The application's sidebar footer, as `client.layout.sidebarFooter` sets it: the brand, product edition badge
- * (`CE` / `Pro` / `EE`) and the application's name and version across two compact lines (`default`), a single line with the brand and
+ * (`CE` / `Pro` / `EE`) and the application's version across two compact lines (`default`), a single line with the brand and
  * edition badge (`compact`), the application's own title and subtitle in Professional and Enterprise, or nothing (`false`). Every page, settings
  * included, renders the same footer so moving between areas never shifts the sidebar. In icon mode only the shield
  * remains, and a tooltip carries the full brand, slogan and version.
@@ -40,9 +40,9 @@ export function AppSidebarFooter(): ReactElement | null {
   const { t } = useTranslation();
   const { sidebarFooter } = useShellConfig();
   if (sidebarFooter === false) return null;
-  // Application change (ITAM): the application's own name and version, not the template's.
-  const shortVersion = `v${manifest.version}`;
-  const versionLabel = `${manifest.displayName} ${shortVersion}`;
+  // Application change (ITAM): the application's own version, not the template's, without the name, which the logo
+  // already shows (2026-12-22).
+  const versionLabel = `v${manifest.version}`;
   if (typeof sidebarFooter === 'object')
     return <CustomFooter text={sidebarFooter} />;
   const brandWording = t('shell.brandPartnership', {
@@ -99,7 +99,7 @@ export function AppSidebarFooter(): ReactElement | null {
               className='shrink-0 text-muted-foreground tabular-nums'
               title={versionLabel}
             >
-              {shortVersion}
+              {versionLabel}
             </p>
           )}
         </div>
