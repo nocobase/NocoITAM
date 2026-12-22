@@ -168,15 +168,10 @@ export default function DeviceSyncReviewPage(): ReactElement {
             {openFull ? (
               <OpenFullPageButton />
             ) : canSettle ? (
-              // A link drawn as a button: it goes to another page. Filled in
-              // the foreground colour, as asked (2026-10-15).
-              <Link
-                to='/settings/mdm'
-                className={cn(
-                  buttonVariants(),
-                  'bg-foreground text-background hover:bg-foreground/85',
-                )}
-              >
+              // A link drawn as a button: it goes to another page. In the
+              // theme colour, as the other pages' main buttons (2026-12-22;
+              // the foreground colour from 2026-10-15).
+              <Link to='/settings/mdm' className={buttonVariants()}>
                 <Settings2 data-icon='inline-start' />
                 {t('deviceSync.review.settingsLink')}
               </Link>

@@ -472,8 +472,9 @@ every row but the devices' until then, its 编辑 gone on 2026-10-06). The
 master-data trees still end their rows in a delete icon.
 
 A list page's header actions run in one order (2026-12-22): 全部 / 我的,
-筛选, 导入 / 导出 (or 导出 CSV), 表格设置 (or 展开 / 收起全部 on a tree),
-看板 / 列表, then the create button last. Keep a new list to it.
+看板 / 列表 (first where there is no 全部 / 我的; the owner's choice), 筛选,
+导入 / 导出 (or 导出 CSV), 表格设置 (or 展开 / 收起全部 on a tree), then the
+create button last. Keep a new list to it.
 
 ## Shared tag appearance
 

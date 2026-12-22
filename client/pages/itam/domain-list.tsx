@@ -413,6 +413,30 @@ function DomainList({
               onFilter={(next) => setParam({ ...next, page: undefined })}
             />
           ) : null}
+          {boardable ? (
+            // Right after 全部 | 我的, ahead of the other actions (2026-12-22,
+            // the owner's choice; before the create button that morning).
+            <SegmentedControl
+              value={layout === 'board' ? 'board' : 'table'}
+              onChange={(next) =>
+                setParam({ layout: next === 'board' ? undefined : 'table' })
+              }
+              label={t('common.layout')}
+              iconOnly
+              options={[
+                {
+                  value: 'board',
+                  label: t('common.boardLayout'),
+                  icon: Columns3,
+                },
+                {
+                  value: 'table',
+                  label: t('common.tableLayout'),
+                  icon: List,
+                },
+              ]}
+            />
+          ) : null}
           {/* The list's search and filters, one menu where the search
                 button was (2026-11-03, as on NocoCRM's lists). */}
           <FieldFilterMenu
@@ -467,29 +491,6 @@ function DomainList({
               )}
               {treeExpanded ? t('tree.collapseAll') : t('tree.expandAll')}
             </Button>
-          ) : null}
-          {boardable ? (
-            // Named, as the workbench's (2026-10-22; icons alone until then).
-            <SegmentedControl
-              value={layout === 'board' ? 'board' : 'table'}
-              onChange={(next) =>
-                setParam({ layout: next === 'board' ? undefined : 'table' })
-              }
-              label={t('common.layout')}
-              iconOnly
-              options={[
-                {
-                  value: 'board',
-                  label: t('common.boardLayout'),
-                  icon: Columns3,
-                },
-                {
-                  value: 'table',
-                  label: t('common.tableLayout'),
-                  icon: List,
-                },
-              ]}
-            />
           ) : null}
           {permissions.create ? (
             <Button onClick={() => setOpened(true)}>
