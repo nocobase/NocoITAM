@@ -170,8 +170,6 @@ const messages = {
     rowManufacturer: 'Manufacturer',
     assigneeHeader: 'Assignee',
     assigneeDevice: 'Device (rack, spares box, …)',
-    overviewDescription:
-      'The reference data behind every asset: what it is, who holds it and where it is kept.',
   },
   common: {
     colon: ': ',
@@ -1027,7 +1025,6 @@ const messages = {
     new: 'New manufacturer',
     edit: 'Edit manufacturer',
     empty: 'No manufacturers yet',
-    description: 'The brands that make your devices, parts and software.',
   },
   onboarding: {
     title: 'Onboarding',
@@ -1166,8 +1163,6 @@ const messages = {
       category: 'Choose a category',
       softwareProduct: 'Choose a software product',
     },
-    description:
-      'Standard sets of devices and accessories handed to new joiners.',
   },
   vendors: {
     title: 'Vendors',
@@ -1175,7 +1170,6 @@ const messages = {
     new: 'New vendor',
     edit: 'Edit vendor',
     empty: 'No vendors yet',
-    description: 'The suppliers you buy assets and services from.',
   },
   categories: {
     title: 'Categories',
@@ -1199,8 +1193,6 @@ const messages = {
     },
     edit: 'Edit category',
     empty: 'No categories yet',
-    description:
-      'The categories that group each type of asset and set the extra fields it records.',
   },
   models: {
     title: 'Models',
@@ -1209,8 +1201,6 @@ const messages = {
     edit: 'Edit model',
     empty: 'No models yet',
     capture: { context: 'New model', enrichContext: 'Model details lookup' },
-    description:
-      'The product models assets are registered as, with their manufacturer and category.',
   },
   softwareProducts: {
     title: 'Software products',
@@ -1222,8 +1212,6 @@ const messages = {
       context: 'New software product',
       enrichContext: 'Software product details lookup',
     },
-    description:
-      'The software products that licenses and subscriptions are bought for.',
   },
   // AI 整理 in the new model / software product dialogs.
   // Shared by the AI 整理 of every create dialog.
@@ -1303,8 +1291,6 @@ const messages = {
     newChild: 'New sub-location',
     edit: 'Edit location',
     empty: 'No locations yet',
-    description:
-      'Offices, rooms and storerooms where assets are kept and people work.',
   },
   departments: {
     title: 'Departments',
@@ -1313,8 +1299,6 @@ const messages = {
     newChild: 'New sub-department',
     edit: 'Edit department',
     empty: 'No departments yet',
-    description:
-      "The organization's departments, their members and the kits their new joiners receive.",
   },
   people: {
     followsLeaveDate:
@@ -1427,8 +1411,6 @@ const messages = {
     },
     stockHeld: 'Accessories',
     seats: 'Entitlement seats',
-    description:
-      'Everyone who can hold assets, with their department, location and employment status.',
   },
   accessories: {
     title: 'Accessories',
@@ -1436,8 +1418,6 @@ const messages = {
     new: 'New accessory',
     edit: 'Edit accessory',
     empty: 'No accessories yet',
-    description:
-      'Mice, keyboards, adapters and other accessories in stock, and who has them.',
   },
   consumables: {
     title: 'Consumables',
@@ -1445,8 +1425,6 @@ const messages = {
     new: 'New consumable',
     edit: 'Edit consumable',
     empty: 'No consumables yet',
-    description:
-      'Toner, batteries and other supplies that get used up, with their stock levels.',
   },
   components: {
     title: 'Components',
@@ -1454,8 +1432,6 @@ const messages = {
     new: 'New component',
     edit: 'Edit component',
     empty: 'No components yet',
-    description:
-      'Memory, drives and other parts installed in devices or kept in stock.',
   },
   stock: {
     empty: 'No stock items yet',
@@ -1561,8 +1537,6 @@ const messages = {
     followsProduct: 'Follows the software product',
     annualCostHint:
       'Computed: per seat, unit price × total seats × cycles per year; flat, price per cycle × cycles per year. Counts the seats bought, not those assigned',
-    description:
-      'Software licenses and subscriptions, with their seats, holders and renewal dates.',
   },
   devices: {
     // Who has a device, on its board card (2026-10-22).
@@ -1650,8 +1624,6 @@ const messages = {
       createdThisMonth: 'Added this month',
       createdCaption: '{{disposed}} disposed this month',
     },
-    description:
-      'Every laptop, phone and other device the organization owns, with its holder and status.',
   },
   deviceActions: {
     requestDisposal: 'Request disposal',
@@ -1929,8 +1901,6 @@ const messages = {
     nothingGenerated: 'Nothing received yet',
     readingDocument: 'Reading “{{file}}”…',
     readDocumentFailed: 'Could not read it; try again',
-    description:
-      'Purchase requests and orders, from approval through receiving.',
   },
   image: {
     dropHint: 'or drop a picture here',
@@ -3091,8 +3061,6 @@ const messages = {
         'Pending disposal: the device can no longer be assigned until it is disposed of',
       dispose: 'To pending disposal',
     },
-    description:
-      'Devices sent for repair, with their quotes, progress and return dates.',
   },
   audits: {
     // The moves on Settings → Flows → Stocktakes, by the lifecycle's
@@ -3144,8 +3112,6 @@ const messages = {
     addUnregistered: 'Add unregistered device',
     addUnregisteredDescription:
       'Record something found on site that has no device record.',
-    description:
-      'Stocktakes that check what is actually on hand against the records.',
   },
   disposals: {
     keepOneDevice: 'A disposal keeps at least one device',
@@ -3211,8 +3177,6 @@ const messages = {
       reject: 'Reject',
       execute: 'Carry out',
     },
-    description:
-      'Assets being retired, sold, donated or recycled, and the record of each disposal.',
   },
   // A record's Flow tab (2026-10-18).
   lifecycle: {
@@ -3249,8 +3213,6 @@ const messages = {
     ageYears: '{{bucket}} yr',
     ageUnknown: 'Unknown',
     title: 'Reports',
-    description:
-      'Preset reports over the selected period and scope; every table exports as CSV.',
     exportCsv: 'Export CSV',
     from: 'From',
     to: 'To',

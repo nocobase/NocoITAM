@@ -136,8 +136,6 @@ const idID: AppResource = {
     rowManufacturer: 'Produsen',
     assigneeHeader: 'Pemegang',
     assigneeDevice: 'Perangkat (rak, kotak cadangan, …)',
-    overviewDescription:
-      'Data referensi di balik setiap aset: apa asetnya, siapa pemegangnya, dan di mana disimpan.',
   },
   common: {
     colon: ': ',
@@ -993,8 +991,6 @@ const idID: AppResource = {
     new: 'Produsen baru',
     edit: 'Ubah produsen',
     empty: 'Belum ada produsen',
-    description:
-      'Merek yang membuat perangkat, suku cadang, dan perangkat lunak Anda.',
   },
   onboarding: {
     title: 'Onboarding',
@@ -1132,8 +1128,6 @@ const idID: AppResource = {
       category: 'Pilih kategori',
       softwareProduct: 'Pilih produk perangkat lunak',
     },
-    description:
-      'Set standar perangkat dan aksesori yang diberikan kepada karyawan baru.',
   },
   vendors: {
     title: 'Vendor',
@@ -1141,7 +1135,6 @@ const idID: AppResource = {
     new: 'Vendor baru',
     edit: 'Ubah vendor',
     empty: 'Belum ada vendor',
-    description: 'Pemasok tempat Anda membeli aset dan layanan.',
   },
   categories: {
     title: 'Kategori',
@@ -1165,8 +1158,6 @@ const idID: AppResource = {
     },
     edit: 'Ubah kategori',
     empty: 'Belum ada kategori',
-    description:
-      'Kategori yang mengelompokkan setiap jenis aset dan menetapkan kolom tambahan yang dicatatnya.',
   },
   models: {
     title: 'Model',
@@ -1175,8 +1166,6 @@ const idID: AppResource = {
     edit: 'Ubah model',
     empty: 'Belum ada model',
     capture: { context: 'Model baru', enrichContext: 'Pencarian detail model' },
-    description:
-      'Model produk tempat aset didaftarkan, beserta produsen dan kategorinya.',
   },
   softwareProducts: {
     title: 'Produk perangkat lunak',
@@ -1188,7 +1177,6 @@ const idID: AppResource = {
       context: 'Produk perangkat lunak baru',
       enrichContext: 'Pencarian detail produk perangkat lunak',
     },
-    description: 'Produk perangkat lunak yang lisensi dan langganannya dibeli.',
   },
   capture: { adjustPlaceholder: 'Beri tahu AI apa yang perlu diubah' },
   documentReading: {
@@ -1262,8 +1250,6 @@ const idID: AppResource = {
     newChild: 'Sublokasi baru',
     edit: 'Ubah lokasi',
     empty: 'Belum ada lokasi',
-    description:
-      'Kantor, ruangan, dan gudang tempat aset disimpan dan orang bekerja.',
   },
   departments: {
     title: 'Departemen',
@@ -1272,8 +1258,6 @@ const idID: AppResource = {
     newChild: 'Subdepartemen baru',
     edit: 'Ubah departemen',
     empty: 'Belum ada departemen',
-    description:
-      'Departemen organisasi, anggotanya, dan paket yang diterima karyawan barunya.',
   },
   people: {
     followsLeaveDate:
@@ -1382,8 +1366,6 @@ const idID: AppResource = {
     },
     stockHeld: 'Aksesori',
     seats: 'Kursi lisensi',
-    description:
-      'Semua orang yang dapat memegang aset, beserta departemen, lokasi, dan status kepegawaiannya.',
   },
   accessories: {
     title: 'Aksesori',
@@ -1391,8 +1373,6 @@ const idID: AppResource = {
     new: 'Aksesori baru',
     edit: 'Ubah aksesori',
     empty: 'Belum ada aksesori',
-    description:
-      'Mouse, keyboard, adaptor, dan aksesori lain di stok, serta siapa yang memegangnya.',
   },
   consumables: {
     title: 'Barang habis pakai',
@@ -1400,8 +1380,6 @@ const idID: AppResource = {
     new: 'Barang habis pakai baru',
     edit: 'Ubah barang habis pakai',
     empty: 'Belum ada barang habis pakai',
-    description:
-      'Toner, baterai, dan barang lain yang habis terpakai, beserta jumlah stoknya.',
   },
   components: {
     title: 'Komponen',
@@ -1409,8 +1387,6 @@ const idID: AppResource = {
     new: 'Komponen baru',
     edit: 'Ubah komponen',
     empty: 'Belum ada komponen',
-    description:
-      'Memori, drive, dan suku cadang lain yang terpasang di perangkat atau disimpan di stok.',
   },
   stock: {
     empty: 'Belum ada item stok',
@@ -1517,8 +1493,6 @@ const idID: AppResource = {
     followsProduct: 'Mengikuti produk perangkat lunak',
     annualCostHint:
       'Dihitung: per kursi, harga satuan × total kursi × siklus per tahun; biaya tetap, harga per siklus × siklus per tahun. Menghitung kursi yang dibeli, bukan yang diberikan',
-    description:
-      'Lisensi perangkat lunak dan langganan, beserta kursi, pemegang, dan tanggal perpanjangannya.',
   },
   devices: {
     cardAssignedTo: 'Diserahkan kepada {{name}}',
@@ -1603,8 +1577,6 @@ const idID: AppResource = {
       createdThisMonth: 'Ditambahkan bulan ini',
       createdCaption: '{{disposed}} dihapus bulan ini',
     },
-    description:
-      'Semua laptop, ponsel, dan perangkat lain milik organisasi, beserta pemegang dan statusnya.',
   },
   deviceActions: {
     requestDisposal: 'Ajukan penghapusan',
@@ -1883,8 +1855,6 @@ const idID: AppResource = {
     nothingGenerated: 'Belum ada yang diterima',
     readingDocument: 'Membaca “{{file}}”…',
     readDocumentFailed: 'Tidak dapat membacanya; coba lagi',
-    description:
-      'Permintaan dan pesanan pembelian, dari persetujuan hingga penerimaan.',
   },
   image: {
     dropHint: 'atau seret gambar ke sini',
@@ -3062,8 +3032,6 @@ const idID: AppResource = {
         'Menunggu penghapusan: perangkat tidak dapat diserahkan lagi sampai dihapus',
       dispose: 'Jadikan menunggu penghapusan',
     },
-    description:
-      'Perangkat yang dikirim untuk diperbaiki, beserta penawaran harga, kemajuan, dan tanggal kembalinya.',
   },
   audits: {
     transitions: {
@@ -3112,8 +3080,6 @@ const idID: AppResource = {
     addUnregistered: 'Tambah perangkat tak terdaftar',
     addUnregisteredDescription:
       'Catat sesuatu yang ditemukan di lokasi tetapi tidak memiliki catatan perangkat.',
-    description:
-      'Stock opname yang mencocokkan barang yang benar-benar ada dengan catatan.',
   },
   disposals: {
     keepOneDevice: 'Penghapusan harus memiliki setidaknya satu perangkat',
@@ -3179,8 +3145,6 @@ const idID: AppResource = {
       reject: 'Tolak',
       execute: 'Laksanakan',
     },
-    description:
-      'Aset yang dipensiunkan, dijual, disumbangkan, atau didaur ulang, dan catatan setiap penghapusan.',
   },
   lifecycle: {
     diagram: 'Diagram alur',
@@ -3215,8 +3179,6 @@ const idID: AppResource = {
     ageYears: '{{bucket}} thn',
     ageUnknown: 'Tidak diketahui',
     title: 'Laporan',
-    description:
-      'Laporan siap pakai untuk periode dan cakupan yang dipilih; setiap tabel dapat diekspor sebagai CSV.',
     exportCsv: 'Ekspor CSV',
     from: 'Dari',
     to: 'Sampai',

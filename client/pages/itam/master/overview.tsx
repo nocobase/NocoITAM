@@ -181,10 +181,7 @@ export default function MasterDataOverviewPage(): ReactElement {
 
   return (
     <Page>
-      <PageHeader
-        title={t('masterData.overviewTitle')}
-        description={t('masterData.overviewDescription')}
-      />
+      <PageHeader title={t('masterData.overviewTitle')} />
       {/* Laid out by the page's own width (`Page` is a container), not the
           window's: the assistant's panel narrows the page (2026-10-20). */}
       <div className='grid gap-6 @4xl:grid-cols-2'>

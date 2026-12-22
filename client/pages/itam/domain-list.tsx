@@ -402,7 +402,6 @@ function DomainList({
   const renderHeader = () => (
     <PageHeader
       title={t(`${domain.i18n}.title`)}
-      description={t(`${domain.i18n}.description`)}
       total={(layout === 'board' ? boardTotal : list).data?.total}
       actions={
         <>

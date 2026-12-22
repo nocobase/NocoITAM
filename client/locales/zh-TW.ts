@@ -135,7 +135,6 @@ const zhTW: AppResource = {
     rowManufacturer: '製造商',
     assigneeHeader: '分配對象',
     assigneeDevice: '設備 (機櫃、備品箱等)',
-    overviewDescription: '資產背後的主資料：資產是什麼、由誰持有、存放在哪裡。',
   },
   common: {
     colon: '：',
@@ -976,7 +975,6 @@ const zhTW: AppResource = {
     new: '建立製造商',
     edit: '編輯製造商',
     empty: '暫無製造商',
-    description: '生產設備、元件和軟體的品牌。',
   },
   onboarding: {
     title: '入職配備',
@@ -1099,7 +1097,6 @@ const zhTW: AppResource = {
       category: '選擇分類',
       softwareProduct: '選擇軟體產品',
     },
-    description: '發給新進員工的標準設備和配件組合。',
   },
   vendors: {
     title: '供應商',
@@ -1107,7 +1104,6 @@ const zhTW: AppResource = {
     new: '建立供應商',
     edit: '編輯供應商',
     empty: '暫無供應商',
-    description: '購買資產和服務的供應商。',
   },
   categories: {
     title: '分類',
@@ -1131,7 +1127,6 @@ const zhTW: AppResource = {
     },
     edit: '編輯分類',
     empty: '暫無分類',
-    description: '為各類資產分組的分類，並設定每類資產要記錄的擴充欄位。',
   },
   models: {
     title: '型號',
@@ -1140,7 +1135,6 @@ const zhTW: AppResource = {
     edit: '編輯型號',
     empty: '暫無型號',
     capture: { context: '建立型號', enrichContext: '補充型號資料' },
-    description: '資產登記所用的產品型號，以及所屬製造商和分類。',
   },
   softwareProducts: {
     title: '軟體產品',
@@ -1149,7 +1143,6 @@ const zhTW: AppResource = {
     edit: '編輯軟體產品',
     empty: '暫無軟體產品',
     capture: { context: '建立軟體產品', enrichContext: '補充軟體產品資料' },
-    description: '購買授權和訂閱所對應的軟體產品。',
   },
   capture: { adjustPlaceholder: '告訴 AI 要修改什麼' },
   documentReading: {
@@ -1219,7 +1212,6 @@ const zhTW: AppResource = {
     newChild: '建立子位置',
     edit: '編輯位置',
     empty: '暫無位置',
-    description: '存放資產和人員辦公的辦公室、房間和庫房。',
   },
   departments: {
     title: '部門',
@@ -1228,7 +1220,6 @@ const zhTW: AppResource = {
     newChild: '建立子部門',
     edit: '編輯部門',
     empty: '暫無部門',
-    description: '組織的部門、成員，以及新進員工到職時領取的配置。',
   },
   people: {
     followsLeaveDate:
@@ -1326,7 +1317,6 @@ const zhTW: AppResource = {
     },
     stockHeld: '配件',
     seats: '授權席位',
-    description: '可以持有資產的所有人，以及部門、位置和在職狀態。',
   },
   accessories: {
     title: '配件',
@@ -1334,7 +1324,6 @@ const zhTW: AppResource = {
     new: '建立配件',
     edit: '編輯配件',
     empty: '暫無配件',
-    description: '庫存中的滑鼠、鍵盤、轉接頭等配件，以及領用人。',
   },
   consumables: {
     title: '耗材',
@@ -1342,7 +1331,6 @@ const zhTW: AppResource = {
     new: '建立耗材',
     edit: '編輯耗材',
     empty: '暫無耗材',
-    description: '碳粉匣、電池等會消耗掉的物品，以及各自的庫存量。',
   },
   components: {
     title: '元件',
@@ -1350,7 +1338,6 @@ const zhTW: AppResource = {
     new: '建立元件',
     edit: '編輯元件',
     empty: '暫無元件',
-    description: '裝在設備中或留在庫存裡的記憶體、硬碟等元件。',
   },
   stock: {
     empty: '尚無庫存品項',
@@ -1454,7 +1441,6 @@ const zhTW: AppResource = {
     followsProduct: '隨軟體產品',
     annualCostHint:
       '系統計算：依席位為 單價 × 總席位 × 每年期數；固定費用為 每期費用 × 每年期數。依購買的席位計算，而非已分配的',
-    description: '軟體授權和訂閱，以及席位、持有人和續約日期。',
   },
   devices: {
     cardAssignedTo: '分配給 {{name}}',
@@ -1537,7 +1523,6 @@ const zhTW: AppResource = {
       createdThisMonth: '本月新增',
       createdCaption: '本月報廢 {{disposed}} 台',
     },
-    description: '組織擁有的筆電、手機等全部設備，以及各自的持有人和狀態。',
   },
   deviceActions: {
     requestDisposal: '建立報廢',
@@ -1789,7 +1774,6 @@ const zhTW: AppResource = {
     nothingGenerated: '尚無入庫記錄',
     readingDocument: '正在讀取「{{file}}」…',
     readDocumentFailed: '讀取失敗，按此重試',
-    description: '採購申請和訂單，從審批到收貨。',
   },
   image: {
     dropHint: '或將圖片拖曳到這裡',
@@ -2835,7 +2819,6 @@ const zhTW: AppResource = {
       disposeHint: '轉為待報廢後設備不再可分配，等待報廢',
       dispose: '轉為待報廢',
     },
-    description: '送修的設備，以及報價、進度和預計返回日期。',
   },
   audits: {
     transitions: {
@@ -2882,7 +2865,6 @@ const zhTW: AppResource = {
     resolve: '處理',
     addUnregistered: '登記帳外設備',
     addUnregisteredDescription: '記錄現場發現但沒有資產檔案的設備',
-    description: '核對實際在庫與帳面記錄的盤點。',
   },
   disposals: {
     keepOneDevice: '報廢單至少要有一台設備',
@@ -2944,7 +2926,6 @@ const zhTW: AppResource = {
       reject: '駁回',
       execute: '執行報廢',
     },
-    description: '正在退役、出售、捐贈或回收的資產，以及每次報廢的記錄。',
   },
   lifecycle: {
     diagram: '流程圖',
@@ -2979,7 +2960,6 @@ const zhTW: AppResource = {
     ageYears: '{{bucket}} 年',
     ageUnknown: '未知',
     title: '報表',
-    description: '依期間與範圍篩選的預設報表；每張表均可匯出 CSV',
     exportCsv: '匯出 CSV',
     from: '開始',
     to: '結束',

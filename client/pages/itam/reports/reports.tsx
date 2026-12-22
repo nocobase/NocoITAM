@@ -86,10 +86,7 @@ export default function ReportsPage(): ReactElement {
 
   return (
     <Page>
-      <PageHeader
-        title={t('reports.title')}
-        description={t('reports.description')}
-      />
+      <PageHeader title={t('reports.title')} />
       <div className='grid gap-6 @3xl:grid-cols-[11rem_minmax(0,1fr)]'>
         {/* A phone chooses from a menu (2026-11-04, as NocoCRM's settings):
             a report is a page opened now and then, and the open one sat off

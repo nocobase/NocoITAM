@@ -137,8 +137,6 @@ const deDE: AppResource = {
     rowManufacturer: 'Hersteller',
     assigneeHeader: 'Zugewiesen an',
     assigneeDevice: 'Gerät (Rack, Ersatzteilbox, …)',
-    overviewDescription:
-      'Die Stammdaten hinter jedem Asset: was es ist, wer es hat und wo es aufbewahrt wird.',
   },
   common: {
     colon: ': ',
@@ -998,7 +996,6 @@ const deDE: AppResource = {
     new: 'Neuer Hersteller',
     edit: 'Hersteller bearbeiten',
     empty: 'Noch keine Hersteller',
-    description: 'Die Marken, die Ihre Geräte, Teile und Software herstellen.',
   },
   onboarding: {
     title: 'Onboarding',
@@ -1138,8 +1135,6 @@ const deDE: AppResource = {
       category: 'Kategorie wählen',
       softwareProduct: 'Softwareprodukt wählen',
     },
-    description:
-      'Standardsätze aus Geräten und Zubehör für neue Mitarbeitende.',
   },
   vendors: {
     title: 'Lieferanten',
@@ -1147,8 +1142,6 @@ const deDE: AppResource = {
     new: 'Neuer Lieferant',
     edit: 'Lieferant bearbeiten',
     empty: 'Noch keine Lieferanten',
-    description:
-      'Die Lieferanten, bei denen Sie Assets und Dienstleistungen kaufen.',
   },
   categories: {
     title: 'Kategorien',
@@ -1173,8 +1166,6 @@ const deDE: AppResource = {
     },
     edit: 'Kategorie bearbeiten',
     empty: 'Noch keine Kategorien',
-    description:
-      'Die Kategorien, die jeden Asset-Typ gliedern und seine zusätzlichen Felder festlegen.',
   },
   models: {
     title: 'Modelle',
@@ -1186,8 +1177,6 @@ const deDE: AppResource = {
       context: 'Neues Modell',
       enrichContext: 'Modelldetails nachschlagen',
     },
-    description:
-      'Die Produktmodelle, unter denen Assets erfasst werden, mit Hersteller und Kategorie.',
   },
   softwareProducts: {
     title: 'Softwareprodukte',
@@ -1199,8 +1188,6 @@ const deDE: AppResource = {
       context: 'Neues Softwareprodukt',
       enrichContext: 'Softwareproduktdetails nachschlagen',
     },
-    description:
-      'Die Softwareprodukte, für die Lizenzen und Abonnements gekauft werden.',
   },
   capture: { adjustPlaceholder: 'Sagen Sie der KI, was sie ändern soll' },
   documentReading: {
@@ -1278,8 +1265,6 @@ const deDE: AppResource = {
     newChild: 'Neuer Unterstandort',
     edit: 'Standort bearbeiten',
     empty: 'Noch keine Standorte',
-    description:
-      'Büros, Räume und Lager, in denen Assets aufbewahrt werden und Personen arbeiten.',
   },
   departments: {
     title: 'Abteilungen',
@@ -1288,8 +1273,6 @@ const deDE: AppResource = {
     newChild: 'Neue Unterabteilung',
     edit: 'Abteilung bearbeiten',
     empty: 'Noch keine Abteilungen',
-    description:
-      'Die Abteilungen der Organisation, ihre Mitglieder und die Pakete für neue Mitarbeitende.',
   },
   people: {
     followsLeaveDate:
@@ -1400,8 +1383,6 @@ const deDE: AppResource = {
     },
     stockHeld: 'Zubehör',
     seats: 'Plätze von Nutzungsrechten',
-    description:
-      'Alle, die Assets halten können, mit Abteilung, Standort und Beschäftigungsstatus.',
   },
   accessories: {
     title: 'Zubehör',
@@ -1409,8 +1390,6 @@ const deDE: AppResource = {
     new: 'Neues Zubehör',
     edit: 'Zubehör bearbeiten',
     empty: 'Noch kein Zubehör',
-    description:
-      'Mäuse, Tastaturen, Adapter und anderes Zubehör auf Lager und wer es erhalten hat.',
   },
   consumables: {
     title: 'Verbrauchsmaterial',
@@ -1418,8 +1397,6 @@ const deDE: AppResource = {
     new: 'Neues Verbrauchsmaterial',
     edit: 'Verbrauchsmaterial bearbeiten',
     empty: 'Noch kein Verbrauchsmaterial',
-    description:
-      'Toner, Batterien und anderes Material, das sich verbraucht, mit seinem Lagerbestand.',
   },
   components: {
     title: 'Komponenten',
@@ -1427,8 +1404,6 @@ const deDE: AppResource = {
     new: 'Neue Komponente',
     edit: 'Komponente bearbeiten',
     empty: 'Noch keine Komponenten',
-    description:
-      'Arbeitsspeicher, Laufwerke und andere Teile, eingebaut in Geräte oder auf Lager.',
   },
   stock: {
     empty: 'Noch keine Bestandsartikel',
@@ -1537,8 +1512,6 @@ const deDE: AppResource = {
     followsProduct: 'Folgt dem Softwareprodukt',
     annualCostHint:
       'Berechnet: pro Platz Stückpreis × Plätze gesamt × Zyklen pro Jahr; pauschal Preis pro Zyklus × Zyklen pro Jahr. Zählt die gekauften, nicht die zugewiesenen Plätze',
-    description:
-      'Softwarelizenzen und Abonnements mit ihren Plätzen, Inhabern und Verlängerungsdaten.',
   },
   devices: {
     cardAssignedTo: 'Zugewiesen an {{name}}',
@@ -1623,8 +1596,6 @@ const deDE: AppResource = {
       createdThisMonth: 'Diesen Monat hinzugefügt',
       createdCaption: '{{disposed}} diesen Monat ausgesondert',
     },
-    description:
-      'Alle Laptops, Telefone und anderen Geräte der Organisation mit Inhaber und Status.',
   },
   deviceActions: {
     requestDisposal: 'Aussonderung beantragen',
@@ -1904,8 +1875,6 @@ const deDE: AppResource = {
     nothingGenerated: 'Noch nichts eingegangen',
     readingDocument: '„{{file}}“ wird gelesen…',
     readDocumentFailed: 'Konnte nicht gelesen werden; versuchen Sie es erneut',
-    description:
-      'Bestellanforderungen und Bestellungen, von der Genehmigung bis zum Wareneingang.',
   },
   image: {
     dropHint: 'oder Bild hier ablegen',
@@ -3090,8 +3059,6 @@ const deDE: AppResource = {
         'Zur Aussonderung vorgemerkt: Das Gerät kann bis zur Aussonderung nicht mehr zugewiesen werden',
       dispose: 'Zur Aussonderung vormerken',
     },
-    description:
-      'Zur Reparatur gegebene Geräte mit Angeboten, Fortschritt und Rückgabedatum.',
   },
   audits: {
     transitions: {
@@ -3141,8 +3108,6 @@ const deDE: AppResource = {
     addUnregistered: 'Nicht erfasstes Gerät hinzufügen',
     addUnregisteredDescription:
       'Etwas vor Ort Gefundenes erfassen, das keinen Gerätedatensatz hat.',
-    description:
-      'Inventuren, die den tatsächlichen Bestand mit den Aufzeichnungen abgleichen.',
   },
   disposals: {
     keepOneDevice: 'Eine Aussonderung behält mindestens ein Gerät',
@@ -3208,8 +3173,6 @@ const deDE: AppResource = {
       reject: 'Ablehnen',
       execute: 'Durchführen',
     },
-    description:
-      'Assets, die ausgemustert, verkauft, gespendet oder recycelt werden, und der Nachweis jeder Aussonderung.',
   },
   lifecycle: {
     diagram: 'Ablaufdiagramm',
@@ -3246,8 +3209,6 @@ const deDE: AppResource = {
     ageYears: '{{bucket}} J.',
     ageUnknown: 'Unbekannt',
     title: 'Berichte',
-    description:
-      'Vordefinierte Berichte über den gewählten Zeitraum und Umfang; jede Tabelle lässt sich als CSV exportieren.',
     exportCsv: 'CSV exportieren',
     from: 'Von',
     to: 'Bis',

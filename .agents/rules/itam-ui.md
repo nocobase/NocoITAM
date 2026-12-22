@@ -316,16 +316,14 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
 
 ## A list page's header says what the page is for
 
-Every list page and the reference data overview show one sentence under
-the title (2026-12-18): a title alone failed the UI baseline's header rule.
-工作台 (the workbench) shows no title on screen, only a screen-reader `h1` (2026-12-21, the
-owner's choice): do not add it back. 站内信 is the in-app plugin's page with
-its own title and sentence, and 待决定 has its title and sentence as
-NocoCRM's (2026-12-22). The generic
-list reads `${domain.i18n}.description`, so a new `DomainConfig` needs that
-key; the overview reads `masterData.overviewDescription`. Write it in all
-twelve locales — `tests/client/itam-page-descriptions.test.ts` fails on a
-missing key or one left in English. Detail pages keep the breadcrumb line
+The asset, business and reference data pages — the lists, the reports and
+the reference data overview — show their title alone, with no sentence under
+it (2026-12-22, the owner's choice, though the UI baseline's header rule asks
+for one; a sentence stood there from 2026-12-18): do not add one back, and a
+new `DomainConfig` needs no `.description` key. 工作台 (the workbench) shows
+no title on screen, only a screen-reader `h1` (2026-12-21, the owner's
+choice). 站内信 is the in-app plugin's page with its own title and sentence,
+and 待决定 has its title and sentence as NocoCRM's (2026-12-22). Detail pages keep the breadcrumb line
 above the title instead.
 
 ## Page width, not window width
