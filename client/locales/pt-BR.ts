@@ -2664,9 +2664,9 @@ const ptBR: AppResource = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Configuração do negócio' },
     itamModule: {
-      title: 'Configurações da gestão de ativos',
+      title: 'Configurações de negócios',
       description:
-        'Numeração, limites de lembrete, sincronização de dispositivos, fluxos de aprovação e recebimento por nota de entrega.',
+        'Adapte o sistema à forma de trabalhar da sua empresa. As alterações valem para todos.',
     },
     deviceSyncRules: {
       title: 'Regras de revisão',
@@ -2818,7 +2818,7 @@ const ptBR: AppResource = {
       conflict:
         'Outra pessoa alterou esta configuração nesse meio-tempo e a versão mais recente foi carregada. Suas alterações foram mantidas; salve novamente para substituí-la.',
       noApprovers:
-        'Ninguém pode ser escolhido como aprovador, então não é possível enviar por enquanto. Peça a um administrador para verificar os aprovadores em Configurações do sistema → Configurações da gestão de ativos → Fluxos, ou a permissão de aprovação nos conjuntos de permissões.',
+        'Ninguém pode ser escolhido como aprovador, então não é possível enviar por enquanto. Peça a um administrador para verificar os aprovadores em Configurações do sistema → Configurações de negócios → Fluxos, ou a permissão de aprovação nos conjuntos de permissões.',
     },
     receiptAgent: {
       title: 'Recebimento por notas de entrega',
@@ -2865,12 +2865,16 @@ const ptBR: AppResource = {
       idleDays: 'Limite de estoque ocioso',
       auditDays: 'Limite de inventário atrasado',
       title: 'Limites de lembrete',
-      description:
-        'Dias e proporções usados pela camada de regras e pelas estatísticas.',
       idleSeatRatio: 'Proporção de assentos ociosos',
       defaultStockMinimum: 'Estoque mínimo padrão',
       onboardingPrepDays: 'Dias para preparar o dispositivo de um admitido',
       purchaseLeadDays: 'Prazo de compra (dias)',
+    },
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: 'Lembretes de vencimento',
+      usage: 'Ociosidade, inventário e estoque',
+      onboarding: 'Integração e compras',
     },
     thresholdHints: {
       warrantyDays:
@@ -2892,8 +2896,6 @@ const ptBR: AppResource = {
         'Dias entre o pedido e a chegada; uma falta para um admitido deve ser pedida com essa antecedência em relação à data em que precisa estar pronta',
     },
     pageTitle: 'Configurações do sistema',
-    description:
-      'Numeração, limites e automação do sistema de gestão de ativos.',
     saved: 'Salvo',
     general: {
       title: 'Geral',

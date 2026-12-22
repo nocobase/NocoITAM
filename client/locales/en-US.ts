@@ -2686,9 +2686,9 @@ const messages = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Business configuration' },
     itamModule: {
-      title: 'Asset management settings',
+      title: 'Business settings',
       description:
-        'Numbering, reminders, device sync, approval flows and receiving by delivery note.',
+        'Adapt the system to how your company works. Changes apply to everyone.',
     },
     deviceSyncRules: {
       title: 'Review rules',
@@ -2839,7 +2839,7 @@ const messages = {
       conflict:
         'Someone else changed this setting meanwhile and the latest version is loaded. Your changes are kept; save again to replace it.',
       noApprovers:
-        'Nobody can be chosen as the approver, so it cannot be submitted for now. Ask an administrator to check the approvers under System settings → Asset management settings → Flows, or the approval in the permission sets.',
+        'Nobody can be chosen as the approver, so it cannot be submitted for now. Ask an administrator to check the approvers under System settings → Business settings → Flows, or the approval in the permission sets.',
     },
     receiptAgent: {
       title: 'Receiving from delivery notes',
@@ -2885,7 +2885,6 @@ const messages = {
       idleDays: 'Idle stock threshold',
       auditDays: 'Audit overdue threshold',
       title: 'Reminder thresholds',
-      description: 'Days and ratios the rule layer and the statistics use.',
       idleSeatRatio: 'Idle seat ratio',
       defaultStockMinimum: 'Default stock minimum',
       onboardingPrepDays: 'Days to ready a joiner’s device',
@@ -2893,6 +2892,12 @@ const messages = {
     },
     // A threshold's name rarely says what the number decides, so each one
     // gets a line.
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: 'Expiry reminders',
+      usage: 'Idle, stocktake and stock',
+      onboarding: 'Onboarding and purchasing',
+    },
     thresholdHints: {
       warrantyDays: 'Start warning this many days before a warranty ends',
       maintenanceExpiryDays:
@@ -2910,8 +2915,6 @@ const messages = {
         'Days from ordering to arrival; a joiner’s shortage is to be ordered this long before it must be made ready',
     },
     pageTitle: 'System settings',
-    description:
-      'Numbering, thresholds and automation for the asset management system.',
     saved: 'Saved',
     general: {
       title: 'General',

@@ -14,7 +14,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useItamSettings, type ItamSettings } from '@/lib/itam/api';
 
-import { NumberField, SettingsCard } from './settings-parts';
+import { SettingsCard } from './settings-parts';
 import { useSave } from './use-settings-save';
 import { SettingsModulePage } from '../../settings/settings-module-page.js';
 
@@ -29,24 +29,20 @@ const MOVED: Readonly<Record<string, string>> = {
 };
 
 /**
- * 设置 → 通用: ITAM's own settings documents, one card under another, each
- * saved by its own button (after NocoCRM's General tab, 2026-10-16). MDM,
- * receiving by delivery document have tabs of their own.
+ * 设置 → 通用: the basics and what Asset Steward does in the background, each
+ * card saved by its own button (after NocoCRM's General tab, 2026-10-16).
+ * 提醒阈值 and 编号规则 are tabs of their own since 2026-12-22.
  */
 export default function ItamSettingsPage(): ReactElement {
-  const { t } = useTranslation();
   const settings = useItamSettings();
   const [params] = useSearchParams();
   const moved = MOVED[params.get('tab') ?? ''];
   if (moved) return <Navigate to={moved} replace />;
   return (
-    <SettingsModulePage description={t('settings.description')}>
+    <SettingsModulePage>
       {settings.data ? (
-        // At a readable width.
-        <div className='flex max-w-4xl flex-col gap-6'>
+        <div className='flex flex-col gap-6'>
           <GeneralCard value={settings.data.general} />
-          <ThresholdsCard value={settings.data.thresholds} />
-          <NumberingCard value={settings.data.numbering} />
           <AiCard value={settings.data.ai} />
         </div>
       ) : null}
@@ -119,138 +115,6 @@ function GeneralCard({
             {t('settings.general.aiLanguageHint')}
           </p>
         </div>
-      </div>
-    </SettingsCard>
-  );
-}
-
-function ThresholdsCard({
-  value,
-}: {
-  readonly value: ItamSettings['thresholds'];
-}): ReactElement {
-  const { t } = useTranslation();
-  const save = useSave('thresholds');
-  const [draft, setDraft] = useState(value);
-  const keys = Object.keys(value) as (keyof ItamSettings['thresholds'])[];
-  return (
-    <SettingsCard
-      title={t('settings.thresholds.title')}
-      description={t('settings.thresholds.description')}
-      onSave={() => save.mutate(draft)}
-      saving={save.isPending}
-      error={save.error}
-      saved={save.isSuccess}
-    >
-      <div className='grid gap-3 sm:grid-cols-2'>
-        {keys.map((key) =>
-          // The idle ratio is stored as a fraction and edited as a
-          // percentage (2026-10-28): 30 %, not 0.3.
-          key === 'idleSeatRatio' ? (
-            <NumberField
-              key={key}
-              id={`threshold-${key}`}
-              label={t(`settings.thresholds.${key}`)}
-              hint={t(`settings.thresholdHints.${key}`, { defaultValue: '' })}
-              value={Math.round(draft[key] * 100)}
-              step={5}
-              unit='%'
-              onChange={(next) => setDraft({ ...draft, [key]: next / 100 })}
-            />
-          ) : (
-            <NumberField
-              key={key}
-              id={`threshold-${key}`}
-              label={t(`settings.thresholds.${key}`)}
-              hint={t(`settings.thresholdHints.${key}`, { defaultValue: '' })}
-              value={draft[key]}
-              onChange={(next) => setDraft({ ...draft, [key]: next })}
-            />
-          ),
-        )}
-      </div>
-    </SettingsCard>
-  );
-}
-
-function NumberingCard({
-  value,
-}: {
-  readonly value: ItamSettings['numbering'];
-}): ReactElement {
-  const { t } = useTranslation();
-  const save = useSave('numbering');
-  const [draft, setDraft] = useState(value);
-  return (
-    <SettingsCard
-      title={t('settings.numbering.title')}
-      description={t('settings.numbering.description')}
-      onSave={() => save.mutate(draft)}
-      saving={save.isPending}
-      error={save.error}
-      saved={save.isSuccess}
-    >
-      <div className='space-y-3'>
-        {Object.entries(draft).map(([kind, rule]) => (
-          <div
-            key={kind}
-            className='grid items-end gap-2 sm:grid-cols-[8rem_1fr_5rem_5rem]'
-          >
-            <span className='text-sm font-medium'>
-              {t(`settings.numbering.kinds.${kind}`)}
-            </span>
-            <div className='grid gap-1'>
-              <Label htmlFor={`numbering-${kind}-prefix`} className='text-xs'>
-                {t('settings.numbering.prefix')}
-              </Label>
-              <Input
-                id={`numbering-${kind}-prefix`}
-                value={rule.prefix}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    [kind]: { ...rule, prefix: event.target.value },
-                  })
-                }
-              />
-            </div>
-            <div className='grid gap-1'>
-              <Label htmlFor={`numbering-${kind}-width`} className='text-xs'>
-                {t('settings.numbering.width')}
-              </Label>
-              <Input
-                id={`numbering-${kind}-width`}
-                type='number'
-                min={1}
-                max={12}
-                value={rule.width}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    [kind]: { ...rule, width: Number(event.target.value) },
-                  })
-                }
-              />
-            </div>
-            <div className='grid gap-1'>
-              <Label htmlFor={`numbering-${kind}-start`} className='text-xs'>
-                {t('settings.numbering.start')}
-              </Label>
-              <Input
-                id={`numbering-${kind}-start`}
-                type='number'
-                min={1}
-                value={rule.start}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    [kind]: { ...rule, start: Number(event.target.value) },
-                  })
-                }
-              />
-            </div>
-          </div>
-        ))}
       </div>
     </SettingsCard>
   );

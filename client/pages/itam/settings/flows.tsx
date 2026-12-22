@@ -168,7 +168,6 @@ export default function FlowsSettingsPage(): ReactElement {
             { replace: true },
           )
         }
-        className='max-w-4xl'
       >
         <TabsList>
           {FLOWS.map((flow) => (

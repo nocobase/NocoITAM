@@ -348,14 +348,20 @@ describe('ITAM settings', () => {
   it('keeps the URLs and grant of its tabs', () => {
     const resolved = routes();
     expect(
-      ['itam-settings', 'itam-settings-mdm', 'itam-settings-flows'].map(
-        (name) => {
-          const route = find(resolved, name);
-          return [route.path, route.authz];
-        },
-      ),
+      [
+        'itam-settings',
+        'itam-settings-reminders',
+        'itam-settings-numbering',
+        'itam-settings-mdm',
+        'itam-settings-flows',
+      ].map((name) => {
+        const route = find(resolved, name);
+        return [route.path, route.authz];
+      }),
     ).toEqual([
       ['/settings/itam', ITAM_SETTINGS],
+      ['/settings/reminders', ITAM_SETTINGS],
+      ['/settings/numbering', ITAM_SETTINGS],
       ['/settings/mdm', ITAM_SETTINGS],
       ['/settings/flows', ITAM_SETTINGS],
     ]);
@@ -374,7 +380,7 @@ describe('ITAM settings', () => {
       ),
     ).toEqual([
       'systemSettings.settingsBusiness',
-      [['itamSettings', '/settings/mdm']],
+      [['itamSettings', '/settings/reminders']],
     ]);
   });
 });

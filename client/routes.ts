@@ -14,7 +14,6 @@ import {
 } from '@nocobase/app-client/plugins';
 import {
   AppWindow,
-  Boxes,
   Bot,
   BarChart3,
   Briefcase,
@@ -717,7 +716,7 @@ const ITAM_SETTINGS_GRANT = {
  * name, its /settings/... address and its grant, so stored grants, links and
  * bookmarks are unchanged. Application change: ITAM's own category, 业务配置
  * (`settingsBusiness`), comes first, before the built-in 账号与权限 (100), as
- * NocoCRM's does; ITAM's four configuration pages are one module, their tabs
+ * NocoCRM's does; ITAM's configuration pages are one module, their tabs
  * (`SettingsModulePage`), and the demo data sits beside them. Users, Roles
  * and permissions, API keys, Notifications and Schedules are the plugins' own
  * pages since this upgrade, in the built-in categories.
@@ -736,7 +735,7 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     navigation: {
       title: 'settings.itamModule.title',
       description: 'settings.itamModule.description',
-      icon: Boxes,
+      icon: Briefcase,
     },
     breadcrumb: { title: 'settings.itamModule.title' },
     children: [
@@ -748,6 +747,24 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
         navigation: { title: 'navigation.settingsGeneral' },
         breadcrumb: { title: 'navigation.settingsGeneral' },
         componentLoader: () => import('./pages/itam/settings/itam-settings.js'),
+      },
+      {
+        name: 'itam-settings-reminders',
+        path: '/reminders',
+        auth: 'required',
+        authz: ITAM_SETTINGS_GRANT,
+        navigation: { title: 'settings.thresholds.title' },
+        breadcrumb: { title: 'settings.thresholds.title' },
+        componentLoader: () => import('./pages/itam/settings/reminders.js'),
+      },
+      {
+        name: 'itam-settings-numbering',
+        path: '/numbering',
+        auth: 'required',
+        authz: ITAM_SETTINGS_GRANT,
+        navigation: { title: 'settings.numbering.title' },
+        breadcrumb: { title: 'settings.numbering.title' },
+        componentLoader: () => import('./pages/itam/settings/numbering.js'),
       },
       {
         name: 'itam-settings-mdm',

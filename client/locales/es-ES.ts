@@ -2676,9 +2676,9 @@ const esES: AppResource = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Configuración del negocio' },
     itamModule: {
-      title: 'Configuración de la gestión de activos',
+      title: 'Ajustes del negocio',
       description:
-        'Numeración, recordatorios, sincronización de dispositivos, flujos de aprobación y recepción desde albaranes.',
+        'Adapte el sistema a la forma de trabajar de su empresa. Los cambios se aplican a todos.',
     },
     deviceSyncRules: {
       title: 'Reglas de revisión',
@@ -2832,7 +2832,7 @@ const esES: AppResource = {
       conflict:
         'Otra persona ha cambiado esta configuración mientras tanto y se ha cargado la última versión. Sus cambios se conservan; guarde de nuevo para sustituirla.',
       noApprovers:
-        'No se puede elegir a nadie como aprobador, por lo que por ahora no se puede enviar. Pida a un administrador que revise los aprobadores en Configuración del sistema → Configuración de la gestión de activos → Flujos, o el permiso de aprobación en los conjuntos de permisos.',
+        'No se puede elegir a nadie como aprobador, por lo que por ahora no se puede enviar. Pida a un administrador que revise los aprobadores en Configuración del sistema → Ajustes del negocio → Flujos, o el permiso de aprobación en los conjuntos de permisos.',
     },
     receiptAgent: {
       title: 'Recepción desde albaranes',
@@ -2880,13 +2880,17 @@ const esES: AppResource = {
       idleDays: 'Umbral de existencias sin uso',
       auditDays: 'Umbral de inventario vencido',
       title: 'Umbrales de recordatorio',
-      description:
-        'Días y proporciones que usan la capa de reglas y las estadísticas.',
       idleSeatRatio: 'Proporción de puestos sin uso',
       defaultStockMinimum: 'Mínimo de existencias predeterminado',
       onboardingPrepDays:
         'Días para preparar el dispositivo de una incorporación',
       purchaseLeadDays: 'Plazo de compra (días)',
+    },
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: 'Avisos de vencimiento',
+      usage: 'Inactividad, inventario y existencias',
+      onboarding: 'Incorporación y compras',
     },
     thresholdHints: {
       warrantyDays:
@@ -2909,8 +2913,6 @@ const esES: AppResource = {
         'Días desde el pedido hasta la llegada; lo que le falta a una incorporación debe pedirse con esta antelación respecto a cuando debe estar listo',
     },
     pageTitle: 'Configuración del sistema',
-    description:
-      'Numeración, umbrales y automatización del sistema de gestión de activos.',
     saved: 'Guardado',
     general: {
       title: 'General',

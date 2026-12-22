@@ -2624,9 +2624,9 @@ const viVN: AppResource = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Cấu hình nghiệp vụ' },
     itamModule: {
-      title: 'Cài đặt quản lý tài sản',
+      title: 'Cài đặt nghiệp vụ',
       description:
-        'Quy tắc đánh số, ngưỡng nhắc nhở, đồng bộ thiết bị, quy trình phê duyệt và nhận hàng từ phiếu giao hàng.',
+        'Điều chỉnh hệ thống theo cách làm việc của công ty. Thay đổi áp dụng cho mọi người.',
     },
     deviceSyncRules: {
       title: 'Quy tắc rà soát',
@@ -2777,7 +2777,7 @@ const viVN: AppResource = {
       conflict:
         'Người khác đã thay đổi cài đặt này trong lúc bạn sửa và phiên bản mới nhất đã được tải. Các thay đổi của bạn vẫn được giữ; hãy lưu lại để ghi đè.',
       noApprovers:
-        'Không có ai có thể được chọn làm người phê duyệt nên tạm thời không thể gửi. Hãy nhờ quản trị viên kiểm tra người phê duyệt tại Cài đặt hệ thống → Cài đặt quản lý tài sản → Quy trình, hoặc quyền phê duyệt trong bộ quyền.',
+        'Không có ai có thể được chọn làm người phê duyệt nên tạm thời không thể gửi. Hãy nhờ quản trị viên kiểm tra người phê duyệt tại Cài đặt hệ thống → Cài đặt nghiệp vụ → Quy trình, hoặc quyền phê duyệt trong bộ quyền.',
     },
     receiptAgent: {
       title: 'Nhận hàng từ phiếu giao hàng',
@@ -2823,11 +2823,16 @@ const viVN: AppResource = {
       idleDays: 'Ngưỡng tồn kho nhàn rỗi',
       auditDays: 'Ngưỡng quá hạn kiểm kê',
       title: 'Ngưỡng nhắc nhở',
-      description: 'Số ngày và tỷ lệ mà lớp quy tắc và thống kê sử dụng.',
       idleSeatRatio: 'Tỷ lệ suất nhàn rỗi',
       defaultStockMinimum: 'Tồn kho tối thiểu mặc định',
       onboardingPrepDays: 'Số ngày chuẩn bị thiết bị cho nhân viên mới',
       purchaseLeadDays: 'Thời gian chờ mua hàng (ngày)',
+    },
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: 'Nhắc nhở hết hạn',
+      usage: 'Nhàn rỗi, kiểm kê và tồn kho',
+      onboarding: 'Tiếp nhận nhân viên và mua hàng',
     },
     thresholdHints: {
       warrantyDays: 'Bắt đầu cảnh báo trước khi hết bảo hành số ngày này',
@@ -2847,7 +2852,6 @@ const viVN: AppResource = {
         'Số ngày từ lúc đặt hàng đến lúc hàng về; phần thiếu cho nhân viên mới cần được đặt trước thời điểm phải sẵn sàng ít nhất số ngày này',
     },
     pageTitle: 'Cài đặt hệ thống',
-    description: 'Đánh số, ngưỡng và tự động hóa cho hệ thống quản lý tài sản.',
     saved: 'Đã lưu',
     general: {
       title: 'Chung',

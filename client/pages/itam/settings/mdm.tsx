@@ -16,7 +16,7 @@ export default function MdmSettingsPage(): ReactElement {
   const settings = useItamSettings();
   return (
     <SettingsModulePage>
-      <div className='flex max-w-4xl flex-col gap-4'>
+      <div className='flex flex-col gap-4'>
         <DeviceSyncCard />
         {settings.data ? (
           <DeviceSyncRulesCard value={settings.data.deviceSync} />

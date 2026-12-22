@@ -2655,9 +2655,9 @@ const idID: AppResource = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Konfigurasi bisnis' },
     itamModule: {
-      title: 'Pengaturan manajemen aset',
+      title: 'Pengaturan bisnis',
       description:
-        'Aturan penomoran, ambang pengingat, sinkronisasi perangkat, alur persetujuan, dan penerimaan dari surat jalan.',
+        'Sesuaikan sistem dengan cara kerja perusahaan Anda. Perubahan berlaku untuk semua orang.',
     },
     deviceSyncRules: {
       title: 'Aturan tinjauan',
@@ -2807,7 +2807,7 @@ const idID: AppResource = {
       conflict:
         'Orang lain mengubah pengaturan ini sementara itu dan versi terbaru telah dimuat. Perubahan Anda tetap ada; simpan lagi untuk menggantinya.',
       noApprovers:
-        'Tidak ada yang dapat dipilih sebagai penyetuju, sehingga untuk sementara tidak dapat diajukan. Minta administrator memeriksa penyetuju di Pengaturan sistem → Pengaturan manajemen aset → Alur, atau wewenang persetujuan di set izin.',
+        'Tidak ada yang dapat dipilih sebagai penyetuju, sehingga untuk sementara tidak dapat diajukan. Minta administrator memeriksa penyetuju di Pengaturan sistem → Pengaturan bisnis → Alur, atau wewenang persetujuan di set izin.',
     },
     receiptAgent: {
       title: 'Penerimaan dari surat jalan',
@@ -2855,12 +2855,16 @@ const idID: AppResource = {
       idleDays: 'Ambang stok menganggur',
       auditDays: 'Ambang keterlambatan stock opname',
       title: 'Ambang pengingat',
-      description:
-        'Jumlah hari dan rasio yang digunakan lapisan aturan dan statistik.',
       idleSeatRatio: 'Rasio kursi menganggur',
       defaultStockMinimum: 'Stok minimum bawaan',
       onboardingPrepDays: 'Hari untuk menyiapkan perangkat karyawan baru',
       purchaseLeadDays: 'Waktu tunggu pembelian (hari)',
+    },
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: 'Pengingat kedaluwarsa',
+      usage: 'Menganggur, stok opname, dan stok',
+      onboarding: 'Orientasi dan pembelian',
     },
     thresholdHints: {
       warrantyDays: 'Mulai memperingatkan sekian hari sebelum garansi berakhir',
@@ -2880,8 +2884,6 @@ const idID: AppResource = {
         'Hari dari pemesanan hingga tiba; kekurangan untuk karyawan baru harus dipesan sekian hari sebelum harus siap',
     },
     pageTitle: 'Pengaturan sistem',
-    description:
-      'Penomoran, ambang batas, dan otomatisasi untuk sistem manajemen aset.',
     saved: 'Tersimpan',
     general: {
       title: 'Umum',

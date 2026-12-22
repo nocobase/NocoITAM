@@ -13,13 +13,17 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   `client/lib/itam/api.ts` rather than Refine data hooks.
 - 设置 is the template's **System settings** (template 2.0.0-beta.13;
   its settings home of cards from 1.0.0-beta.92, one page of tabs from
-  2026-10-16): 资产管理设置 is ITAM's module in its own category 业务配置,
-  its tabs 通用 (`/settings/itam`: 基本设置, 提醒阈值, 编号规则 and AI 助手,
-  one card under another, each saved by its own button), MDM and 流程
+  2026-10-16): 业务设置 (资产管理设置 until
+  2026-12-22) is ITAM's module in its own category 业务配置,
+  its tabs 通用 (`/settings/itam`: 基本设置 and AI 助手, one card under
+  another, each saved by its own button), 提醒阈值 (`/settings/reminders`, a card per
+  group, each saving only its own numbers) and 编号规则 (`/settings/numbering`), both split from
+  通用 on 2026-12-22, MDM and 流程
   (按送货单入库 went to the Agents page's 表单整理 on 2026-12-11), each a route of its own framed by `SettingsModulePage`, and,
   on a Demo Mode deployment, 演示数据 beside it (see
   [conventions](itam-conventions.md)). ITAM's tabs all check the page grant
-  `itam-settings`, so no stored grant changed. A link written for the old
+  `itam-settings`, so no stored grant changed. They take the full page width
+  like every other settings page (2026-12-22). A link written for the old
   `?tab=` still lands (`MOVED` in `itam-settings.tsx`).
 - 用户 and 角色 are **the plugins' pages**, unchanged (template 3.0.0-beta.11,
   2026-12-21). ITAM had its own Users list until then, for inviting, resetting

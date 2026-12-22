@@ -2632,11 +2632,11 @@ const jaJP: AppResource = {
   settings: {
     ...systemJaJP.settings,
     // ITAM's own settings category (client/routes.ts).
-    categories: { business: '業務設定' },
+    categories: { business: '業務構成' },
     itamModule: {
-      title: '資産管理の設定',
+      title: '業務設定',
       description:
-        '採番ルール、通知のしきい値、デバイス同期、承認フロー、納品書からの入荷。',
+        '会社の運用に合わせてシステムを調整します。変更は全員に適用されます。',
     },
     deviceSyncRules: {
       title: '照合ルール',
@@ -2786,7 +2786,7 @@ const jaJP: AppResource = {
       conflict:
         'ほかの人がこの設定を変更したため、最新のバージョンを読み込みました。あなたの変更は残っているので、確認してもう一度保存してください。',
       noApprovers:
-        '承認者として選べる人がいないため、現在は承認を申請できません。管理者に「システム設定 → 資産管理の設定 → フロー」の承認者、または権限セットの承認権限を確認するよう依頼してください。',
+        '承認者として選べる人がいないため、現在は承認を申請できません。管理者に「システム設定 → 業務設定 → フロー」の承認者、または権限セットの承認権限を確認するよう依頼してください。',
     },
     receiptAgent: {
       title: '納品書からの入荷',
@@ -2832,11 +2832,16 @@ const jaJP: AppResource = {
       idleDays: '未使用とみなす日数',
       auditDays: '棚卸期限超過とみなす日数',
       title: '通知のしきい値',
-      description: 'ルールと統計で使用する日数と比率',
       idleSeatRatio: '未使用シートの比率',
       defaultStockMinimum: '最低在庫数の既定値',
       onboardingPrepDays: '入社者のデバイス準備日数',
       purchaseLeadDays: '調達リードタイム (日)',
+    },
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: '期限の通知',
+      usage: '遊休・棚卸・在庫',
+      onboarding: '入社と調達',
     },
     thresholdHints: {
       warrantyDays: '保証終了のこの日数前から通知します',
@@ -2856,7 +2861,6 @@ const jaJP: AppResource = {
         '発注から入荷までの日数。入社準備の不足品の発注期限はこの日数から逆算します',
     },
     pageTitle: 'システム設定',
-    description: '資産管理システムの採番ルール、通知のしきい値、自動化',
     saved: '保存しました',
     general: {
       title: '一般',

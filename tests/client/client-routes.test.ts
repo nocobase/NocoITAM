@@ -92,9 +92,11 @@ describe('app client routes', () => {
       'agent-work',
       // 系统设置 (template 2.0.0-beta.13): the home checks nothing, opening
       // the first page its viewer may open. 业务配置 first (ITAM's order,
-      // 2026-11-10): ITAM's three tabs, the grant its settings always had.
+      // 2026-11-10): ITAM's five tabs, the grant its settings always had.
       // 报废流程 (2026-10-18) is one of them. The demo data has a page on a
       // Demo Mode deployment only (2026-12-09), behind the plugin's grant.
+      'itam-settings',
+      'itam-settings',
       'itam-settings',
       'itam-settings',
       'itam-settings',

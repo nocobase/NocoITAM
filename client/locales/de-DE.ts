@@ -2678,9 +2678,9 @@ const deDE: AppResource = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Geschäftskonfiguration' },
     itamModule: {
-      title: 'Einstellungen des Asset-Managements',
+      title: 'Geschäftseinstellungen',
       description:
-        'Nummernkreise, Erinnerungsschwellen, Gerätesynchronisierung, Freigabeabläufe und Wareneingang per Lieferschein.',
+        'Passen Sie das System an die Arbeitsweise Ihres Unternehmens an. Änderungen gelten für alle.',
     },
     deviceSyncRules: {
       title: 'Prüfregeln',
@@ -2832,7 +2832,7 @@ const deDE: AppResource = {
       conflict:
         'Jemand anderes hat diese Einstellung inzwischen geändert, die neueste Version wurde geladen. Ihre Änderungen bleiben erhalten; speichern Sie erneut, um sie zu ersetzen.',
       noApprovers:
-        'Niemand kann als freigebende Person gewählt werden, daher kann derzeit nichts eingereicht werden. Bitten Sie eine Administration, die Freigebenden unter Systemeinstellungen → Einstellungen des Asset-Managements → Abläufe oder die Freigabe in den Berechtigungssätzen zu prüfen.',
+        'Niemand kann als freigebende Person gewählt werden, daher kann derzeit nichts eingereicht werden. Bitten Sie eine Administration, die Freigebenden unter Systemeinstellungen → Geschäftseinstellungen → Abläufe oder die Freigabe in den Berechtigungssätzen zu prüfen.',
     },
     receiptAgent: {
       title: 'Wareneingang per Lieferschein',
@@ -2880,11 +2880,16 @@ const deDE: AppResource = {
       idleDays: 'Schwelle für ungenutzten Bestand',
       auditDays: 'Schwelle für überfällige Inventur',
       title: 'Erinnerungsschwellen',
-      description: 'Tage und Quoten, die Regelebene und Statistiken verwenden.',
       idleSeatRatio: 'Quote ungenutzter Plätze',
       defaultStockMinimum: 'Standard-Mindestbestand',
       onboardingPrepDays: 'Tage zur Vorbereitung eines Geräts für Neue',
       purchaseLeadDays: 'Beschaffungsvorlauf (Tage)',
+    },
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: 'Ablauferinnerungen',
+      usage: 'Leerstand, Inventur und Bestand',
+      onboarding: 'Onboarding und Beschaffung',
     },
     thresholdHints: {
       warrantyDays: 'So viele Tage vor Garantieende beginnt die Warnung',
@@ -2905,8 +2910,6 @@ const deDE: AppResource = {
         'Tage von der Bestellung bis zur Lieferung; ein Fehlbedarf für Neue ist so lange vor dem Bereitstellungstermin zu bestellen',
     },
     pageTitle: 'Systemeinstellungen',
-    description:
-      'Nummerierung, Schwellen und Automatisierung für das Asset-Management-System.',
     saved: 'Gespeichert',
     general: {
       title: 'Allgemein',

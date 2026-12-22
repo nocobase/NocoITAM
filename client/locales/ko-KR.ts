@@ -2608,9 +2608,9 @@ const koKR: AppResource = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: '업무 구성' },
     itamModule: {
-      title: '자산 관리 설정',
+      title: '업무 설정',
       description:
-        '번호 규칙, 알림 기준값, 기기 동기화, 승인 흐름, 납품서로 입고.',
+        '회사의 운영 방식에 맞게 시스템을 조정합니다. 변경 사항은 모든 사용자에게 적용됩니다.',
     },
     deviceSyncRules: {
       title: '검토 규칙',
@@ -2760,7 +2760,7 @@ const koKR: AppResource = {
       conflict:
         '그 사이에 다른 사람이 이 설정을 변경하여 최신 버전을 불러왔습니다. 변경 내용은 유지되어 있으니 다시 저장하면 덮어씁니다.',
       noApprovers:
-        '승인자로 선택할 수 있는 사람이 없어 지금은 제출할 수 없습니다. 관리자에게 시스템 설정 → 자산 관리 설정 → 흐름의 승인자 또는 권한 세트의 승인 권한을 확인해 달라고 요청하십시오.',
+        '승인자로 선택할 수 있는 사람이 없어 지금은 제출할 수 없습니다. 관리자에게 시스템 설정 → 업무 설정 → 흐름의 승인자 또는 권한 세트의 승인 권한을 확인해 달라고 요청하십시오.',
     },
     receiptAgent: {
       title: '납품서로 입고',
@@ -2806,7 +2806,6 @@ const koKR: AppResource = {
       idleDays: '유휴 재고 기준',
       auditDays: '실사 기한 초과 기준',
       title: '알림 기준값',
-      description: '규칙과 통계에서 사용하는 일수와 비율입니다.',
       idleSeatRatio: '유휴 시트 비율',
       defaultStockMinimum: '기본 최소 재고',
       onboardingPrepDays: '입사자 기기 준비 일수',
@@ -2814,6 +2813,12 @@ const koKR: AppResource = {
     },
     // A threshold's name rarely says what the number decides, so each one
     // gets a line.
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: '만료 알림',
+      usage: '유휴, 재고 실사 및 재고',
+      onboarding: '입사 및 구매',
+    },
     thresholdHints: {
       warrantyDays: '보증 만료 이 일수 전부터 알립니다',
       maintenanceExpiryDays:
@@ -2830,7 +2835,6 @@ const koKR: AppResource = {
         '주문부터 도착까지의 일수입니다. 입사자에게 부족한 물품은 준비해야 하는 날보다 이만큼 먼저 주문해야 합니다',
     },
     pageTitle: '시스템 설정',
-    description: '자산 관리 시스템의 번호 규칙, 기준값 및 자동화입니다.',
     saved: '저장되었습니다',
     general: {
       title: '일반',

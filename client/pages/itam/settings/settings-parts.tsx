@@ -30,7 +30,8 @@ export function SettingsCard({
   error,
   saved,
 }: {
-  readonly title: string;
+  /** Left out where the tab already names the card. */
+  readonly title?: string;
   readonly description?: string;
   readonly children: ReactElement | ReactElement[];
   readonly onSave: () => void;
@@ -42,7 +43,7 @@ export function SettingsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        {title ? <CardTitle>{title}</CardTitle> : null}
         {description ? (
           <p className='text-sm text-muted-foreground'>{description}</p>
         ) : null}

@@ -2671,9 +2671,9 @@ const frFR: AppResource = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: 'Configuration métier' },
     itamModule: {
-      title: 'Paramètres de la gestion des actifs',
+      title: 'Paramètres métier',
       description:
-        'Numérotation, seuils de rappel, synchronisation des appareils, processus d’approbation et réception d’après les bons de livraison.',
+        'Adaptez le système au fonctionnement de votre entreprise. Les modifications s’appliquent à tous.',
     },
     deviceSyncRules: {
       title: 'Règles de revue',
@@ -2827,7 +2827,7 @@ const frFR: AppResource = {
       conflict:
         'Quelqu’un d’autre a modifié ce paramètre entre-temps et la dernière version est chargée. Vos modifications sont conservées ; enregistrez à nouveau pour la remplacer.',
       noApprovers:
-        'Personne ne peut être choisi comme approbateur, la soumission est donc impossible pour l’instant. Demandez à un administrateur de vérifier les approbateurs sous Paramètres système → Paramètres de la gestion des actifs → Processus, ou l’approbation dans les jeux de permissions.',
+        'Personne ne peut être choisi comme approbateur, la soumission est donc impossible pour l’instant. Demandez à un administrateur de vérifier les approbateurs sous Paramètres système → Paramètres métier → Processus, ou l’approbation dans les jeux de permissions.',
     },
     receiptAgent: {
       title: 'Réception d’après les bons de livraison',
@@ -2875,12 +2875,16 @@ const frFR: AppResource = {
       idleDays: 'Seuil de stock inutilisé',
       auditDays: 'Seuil de retard d’inventaire',
       title: 'Seuils de rappel',
-      description:
-        'Jours et ratios utilisés par la couche de règles et les statistiques.',
       idleSeatRatio: 'Ratio de sièges inutilisés',
       defaultStockMinimum: 'Stock minimum par défaut',
       onboardingPrepDays: 'Jours pour préparer l’appareil d’un arrivant',
       purchaseLeadDays: 'Délai d’approvisionnement (jours)',
+    },
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: 'Rappels d’échéance',
+      usage: 'Inactivité, inventaire et stock',
+      onboarding: 'Arrivées et achats',
     },
     thresholdHints: {
       warrantyDays:
@@ -2903,8 +2907,6 @@ const frFR: AppResource = {
         'Jours entre la commande et l’arrivée ; un manque pour un arrivant doit être commandé ce délai avant la date à laquelle il doit être prêt',
     },
     pageTitle: 'Paramètres système',
-    description:
-      'Numérotation, seuils et automatisation du système de gestion des actifs.',
     saved: 'Enregistré',
     general: {
       title: 'Général',

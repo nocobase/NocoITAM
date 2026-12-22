@@ -1,0 +1,91 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, expect, it, vi } from 'vitest';
+
+import enUS from '../../client/locales/en-US.js';
+import NumberingSettingsPage from '../../client/pages/itam/settings/numbering.js';
+import ReminderSettingsPage from '../../client/pages/itam/settings/reminders.js';
+
+// 提醒阈值 and 编号规则, tabs of their own since 2026-12-22: each still edits
+// and saves its whole settings document.
+const THRESHOLDS = {
+  warrantyDays: 30,
+  maintenanceExpiryDays: 31,
+  subscriptionExpiryDays: 7,
+  idleDays: 90,
+  auditDays: 365,
+  idleSeatRatio: 0.3,
+  defaultStockMinimum: 5,
+  onboardingPrepDays: 3,
+  purchaseLeadDays: 8,
+};
+const NUMBERING = {
+  device: { prefix: 'DE-', width: 6, start: 1 },
+  repair: { prefix: 'RP-', width: 6, start: 1 },
+};
+const saves = vi.hoisted(() => [] as unknown[]);
+
+vi.mock('@nocobase/i18n/client', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+vi.mock('../../client/pages/settings/settings-module-page.js', () => ({
+  SettingsModulePage: ({ children }: { children: unknown }) => (
+    <div>{children as never}</div>
+  ),
+}));
+vi.mock('../../client/lib/itam/api.js', async (original) => ({
+  ...(await original<object>()),
+  useItamSettings: () => ({
+    data: { thresholds: THRESHOLDS, numbering: NUMBERING },
+  }),
+}));
+vi.mock('../../client/pages/itam/settings/use-settings-save.js', () => ({
+  useSave: (key: string) => ({
+    mutate: (value: unknown) => saves.push([key, value]),
+    isPending: false,
+    isSuccess: false,
+    error: null,
+  }),
+}));
+
+beforeEach(() => {
+  saves.length = 0;
+});
+
+it('gives each group of reminder numbers a card that saves only its own', () => {
+  render(<ReminderSettingsPage />, { wrapper: MemoryRouter });
+  for (const key of Object.keys(THRESHOLDS))
+    expect(screen.getByLabelText(`settings.thresholds.${key}`)).toBeVisible();
+  for (const group of Object.keys(enUS.settings.thresholdGroups))
+    expect(screen.getByText(`settings.thresholdGroups.${group}`)).toBeVisible();
+  const type = (key: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(`settings.thresholds.${key}`), {
+      target: { value },
+    });
+  type('warrantyDays', '10');
+  type('idleDays', '60');
+  // Edited as a percentage, stored as a fraction.
+  type('idleSeatRatio', '45');
+  const buttons = screen.getAllByRole('button', { name: 'actions.save' });
+  expect(buttons).toHaveLength(3);
+  fireEvent.click(buttons[1] as HTMLElement);
+  // The edit in the first card is not saved with the second.
+  expect(saves).toEqual([
+    ['thresholds', { ...THRESHOLDS, idleDays: 60, idleSeatRatio: 0.45 }],
+  ]);
+});
+
+it('saves the numbering rules whole', () => {
+  render(<NumberingSettingsPage />, { wrapper: MemoryRouter });
+  fireEvent.change(
+    screen.getAllByLabelText('settings.numbering.prefix')[1] as HTMLElement,
+    { target: { value: 'FIX-' } },
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  expect(saves).toEqual([
+    [
+      'numbering',
+      { ...NUMBERING, repair: { ...NUMBERING.repair, prefix: 'FIX-' } },
+    ],
+  ]);
+});

@@ -2504,8 +2504,8 @@ const zhCN: AppResource = {
     // ITAM's own settings category (client/routes.ts).
     categories: { business: '业务配置' },
     itamModule: {
-      title: '资产管理设置',
-      description: '编号规则、提醒阈值、设备同步、审批流程和按送货单入库。',
+      title: '业务设置',
+      description: '按公司的管理方式调整系统，修改后对所有人生效。',
     },
     deviceSyncRules: {
       title: '核对规则',
@@ -2646,7 +2646,7 @@ const zhCN: AppResource = {
       conflict:
         '其他人刚改过这项设置，已载入最新版本。你的修改还在，确认后再保存一次。',
       noApprovers:
-        '没有可选的审批人，暂时无法提交审批。请联系管理员检查「系统设置 → 资产管理设置 → 流程」中的可选审批人，或权限集里的审批权限。',
+        '没有可选的审批人，暂时无法提交审批。请联系管理员检查「系统设置 → 业务设置 → 流程」中的可选审批人，或权限集里的审批权限。',
     },
     receiptAgent: {
       title: '按送货单入库',
@@ -2692,13 +2692,18 @@ const zhCN: AppResource = {
       idleDays: '闲置天数',
       auditDays: '未盘点天数',
       title: '提醒阈值',
-      description: '规则层与统计使用的天数和比例',
       idleSeatRatio: '席位闲置比例',
       defaultStockMinimum: '库存水位默认值',
       onboardingPrepDays: '新人设备准备天数',
       purchaseLeadDays: '采购周期天数',
     },
     // 光看名字说不清这个数字管的是什么，所以每一项都配一句话。
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: '到期提醒',
+      usage: '闲置、盘点与库存',
+      onboarding: '入职与采购',
+    },
     thresholdHints: {
       warrantyDays: '保修到期前这么多天开始提醒',
       maintenanceExpiryDays: '永久授权的维保到期前这么多天开始提醒',
@@ -2712,7 +2717,6 @@ const zhCN: AppResource = {
       purchaseLeadDays: '从下单到到货的天数；入职缺口的最晚下单日按它倒推',
     },
     pageTitle: '系统设置',
-    description: '资产管理系统的编号规则、提醒阈值与自动化',
     saved: '已保存',
     general: {
       title: '基本设置',

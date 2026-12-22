@@ -2476,10 +2476,10 @@ const zhTW: AppResource = {
   settings: {
     ...systemZhTW.settings,
     // ITAM's own settings category (client/routes.ts).
-    categories: { business: '業務設定' },
+    categories: { business: '業務配置' },
     itamModule: {
-      title: '資產管理設定',
-      description: '編號規則、提醒門檻、設備同步、簽核流程和依送貨單入庫。',
+      title: '業務設定',
+      description: '依公司的管理方式調整系統，修改後對所有人生效。',
     },
     deviceSyncRules: {
       title: '核對規則',
@@ -2617,7 +2617,7 @@ const zhTW: AppResource = {
       conflict:
         '其他人剛修改過此設定，已載入最新版本。你的修改仍在，確認後請再儲存一次。',
       noApprovers:
-        '沒有可選的簽核人，暫時無法送出簽核。請聯絡管理員檢查「系統設定 → 資產管理設定 → 流程」中的可選簽核人，或權限集中的簽核權限。',
+        '沒有可選的簽核人，暫時無法送出簽核。請聯絡管理員檢查「系統設定 → 業務設定 → 流程」中的可選簽核人，或權限集中的簽核權限。',
     },
     receiptAgent: {
       title: '依送貨單入庫',
@@ -2663,11 +2663,16 @@ const zhTW: AppResource = {
       idleDays: '閒置天數',
       auditDays: '未盤點天數',
       title: '提醒門檻',
-      description: '規則層與統計使用的天數和比例',
       idleSeatRatio: '席位閒置比例',
       defaultStockMinimum: '庫存水位預設值',
       onboardingPrepDays: '新進人員設備準備天數',
       purchaseLeadDays: '採購週期天數',
+    },
+    // The groups on the reminders tab (2026-12-22).
+    thresholdGroups: {
+      expiry: '到期提醒',
+      usage: '閒置、盤點與庫存',
+      onboarding: '入職與採購',
     },
     thresholdHints: {
       warrantyDays: '保固到期前這麼多天開始提醒',
@@ -2682,7 +2687,6 @@ const zhTW: AppResource = {
       purchaseLeadDays: '從下單到到貨的天數；入職缺口的最晚下單日依此倒推',
     },
     pageTitle: '系統設定',
-    description: '資產管理系統的編號規則、提醒門檻與自動化',
     saved: '已儲存',
     general: {
       title: '基本設定',
