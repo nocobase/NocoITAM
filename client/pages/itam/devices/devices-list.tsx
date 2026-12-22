@@ -480,31 +480,6 @@ function DevicesList(): ReactElement {
         total={list.data?.total}
         actions={
           <>
-            {found || phone ? null : (
-              <SegmentedControl
-                value={board ? 'board' : 'table'}
-                onChange={(next) =>
-                  setParam({
-                    layout: next === 'board' ? 'board' : undefined,
-                    page: undefined,
-                  })
-                }
-                label={t('common.layout')}
-                iconOnly
-                options={[
-                  {
-                    value: 'board',
-                    label: t('common.boardLayout'),
-                    icon: Columns3,
-                  },
-                  {
-                    value: 'table',
-                    label: t('common.tableLayout'),
-                    icon: List,
-                  },
-                ]}
-              />
-            )}
             {/* The list's search and filters, one menu where the search
                 button was (2026-11-03, as on NocoCRM's lists). */}
             <FieldFilterMenu
@@ -560,6 +535,33 @@ function DevicesList(): ReactElement {
               columns={columns.map((field) => field.key)}
             />
             {board ? null : listTable.settings}
+            {/* Before the create button, as on every list with a board
+                (2026-12-22; it led the actions until then). */}
+            {found || phone ? null : (
+              <SegmentedControl
+                value={board ? 'board' : 'table'}
+                onChange={(next) =>
+                  setParam({
+                    layout: next === 'board' ? 'board' : undefined,
+                    page: undefined,
+                  })
+                }
+                label={t('common.layout')}
+                iconOnly
+                options={[
+                  {
+                    value: 'board',
+                    label: t('common.boardLayout'),
+                    icon: Columns3,
+                  },
+                  {
+                    value: 'table',
+                    label: t('common.tableLayout'),
+                    icon: List,
+                  },
+                ]}
+              />
+            )}
             {mayCreate ? (
               <Button onClick={() => setOpened(true)}>
                 <Plus data-icon='inline-start' />

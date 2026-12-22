@@ -25,7 +25,6 @@ import { SegmentedControl } from '@/components/itam/segmented-control';
 import { RecordThumbnail } from '@/components/itam/record-image';
 import { FieldFilterMenu } from '@/components/itam/field-filter-menu';
 import { Button } from '@/components/ui/button';
-import { RowActions } from '#components/row-actions';
 import {
   useApi,
   useDeleteImpact,
@@ -380,27 +379,11 @@ function DomainList({
     }),
   );
 
-  // A row's menu holds deleting it and nothing else: editing is the
-  // record's own page, where every field edits in place, so a 编辑 dialog
-  // here only repeated it (2026-10-06). The menu stays a menu, so the row
-  // ends the same way on every list.
-  // The template's "⋮" row menu (template 1.0.0-beta.99, 2026-11-23).
-  const rowActions = permissions.delete
-    ? (row: ItamRecord) =>
-        unrestricted || (domain.deletable?.(row, currentUserId) ?? true) ? (
-          <RowActions
-            label={t('common.actions')}
-            actions={[
-              {
-                key: 'delete',
-                label: t('actions.deleteObject', { object: objectLabel }),
-                destructive: true,
-                onClick: () => setDeleting(row),
-              },
-            ]}
-          />
-        ) : null
-    : undefined;
+  // A list row has no actions (2026-12-22, the owner's choice): a record is
+  // deleted from its own page's "more" menu, as a device always was, so a
+  // row's end no longer offers it one click away. A row's 编辑 went on
+  // 2026-10-06, its page editing every field in place. The master-data
+  // trees still end their rows in a delete icon (`onDelete`).
 
   // An explicit createFields list may include fields that are read-only
   // afterwards (e.g. an initial quantity), so the create form shows them.
@@ -526,7 +509,6 @@ function DomainList({
         expandAll={treeExpanded}
         search={q}
         filter={filter}
-        rowActions={rowActions}
         onDelete={
           permissions.delete
             ? (row) =>
@@ -563,7 +545,6 @@ function DomainList({
             }
           />
         }
-        rowActions={rowActions}
       />
     );
 

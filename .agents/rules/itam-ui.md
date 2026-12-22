@@ -467,12 +467,15 @@ looking perfectly available. Keep both variants on a registry upgrade.
 
 A detail page's own actions sit in the header; a destructive one goes in the
 "more" menu beside them — the device page does this directly, and a domain
-page asks for it with `deleteInMenu` on its `domain.ts` entry (stock does).
-A page whose only action is deletion keeps the plain button: hiding a lone
-action behind a menu costs a click and finds nothing else. A list row's
-"⋮" menu (`RowActions`) holds 删除 alone (2026-10-06): the row's 编辑 dialog went, since
-opening the row lands on its page where every field edits in place. The
-master-data trees end their rows in a delete icon instead.
+page asks for it with `deleteInMenu` on its `domain.ts` entry (every domain
+does). A record is deleted there and only there: a list's rows carry no
+actions (2026-12-22, the owner's choice; a "⋮" menu holding 删除 alone ended
+every row but the devices' until then, its 编辑 gone on 2026-10-06). The
+master-data trees still end their rows in a delete icon.
+
+A list page's header actions run in one order (2026-12-22): 全部 / 我的,
+筛选, 导入 / 导出 (or 导出 CSV), 表格设置 (or 展开 / 收起全部 on a tree),
+看板 / 列表, then the create button last. Keep a new list to it.
 
 ## Shared tag appearance
 
