@@ -98,7 +98,6 @@ const idID: AppResource = {
     usage: 'Penggunaan',
     settingsGroup: 'Pengaturan',
     systemSettings: 'Pengaturan sistem',
-    settingsGeneral: 'Umum',
     users: 'Pengguna',
     roles: 'Peran',
     apiKeys: 'Kunci API',
@@ -1038,7 +1037,7 @@ const idID: AppResource = {
       againHint:
         'Penjaga Aset memilih lagi dari stok yang ada saat ini, menggantikan catatan di atas. Yang sudah dicadangkan tetap.',
       notStarted: {
-        disabled: 'Saran onboarding dinonaktifkan di pengaturan',
+        disabled: 'Saran onboarding dinonaktifkan di halaman Agents',
         unavailable:
           'Penjaga Aset tidak tersedia: periksa model di Pengaturan sistem → AI → Model',
         notJoiner:
@@ -2914,12 +2913,6 @@ const idID: AppResource = {
       },
     },
     ai: {
-      title: 'Asisten AI',
-      description:
-        'Apa yang dikerjakan Penjaga Aset di latar belakang; panduan bisnis ada di Agen → Panduan bisnis, layanan model di Pengaturan sistem → AI → Model.',
-      onboardingAdvice: 'Saran onboarding',
-      onboardingAdviceHint:
-        'Pada kartu onboarding karyawan baru, penanggung jawab onboarding dapat meminta Penjaga Aset memilih perangkat, aksesori, dan kursi dari stok di latar belakang, beserta alasan masing-masing, lalu mengonfirmasi atau mengubahnya. Jika dinonaktifkan, persiapan hanya dilakukan dalam percakapan.',
       assistantDock: 'Kotak tanya di bagian bawah halaman',
       assistantDockHint:
         'Untuk semua orang. Jika dinonaktifkan, AI ditanya melalui tombol ✨ di kanan atas.',
@@ -3878,6 +3871,18 @@ const idID: AppResource = {
           hint: 'Pesanan pembelian atau penghapusan dikirim ke penyetujunya.',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: 'Saran onboarding',
+      description:
+        'Saat penanggung jawab onboarding menekan “Pilih”, memilih perangkat, aksesori, dan perangkat lunak yang dibutuhkan karyawan baru dari stok, beserta alasan setiap pilihan.',
+      onlySuggests:
+        'Dijalankan oleh agen {{name}}. Agen hanya menyarankan: penanggung jawab onboarding mengonfirmasi atau mengganti pilihan di kartu perlengkapan karyawan baru.',
+      byHand:
+        'Berjalan saat penanggung jawab onboarding menekan “Pilih” di kartu perlengkapan karyawan baru, tidak pernah otomatis. Jika dinonaktifkan, tidak ada yang dapat meminta pilihan.',
+      runsHint: '90 hari terakhir, untuk orang yang dapat Anda baca',
+      ready: 'Dipilih',
     },
     deviceSync: {
       name: 'Tindak lanjut perbedaan MDM',

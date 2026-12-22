@@ -98,7 +98,6 @@ const koKR: AppResource = {
     usage: '사용량',
     settingsGroup: '설정',
     systemSettings: '시스템 설정',
-    settingsGeneral: '일반',
     users: '사용자',
     roles: '역할',
     apiKeys: 'API 키',
@@ -1030,7 +1029,7 @@ const koKR: AppResource = {
       againHint:
         '자산 관리 에이전트가 현재 재고에서 다시 골라 위 메모를 대체합니다. 이미 예약된 항목은 그대로 유지됩니다.',
       notStarted: {
-        disabled: '온보딩 제안이 설정에서 꺼져 있습니다',
+        disabled: '온보딩 제안이 Agents 페이지에서 꺼져 있습니다',
         unavailable:
           '자산 관리 에이전트를 사용할 수 없습니다. 시스템 설정 → AI → 모델에서 모델을 확인하십시오',
         notJoiner:
@@ -2865,12 +2864,6 @@ const koKR: AppResource = {
       },
     },
     ai: {
-      title: 'AI 어시스턴트',
-      description:
-        '자산 관리 에이전트가 백그라운드에서 하는 일입니다. 업무 가이드는 에이전트 → 업무 가이드, 모델 서비스는 시스템 설정 → AI → 모델에서 설정합니다.',
-      onboardingAdvice: '온보딩 제안',
-      onboardingAdviceHint:
-        '입사자의 온보딩 카드에서 온보딩 담당자는 자산 관리 에이전트에게 재고에서 기기, 액세서리, 시트를 백그라운드로 골라 달라고 요청할 수 있으며, 각 항목에 이유가 붙고 담당자가 확인하거나 변경합니다. 끄면 대화에서만 준비합니다.',
       assistantDock: '페이지 하단 질문 상자',
       assistantDockHint:
         '모든 사용자에게 적용됩니다. 끄면 오른쪽 위의 ✨ 버튼으로 AI에게 질문합니다.',
@@ -3800,6 +3793,18 @@ const koKR: AppResource = {
           hint: '구매 주문이나 폐기가 승인자에게 전달될 때.',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: '온보딩 제안',
+      description:
+        '온보딩 담당자가 ‘선택’을 누르면 신규 입사자에게 필요한 기기, 액세서리, 소프트웨어를 재고에서 고르고 각각의 이유를 설명합니다.',
+      onlySuggests:
+        '{{name}} 에이전트가 실행합니다. 제안만 하며, 온보딩 담당자가 신규 입사자의 지급 장비 카드에서 확인하거나 변경합니다.',
+      byHand:
+        '온보딩 담당자가 신규 입사자의 지급 장비 카드에서 ‘선택’을 누를 때 실행되며 자동으로 실행되지 않습니다. 끄면 선택을 요청할 수 없습니다.',
+      runsHint: '최근 90일, 열람 가능한 사람 기준',
+      ready: '선택됨',
     },
     deviceSync: {
       name: 'MDM 차이 후속 조치',

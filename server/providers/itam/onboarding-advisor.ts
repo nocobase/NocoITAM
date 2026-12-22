@@ -6,8 +6,15 @@ import {
 } from '@nocobase/service-provider';
 import { z } from 'zod';
 
-import { aiAvailable, modelFailure, openSession } from './ai-model.js';
+import { agentSwitches } from './agent-switches.js';
+import {
+  aiAvailable,
+  modelFailure,
+  openSession,
+  readWorkSkills,
+} from './ai-model.js';
 import { asText, type Row } from './collection-query.js';
+import { dbDateTime } from './dates.js';
 import {
   isJoiner,
   type AdvisedLine,
@@ -39,8 +46,9 @@ import type { SettingsService } from './settings.js';
  * something to choose — some item with more candidates than it needs. It
  * ran on every save and nightly too until 2026-10-06, which spent a model
  * run on joiners nobody had looked at yet and held their picks back from
- * the others. It is switched off by the 入职建议 setting, and nothing
- * happens while no model is usable.
+ * the others. It is switched off on its page of the Agents page
+ * (2026-12-22, the 入职建议 setting until then), and nothing happens while no
+ * model is usable.
  */
 
 type ConsiderResult =
@@ -100,12 +108,12 @@ export type AdviceAnswer = z.infer<typeof ADVICE_SCHEMA>;
 
 /** One unattended run of Asset Steward, as the advisor needs it. */
 export interface AgentRunner {
-  /** Whether a model is usable and Asset Steward is enabled. */
+  /** Whether a model is usable. */
   available(): Promise<boolean>;
   run(input: {
     readonly actorId: string;
     readonly title: string;
-    /** How to choose: the agent's whole system prompt. */
+    /** What to answer; how to choose is the work's own instructions. */
     readonly instructions: string;
     /** The joiner and their candidates, as the message. */
     readonly prompt: string;
@@ -122,8 +130,9 @@ const RUN_TIMEOUT_MS = 5 * 60_000;
 
 /**
  * The Agents plugin's model gateway behind `AgentRunner` (template
- * 1.0.0-beta.64): one session with Asset Steward's model, this job's instructions as
- * its system prompt and the joiner with their candidates as the question,
+ * 1.0.0-beta.64): one session with the work's model, its instructions and
+ * this job's as its system prompt and the joiner with their candidates as
+ * the question,
  * answered as JSON in `ADVICE_SCHEMA`'s shape (`openSession` in
  * ai-model.ts). There is no conversation: the run's row is the record, and
  * a call outside a conversation has no tools and no skills to wander into —
@@ -138,7 +147,14 @@ export function createAssistantRunner(
     async run(input) {
       const session = await openSession(container, {
         timeZone: input.timezone,
-        system: input.instructions,
+        // Its page's model, instructions and skills (2026-12-22).
+        system: [
+          await readWorkSkills(container, 'onboardingAdvice'),
+          input.instructions,
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
+        work: 'onboardingAdvice',
       });
       if (!session) throw new AdviceFailure('No model to ask');
       try {
@@ -171,11 +187,7 @@ const PROMPTS: Readonly<
       '- 需要知道的都在 JSON 里。不要提问，不要建议其他型号或采购；缺口和采购不归你管。',
       '- businessNotes 是管理员写的业务说明，里面对部门或职位的偏好要遵守。',
       '',
-      '怎么挑：',
-      '- 设备：优先和新人同地点（sameLocationAsJoiner）；避开维修多的（repairs）、一年内要更换的（plannedReplacementDate）、备注里写了毛病的（notes）；保修剩得长的更好（warrantyEndDate）。带 returnedBy 和 availableOn 的是离职人员会归还的设备，availableOn 起才能用；同等条件下优先在库的。',
-      '- 配件、耗材：优先同地点、库存多的那条记录。',
-      '- 软件授权：订阅优先自动续订、离到期远的；永久授权优先维保还在的；试用的不挑，除非只剩它。',
-      '- 理由写和其他候选的差别，不写共性；候选都一样时写「与其他候选无差别，按地点就近」。提到候选时用它的 label（设备编号和名称），不要写 id。',
+      '- 怎么挑按前面的说明。提到候选时用它的 label（设备编号和名称），不要写 id。',
       '- summary 一两句，写给他的入职负责人：挑了几样、有没有要注意的。理由和总结用简体中文。',
     ].join('\n'),
   },
@@ -189,11 +201,7 @@ const PROMPTS: Readonly<
       '- Everything you need is in the JSON. Ask no question and suggest no other model or purchase; shortfalls and purchasing are not yours.',
       "- `businessNotes` are the administrator's business notes; follow any preference they state for the department or position.",
       '',
-      'How to choose:',
-      "- Devices: prefer the joiner's own location (sameLocationAsJoiner); avoid ones often repaired (repairs), due for replacement within a year (plannedReplacementDate) or with a fault in their notes; a longer warranty is better (warrantyEndDate). One with `returnedBy` and `availableOn` is a device somebody leaving will hand back, usable from `availableOn`; other things equal, prefer one in stock.",
-      '- Accessories and consumables: prefer the record at their location with the most on hand.',
-      '- Software: for a subscription prefer auto-renewing and furthest from its end; for a perpetual licence one still under maintenance; not a trial unless it is the only one.',
-      '- Give the reason as how it differs from the other candidates, not what they share; when they are all alike, say so and that the nearest was taken. Name a candidate by its `label` (device number and name), never by its id.',
+      '- Choose as the instructions above say. Name a candidate by its `label` (device number and name), never by its id.',
       '- `summary`: one or two sentences for their onboarding owner — what was chosen and anything to watch. Write in English.',
     ].join('\n'),
   },
@@ -349,8 +357,7 @@ export function createOnboardingAdvisor(deps: {
 
   const advise: OnboardingAdvisor['advise'] = async (personId, options) => {
     const runner = options?.runner ?? deps.runner;
-    const switches = await settings.get('ai');
-    if (switches.onboardingAdvice === false)
+    if (!(await agentSwitches(database)).onboardingAdvice.enabled)
       return { started: false, reason: 'disabled' };
     if (!(await runner.available()))
       return { started: false, reason: 'unavailable' };
@@ -441,5 +448,92 @@ export function createOnboardingAdvisor(deps: {
   return {
     advise,
     idle: () => queue,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Its page on the Agents page (2026-12-22)
+
+export const ADVICE_STATUSES = ['running', 'ready', 'failed'] as const;
+export type AdviceStatus = (typeof ADVICE_STATUSES)[number];
+
+export interface AdviceRun {
+  readonly id: string;
+  readonly personId: string;
+  readonly personName: string | null;
+  readonly status: AdviceStatus;
+  readonly summary: string | null;
+  readonly createdAt: string;
+}
+
+const isoOf = (value: unknown): string => {
+  // SQLite keeps datetimes as epoch milliseconds.
+  const raw = value instanceof Date ? value : String(value);
+  return new Date(
+    typeof raw === 'string' && /^\d+$/u.test(raw) ? Number(raw) : raw,
+  ).toISOString();
+};
+
+/** The runs since a day, newest first; one a stopped process left is failed. */
+export async function adviceRuns(
+  database: DatabaseManager,
+  { since, now, limit }: { since: Date; now: Date; limit?: number },
+): Promise<AdviceRun[]> {
+  let query = database
+    .query()
+    .selectFrom('onboardingRuns')
+    .leftJoin('people', 'people.id', 'onboardingRuns.personId')
+    .select([
+      'onboardingRuns.id as id',
+      'onboardingRuns.personId as personId',
+      'people.name as personName',
+      'onboardingRuns.status as status',
+      'onboardingRuns.summary as summary',
+      'onboardingRuns.createdAt as createdAt',
+    ])
+    .where('onboardingRuns.createdAt', '>=', dbDateTime(since))
+    .orderBy('onboardingRuns.createdAt', 'desc');
+  if (limit) query = query.limit(limit);
+  return (await query.execute<Row>()).map((row) => {
+    const createdAt = isoOf(row.createdAt);
+    const stale =
+      row.status === 'running' &&
+      now.getTime() - new Date(createdAt).getTime() >= STALE_MS;
+    return {
+      id: String(row.id),
+      personId: String(row.personId),
+      personName: asText(row.personName) ?? null,
+      status: stale ? 'failed' : (String(row.status) as AdviceStatus),
+      summary: asText(row.summary) || null,
+      createdAt,
+    };
+  });
+}
+
+/**
+ * How it did over 7 and 30 days. What the 入职负责人 took of its picks is not
+ * kept, so there is no acceptance to count.
+ */
+export async function adviceOverview(database: DatabaseManager, now: Date) {
+  const month = await adviceRuns(database, {
+    since: new Date(now.getTime() - 30 * 86_400_000),
+    now,
+  });
+  const week = now.getTime() - 7 * 86_400_000;
+  const counts = (runs: readonly AdviceRun[]) => ({
+    runs: runs.length,
+    failed: runs.filter((run) => run.status === 'failed').length,
+  });
+  const latest =
+    month[0]?.createdAt ??
+    (await adviceRuns(database, { since: new Date(0), now, limit: 1 }))[0]
+      ?.createdAt;
+  return {
+    working: month.filter((run) => run.status === 'running').length,
+    lastRunAt: latest ?? null,
+    last7: counts(
+      month.filter((run) => new Date(run.createdAt).getTime() >= week),
+    ),
+    last30: counts(month),
   };
 }

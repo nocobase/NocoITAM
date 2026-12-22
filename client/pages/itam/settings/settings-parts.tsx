@@ -42,12 +42,14 @@ export function SettingsCard({
   const { t } = useTranslation();
   return (
     <Card>
-      <CardHeader>
-        {title ? <CardTitle>{title}</CardTitle> : null}
-        {description ? (
-          <p className='text-sm text-muted-foreground'>{description}</p>
-        ) : null}
-      </CardHeader>
+      {title || description ? (
+        <CardHeader>
+          {title ? <CardTitle>{title}</CardTitle> : null}
+          {description ? (
+            <p className='text-sm text-muted-foreground'>{description}</p>
+          ) : null}
+        </CardHeader>
+      ) : null}
       <CardContent className='space-y-4'>
         {children}
         <div className='flex items-center gap-3'>

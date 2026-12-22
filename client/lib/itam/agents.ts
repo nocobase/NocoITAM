@@ -23,8 +23,8 @@ export const INBOX_PATH = 'itam/inbox';
 export const AGENT_RUNS_PATH = 'itam/agentRuns';
 
 export type AgentName = 'approvalReview' | 'deviceSync';
-/** What the Agents page lists after Asset Steward: the work agents and 表单整理. */
-export type WorkName = AgentName | 'formCapture';
+/** What the Agents page lists after Asset Steward: the work agents, 入职建议 and 表单整理. */
+export type WorkName = AgentName | 'onboardingAdvice' | 'formCapture';
 export type RunStatus =
   'running' | 'pending' | 'accepted' | 'dismissed' | 'failed' | 'superseded';
 
@@ -170,9 +170,10 @@ export interface OtherFollowUp {
 
 export interface RunCounts {
   readonly runs: number;
-  readonly accepted: number;
-  readonly dismissed: number;
-  readonly waiting: number;
+  /** Absent for 入职建议: what was taken of its picks is not kept. */
+  readonly accepted?: number;
+  readonly dismissed?: number;
+  readonly waiting?: number;
   readonly failed: number;
 }
 
@@ -360,6 +361,36 @@ export function useAgentRuns(
         })
       ).data,
     refetchInterval: (query) => whileWorking(query.state.data ?? []),
+  });
+}
+
+export type AdviceStatus = 'running' | 'ready' | 'failed';
+
+/** A run of 入职建议, for the joiner it chose for. */
+export interface AdviceRun {
+  readonly id: string;
+  readonly personId: string;
+  readonly personName: string | null;
+  readonly status: AdviceStatus;
+  readonly summary: string | null;
+  readonly createdAt: string;
+}
+
+export function useAdviceRuns(
+  status: AdviceStatus | null,
+): UseQueryResult<readonly AdviceRun[]> {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.agents, 'onboardingAdvice', 'runs', status],
+    queryFn: async () =>
+      (
+        await api.request<{ data: AdviceRun[] }>({
+          path: `${AGENTS_PATH}/onboardingAdvice/runs`,
+          query: status ? { status } : {},
+        })
+      ).data,
+    refetchInterval: (query) =>
+      query.state.data?.some((run) => run.status === 'running') ? 4_000 : false,
   });
 }
 

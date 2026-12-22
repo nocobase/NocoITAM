@@ -98,7 +98,6 @@ const frFR: AppResource = {
     usage: 'Consommation',
     settingsGroup: 'Paramètres',
     systemSettings: 'Paramètres système',
-    settingsGeneral: 'Général',
     users: 'Utilisateurs',
     roles: 'Rôles',
     apiKeys: 'Clés API',
@@ -1038,7 +1037,7 @@ const frFR: AppResource = {
         'L’Intendant des actifs choisit de nouveau dans le stock tel qu’il est maintenant, en remplaçant la note ci-dessus. Ce qui est déjà réservé le reste.',
       notStarted: {
         disabled:
-          'Les suggestions d’arrivée sont désactivées dans les paramètres',
+          'Les suggestions d’arrivée sont désactivées sur la page Agents',
         unavailable:
           'L’Intendant des actifs n’est pas disponible : vérifiez les modèles sous Paramètres système → AI → Modèles',
         notJoiner:
@@ -2937,12 +2936,6 @@ const frFR: AppResource = {
       },
     },
     ai: {
-      title: 'Assistant IA',
-      description:
-        'Ce que fait l’Intendant des actifs en arrière-plan ; les repères métier sont sous Agents → Repères métier, les services de modèles sous Paramètres système → AI → Modèles.',
-      onboardingAdvice: 'Suggestions d’arrivée',
-      onboardingAdviceHint:
-        'Sur la carte d’arrivée d’un arrivant, son responsable de l’arrivée peut demander à l’Intendant des actifs de choisir en arrière-plan appareils, accessoires et sièges dans le stock, avec un motif pour chacun, puis de les confirmer ou les modifier. Désactivé, il ne les prépare que dans une conversation.',
       assistantDock: 'Zone de question en bas des pages',
       assistantDockHint:
         'Pour tout le monde. Désactivée, l’IA s’interroge depuis le bouton ✨ en haut à droite.',
@@ -3914,6 +3907,18 @@ const frFR: AppResource = {
           hint: 'Un bon de commande ou une mise au rebut part chez son approbateur.',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: 'Suggestions d’arrivée',
+      description:
+        'Quand le responsable de l’arrivée clique sur « Choisir », sélectionne dans le stock les appareils, accessoires et logiciels nécessaires au nouvel arrivant et explique chaque choix.',
+      onlySuggests:
+        'Exécuté par l’agent {{name}}. Il ne fait que suggérer : le responsable de l’arrivée confirme ou modifie la sélection sur la carte d’équipement du nouvel arrivant.',
+      byHand:
+        'S’exécute quand le responsable de l’arrivée clique sur « Choisir » sur la carte d’équipement du nouvel arrivant, jamais de lui-même. Désactivé, personne ne peut demander de sélection.',
+      runsHint: '90 derniers jours, pour les personnes que vous pouvez lire',
+      ready: 'Sélectionné',
     },
     deviceSync: {
       name: 'Suivi des écarts MDM',

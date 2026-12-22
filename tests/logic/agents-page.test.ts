@@ -11,6 +11,7 @@ import {
 } from '../../server/providers/itam/ai-setup.js';
 import { workInstructions } from '../../server/providers/itam-agents/work-agents.js';
 import { agentRoutes } from '../../server/routes/itam/agents.js';
+import { settingsServiceToken } from '../../server/providers/itam/settings.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
 
 /**
@@ -230,6 +231,7 @@ describe('the Agents page routes', () => {
     expect(overview.map((agent) => agent.agent)).toEqual([
       'approvalReview',
       'deviceSync',
+      'onboardingAdvice',
       'formCapture',
     ]);
     expect(overview.at(-1)?.last30).toBeNull();
@@ -271,5 +273,102 @@ describe('the Agents page routes', () => {
     ).toBe(200);
     expect(await agentOn(database(), 'formCapture', 'repairs')).toBe(false);
     expect(await agentOn(database(), 'formCapture', 'catalog')).toBe(true);
+  });
+
+  it('lists 入职建议 with its runs, and switches it from where the old setting left it', async () => {
+    const insert = (id: string, status: string, daysAgo: number) => {
+      const at = new Date(Date.now() - daysAgo * 86_400_000);
+      return database()
+        .query()
+        .insertInto('onboardingRuns')
+        .values({
+          id,
+          personId: 'joiner-1',
+          actorId: 'mia',
+          trigger: 'asked',
+          status,
+          inputs: '',
+          summary: status === 'ready' ? 'One laptop chosen.' : null,
+          createdAt: at,
+          updatedAt: at,
+        })
+        .execute();
+    };
+    await database()
+      .query()
+      .insertInto('people')
+      .values({
+        id: 'joiner-1',
+        name: 'Sun Hao',
+        departmentId: 'dept-rd',
+        employmentStatus: 'active',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .execute();
+    await insert('ready', 'ready', 1);
+    // Left running by a process that stopped: over, and failed.
+    await insert('stale', 'running', 10);
+    await insert('old', 'failed', 40);
+    type Work = {
+      agent: string;
+      switches: { enabled: boolean };
+      triggers: string[];
+    };
+    const work = async () =>
+      (await data<Work[]>(await call('GET', '', undefined, admin))).find(
+        (agent) => agent.agent === 'onboardingAdvice',
+      );
+    expect(await work()).toMatchObject({
+      triggers: [],
+      switches: { enabled: true },
+      working: 0,
+      last7: { runs: 1, failed: 0 },
+      last30: { runs: 2, failed: 1 },
+    });
+
+    const runs = async (query: string, who: Record<string, string> | null) =>
+      call('GET', `onboardingAdvice/runs${query}`, undefined, who);
+    expect((await runs('', null)).status).toBe(401);
+    const listed = await data<{ id: string; personName: string }[]>(
+      await runs('', admin),
+    );
+    expect(listed.map((run) => run.id)).toEqual(['ready', 'stale', 'old']);
+    expect(listed[0]).toMatchObject({
+      personName: 'Sun Hao',
+      status: 'ready',
+      summary: 'One laptop chosen.',
+    });
+    expect(
+      (await data<{ id: string }[]>(await runs('?status=failed', admin))).map(
+        (run) => run.id,
+      ),
+    ).toEqual(['stale', 'old']);
+
+    // Off in 设置 before its card: off still, until switched here.
+    const settings = app.container.resolve(settingsServiceToken);
+    await settings.set('ai', {
+      ...(await settings.get('ai')),
+      onboardingAdvice: false,
+    });
+    expect((await work())?.switches.enabled).toBe(false);
+    // Another work's switch leaves it off.
+    await call('PUT', 'deviceSync/switches', { enabled: false }, admin);
+    expect((await work())?.switches.enabled).toBe(false);
+    const on = { enabled: true };
+    expect(
+      (await call('PUT', 'onboardingAdvice/switches', on, employee)).status,
+    ).toBe(403);
+    expect(
+      (await call('PUT', 'onboardingAdvice/switches', on, admin)).status,
+    ).toBe(200);
+    expect((await work())?.switches.enabled).toBe(true);
+
+    // Its shipped instructions hold how to choose, to be written over.
+    const setup = await data<{ instructions: string; custom: boolean }>(
+      await call('GET', 'onboardingAdvice/setup', undefined, admin),
+    );
+    expect(setup.custom).toBe(false);
+    expect(setup.instructions).toContain('sameLocationAsJoiner');
   });
 });

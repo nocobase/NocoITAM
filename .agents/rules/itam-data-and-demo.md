@@ -394,7 +394,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   are written in yuan; `withPrices` in `demo.ts` converts every money field
   (`purchasePrice`, `unitPrice`, `cost`, `proceeds`, `expenses`) passed to
   the services at a round rate (`PRICE_RATES`: USD 1/7, EUR 1/7.8, …) taken
-  from 设置 → 通用's currency when the import starts, and `price()` does it
+  from 设置 → 基本设置's currency when the import starts, and `price()` does it
   for an amount the demo writes itself (a quote, a sentence naming one). A
   new deployment's currency follows its default locale (the settings seed:
   CNY for Chinese, USD otherwise), so the English demo reads in dollars.

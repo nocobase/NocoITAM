@@ -433,7 +433,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
     container.singleton(settingsServiceToken, () =>
       createSettingsService(container.resolve(databaseManagerToken)),
     );
-    // The language the models write in (2026-10-20): 设置 → 通用 → 基本设置, else
+    // The language the models write in (2026-10-20): 设置 → 基本设置, else
     // the deployment's locale.
     container.singleton(aiLanguageToken, () =>
       createAiLanguage({

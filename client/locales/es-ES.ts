@@ -98,7 +98,6 @@ const esES: AppResource = {
     usage: 'Uso',
     settingsGroup: 'Configuración',
     systemSettings: 'Configuración del sistema',
-    settingsGeneral: 'General',
     users: 'Usuarios',
     roles: 'Roles',
     apiKeys: 'Claves de API',
@@ -1039,7 +1038,7 @@ const esES: AppResource = {
         'Custodio de Activos vuelve a elegir entre las existencias actuales y sustituye la nota anterior. Lo ya reservado se mantiene.',
       notStarted: {
         disabled:
-          'Las sugerencias de incorporación están desactivadas en la configuración',
+          'Las sugerencias de incorporación están desactivadas en la página Agents',
         unavailable:
           'Custodio de Activos no está disponible: revise los modelos en Configuración del sistema → AI → Modelos',
         notJoiner:
@@ -2943,12 +2942,6 @@ const esES: AppResource = {
       },
     },
     ai: {
-      title: 'Asistente de IA',
-      description:
-        'Lo que hace Custodio de Activos en segundo plano; la guía de negocio está en Agentes → Guía de negocio, y los servicios de modelos en Configuración del sistema → AI → Modelos.',
-      onboardingAdvice: 'Sugerencias de incorporación',
-      onboardingAdviceHint:
-        'En la tarjeta de incorporación de una nueva persona, su responsable de incorporación puede pedir a Custodio de Activos que elija en segundo plano dispositivos, accesorios y puestos entre las existencias, con un motivo para cada uno, y luego confirmarlos o cambiarlos. Desactivado, solo los prepara en una conversación.',
       assistantDock: 'Cuadro de preguntas al pie de las páginas',
       assistantDockHint:
         'Para todos. Desactivado, se pregunta a la IA desde el botón ✨ de arriba a la derecha.',
@@ -3916,6 +3909,18 @@ const esES: AppResource = {
           hint: 'Una orden de compra o una baja llega a su aprobador.',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: 'Sugerencias de incorporación',
+      description:
+        'Cuando el responsable de la incorporación pulsa «Elegir», selecciona de las existencias los dispositivos, accesorios y software que necesita la nueva persona y explica cada elección.',
+      onlySuggests:
+        'Lo ejecuta el agente {{name}}. Solo sugiere: el responsable de la incorporación confirma o cambia la selección en la tarjeta de equipamiento de la nueva persona.',
+      byHand:
+        'Se ejecuta cuando el responsable de la incorporación pulsa «Elegir» en la tarjeta de equipamiento de la nueva persona, nunca por sí solo. Si se desactiva, nadie puede pedir una selección.',
+      runsHint: 'Últimos 90 días, sobre personas que usted puede leer',
+      ready: 'Elegido',
     },
     deviceSync: {
       name: 'Seguimiento de diferencias de MDM',

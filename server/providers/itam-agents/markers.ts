@@ -18,14 +18,28 @@ export async function readMarker(
     .select('value')
     .where('key', '=', key)
     .executeTakeFirst<{ value: unknown }>();
-  if (!row) return null;
-  const value =
-    typeof row.value === 'string'
-      ? (JSON.parse(row.value) as unknown)
-      : row.value;
+  return row ? decode(row.value) : null;
+}
+
+function decode(raw: unknown): Record<string, unknown> {
+  const value = typeof raw === 'string' ? (JSON.parse(raw) as unknown) : raw;
   return value && typeof value === 'object'
     ? (value as Record<string, unknown>)
     : {};
+}
+
+/** Several rows in one query, by key; one that is not there is absent. */
+export async function readMarkers(
+  database: DatabaseManager,
+  keys: readonly string[],
+): Promise<ReadonlyMap<string, Record<string, unknown>>> {
+  const rows = await database
+    .query()
+    .selectFrom('itamSettings')
+    .select(['key', 'value'])
+    .where('key', 'in', [...keys])
+    .execute<{ key: string; value: unknown }>();
+  return new Map(rows.map((row) => [row.key, decode(row.value)]));
 }
 
 /** Claims a marker: false when it is there already (or another instance won). */

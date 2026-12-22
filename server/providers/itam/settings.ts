@@ -58,7 +58,9 @@ export interface ItamSettings {
     /**
      * Whether Asset Steward chooses a joiner's equipment in the background
      * (`onboarding-advisor.ts`, 2026-10-06). On by default: the switch is
-     * for a deployment that wants no model running unattended.
+     * for a deployment that wants no model running unattended. On the
+     * Agents page since 2026-12-22 (agent-switches.ts), which reads this
+     * until it is switched there.
      */
     readonly onboardingAdvice: boolean;
     /**

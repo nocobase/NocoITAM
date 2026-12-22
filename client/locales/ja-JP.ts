@@ -98,7 +98,6 @@ const jaJP: AppResource = {
     usage: '使用量',
     settingsGroup: '設定',
     systemSettings: 'システム設定',
-    settingsGeneral: '一般',
     users: 'ユーザー',
     roles: 'ロール',
     apiKeys: 'API キー',
@@ -1033,7 +1032,7 @@ const jaJP: AppResource = {
       againHint:
         '資産管理エージェントが現在の在庫から選び直し、上のメモを置き換えます。予約済みのものは変わりません。',
       notStarted: {
-        disabled: '入社時の提案は設定でオフになっています',
+        disabled: '入社時の提案は Agents ページでオフになっています',
         unavailable:
           '資産管理エージェントは現在利用できません。「システム設定 → AI → モデル」でモデルを確認してください',
         notJoiner:
@@ -2891,12 +2890,6 @@ const jaJP: AppResource = {
       },
     },
     ai: {
-      title: 'AI アシスタント',
-      description:
-        '資産管理エージェントがバックグラウンドで行うこと。業務ガイドは「エージェント → 業務ガイド」、モデルサービスは「システム設定 → AI → モデル」で設定します',
-      onboardingAdvice: '入社時の提案',
-      onboardingAdviceHint:
-        '入社手続きの担当者は、入社予定者の入社準備カードで「選択」をクリックできます。資産管理エージェントがバックグラウンドで在庫からデバイス、アクセサリ、シートを選び、それぞれの理由を添えるので、担当者が確認または変更します。オフにすると、会話の中でのみ準備します。',
       assistantDock: 'ページ下部の AI 入力ボックス',
       assistantDockHint:
         '全員に適用されます。オフにすると、右上の ✨ ボタンから AI を使います。',
@@ -3831,6 +3824,18 @@ const jaJP: AppResource = {
           hint: '発注書または廃棄が承認者に送られたとき。',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: '入社時の提案',
+      description:
+        '入社手続きの担当者が「選択」を押すと、新入社員に必要なデバイス、アクセサリー、ソフトウェアを在庫から選び、それぞれの理由を示します。',
+      onlySuggests:
+        '{{name}} エージェントが実行します。提案のみを行い、入社手続きの担当者が新入社員の支給品カードで確認または変更します。',
+      byHand:
+        '入社手続きの担当者が新入社員の支給品カードで「選択」を押したときに実行され、自動では実行されません。オフにすると選択を依頼できません。',
+      runsHint: '過去 90 日間、閲覧できる人について',
+      ready: '選択済み',
     },
     deviceSync: {
       name: 'MDM 差異のフォローアップ',

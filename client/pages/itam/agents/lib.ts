@@ -17,6 +17,7 @@ export const SLUGS = {
   assistant: 'assistant',
   approvalReview: 'approvals',
   deviceSync: 'device-sync',
+  onboardingAdvice: 'onboarding',
   formCapture: 'forms',
   guidance: 'guidance',
 } as const;

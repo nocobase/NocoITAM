@@ -744,8 +744,8 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
         path: '/itam',
         auth: 'required',
         authz: ITAM_SETTINGS_GRANT,
-        navigation: { title: 'navigation.settingsGeneral' },
-        breadcrumb: { title: 'navigation.settingsGeneral' },
+        navigation: { title: 'settings.general.title' },
+        breadcrumb: { title: 'settings.general.title' },
         componentLoader: () => import('./pages/itam/settings/itam-settings.js'),
       },
       {

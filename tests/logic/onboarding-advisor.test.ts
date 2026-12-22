@@ -326,10 +326,20 @@ describe('onboarding advisor', () => {
     available = true;
 
     // One run at a time; asked again once it is over, it runs again.
+    const answered = answer;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    answer = async (prompt) => {
+      await held;
+      return answered(prompt);
+    };
     expect((await advisor.advise(person.id)).started).toBe(true);
     expect(await advisor.advise(person.id)).toMatchObject({
       reason: 'running',
     });
+    release();
     await advisor.idle();
     expect((await advisor.advise(person.id)).started).toBe(true);
     await advisor.idle();

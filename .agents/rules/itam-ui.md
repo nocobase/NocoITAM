@@ -15,8 +15,8 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   its settings home of cards from 1.0.0-beta.92, one page of tabs from
   2026-10-16): 业务设置 (资产管理设置 until
   2026-12-22) is ITAM's module in its own category 业务配置,
-  its tabs 通用 (`/settings/itam`: 基本设置 and AI 助手, one card under
-  another, each saved by its own button), 提醒阈值 (`/settings/reminders`, a card per
+  its tabs 基本设置 (`/settings/itam`, 通用 until 2026-12-22, when
+  入职建议 went to the Agents page), 提醒阈值 (`/settings/reminders`, a card per
   group, each saving only its own numbers) and 编号规则 (`/settings/numbering`), both split from
   通用 on 2026-12-22, MDM and 流程
   (按送货单入库 went to the Agents page's 表单整理 on 2026-12-11), each a route of its own framed by `SettingsModulePage`, and,

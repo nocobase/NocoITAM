@@ -133,7 +133,6 @@ const messages = {
     usage: 'Usage',
     settingsGroup: 'Settings',
     systemSettings: 'System settings',
-    settingsGeneral: 'General',
     users: 'Users',
     roles: 'Roles',
     apiKeys: 'API keys',
@@ -1074,7 +1073,7 @@ const messages = {
       againHint:
         'Asset Steward picks again from the stock as it is now, replacing the note above. What is already reserved stays.',
       notStarted: {
-        disabled: 'Onboarding suggestions are switched off in the settings',
+        disabled: 'Onboarding suggestions are switched off on the Agents page',
         unavailable:
           'Asset Steward is not available: check the models under System settings → AI → Model services',
         notJoiner: 'Asset Steward chooses only for joiners not yet equipped',
@@ -2945,12 +2944,6 @@ const messages = {
       },
     },
     ai: {
-      title: 'AI assistant',
-      description:
-        'What Asset Steward does in the background; the business guidance is under Agents → Business guidance, the model services under System settings → AI → Model services.',
-      onboardingAdvice: 'Onboarding suggestions',
-      onboardingAdviceHint:
-        "On a joiner's onboarding card, their onboarding owner can ask Asset Steward to choose devices, accessories and seats from stock in the background, with a reason for each, then confirm or change them. Off, it prepares them only in a conversation.",
       assistantDock: 'Ask box at the bottom of pages',
       assistantDockHint:
         'For everyone. Off, the AI is asked from the ✨ button at the top right.',
@@ -3910,6 +3903,18 @@ const messages = {
           hint: 'A purchase order or a disposal goes to its approver.',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: 'Onboarding suggestions',
+      description:
+        'When the onboarding owner presses Choose, picks the devices, accessories and software a joiner needs from stock, and says why each was chosen.',
+      onlySuggests:
+        'Run by the {{name}} agent. It only suggests: the onboarding owner confirms or changes the picks on the joiner’s equipment card.',
+      byHand:
+        'Runs when the onboarding owner presses Choose on the joiner’s equipment card, never on its own. Switched off, nobody can ask for picks.',
+      runsHint: 'Last 90 days, for people you may read',
+      ready: 'Chosen',
     },
     deviceSync: {
       name: 'MDM difference follow-up',

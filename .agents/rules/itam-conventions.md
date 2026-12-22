@@ -43,7 +43,7 @@ menu entry opening the first settings page the viewer may open, a settings
 menu by category on every settings page, and a module of several views as
 tabs (`SettingsModulePage`). ITAM adds one category, 业务配置 (first, in
 `client/routes.ts`), holding 业务设置, ITAM's configuration pages
-as one module's tabs (通用, 提醒阈值, 编号规则, MDM, 流程, in
+as one module's tabs (基本设置, 提醒阈值, 编号规则, MDM, 流程, in
 `client/pages/itam/settings/`), and, on a Demo Mode deployment only, 演示数据
 (`client/lib/itam/demo-routes.ts`). The rest is the plugins' own pages:
 账号与权限 the Users plugin's and the Authorization plugin's roles and

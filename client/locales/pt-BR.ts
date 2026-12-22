@@ -97,7 +97,6 @@ const ptBR: AppResource = {
     usage: 'Uso',
     settingsGroup: 'Configurações',
     systemSettings: 'Configurações do sistema',
-    settingsGeneral: 'Geral',
     users: 'Usuários',
     roles: 'Funções',
     apiKeys: 'Chaves de API',
@@ -1034,8 +1033,7 @@ const ptBR: AppResource = {
       againHint:
         'O Guardião de Ativos escolhe novamente no estoque atual, substituindo a nota acima. O que já está reservado permanece.',
       notStarted: {
-        disabled:
-          'As sugestões de admissão estão desativadas nas configurações',
+        disabled: 'As sugestões de admissão estão desativadas na página Agents',
         unavailable:
           'O Guardião de Ativos não está disponível: verifique os modelos em Configurações do sistema → AI → Modelos',
         notJoiner:
@@ -2926,12 +2924,6 @@ const ptBR: AppResource = {
       },
     },
     ai: {
-      title: 'Assistente de IA',
-      description:
-        'O que o Guardião de Ativos faz em segundo plano; as orientações de negócio ficam em Agentes → Orientações de negócio, e os serviços de modelo em Configurações do sistema → AI → Modelos.',
-      onboardingAdvice: 'Sugestões de admissão',
-      onboardingAdviceHint:
-        'No cartão de admissão de um admitido, o responsável pela admissão pode pedir ao Guardião de Ativos que escolha, em segundo plano, dispositivos, acessórios e assentos no estoque, com um motivo para cada um, e depois confirmar ou alterar. Desativado, ele só prepara isso em uma conversa.',
       assistantDock: 'Caixa de perguntas no rodapé das páginas',
       assistantDockHint:
         'Para todos. Desativada, a IA é acionada pelo botão ✨ no canto superior direito.',
@@ -3896,6 +3888,18 @@ const ptBR: AppResource = {
           hint: 'Um pedido de compra ou uma baixa vai para o aprovador.',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: 'Sugestões de admissão',
+      description:
+        'Quando o responsável pela admissão clica em “Escolher”, seleciona no estoque os dispositivos, acessórios e softwares de que a nova pessoa precisa e explica cada escolha.',
+      onlySuggests:
+        'Executado pelo agente {{name}}. Ele apenas sugere: o responsável pela admissão confirma ou altera a seleção no cartão de equipamentos da nova pessoa.',
+      byHand:
+        'É executado quando o responsável pela admissão clica em “Escolher” no cartão de equipamentos da nova pessoa, nunca sozinho. Desativado, ninguém pode pedir uma seleção.',
+      runsHint: 'Últimos 90 dias, sobre pessoas que você pode ler',
+      ready: 'Escolhido',
     },
     deviceSync: {
       name: 'Acompanhamento de diferenças do MDM',

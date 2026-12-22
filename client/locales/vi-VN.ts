@@ -98,7 +98,6 @@ const viVN: AppResource = {
     usage: 'Mức sử dụng',
     settingsGroup: 'Cài đặt',
     systemSettings: 'Cài đặt hệ thống',
-    settingsGeneral: 'Chung',
     users: 'Người dùng',
     roles: 'Vai trò',
     apiKeys: 'Khóa API',
@@ -1035,7 +1034,7 @@ const viVN: AppResource = {
       againHint:
         'Quản gia Tài sản sẽ chọn lại từ tồn kho hiện tại và thay thế ghi chú ở trên. Những gì đã giữ chỗ vẫn được giữ.',
       notStarted: {
-        disabled: 'Gợi ý tiếp nhận nhân viên mới đang tắt trong cài đặt',
+        disabled: 'Gợi ý tiếp nhận nhân viên mới đang tắt trên trang Agents',
         unavailable:
           'Quản gia Tài sản không khả dụng: hãy kiểm tra mô hình tại Cài đặt hệ thống → AI → Mô hình',
         notJoiner:
@@ -2882,12 +2881,6 @@ const viVN: AppResource = {
       },
     },
     ai: {
-      title: 'Trợ lý AI',
-      description:
-        'Những việc Quản gia Tài sản làm ở chế độ nền; hướng dẫn nghiệp vụ nằm tại Tác tử → Hướng dẫn nghiệp vụ, dịch vụ mô hình tại Cài đặt hệ thống → AI → Mô hình.',
-      onboardingAdvice: 'Gợi ý tiếp nhận nhân viên mới',
-      onboardingAdviceHint:
-        'Trên thẻ tiếp nhận của nhân viên mới, người phụ trách tiếp nhận có thể nhờ Quản gia Tài sản chọn thiết bị, phụ kiện và suất sử dụng từ tồn kho ở chế độ nền, kèm lý do cho từng mục, rồi xác nhận hoặc thay đổi. Khi tắt, việc chuẩn bị chỉ diễn ra trong cuộc trò chuyện.',
       assistantDock: 'Ô hỏi đáp ở cuối trang',
       assistantDockHint:
         'Dành cho mọi người. Khi tắt, hãy hỏi AI bằng nút ✨ ở góc trên bên phải.',
@@ -3840,6 +3833,18 @@ const viVN: AppResource = {
           hint: 'Một đơn mua hàng hoặc phiếu thanh lý được chuyển đến người phê duyệt.',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: 'Gợi ý tiếp nhận nhân viên mới',
+      description:
+        'Khi người phụ trách tiếp nhận nhấn “Chọn”, chọn từ kho các thiết bị, phụ kiện và phần mềm mà nhân viên mới cần, kèm lý do cho từng lựa chọn.',
+      onlySuggests:
+        'Do tác tử {{name}} chạy. Tác tử chỉ gợi ý: người phụ trách tiếp nhận xác nhận hoặc thay đổi lựa chọn trên thẻ trang bị của nhân viên mới.',
+      byHand:
+        'Chạy khi người phụ trách tiếp nhận nhấn “Chọn” trên thẻ trang bị của nhân viên mới, không bao giờ tự chạy. Khi tắt, không ai có thể yêu cầu chọn.',
+      runsHint: '90 ngày qua, về những người bạn có quyền đọc',
+      ready: 'Đã chọn',
     },
     deviceSync: {
       name: 'Theo dõi chênh lệch MDM',

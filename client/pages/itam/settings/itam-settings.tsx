@@ -11,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { useItamSettings, type ItamSettings } from '@/lib/itam/api';
 
 import { SettingsCard } from './settings-parts';
@@ -29,9 +28,10 @@ const MOVED: Readonly<Record<string, string>> = {
 };
 
 /**
- * 设置 → 通用: the basics and what Asset Steward does in the background, each
- * card saved by its own button (after NocoCRM's General tab, 2026-10-16).
- * 提醒阈值 and 编号规则 are tabs of their own since 2026-12-22.
+ * 设置 → 基本设置 (通用 until 2026-12-22): the currency, how dates read and
+ * the language every Agent but the conversations writes in. 提醒阈值 and
+ * 编号规则 are tabs of their own since then, and 入职建议 is a card on the
+ * Agents page.
  */
 export default function ItamSettingsPage(): ReactElement {
   const settings = useItamSettings();
@@ -40,12 +40,7 @@ export default function ItamSettingsPage(): ReactElement {
   if (moved) return <Navigate to={moved} replace />;
   return (
     <SettingsModulePage>
-      {settings.data ? (
-        <div className='flex flex-col gap-6'>
-          <GeneralCard value={settings.data.general} />
-          <AiCard value={settings.data.ai} />
-        </div>
-      ) : null}
+      {settings.data ? <GeneralCard value={settings.data.general} /> : null}
     </SettingsModulePage>
   );
 }
@@ -60,7 +55,6 @@ function GeneralCard({
   const [draft, setDraft] = useState(value);
   return (
     <SettingsCard
-      title={t('settings.general.title')}
       onSave={() => save.mutate(draft)}
       saving={save.isPending}
       error={save.error}
@@ -116,47 +110,6 @@ function GeneralCard({
           </p>
         </div>
       </div>
-    </SettingsCard>
-  );
-}
-
-function AiCard({
-  value,
-}: {
-  readonly value: ItamSettings['ai'];
-}): ReactElement {
-  const { t } = useTranslation();
-  const save = useSave('ai');
-  const [draft, setDraft] = useState(value);
-  return (
-    <SettingsCard
-      title={t('settings.ai.title')}
-      description={t('settings.ai.description')}
-      onSave={() => save.mutate(draft)}
-      saving={save.isPending}
-      error={save.error}
-      saved={save.isSuccess}
-    >
-      {/* 业务说明 moved to its own page, AI → 业务说明 (2026-10-16). */}
-      <div className='flex items-start justify-between gap-4'>
-        <div className='grid gap-1'>
-          <Label htmlFor='ai-onboarding-advice'>
-            {t('settings.ai.onboardingAdvice')}
-          </Label>
-          <p className='text-xs text-muted-foreground'>
-            {t('settings.ai.onboardingAdviceHint')}
-          </p>
-        </div>
-        <Switch
-          id='ai-onboarding-advice'
-          checked={draft.onboardingAdvice !== false}
-          onCheckedChange={(checked) =>
-            setDraft({ ...draft, onboardingAdvice: checked })
-          }
-        />
-      </div>
-      {/* The ask box at the bottom of pages is on Asset Steward's page of
-          the Agents page since 2026-12-11. */}
     </SettingsCard>
   );
 }

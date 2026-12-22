@@ -264,7 +264,8 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   exceljs, mammoth, unpdf); a picture is not read.
 - **The AI working language** (2026-10-20, `ai-language.ts`): everything
   the models write — the form readings, the approval review, MDM 跟进 — is
-  in `general.aiLanguage` (设置 → 通用 → 基本设置), `auto` meaning the
+  in `general.aiLanguage` (设置 → 基本设置, which keeps it because
+  several Agents write in it), `auto` meaning the
   deployment's locale (`APP_DEFAULT_LOCALE`, then `i18n.defaultLocale`),
   never the reader's interface. `aiLanguageToken` answers it synchronously,
   read at start and kept current through `settings.onSaved`. Asset
@@ -515,8 +516,13 @@ locale })` — its own plans, the answers given — and the joiners'
   no definition and runs nothing.
   The card shows the run under its heading — choosing, chosen with
   Asset Steward's summary, or failed — and each pick's reason under its item; the
-  buttons stay the person's. `ai.onboardingAdvice` in ITAM's settings
-  (入职建议, on by default) switches it off; no usable model starts
+  buttons stay the person's. Since 2026-12-22 it is a card on the Agents
+  page (`/agents/onboarding`, the work `onboardingAdvice`), with its own
+  switch, model, skills and instructions — how to choose is in its shipped
+  instructions — and its runs; the page counts no acceptance, since what was
+  taken of the picks is not kept. Its switch is in `agent-switches`, which
+  reads the old `ai.onboardingAdvice` setting until it is saved, and off, the
+  owner cannot ask either; no usable model starts
   nothing.
 - Receiving **by delivery document** is the first work the assistant
   carries rather than answers (2026-10-05, the NocoITAM plan's first

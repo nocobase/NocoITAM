@@ -47,6 +47,11 @@ import {
   saveAgentSwitch,
 } from '../../providers/itam/agent-switches.js';
 import { approvalReviewerToken } from '../../providers/itam/approval-review.js';
+import {
+  ADVICE_STATUSES,
+  adviceOverview,
+  adviceRuns,
+} from '../../providers/itam/onboarding-advisor.js';
 import { deviceSyncFollowUpToken } from '../../providers/itam/device-sync-followup.js';
 import { ITAM_SETTINGS_RESOURCE } from '../../providers/itam/collections.js';
 import {
@@ -145,7 +150,7 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         'x-agent-read-opt-out':
           "The Agents page: each work's configuration and how it did, not business data.",
         description:
-          'Each work (the work agents and form capture) with the model it asks, the skills its runs follow, its switches, the runs at work now, its runs counted over the last 7 and 30 days and when it last ran; form capture keeps no runs.',
+          'Each work (the work agents and form capture) with the model it asks, the skills its runs follow, its switches, the runs at work now, its runs counted over the last 7 and 30 days and when it last ran; form capture keeps no runs, and the onboarding suggestions count no acceptance.',
       }),
       async (context) => {
         try {
@@ -158,6 +163,7 @@ export const agentRoutes: AppApiRouteContribution<Application> =
             : [];
           const switches = await agentSwitches(database());
           const overview = await runs().overview(new Date(now));
+          const advice = await adviceOverview(database(), new Date(now));
           const catalog = plugin
             ? await chatCatalog(plugin).catch(() => null)
             : null;
@@ -181,7 +187,12 @@ export const agentRoutes: AppApiRouteContribution<Application> =
                     id: null,
                     name,
                   }));
-            const stats = work === 'formCapture' ? null : overview.get(work);
+            const stats =
+              work === 'formCapture'
+                ? null
+                : work === 'onboardingAdvice'
+                  ? advice
+                  : overview.get(work);
             return {
               agent: work,
               model,
@@ -363,7 +374,7 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         summary: "Switch a work agent's triggers",
         operationId: 'itamAgentSwitches',
         description:
-          'Whether the agent runs on its own at all, and on each of its triggers. A person asking by hand is never switched off.',
+          'Whether the agent runs on its own at all, and on each of its triggers. A person asking by hand is never switched off, except for the onboarding suggestions, which only start by hand.',
       }),
       requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
       async (context) => {
@@ -378,6 +389,55 @@ export const agentRoutes: AppApiRouteContribution<Application> =
             .parse(await readJsonObject(context));
           const saved = await saveAgentSwitch(database(), agent, input);
           return context.json({ data: saved[agent] });
+        } catch (error) {
+          return errorResponse(context, error);
+        }
+      },
+    );
+
+    // 入职建议's runs are about a person, and kept apart from the work
+    // agents' (`onboardingRuns`); before `/:agent/runs`, which would refuse it.
+    agents.get(
+      '/onboardingAdvice/runs',
+      describeRoute({
+        tags,
+        summary: 'The onboarding suggestions made',
+        operationId: 'itamOnboardingAdviceRuns',
+        'x-agent-read-opt-out':
+          "The run log of a work on the Agents page, for whoever configures it; an agent does not review agents' runs.",
+        description:
+          'The runs of the last 90 days for the people the reader may read, newest first, at most 100; `status` narrows them.',
+      }),
+      async (context) => {
+        try {
+          const { status } = z
+            .object({ status: z.enum(ADVICE_STATUSES).optional() })
+            .parse(context.req.query());
+          const now = new Date();
+          const listed = (
+            await adviceRuns(database(), {
+              since: new Date(now.getTime() - 90 * DAY),
+              now,
+              limit: 200,
+            })
+          ).filter((run) => !status || run.status === status);
+          const reader = readerFor(container, principalId(context));
+          const readable = new Map<string, boolean>();
+          const visible: typeof listed = [];
+          for (const run of listed) {
+            if (!readable.has(run.personId))
+              readable.set(
+                run.personId,
+                Boolean(
+                  await reader
+                    .get('people', run.personId)
+                    .catch(() => undefined),
+                ),
+              );
+            if (readable.get(run.personId)) visible.push(run);
+            if (visible.length >= 100) break;
+          }
+          return context.json({ data: visible });
         } catch (error) {
           return errorResponse(context, error);
         }

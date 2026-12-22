@@ -100,7 +100,6 @@ const zhCN: AppResource = {
     usage: '用量',
     settingsGroup: '设置',
     systemSettings: '系统设置',
-    settingsGeneral: '通用',
     users: '用户',
     roles: '角色',
     apiKeys: 'API 密钥',
@@ -1028,7 +1027,7 @@ const zhCN: AppResource = {
       againHint:
         '让资产管家按现在的库存再挑一次，结果替换上面这段。已经预留的不会变。',
       notStarted: {
-        disabled: '入职建议已在设置中关闭',
+        disabled: '入职建议已在 Agents 页关闭',
         unavailable:
           '资产管家现在不可用：请在「系统设置 → AI → 模型服务」检查模型',
         notJoiner: '只为还没配齐的新人挑选',
@@ -2746,12 +2745,6 @@ const zhCN: AppResource = {
       },
     },
     ai: {
-      title: 'AI 助手',
-      description:
-        '资产管家在后台做的事；业务指导在「Agents → 业务指导」，模型服务在「系统设置 → AI → 模型服务」',
-      onboardingAdvice: '入职建议',
-      onboardingAdviceHint:
-        '入职负责人可以在新人的入职配备卡片上点「挑选」，资产管家在后台从库存里为新人挑选设备、配件和授权并写明理由，由他确认或更换。关闭后只在对话中准备。',
       assistantDock: '页面底部的 AI 对话框',
       assistantDockHint: '对所有人生效。关闭后，从右上角的 ✨ 按钮使用 AI。',
     },
@@ -3653,6 +3646,18 @@ const zhCN: AppResource = {
           hint: '采购单或报废单发给审批人时。',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: '入职建议',
+      description:
+        '入职负责人点「挑选」后，从库存里为新人挑选入职要配的设备、配件和软件授权，并说明每一项为什么选它。',
+      onlySuggests:
+        '由 {{name}} Agent 运行。它只提建议：由入职负责人在新人的入职配备卡片上确认或更换。',
+      byHand:
+        '入职负责人在新人的入职配备卡片上点「挑选」时运行，不会自动运行。关闭后不能再挑选。',
+      runsHint: '近 90 天、你能看到的人员',
+      ready: '已挑选',
     },
     deviceSync: {
       name: 'MDM 差异跟进',

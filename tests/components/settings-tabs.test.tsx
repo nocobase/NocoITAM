@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import enUS from '../../client/locales/en-US.js';
+import BasicSettingsPage from '../../client/pages/itam/settings/itam-settings.js';
 import NumberingSettingsPage from '../../client/pages/itam/settings/numbering.js';
 import ReminderSettingsPage from '../../client/pages/itam/settings/reminders.js';
 
@@ -23,6 +25,12 @@ const NUMBERING = {
   device: { prefix: 'DE-', width: 6, start: 1 },
   repair: { prefix: 'RP-', width: 6, start: 1 },
 };
+const GENERAL = {
+  currency: 'CNY',
+  timeZone: 'Asia/Shanghai',
+  dateFormat: 'YYYY-MM-DD',
+  aiLanguage: 'en-US',
+};
 const saves = vi.hoisted(() => [] as unknown[]);
 
 vi.mock('@nocobase/i18n/client', () => ({
@@ -36,7 +44,11 @@ vi.mock('../../client/pages/settings/settings-module-page.js', () => ({
 vi.mock('../../client/lib/itam/api.js', async (original) => ({
   ...(await original<object>()),
   useItamSettings: () => ({
-    data: { thresholds: THRESHOLDS, numbering: NUMBERING },
+    data: {
+      thresholds: THRESHOLDS,
+      numbering: NUMBERING,
+      general: GENERAL,
+    },
   }),
 }));
 vi.mock('../../client/pages/itam/settings/use-settings-save.js', () => ({
@@ -47,7 +59,6 @@ vi.mock('../../client/pages/itam/settings/use-settings-save.js', () => ({
     error: null,
   }),
 }));
-
 beforeEach(() => {
   saves.length = 0;
 });
@@ -87,5 +98,24 @@ it('saves the numbering rules whole', () => {
       'numbering',
       { ...NUMBERING, repair: { ...NUMBERING.repair, prefix: 'FIX-' } },
     ],
+  ]);
+});
+
+it('sets the currency, the dates and the AI language, but no Agent', async () => {
+  render(<BasicSettingsPage />, { wrapper: MemoryRouter });
+  expect(screen.queryByRole('switch')).toBeNull();
+  fireEvent.change(screen.getByLabelText('settings.general.currency'), {
+    target: { value: 'USD' },
+  });
+  const user = userEvent.setup();
+  await user.click(screen.getByLabelText('settings.general.aiLanguage'));
+  await user.click(
+    await screen.findByRole('option', {
+      name: 'settings.general.aiLanguages.zh-CN',
+    }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  expect(saves).toEqual([
+    ['general', { ...GENERAL, currency: 'USD', aiLanguage: 'zh-CN' }],
   ]);
 });

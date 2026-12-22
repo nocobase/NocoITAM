@@ -98,7 +98,6 @@ const zhTW: AppResource = {
     usage: '用量',
     settingsGroup: '設定',
     systemSettings: '系統設定',
-    settingsGeneral: '一般',
     users: '使用者',
     roles: '角色',
     apiKeys: 'API 金鑰',
@@ -1019,7 +1018,7 @@ const zhTW: AppResource = {
       againHint:
         '讓資產管家依目前的庫存再挑選一次，結果會取代上面這段。已預留的不會變動。',
       notStarted: {
-        disabled: '入職建議已在設定中關閉',
+        disabled: '入職建議已在 Agents 頁關閉',
         unavailable:
           '資產管家目前無法使用：請到「系統設定 → AI → 模型」檢查模型',
         notJoiner: '只為尚未配齊的新進人員挑選',
@@ -2716,12 +2715,6 @@ const zhTW: AppResource = {
       },
     },
     ai: {
-      title: 'AI 助理',
-      description:
-        '資產管家在背景執行的工作；業務指引在「Agents → 業務指引」，模型服務在「系統設定 → AI → 模型」',
-      onboardingAdvice: '入職建議',
-      onboardingAdviceHint:
-        '入職負責人可以在新進人員的入職配備卡片上按「挑選」，資產管家會在背景從庫存中為新進人員挑選設備、配件和授權並寫明理由，由負責人確認或更換。關閉後只在對話中準備。',
       assistantDock: '頁面底部的 AI 對話框',
       assistantDockHint: '對所有人生效。關閉後，請從右上角的 ✨ 按鈕使用 AI。',
     },
@@ -3613,6 +3606,18 @@ const zhTW: AppResource = {
           hint: '採購單或報廢單送交簽核人時。',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: '入職建議',
+      description:
+        '入職負責人點「挑選」後，從庫存中為新人挑選入職要配的設備、配件和軟體授權，並說明每一項為什麼選它。',
+      onlySuggests:
+        '由 {{name}} Agent 執行。它只提供建議：由入職負責人在新人的入職配備卡片上確認或更換。',
+      byHand:
+        '入職負責人在新人的入職配備卡片上點「挑選」時執行，不會自動執行。關閉後不能再挑選。',
+      runsHint: '近 90 天、你能看到的人員',
+      ready: '已挑選',
     },
     deviceSync: {
       name: 'MDM 差異追蹤',

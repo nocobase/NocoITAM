@@ -33,7 +33,7 @@ import { useAskDraft, useFocusReturn } from './ask-draft.js';
  * ask composer with its files and its model, and closes to one line again
  * once focus leaves an empty box. It hides on a phone (2026-11-03, as
  * NocoCRM's: the round button it was there sat over the page's corner),
- * while the panel is open, on the pages it would cover, and when 设置 → 通用
+ * while the panel is open, on the pages it would cover, and when Asset Steward's page
  * → AI 助手 switches it off; the header's ✨ button stays either way. Pages keep room at their foot for it
  * (`Page`, `DetailPage`).
  */

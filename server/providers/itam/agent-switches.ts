@@ -2,17 +2,18 @@ import type { DatabaseManager } from '@nocobase/db';
 
 import {
   claimMarker,
-  readMarker,
+  readMarkers,
   writeMarker,
 } from '../itam-agents/markers.js';
 import { AGENTS } from './agent-runs.js';
 import { FORM_GROUP_KEYS } from './ai-setup.js';
 
 /**
- * What has a switch: the two work agents and 表单整理 (2026-12-11), whose
- * "triggers" are the forms it fills, by group (ai-setup.ts, FORM_GROUPS).
+ * What has a switch: the two work agents, 入职建议 (2026-12-22) and 表单整理
+ * (2026-12-11), whose "triggers" are the forms it fills, by group
+ * (ai-setup.ts, FORM_GROUPS).
  */
-export const SWITCHED = [...AGENTS, 'formCapture'] as const;
+export const SWITCHED = [...AGENTS, 'onboardingAdvice', 'formCapture'] as const;
 export type SwitchedAgent = (typeof SWITCHED)[number];
 
 /**
@@ -20,8 +21,8 @@ export type SwitchedAgent = (typeof SWITCHED)[number];
  * Agent work page): the agent as a whole, and each trigger it runs on, an
  * administrator switches on 智能体工作. Every one is on until switched off.
  * Every automatic start asks `agentOn`; a person asking by hand is never
- * switched off. Kept in one `itamSettings` row the settings service does
- * not read, as the markers are.
+ * switched off, but for 入职建议, which only ever starts by hand. Kept in one
+ * `itamSettings` row the settings service does not read, as the markers are.
  */
 
 /** The triggers each agent runs on, in the order its page lists them. */
@@ -32,6 +33,8 @@ export const AGENT_TRIGGERS: Readonly<
   approvalReview: ['submitted'],
   // After each pull from a device platform (the 01:30 job, 立即同步).
   deviceSync: ['synced'],
+  // None: only the 入职负责人 starts it, and switched off nobody does.
+  onboardingAdvice: [],
   // Each group of forms it fills; off, those forms open plain.
   formCapture: FORM_GROUP_KEYS,
 };
@@ -47,13 +50,22 @@ const ROW = 'agent-switches';
 export async function agentSwitches(
   database: DatabaseManager,
 ): Promise<AgentSwitches> {
-  const stored = ((await readMarker(database, ROW).catch(() => null)) ??
-    {}) as Partial<Record<string, Partial<AgentSwitch>>>;
+  const rows = await readMarkers(database, [ROW, 'ai']).catch(() => null);
+  const stored = (rows?.get(ROW) ?? {}) as Partial<
+    Record<string, Partial<AgentSwitch>>
+  >;
+  // 入职建议 was the `ai.onboardingAdvice` setting until 2026-12-22: until its
+  // own switch is saved, it stays as that left it.
+  const wasOff =
+    stored.onboardingAdvice?.enabled === undefined &&
+    rows?.get('ai')?.onboardingAdvice === false;
   return Object.fromEntries(
     SWITCHED.map((agent) => [
       agent,
       {
-        enabled: stored[agent]?.enabled !== false,
+        enabled:
+          stored[agent]?.enabled !== false &&
+          !(agent === 'onboardingAdvice' && wasOff),
         triggers: Object.fromEntries(
           AGENT_TRIGGERS[agent].map((trigger) => [
             trigger,

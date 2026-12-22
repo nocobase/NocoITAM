@@ -37,7 +37,7 @@ import { WorkPage } from './work-page.js';
 /**
  * Agents (`/agents`, 2026-12-11, after NocoCRM's Agents page): every AI of
  * ITAM on one page, a card each, the same size — under 对话, Asset Steward;
- * under 后台工作, the work agents and 表单整理 — whether each runs, how it
+ * under 后台工作, the work agents, 入职建议 and 表单整理 — whether each runs, how it
  * did over the last 30 days and when it last ran. A card opens its page
  * (`/agents/<slug>`), where it is set up and its runs are listed; the
  * business notes open at `/agents/guidance`. It took the place of 智能体工作
@@ -203,7 +203,8 @@ function WorkCard({ agent }: { readonly agent: AgentOverview }): ReactElement {
   const { name, description } = useWorkText(agent.agent);
   const [error, setError] = useState<Error | null>(null);
   const month = agent.last30;
-  const decided = month ? month.accepted + month.dismissed : 0;
+  const accepted = month?.accepted;
+  const decided = (accepted ?? 0) + (month?.dismissed ?? 0);
   return (
     <Card className={CARD}>
       <CardHeader>
@@ -244,14 +245,16 @@ function WorkCard({ agent }: { readonly agent: AgentOverview }): ReactElement {
                   {month.runs}
                 </span>
               </span>
-              <span className='whitespace-nowrap'>
-                {t('agentWork.counts.acceptance')}{' '}
-                <span className='font-medium text-foreground tabular-nums'>
-                  {decided
-                    ? `${Math.round((month.accepted / decided) * 100)}%`
-                    : '—'}
+              {accepted !== undefined ? (
+                <span className='whitespace-nowrap'>
+                  {t('agentWork.counts.acceptance')}{' '}
+                  <span className='font-medium text-foreground tabular-nums'>
+                    {decided
+                      ? `${Math.round((accepted / decided) * 100)}%`
+                      : '—'}
+                  </span>
                 </span>
-              </span>
+              ) : null}
             </span>
             <span
               className='flex items-center gap-1 whitespace-nowrap'

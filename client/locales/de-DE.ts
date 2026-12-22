@@ -98,7 +98,6 @@ const deDE: AppResource = {
     usage: 'Nutzung',
     settingsGroup: 'Einstellungen',
     systemSettings: 'Systemeinstellungen',
-    settingsGeneral: 'Allgemein',
     users: 'Benutzer',
     roles: 'Rollen',
     apiKeys: 'API-Schlüssel',
@@ -1044,7 +1043,7 @@ const deDE: AppResource = {
         'Asset Steward wählt erneut aus dem aktuellen Bestand und ersetzt den Hinweis oben. Bereits Reserviertes bleibt reserviert.',
       notStarted: {
         disabled:
-          'Onboarding-Vorschläge sind in den Einstellungen ausgeschaltet',
+          'Onboarding-Vorschläge sind auf der Seite „Agents“ ausgeschaltet',
         unavailable:
           'Asset Steward ist nicht verfügbar: Prüfen Sie die Modelle unter Systemeinstellungen → AI → Modelle',
         notJoiner:
@@ -2940,12 +2939,6 @@ const deDE: AppResource = {
       },
     },
     ai: {
-      title: 'KI-Assistent',
-      description:
-        'Was Asset Steward im Hintergrund tut; die fachliche Anleitung steht unter Agenten → Fachliche Anleitung, die Modelldienste unter Systemeinstellungen → AI → Modelle.',
-      onboardingAdvice: 'Onboarding-Vorschläge',
-      onboardingAdviceHint:
-        'Auf der Onboarding-Karte neuer Mitarbeitender kann die Onboarding-verantwortliche Person Asset Steward im Hintergrund Geräte, Zubehör und Plätze aus dem Bestand auswählen lassen, jeweils mit Begründung, und diese dann bestätigen oder ändern. Ausgeschaltet bereitet er sie nur in einer Unterhaltung vor.',
       assistantDock: 'Eingabefeld unten auf den Seiten',
       assistantDockHint:
         'Für alle. Ausgeschaltet wird die KI über die ✨-Schaltfläche oben rechts gefragt.',
@@ -3916,6 +3909,18 @@ const deDE: AppResource = {
           hint: 'Eine Bestellung oder Aussonderung geht an ihre freigebende Person.',
         },
       },
+    },
+    // 入职建议: a setting until 2026-12-22, a card on the Agents page since.
+    onboardingAdvice: {
+      name: 'Onboarding-Vorschläge',
+      description:
+        'Wenn die onboarding-verantwortliche Person auf „Auswählen“ klickt, werden Geräte, Zubehör und Software für die neue Person aus dem Bestand ausgewählt und jede Wahl begründet.',
+      onlySuggests:
+        'Ausgeführt vom Agenten {{name}}. Er schlägt nur vor: Die onboarding-verantwortliche Person bestätigt oder ändert die Auswahl auf der Ausstattungskarte der neuen Person.',
+      byHand:
+        'Läuft, wenn die onboarding-verantwortliche Person auf der Ausstattungskarte der neuen Person auf „Auswählen“ klickt, nie von selbst. Ausgeschaltet kann niemand eine Auswahl anfordern.',
+      runsHint: 'Letzte 90 Tage, zu Personen, die Sie lesen dürfen',
+      ready: 'Ausgewählt',
     },
     deviceSync: {
       name: 'Nachverfolgung von MDM-Abweichungen',

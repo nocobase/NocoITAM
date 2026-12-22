@@ -10,9 +10,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  useAdviceRuns,
   useAgentRuns,
   useAgentsOverview,
   useSaveAgentSwitch,
+  type AdviceStatus,
   type AgentName,
   type AgentOverview,
   type AgentRun,
@@ -36,7 +38,8 @@ import { WorkSetupForm } from './work-setup.js';
  * forms; then how it did over 7 or 30 days and its runs of the last 90 days
  * on records the reader may read, by status. 表单整理 keeps no runs: its page
  * shows how receiving by delivery document has done instead (设置 → 按送货单入库
- * until then). A person asking by hand is never switched off.
+ * until then). A person asking by hand is never switched off, but for
+ * 入职建议 (2026-12-22), which runs only when asked.
  */
 export function WorkPage({ work }: { readonly work: WorkName }): ReactElement {
   const overview = useAgentsOverview();
@@ -77,12 +80,17 @@ function WorkBody({
   const admin = useCanSetUpAi();
   const [days, setDays] = useState<7 | 30>(7);
   const forms = agent.agent === 'formCapture';
+  const own = forms || agent.agent === 'onboardingAdvice';
   const counts = days === 7 ? agent.last7 : agent.last30;
   return (
     <div className='space-y-6'>
       <p className='text-sm text-muted-foreground'>
         {t(
-          forms ? 'agentWork.formCapture.onlyFills' : 'agentWork.onlySuggests',
+          forms
+            ? 'agentWork.formCapture.onlyFills'
+            : own
+              ? 'agentWork.onboardingAdvice.onlySuggests'
+              : 'agentWork.onlySuggests',
           {
             name,
           },
@@ -124,7 +132,11 @@ function WorkBody({
             </div>
             <Counts counts={counts} />
           </section>
-          <Runs agent={agent.agent} />
+          {agent.agent === 'onboardingAdvice' ? (
+            <AdviceRuns />
+          ) : (
+            <Runs agent={agent.agent} />
+          )}
         </>
       ) : null}
       {forms && admin ? (
@@ -180,7 +192,11 @@ function Triggers({
       <div className='space-y-1'>
         <p className='font-medium'>
           {t(
-            forms ? 'agentWork.formCapture.formsTitle' : 'agentsPage.triggers',
+            forms
+              ? 'agentWork.formCapture.formsTitle'
+              : agent.triggers.length
+                ? 'agentsPage.triggers'
+                : 'agentWork.whenItRuns',
           )}
         </p>
         <p className='text-xs text-muted-foreground'>
@@ -235,31 +251,135 @@ function Triggers({
 
 function Counts({ counts }: { readonly counts: RunCounts }): ReactElement {
   const { t } = useTranslation();
-  const decided = counts.accepted + counts.dismissed;
-  const items = [
+  const accepted = counts.accepted;
+  const decided = (accepted ?? 0) + (counts.dismissed ?? 0);
+  const items: readonly (readonly [string, number | string | undefined])[] = [
     ['runs', counts.runs],
-    ['accepted', counts.accepted],
+    ['accepted', accepted],
     ['dismissed', counts.dismissed],
     ['waiting', counts.waiting],
     ['failed', counts.failed],
     [
       'acceptance',
-      decided ? `${Math.round((counts.accepted / decided) * 100)}%` : '—',
+      accepted === undefined
+        ? undefined
+        : decided
+          ? `${Math.round((accepted / decided) * 100)}%`
+          : '—',
     ],
-  ] as const;
+  ];
   return (
     <div className='grid gap-4 sm:grid-cols-3 xl:grid-cols-6'>
-      {items.map(([key, value]) => (
-        <Card key={key} className='py-0'>
-          <CardContent className='space-y-1 p-4'>
-            <p className='text-xs text-muted-foreground'>
-              {t(`agentWork.counts.${key}`)}
-            </p>
-            <p className='text-2xl font-semibold tabular-nums'>{value}</p>
-          </CardContent>
-        </Card>
-      ))}
+      {items.map(([key, value]) =>
+        value === undefined ? null : (
+          <Card key={key} className='py-0'>
+            <CardContent className='space-y-1 p-4'>
+              <p className='text-xs text-muted-foreground'>
+                {t(`agentWork.counts.${key}`)}
+              </p>
+              <p className='text-2xl font-semibold tabular-nums'>{value}</p>
+            </CardContent>
+          </Card>
+        ),
+      )}
     </div>
+  );
+}
+
+const ADVICE_FILTERS: readonly (AdviceStatus | 'all')[] = [
+  'all',
+  'ready',
+  'running',
+  'failed',
+];
+
+/** 入职建议's runs (2026-12-22): the joiner each chose for, and what it said. */
+function AdviceRuns(): ReactElement {
+  const { t, i18n } = useTranslation();
+  const [status, setStatus] = useState<AdviceStatus | 'all'>('all');
+  const runs = useAdviceRuns(status === 'all' ? null : status);
+  return (
+    <section className='space-y-3'>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <h2 className='text-sm font-semibold'>
+          {t('agentWork.runs')}
+          <span className='ml-2 text-xs font-normal text-muted-foreground'>
+            {t('agentWork.onboardingAdvice.runsHint')}
+          </span>
+        </h2>
+        <Tabs
+          value={status}
+          onValueChange={(next) => setStatus(next as AdviceStatus | 'all')}
+        >
+          <TabsList>
+            {ADVICE_FILTERS.map((filter) => (
+              <TabsTrigger key={filter} value={filter}>
+                {t(
+                  filter === 'ready'
+                    ? 'agentWork.onboardingAdvice.ready'
+                    : `agentWork.filters.${filter}`,
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
+      {runs.isLoading ? (
+        <Skeleton className='h-24 w-full rounded-lg' />
+      ) : runs.error ? (
+        <p className='text-sm text-destructive'>{runs.error.message}</p>
+      ) : !runs.data?.length ? (
+        <p className='rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground'>
+          {t('agentWork.noRuns')}
+        </p>
+      ) : (
+        <ul className='divide-y rounded-lg border bg-card'>
+          {runs.data.map((run) => (
+            // ui-component-exception: a work's short run log, drawn as the other works' runs
+            <li
+              key={run.id}
+              className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm'
+            >
+              <div className='min-w-0 flex-1 space-y-0.5'>
+                <RecordLink
+                  to={`/people/${encodeURIComponent(run.personId)}`}
+                  className='font-medium'
+                >
+                  {run.personName ?? run.personId}
+                </RecordLink>
+                {run.status === 'ready' && run.summary ? (
+                  <p className='truncate text-muted-foreground'>
+                    {run.summary}
+                  </p>
+                ) : null}
+              </div>
+              <StatusBadge
+                tone={
+                  run.status === 'ready'
+                    ? 'success'
+                    : run.status === 'running'
+                      ? 'info'
+                      : 'warning'
+                }
+              >
+                {t(
+                  run.status === 'ready'
+                    ? 'agentWork.onboardingAdvice.ready'
+                    : `agentWork.status.${run.status}`,
+                )}
+              </StatusBadge>
+              <span className='w-20 text-right text-muted-foreground tabular-nums'>
+                {relativeTime(
+                  run.createdAt,
+                  i18n.language,
+                  t('comments.justNow'),
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
