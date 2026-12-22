@@ -11,7 +11,7 @@ export function CountPill({
   readonly children: ReactNode;
 }): ReactElement {
   return (
-    <span className='rounded-full bg-background px-1.5 text-xs leading-5 font-medium text-muted-foreground tabular-nums ring-1 ring-border/60'>
+    <span className='rounded-full bg-background px-1.5 text-xs leading-5 font-medium text-muted-foreground tabular-nums'>
       {children}
     </span>
   );

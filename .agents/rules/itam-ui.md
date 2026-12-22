@@ -425,6 +425,10 @@ page, through `@nocobase/app-plugin-table-views`.
   `202612210002_grant_table_settings`, run once, so what an administrator
   takes away stays away).
 - Trees (分类, 位置, 部门) are declared with `settings: false`.
+- The plugin's own Export stays off (2026-12-22, the product owner's call
+  after trying it): it is a second button beside 表格设置 and writes only the
+  visible columns, while `app-plugin-import-export` exports by its template
+  and imports too. A list keeps that one Import / Export pair.
 
 ## A label's qualifier
 
