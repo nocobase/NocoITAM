@@ -182,11 +182,12 @@ export function FilterMenu({
         <DropdownMenuTrigger
           render={
             // The funnel alone, framed as the header's other icon buttons
-            // (import, export) are, named for screen readers and on hover.
+            // (import, export) are, named for screen readers and on hover;
+            // on the page's own background rather than a card's (2026-12-22).
             <Button
               variant='outline'
               size='icon'
-              className='aria-expanded:bg-muted'
+              className='bg-transparent aria-expanded:bg-muted dark:bg-transparent'
               aria-label={label}
               title={keyword ? `${label} · /` : label}
             />

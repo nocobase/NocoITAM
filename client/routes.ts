@@ -1,4 +1,5 @@
 import { demoSettingsRoutes } from './lib/itam/demo-routes.js';
+import { useDeviceSyncBadge } from './lib/itam/device-sync-badge.js';
 import databaseExplorerRoutes from './pages/settings/database-explorer/routes.js';
 import personalSettingsRoutes from './pages/me/routes.js';
 import settingsShellRoutes from './pages/settings/shell-routes.js';
@@ -28,6 +29,7 @@ import {
   Laptop,
   Map,
   MapPin,
+  MonitorCheck,
   MonitorSmartphone,
   Mouse,
   Package,
@@ -280,16 +282,6 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
     // (2026-10-05), and 待办 is the workbench's board rather than a page of
     // its own. Without `navigation` the page checks no page grant
     // (`withPageGrants`), like a detail page.
-    // MDM 核对 (device sync, 2026-10-15): opened from 待办's 设备核对 and
-    // 需要关注 and from 设置 → 设备同步, so no menu entry and no page grant;
-    // its endpoint answers whoever may read devices.
-    {
-      name: 'device-sync',
-      path: '/device-sync',
-      auth: 'required',
-      authz: 'skip',
-      componentLoader: () => import('./pages/itam/device-sync.js'),
-    },
     // A conversation's own page is the Agents plugin's (`/agent-chat`,
     // `chatPath` in client/plugins.ts, 2026-12-11).
     {
@@ -326,6 +318,22 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
               ],
             },
           ],
+        },
+        // MDM 核对 (2026-12-22): its own menu entry, which the layout hangs
+        // under 设备 (`NESTED_ENTRIES`, app-layout.tsx) and opens by default
+        // (navigation-menu.tsx), with what waits there; as a button in the
+        // device list's header it was easy to miss. Only the menu nests it:
+        // the address and the page grant are its own.
+        {
+          name: 'device-sync',
+          path: '/device-sync',
+          auth: 'required',
+          navigation: {
+            title: 'deviceSync.review.title',
+            icon: MonitorCheck,
+            badge: useDeviceSyncBadge,
+          },
+          componentLoader: () => import('./pages/itam/device-sync.js'),
         },
         domainRoute('accessories', 'navigation.accessories', Mouse, {
           list: () => import('./pages/itam/stock/accessories.js'),

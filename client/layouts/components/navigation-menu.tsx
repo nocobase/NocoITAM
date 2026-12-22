@@ -688,6 +688,13 @@ export function NavigationSubItem({
  * A disclosure that opens when the selection moves into it and otherwise keeps what the person chose, so navigating
  * elsewhere does not discard other groups' state.
  */
+/**
+ * Application change (ITAM, 2026-12-22): page entries whose sub-menu starts
+ * open, by route name. 设备 holds MDM 核对 (`NESTED_ENTRIES`,
+ * app-layout.tsx), which a folded 设备 would hide again.
+ */
+const OPEN_BY_DEFAULT: ReadonlySet<string> = new Set(['devices']);
+
 function useDisclosure(
   item: RouteNavigationItem,
   selectedKey: string | undefined,
@@ -695,7 +702,7 @@ function useDisclosure(
   const selected = containsSelection(item, selectedKey);
   const [disclosure, setDisclosure] = useState({
     key: selectedKey,
-    expanded: selected,
+    expanded: selected || OPEN_BY_DEFAULT.has(item.route.name),
   });
   if (disclosure.key !== selectedKey)
     setDisclosure({

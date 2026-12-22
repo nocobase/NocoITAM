@@ -213,10 +213,11 @@ product or in release notes, until it is listed here.
   (the device's 负责人 for 我负责的) with its count, opening its tab;
   the column's count is all three (2026-10-15); 离职交接
   cards tagged N 台设备离职后仍在线 (`onlineAfterLeaving`, a sync after the
-  leave date); `/device-sync` (MDM 核对, no menu entry or page grant,
+  leave date); `/device-sync` (MDM 核对; since 2026-12-22 a menu entry under 设备 (see `shell.md`), open by default, with the count of what waits there, and its own page grant `device-sync` that `reconcile-grants.ts` gives both IT roles — before, no menu entry or page grant;
   views checks / unregistered / unmanaged / ignored, devices `read`; since 2026-10-15 the tabs read 信息不一致 / 只在 MDM / 只在台账 with their counts, and 已忽略 is no tab but a section beneath 只在 MDM's list (`?view=ignored` opens that tab and scrolls to it); 只在台账 says its three conditions in one sentence; the ignored view also lists, after the records a person kept off, the personal devices 忽略个人设备 leaves out (`ignoredByRule`, no 恢复: the rule brings them back), since 2026-10-15; reached
-  from the device list header while a platform is connected and from the
-  MDM 核对 column header (查看全部), empty or not, since 2026-10-14); the
+  from the sidebar and from the MDM 核对 column header (查看全部), empty or
+  not, since 2026-10-14; the device list header's button went on
+  2026-12-22); the
   settings tab's 核对规则 card (`deviceSync` settings key).
 - **MDM 核对's layout** (2026-10-21): each row ends in one button and a
   "⋮" menu (its own `RowActions` in `device-sync.tsx`), so the last column stays in view at 1280 px.

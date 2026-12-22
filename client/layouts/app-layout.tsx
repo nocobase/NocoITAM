@@ -48,6 +48,8 @@ import {
   useMenuFolds,
   useNavigationSelectionValue,
   type AppMenuConfig,
+  type MenuItemNode,
+  type MenuNode,
   type SidebarMenusConfig,
 } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
@@ -118,6 +120,62 @@ export interface AppLayoutProps {
   readonly appMenu?: AppMenuConfig;
   /** Optional override for `client/config/app-menu.ts`'s `sidebarMenus`, the menus of route sidebars. */
   readonly sidebarMenus?: SidebarMenusConfig;
+}
+
+/**
+ * Application change (ITAM, 2026-12-22): a menu entry shown under another
+ * page's entry, by route name. MDM 核对 hangs under 设备, which stays a page
+ * of its own: the menu nests a page entry's navigation children, but making
+ * MDM 核对 a child route would move its address under /devices and render it
+ * in the device list's outlet, and `appMenu` cannot nest one page under
+ * another. So the resolved menu moves the entry here; its route, address
+ * and page grant stay its own, and a reader without the grant has no entry
+ * to move. navigation-menu.tsx opens 设备's sub-menu by default.
+ */
+const NESTED_ENTRIES: Readonly<Record<string, string>> = {
+  'device-sync': 'devices',
+};
+
+function nestEntries(nodes: readonly MenuNode[]): MenuNode[] {
+  const moved = new Map<string, MenuItemNode>();
+  const collect = (list: readonly MenuNode[]) => {
+    for (const node of list) {
+      if (node.kind === 'item' && NESTED_ENTRIES[node.item.route.name])
+        moved.set(node.item.route.name, node);
+      else if (node.kind === 'submenu' || node.kind === 'group')
+        collect(node.children);
+    }
+  };
+  collect(nodes);
+  if (moved.size === 0) return [...nodes];
+  const rebuild = (list: readonly MenuNode[]): MenuNode[] =>
+    list.flatMap((node): MenuNode[] => {
+      if (node.kind === 'item') {
+        if (moved.has(node.item.route.name)) return [];
+        const under = [...moved.values()].filter(
+          (entry) =>
+            NESTED_ENTRIES[entry.item.route.name] === node.item.route.name,
+        );
+        return under.length === 0
+          ? [node]
+          : [
+              {
+                ...node,
+                item: {
+                  ...node.item,
+                  children: [
+                    ...node.item.children,
+                    ...under.map((entry) => entry.item),
+                  ],
+                },
+              },
+            ];
+      }
+      if (node.kind === 'submenu' || node.kind === 'group')
+        return [{ ...node, children: rebuild(node.children) }];
+      return [node];
+    });
+  return rebuild(nodes);
 }
 
 export function AppLayout(props: AppLayoutProps): ReactElement {
@@ -195,7 +253,9 @@ function AppLayoutShell({
   );
   const appMenuNodes = useMemo(
     () =>
-      loading ? [] : resolveAppMenu(appCatalog, appMenu, systemSettingsItems),
+      loading
+        ? []
+        : nestEntries(resolveAppMenu(appCatalog, appMenu, systemSettingsItems)),
     [loading, appCatalog, appMenu, systemSettingsItems],
   );
   const appMenuRouteItems = useMemo(

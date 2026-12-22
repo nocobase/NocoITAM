@@ -64,6 +64,8 @@ describe('app client routes', () => {
     ).toEqual([
       'workbench',
       'devices',
+      // MDM 核对, under 设备 in the menu (2026-12-22).
+      'device-sync',
       'accessories',
       'consumables',
       'components',

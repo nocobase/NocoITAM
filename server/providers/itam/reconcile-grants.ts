@@ -512,6 +512,9 @@ function normalizeGrantFields(grant: PermissionGrant): {
 const IT_PAGES: readonly string[] = [
   'workbench',
   'devices',
+  // MDM 核对, a menu entry under 设备 since 2026-12-22; it checked no
+  // page grant before, so every set seeded earlier lacks it.
+  'device-sync',
   'accessories',
   'consumables',
   'components',

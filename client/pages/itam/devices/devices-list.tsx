@@ -4,7 +4,6 @@ import {
   Columns3,
   List,
   MapPin,
-  MonitorCheck,
   Package,
   Plus,
   User,
@@ -38,7 +37,6 @@ import { DeviceStatusBadge } from '@/components/itam/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useItamList, type ItamRecord } from '@/lib/itam/api';
-import { useDeviceReview } from '@/lib/itam/device-sync';
 import { DEVICES_PATH } from '@/lib/itam/device-api';
 import { REPAIRS_PATH } from '@/lib/itam/operations';
 import { DEVICE_FIELDS, holderCollection } from '@/lib/itam/devices';
@@ -562,9 +560,6 @@ function DevicesList(): ReactElement {
               columns={columns.map((field) => field.key)}
             />
             {board ? null : listTable.settings}
-            {/* MDM 核对 has no menu entry (it is empty until a platform
-                is connected), so the device list leads to it while one is. */}
-            {syncConnected ? <MdmReviewButton /> : null}
             {mayCreate ? (
               <Button onClick={() => setOpened(true)}>
                 <Plus data-icon='inline-start' />
@@ -662,36 +657,5 @@ function DevicesList(): ReactElement {
         }}
       />
     </Page>
-  );
-}
-
-/**
- * MDM 核对 from the device list, while a platform is connected (2026-10-20):
- * outlined like the page's other tools, with how many of its to-dos wait —
- * differences, only in MDM, only in the register, as its own tabs count
- * them — in plain muted figures as the tabs' counts are (2026-10-20; a
- * tinted box, then amber, read heavy). What matters is said by the count,
- * not by a second filled button beside 创建设备.
- */
-function MdmReviewButton(): ReactElement {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const checks = useDeviceReview('checks');
-  const unregistered = useDeviceReview('unregistered');
-  const unmanaged = useDeviceReview('unmanaged');
-  const parts = [checks.data, unregistered.data, unmanaged.data];
-  const waiting = parts.every(Boolean)
-    ? parts.reduce((sum, rows) => sum + (rows?.length ?? 0), 0)
-    : undefined;
-  return (
-    <Button variant='outline' onClick={() => void navigate('/device-sync')}>
-      <MonitorCheck data-icon='inline-start' />
-      {t('deviceSync.review.title')}
-      {waiting === undefined ? null : (
-        <span className='text-sm text-muted-foreground tabular-nums'>
-          {waiting}
-        </span>
-      )}
-    </Button>
   );
 }
