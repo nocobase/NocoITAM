@@ -1,3 +1,4 @@
+import { useToaster } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -597,7 +598,9 @@ function PlanLine({
           several ? 'items-start' : 'items-center',
         )}
       >
-        <span className='flex min-w-0 flex-1 items-center gap-2'>
+        {/* The name keeps a width of its own (2026-12-22): on a phone what
+            is proposed goes under it instead of over it. */}
+        <span className='flex min-w-0 flex-1 basis-44 items-center gap-2'>
           {tag}
           <span className='flex min-w-0 flex-col'>
             <span className='flex min-w-0 items-center gap-2'>
@@ -642,7 +645,7 @@ function PlanLine({
             text buttons (更换, 不需要) take back their padding with a
             negative margin, so their words sit a gap from their
             neighbours like the name and the outlined button do. */}
-        <span className='flex max-w-full min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1.5'>
+        <span className='ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1.5'>
           {/* An item asked for more than once lists each thing on its own
               line (2026-10-28): two laptops side by side ran into each
               other. One thing stays in the row. */}
@@ -1007,7 +1010,7 @@ function AdviceStrip({
   const { t } = useTranslation();
   const api = useApi();
   const me = useCurrentUserId();
-  const announce = useAnnounce();
+  const toaster = useToaster();
   const advice = plan.advice;
   const isOwner = Boolean(me) && me === ownerId;
   const queryClient = useQueryClient();
@@ -1022,18 +1025,20 @@ function AdviceStrip({
         })
       ).data,
     onSuccess: async (result) => {
+      // Not done, so a warning rather than the tick of an act that was.
       if (!result.started)
-        await announce(
-          t(`onboarding.advice.notStarted.${result.reason ?? 'unavailable'}`),
-          [],
-        );
+        toaster.show({
+          type: 'warning',
+          title: t(
+            `onboarding.advice.notStarted.${result.reason ?? 'unavailable'}`,
+          ),
+        });
       // Read the plan again at once, so the strip says it is choosing and
       // looks again until it has (2026-10-22: without this the press
       // seemed to do nothing until the page was reloaded).
-      else
-        await queryClient.invalidateQueries({
-          queryKey: ['itam', masterDataPath('people'), 'onboarding', personId],
-        });
+      await queryClient.invalidateQueries({
+        queryKey: ['itam', masterDataPath('people'), 'onboarding', personId],
+      });
     },
   });
   // Nothing to say: Asset Steward has not run and the reader cannot ask it to.

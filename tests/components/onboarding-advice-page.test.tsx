@@ -72,7 +72,7 @@ vi.mock('../../client/lib/itam/agents.js', async (original) => ({
 
 it('shows joiner advice as run by hand, with its runs and no acceptance', () => {
   render(<WorkPage work='onboardingAdvice' />, { wrapper: MemoryRouter });
-  expect(screen.getByText('agentsPage.manualOnly')).toBeVisible();
+  expect(screen.getByText('agentsPage.on')).toBeVisible();
   expect(
     screen.getByText('agentWork.onboardingAdvice.onlySuggests'),
   ).toBeVisible();

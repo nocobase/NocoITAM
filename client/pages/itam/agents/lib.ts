@@ -50,11 +50,13 @@ export function useWorkText(work: WorkName): {
 
 /**
  * A work's tag: on while it runs on its own on some trigger (some form, for
- * 表单整理), on by hand only while every trigger is off, else off.
+ * 表单整理), on by hand only while every trigger is off, else off. One with
+ * no trigger to turn off (入职建议, which only ever runs by hand) is on.
  */
 export function workState(agent: AgentOverview): 'on' | 'manualOnly' | 'off' {
   if (!agent.switches.enabled) return 'off';
-  return agent.triggers.some((trigger) => agent.switches.triggers[trigger])
+  return !agent.triggers.length ||
+    agent.triggers.some((trigger) => agent.switches.triggers[trigger])
     ? 'on'
     : agent.agent === 'formCapture'
       ? 'off'

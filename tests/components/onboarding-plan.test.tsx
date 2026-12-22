@@ -15,6 +15,16 @@ const state = vi.hoisted(() => ({
   aiAvailable: false,
   opened: [] as string[],
   asked: [] as string[],
+  toasts: [] as { type: string; title: string }[],
+  /** Why a choosing run is not started, when it is not. */
+  refused: undefined as string | undefined,
+}));
+
+vi.mock('@nocobase/app-client', async (original) => ({
+  ...(await original<object>()),
+  useToaster: () => ({
+    show: (toast: { type: string; title: string }) => state.toasts.push(toast),
+  }),
 }));
 
 vi.mock('@nocobase/i18n/client', () => ({
@@ -63,7 +73,11 @@ vi.mock('../../client/lib/itam/api.js', async (original) => ({
       if (state.failOn && request.path.includes(state.failOn))
         throw new Error('Not enough in stock');
       return request.path.endsWith('/advise')
-        ? { data: { started: true, runId: 'r2' } }
+        ? {
+            data: state.refused
+              ? { started: false, reason: state.refused }
+              : { started: true, runId: 'r2' },
+          }
         : {};
     },
   }),
@@ -458,6 +472,23 @@ it('reads the plan again once a choosing run has started, so the press shows', a
   expect(invalidate).toHaveBeenCalledWith({
     queryKey: ['itam', 'itam/master/people', 'onboarding', 'p1'],
   });
+});
+
+it('warns, rather than ticks, when a choosing run is not started', async () => {
+  state.plan = advised();
+  state.aiAvailable = true;
+  state.refused = 'disabled';
+  state.toasts = [];
+  show();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'onboarding.advice.again' }),
+  );
+  await vi.waitFor(() =>
+    expect(state.toasts).toEqual([
+      { type: 'warning', title: 'onboarding.advice.notStarted.disabled' },
+    ]),
+  );
+  state.refused = undefined;
 });
 
 it('shows a spinner while Asset Steward is choosing', () => {
