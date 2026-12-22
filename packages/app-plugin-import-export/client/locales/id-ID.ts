@@ -7,6 +7,7 @@ const idID: ImportExportResource = {
   exportAll: 'Semua bidang',
   exportLines: 'Per rincian (satu baris per rincian)',
   import: 'Impor CSV',
+  importExport: 'Impor / ekspor',
   importTitle: 'Impor {{object}}',
   step1:
     'Baris pertama berisi nama kolom; berikutnya Anda mencocokkannya dengan field.',

@@ -22,6 +22,12 @@ const valueLabel = (field: string, value: unknown) =>
         : 'Off'
       : undefined;
 
+/** Starts an import from the toolbar's one Import / export menu. */
+async function chooseImport(): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: 'Import / export' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Import CSV' }));
+}
+
 /** Answers the import's description and its three steps the way the server does. */
 const importApi = (calls: string[], bodies: unknown[]) =>
   answerApi((call) => {
@@ -129,8 +135,7 @@ describe('ImportExport', () => {
       />,
       { plugins: [importExport()], fetch: importApi(calls, bodies) },
     );
-    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    await chooseImport();
     expect(await screen.findByText('Import the products')).toBeTruthy();
 
     const input = screen.getByLabelText('CSV file');
@@ -327,7 +332,7 @@ describe('ImportExport', () => {
         ),
       },
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    await chooseImport();
     expect(
       await screen.findByText('Refused: You may not import products.'),
     ).toBeTruthy();
@@ -342,8 +347,12 @@ describe('ImportExport', () => {
       plugins: [importExport()],
       locale: 'zh-CN',
     });
-    expect(screen.getByRole('button', { name: '导出 CSV' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '导入 CSV' })).toBeTruthy();
+    // One button for both, its menu worded in the reader's language.
+    fireEvent.click(screen.getByRole('button', { name: '导入 / 导出' }));
+    expect(
+      await screen.findByRole('menuitem', { name: '导出 CSV' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: '导入 CSV' })).toBeTruthy();
   });
 
   describe('choosing files', () => {
@@ -425,7 +434,7 @@ describe('ImportExport', () => {
         />,
         { plugins: [importExport()], fetch },
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+      await chooseImport();
       const input = screen.getByLabelText('CSV file');
       await waitFor(() => expect(input.hasAttribute('disabled')).toBe(false));
       return input;

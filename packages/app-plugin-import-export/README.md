@@ -16,7 +16,7 @@ The CSV writer prefixes text starting with `=`, `+`, `-`, `@`, tab, carriage ret
 | `./server/tokens`                   | `importExportToken` and the registration, import and report types.      |
 | `./server/csv`                      | `parseCsv()`, `toCsv()` (UTF-8 BOM) and `csvCell()` for a single field. |
 | `./client`                          | The client plugin, which registers the component's translations.        |
-| `./client/components/import-export` | `ImportExport`, the toolbar buttons and the wizard.                     |
+| `./client/components/import-export` | `ImportExport`, the toolbar button and the wizard.                      |
 
 ## Verification
 

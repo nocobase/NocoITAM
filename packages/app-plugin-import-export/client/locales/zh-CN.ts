@@ -7,6 +7,7 @@ const zhCN: ImportExportResource = {
   exportAll: '全部字段',
   exportLines: '按明细（每条明细一行）',
   import: '导入 CSV',
+  importExport: '导入 / 导出',
   importTitle: '导入{{object}}',
   step1: '第一行是列名，下一步把列对应到字段。',
   step2: '映射列并校验；点击导入前不会写入任何数据。',

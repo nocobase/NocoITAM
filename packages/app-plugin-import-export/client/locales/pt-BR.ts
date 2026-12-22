@@ -7,6 +7,7 @@ const ptBR: ImportExportResource = {
   exportAll: 'Todos os campos',
   exportLines: 'Por item (uma linha por item)',
   import: 'Importar CSV',
+  importExport: 'Importar / exportar',
   importTitle: 'Importar {{object}}',
   step1:
     'A primeira linha traz os nomes das colunas; em seguida você as associa aos campos.',

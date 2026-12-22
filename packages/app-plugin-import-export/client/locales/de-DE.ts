@@ -7,6 +7,7 @@ const deDE: ImportExportResource = {
   exportAll: 'Alle Felder',
   exportLines: 'Nach Positionen (eine Zeile je Position)',
   import: 'CSV importieren',
+  importExport: 'Importieren / Exportieren',
   importTitle: '{{object}} importieren',
   step1:
     'Die erste Zeile enthält die Spaltennamen; im nächsten Schritt ordnen Sie sie Feldern zu.',

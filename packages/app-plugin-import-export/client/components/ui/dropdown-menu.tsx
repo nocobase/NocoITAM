@@ -1,5 +1,5 @@
 // The application's `#components/ui/dropdown-menu` (shadcn base-nova), the
-// parts the export menu uses, with explicit return types for this
+// parts the import / export menu uses, with explicit return types for this
 // package's isolated declarations.
 import type * as React from 'react';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
@@ -79,9 +79,47 @@ function DropdownMenuItem({
   );
 }
 
+function DropdownMenuGroup({
+  ...props
+}: MenuPrimitive.Group.Props): React.ReactElement {
+  return <MenuPrimitive.Group data-slot='dropdown-menu-group' {...props} />;
+}
+
+function DropdownMenuLabel({
+  className,
+  ...props
+}: MenuPrimitive.GroupLabel.Props): React.ReactElement {
+  return (
+    <MenuPrimitive.GroupLabel
+      data-slot='dropdown-menu-label'
+      className={cn(
+        'px-1.5 py-1 text-xs font-medium text-muted-foreground',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function DropdownMenuSeparator({
+  className,
+  ...props
+}: MenuPrimitive.Separator.Props): React.ReactElement {
+  return (
+    <MenuPrimitive.Separator
+      data-slot='dropdown-menu-separator'
+      className={cn('-mx-1 my-1 h-px bg-border', className)}
+      {...props}
+    />
+  );
+}
+
 export {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 };

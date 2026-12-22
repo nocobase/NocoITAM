@@ -7,6 +7,7 @@ const viVN: ImportExportResource = {
   exportAll: 'Tất cả các trường',
   exportLines: 'Theo dòng chi tiết (mỗi dòng một mục)',
   import: 'Nhập CSV',
+  importExport: 'Nhập / xuất',
   importTitle: 'Nhập {{object}}',
   step1: 'Dòng đầu là tên cột; bước tiếp theo bạn ghép cột với trường.',
   step2: 'Ghép các cột và kiểm tra; chưa có gì được ghi cho đến khi bạn nhập.',

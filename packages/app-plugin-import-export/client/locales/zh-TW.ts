@@ -7,6 +7,7 @@ const zhTW: ImportExportResource = {
   exportAll: '全部欄位',
   exportLines: '按明細（每筆明細一列）',
   import: '匯入 CSV',
+  importExport: '匯入 / 匯出',
   importTitle: '匯入{{object}}',
   step1: '第一列是欄名，下一步把欄對應到欄位。',
   step2: '對應欄位並驗證；按下匯入前不會寫入任何資料。',

@@ -7,6 +7,7 @@ const frFR: ImportExportResource = {
   exportAll: 'Tous les champs',
   exportLines: 'Par ligne de détail (une ligne par article)',
   import: 'Importer un CSV',
+  importExport: 'Importer / exporter',
   importTitle: 'Importer : {{object}}',
   step1:
     'La première ligne contient les noms de colonnes ; vous les associez ensuite aux champs.',

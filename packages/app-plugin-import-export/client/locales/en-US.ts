@@ -7,6 +7,7 @@ const enUS = {
   exportAll: 'All fields',
   exportLines: 'By line (one row per line)',
   import: 'Import CSV',
+  importExport: 'Import / export',
   importTitle: 'Import {{object}}',
   step1: 'The first row holds the column names; you match them to fields next.',
   step2: 'Map the columns and validate; nothing is written until you import.',

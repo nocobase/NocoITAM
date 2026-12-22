@@ -7,6 +7,7 @@ const koKR: ImportExportResource = {
   exportAll: '모든 필드',
   exportLines: '명세별(명세 1건당 1행)',
   import: 'CSV 가져오기',
+  importExport: '가져오기 / 내보내기',
   importTitle: '{{object}} 가져오기',
   step1: '첫 행은 열 이름입니다. 다음 단계에서 열을 필드에 연결합니다.',
   step2:

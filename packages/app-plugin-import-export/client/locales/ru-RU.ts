@@ -9,6 +9,7 @@ const ruRU: ImportExportResource = {
   exportAll: 'Все поля',
   exportLines: 'По позициям (строка на позицию)',
   import: 'Импорт CSV',
+  importExport: 'Импорт / экспорт',
   importTitle: 'Импорт: {{object}}',
   step1:
     'В первой строке названия столбцов; на следующем шаге вы сопоставите их с полями.',

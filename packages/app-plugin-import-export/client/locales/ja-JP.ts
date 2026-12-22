@@ -7,6 +7,7 @@ const jaJP: ImportExportResource = {
   exportAll: 'すべての項目',
   exportLines: '明細ごと（明細 1 件 1 行）',
   import: 'CSV をインポート',
+  importExport: 'インポート / エクスポート',
   importTitle: '{{object}}をインポート',
   step1: '1 行目は列名です。次の手順で列を項目に対応付けます。',
   step2:

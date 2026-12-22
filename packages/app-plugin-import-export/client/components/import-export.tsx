@@ -1,13 +1,16 @@
 import { useApiClient } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
-import { Download, Upload } from 'lucide-react';
+import { ArrowDownUp, Download, Upload } from 'lucide-react';
 import { lazy, Suspense, useState, type ReactElement } from 'react';
 
 import { Button } from './ui/button.js';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu.js';
 
@@ -21,8 +24,8 @@ import type {
 import { download } from './download.js';
 
 /**
- * The wizard, in a chunk of its own (2026-12-19): the toolbar's two buttons
- * show on every list, and the wizard's dialog, table and selects load when
+ * The wizard, in a chunk of its own (2026-12-19): the toolbar's button
+ * shows on every list, and the wizard's dialog, table and selects load when
  * someone starts an import.
  */
 const ImportWizard = lazy(() => import('./import-wizard.js'));
@@ -50,9 +53,9 @@ export interface ImportExportProps {
    * `export.lines`.
    */
   readonly lineExport?: boolean;
-  /** Shows the export button. The server checks again. */
+  /** Offers the export. The server checks again. */
   readonly canExport?: boolean;
-  /** Shows the import button. The server checks again. */
+  /** Offers the import. The server checks again. */
   readonly canImport?: boolean;
   /**
    * A field's label: the mapping step, the export's header and the problems
@@ -151,87 +154,111 @@ export function ImportExport({
       .catch((failure: unknown) => setExportError(failure))
       .finally(() => setExporting(false));
   };
+  // The list's columns are what the reader sees; every field is what a
+  // file meant for another system needs; by line is a document's lines, the
+  // file its grouped import reads.
+  const exportChoices = columns || lineExport;
+  const exportItems = exportChoices ? (
+    <>
+      {columns ? (
+        <DropdownMenuItem onClick={() => exportWith(columns)}>
+          {t('exportVisible', { count: columns.length })}
+        </DropdownMenuItem>
+      ) : null}
+      <DropdownMenuItem onClick={() => exportWith(undefined)}>
+        {t('exportAll')}
+      </DropdownMenuItem>
+      {lineExport ? (
+        <DropdownMenuItem onClick={() => exportWith('lines')}>
+          {t('exportLines')}
+        </DropdownMenuItem>
+      ) : null}
+    </>
+  ) : null;
+  const iconButton = (
+    label: string,
+    icon: ReactElement,
+    onClick?: () => void,
+  ): ReactElement => (
+    <Button
+      variant='outline'
+      size='icon'
+      aria-label={label}
+      title={label}
+      disabled={exporting}
+      onClick={onClick}
+    >
+      {icon}
+    </Button>
+  );
   return (
     <>
-      {canExport ? (
-        columns || lineExport ? (
-          // The list's columns are what the reader sees; every field is
-          // what a file meant for another system needs; by line is a
-          // document's lines, the file its grouped import reads.
+      {canExport && canImport ? (
+        // One button for both (2026-12-22): a list's toolbar is short of
+        // room, and import and export are seldom used.
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={iconButton(t('importExport'), <ArrowDownUp />)}
+          />
+          <DropdownMenuContent align='end'>
+            {exportChoices ? (
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>{t('export')}</DropdownMenuLabel>
+                {exportItems}
+              </DropdownMenuGroup>
+            ) : (
+              <DropdownMenuItem onClick={() => exportWith(undefined)}>
+                <Download />
+                {t('export')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setOpen(true)}>
+              <Upload />
+              {t('import')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : canExport ? (
+        exportChoices ? (
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={
-                <Button
-                  variant='outline'
-                  size='icon'
-                  aria-label={t('export')}
-                  title={t('export')}
-                  disabled={exporting}
-                >
-                  <Download />
-                </Button>
-              }
+              render={iconButton(t('export'), <Download />)}
             />
-            <DropdownMenuContent align='end'>
-              {columns ? (
-                <DropdownMenuItem onClick={() => exportWith(columns)}>
-                  {t('exportVisible', { count: columns.length })}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem onClick={() => exportWith(undefined)}>
-                {t('exportAll')}
-              </DropdownMenuItem>
-              {lineExport ? (
-                <DropdownMenuItem onClick={() => exportWith('lines')}>
-                  {t('exportLines')}
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
+            <DropdownMenuContent align='end'>{exportItems}</DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <Button
-            variant='outline'
-            size='icon'
-            aria-label={t('export')}
-            title={t('export')}
-            disabled={exporting}
-            onClick={() => exportWith(undefined)}
-          >
-            <Download />
-          </Button>
+          iconButton(t('export'), <Download />, () => exportWith(undefined))
         )
+      ) : canImport ? (
+        <Button
+          variant='outline'
+          size='icon'
+          aria-label={t('import')}
+          title={t('import')}
+          onClick={() => setOpen(true)}
+        >
+          <Upload />
+        </Button>
       ) : null}
       {exportError ? (
         <span role='alert' className='text-sm text-destructive'>
           {errorMessage(exportError)}
         </span>
       ) : null}
-      {canImport ? (
-        <>
-          <Button
-            variant='outline'
-            size='icon'
-            aria-label={t('import')}
-            title={t('import')}
-            onClick={() => setOpen(true)}
-          >
-            <Upload />
-          </Button>
-          {open ? (
-            <Suspense fallback={null}>
-              <ImportWizard
-                collection={collection}
-                fieldLabel={fieldLabel}
-                collectionLabel={collectionLabel}
-                valueLabel={valueLabel}
-                problemLabel={problemLabel}
-                errorMessage={errorMessage}
-                onImported={onImported}
-                onClose={() => setOpen(false)}
-              />
-            </Suspense>
-          ) : null}
-        </>
+      {canImport && open ? (
+        <Suspense fallback={null}>
+          <ImportWizard
+            collection={collection}
+            fieldLabel={fieldLabel}
+            collectionLabel={collectionLabel}
+            valueLabel={valueLabel}
+            problemLabel={problemLabel}
+            errorMessage={errorMessage}
+            onImported={onImported}
+            onClose={() => setOpen(false)}
+          />
+        </Suspense>
       ) : null}
     </>
   );
