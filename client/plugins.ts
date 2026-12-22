@@ -24,7 +24,6 @@ import webPush, {
 import scheduler from '@nocobase/app-plugin-scheduler/client';
 import file from '@nocobase/app-plugin-file/client';
 import config from '@nocobase/app-plugin-config/client';
-import mail from '@nocobase/app-plugin-mail/client';
 import agents from '@nocobase/app-plugin-agents/client';
 import demoMode from '@nocobase/app-plugin-demo-mode/client';
 import importExport from '@nocobase/app-plugin-import-export/client';
@@ -75,7 +74,10 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   // System settings › Appearance.
   config(),
   scheduler(),
-  mail({ routes: { mail: false, mailTeam: false } }),
+  // Application change (ITAM, 2026-12-22, the owner's choice): the template's
+  // Mail plugin (mailboxes in the application) is not registered; ITAM had its
+  // pages off and nothing used it. Sending email (password reset, email
+  // notifications) is the framework's mailers, not this plugin.
   foundation(),
   // The plugin's own ✦ button, panel and conversation pages (2026-12-11;
   // until then copies of ITAM's own). ITAM adds its plan cards and tool lines
