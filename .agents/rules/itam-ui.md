@@ -594,9 +594,11 @@ and the comment keeps their names; they are not the record's attachments.
   预留 · 更换 · 不需要, the plans' 暂不处理, 沿用上级部门的配置). Without it
   the gap beside a text button reads a padding wider than the others.
 - A text link underlines on hover, across the application (2026-10-23): no
-  ground, no other colour. `RecordLink` does it by default; the green
-  `text-link` links get it from `client/styles.css`; any other text link says
-  `underline-offset-4 hover:underline`. So do the buttons that read as
+  ground, no other colour. `RecordLink` does it by default; any other text
+  link says `underline-offset-4 hover:underline`. The green `text-link`
+  links (related records and the like) do not underline (2026-12-22, the
+  product owner's call): their colour already says they are links, and
+  `RecordLink` leaves its underline off when given `text-link`. So do the buttons that read as
   words: the AI shortcuts (`AiShortcut`), 创建采购单, and the text buttons
   among others — 预留, 更换, 不需要, 暂不处理 — which add `TEXT_BUTTON`
   (`client/lib/itam/text-button.ts`) to the ghost button. Buttons with a

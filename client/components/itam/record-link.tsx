@@ -37,14 +37,16 @@ export function RecordLink({
     <Link
       to={to}
       target={target}
-      // A text link underlines on hover, across the application
-      // (2026-10-23): not a ground, not another colour. A link wrapping a
-      // tag says hover:no-underline. A truncated one clips what overflows
-      // its box, and the underline sits just below it (2026-10-28: it
-      // showed as a hairline under full-width brackets); room is made for
-      // it without moving the row.
+      // A text link underlines on hover (2026-10-23): not a ground, not
+      // another colour. A green related-record link (`text-link`) does not:
+      // its colour already says it is a link (2026-12-22, the product
+      // owner's call). A link wrapping a tag says hover:no-underline. A
+      // truncated one clips what overflows its box, and the underline sits
+      // just below it (2026-10-28: it showed as a hairline under full-width
+      // brackets); room is made for it without moving the row.
       className={cn(
-        'underline-offset-4 hover:underline [&.truncate]:-mb-0.5 [&.truncate]:pb-0.5',
+        !className?.split(/\s+/).includes('text-link') &&
+          'underline-offset-4 hover:underline [&.truncate]:-mb-0.5 [&.truncate]:pb-0.5',
         className,
       )}
       onClick={(event) => {
