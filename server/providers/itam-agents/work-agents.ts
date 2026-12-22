@@ -63,6 +63,8 @@ export const WORK_AGENTS: Readonly<
       '- Accessories and consumables: prefer the record at their location with the most on hand.',
       '- Software: for a subscription prefer auto-renewing and furthest from its end; for a perpetual licence one still under maintenance; not a trial unless it is the only one.',
       '- Give the reason as how it differs from the other candidates, not what they share; when they are all alike, say so and that the nearest was taken.',
+      '- Before writing that something is the longest, latest, newest or only one, compare that value of every candidate; leave the claim out unless it holds.',
+      '- The summary says only what was chosen and what to watch about it: no moving, account opening or other next steps.',
     ],
   },
   // 表单整理: each form's own method (ai-reading.ts, METHOD) when it has one.

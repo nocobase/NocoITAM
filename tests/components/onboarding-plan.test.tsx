@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   aiAvailable: false,
   opened: [] as string[],
   asked: [] as string[],
+  /** The devices the reader may read, with their notes. */
+  devices: [] as { id: string; notes: string }[],
   toasts: [] as { type: string; title: string }[],
   /** Why a choosing run is not started, when it is not. */
   refused: undefined as string | undefined,
@@ -63,6 +65,7 @@ vi.mock('../../client/lib/itam/announce.js', () => ({
 }));
 vi.mock('../../client/lib/itam/api.js', async (original) => ({
   ...(await original<object>()),
+  useItamList: () => ({ data: { data: state.devices } }),
   useApi: () => ({
     request: async (request: {
       path: string;
@@ -194,6 +197,7 @@ beforeEach(() => {
   state.failOn = undefined;
   state.me = 'u1';
   state.aiAvailable = false;
+  state.devices = [];
   state.opened = [];
   state.asked = [];
 });
@@ -472,6 +476,17 @@ it('reads the plan again once a choosing run has started, so the press shows', a
   expect(invalidate).toHaveBeenCalledWith({
     queryKey: ['itam', 'itam/master/people', 'onboarding', 'p1'],
   });
+});
+
+it('says what is noted of a proposed device, whoever proposed it', () => {
+  // The rule's own proposal: nothing asked Asset Steward about it.
+  state.plan = plan('2099-01-10');
+  const shown = show();
+  expect(screen.queryByText('A dead pixel at the bottom')).toBeNull();
+  shown.unmount();
+  state.devices = [{ id: 'd1', notes: 'A dead pixel at the bottom' }];
+  show();
+  expect(screen.getByText('A dead pixel at the bottom')).toBeTruthy();
 });
 
 it('warns, rather than ticks, when a choosing run is not started', async () => {

@@ -183,7 +183,10 @@ waive`, people `update`, `people.onboardingWaived`, migration
   `since` condition), not every person they ever entered. Each proposed
   device on the 入职配备 card has 更换: a picker of devices of that model
   (or category) in stock and held for nobody, and the chosen one is what
-  预留, 分配 and 全部执行 act on. The seeds write a kit per department (the ones the AI business
+  预留, 分配 and 全部执行 act on. What the register notes of a
+  proposed device shows under it (2026-12-22): with one candidate nothing asks
+  Asset Steward, and a monitor with a dead pixel was proposed without a word.
+  The card reads the notes from the device list, under the reader's own grant. The seeds write a kit per department (the ones the AI business
   notes describe) and a designer's in Product; the demo adds two joiners.
   Choosing which device is the service's, never the model's. The AI side
   is the `onboarding` skill (`ai/skills/onboarding/SKILL.md`): Asset Steward reads

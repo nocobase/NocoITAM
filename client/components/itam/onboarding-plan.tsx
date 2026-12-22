@@ -8,6 +8,7 @@ import {
   Package,
   PackageCheck,
   Sparkles,
+  TriangleAlert,
   Truck,
   Undo2,
 } from 'lucide-react';
@@ -38,7 +39,12 @@ import {
 import { useAiPageContext } from '@/lib/itam/ai-chat';
 import { useItemFacts, type ItemOwner } from '@/lib/itam/kit-items';
 import { useAnnounce } from '@/lib/itam/announce';
-import { apiErrorBody, masterDataPath, useApi } from '@/lib/itam/api';
+import {
+  apiErrorBody,
+  masterDataPath,
+  useApi,
+  useItamList,
+} from '@/lib/itam/api';
 import { DEVICES_PATH } from '@/lib/itam/device-api';
 import { ENTITLEMENTS_PATH } from '@/lib/itam/entitlements';
 import {
@@ -186,6 +192,24 @@ export function OnboardingPlanCard({
       quantity: line.required,
     })),
   );
+  // What the register notes of each proposed device (2026-12-22): a dead
+  // pixel is to be seen before it is reserved, whoever proposed it. Read as
+  // the reader's own list of devices, so it shows only to who may read them.
+  const proposedDevices = (data?.lines ?? [])
+    .flatMap((line) => line.proposals.map(effective))
+    .filter((thing) => thing.type === 'device')
+    .map((thing) => thing.id);
+  const devices = useItamList(
+    DEVICES_PATH,
+    { ids: proposedDevices, pageSize: 100 },
+    { enabled: proposedDevices.length > 0 },
+  );
+  const notesOf = (thing: PlanThing): string =>
+    thing.type === 'device'
+      ? text(
+          devices.data?.data.find((row) => row.id === thing.id)?.notes,
+        ).trim()
+      : '';
   // The person goes along as page context, so Asset Steward asked about
   // them in the chat reads this very plan (`itam onboarding plan`).
   const { available: aiAvailable } = useAiPageContext({
@@ -439,6 +463,7 @@ export function OnboardingPlanCard({
                   busy={busy}
                   started={started}
                   effective={effective}
+                  notesOf={notesOf}
                   onChoose={(original, replacement) =>
                     setChosen((current) => ({
                       ...current,
@@ -478,6 +503,7 @@ function PlanLine({
   busy,
   started,
   effective,
+  notesOf,
   onChoose,
   onRun,
   onWaive,
@@ -490,6 +516,8 @@ function PlanLine({
   readonly started: boolean;
   /** The proposal as it stands: the one chosen instead, if any. */
   readonly effective: (thing: PlanThing) => PlanThing;
+  /** What the register notes of a proposed device, or ''. */
+  readonly notesOf: (thing: PlanThing) => string;
   readonly onChoose: (original: PlanThing, replacement: PlanThing) => void;
   readonly onRun: (thing: PlanThing) => void;
   /** Marks the item 不需要 for this person, or takes the mark back. */
@@ -534,6 +562,9 @@ function PlanLine({
   const reasons = line.proposals.filter(
     (thing) => thing.reason && effective(thing) === thing,
   );
+  const noted = line.proposals
+    .map(effective)
+    .filter((thing) => notesOf(thing) !== '');
   // Asked for more than once (2026-10-28): each thing on a line of its
   // own, each with its own 不需要, which takes one off the quantity.
   const several = line.required > 1;
@@ -858,6 +889,23 @@ function PlanLine({
           ) : null}
         </span>
       </div>
+      {noted.length > 0 ? (
+        <ul className='mt-1.5 space-y-1 text-xs text-muted-foreground'>
+          {noted.map((thing) => (
+            <li key={`n:${thing.id}`} className='flex gap-1.5'>
+              <TriangleAlert
+                aria-hidden='true'
+                className='mt-0.5 size-3.5 shrink-0 text-warning-foreground'
+              />
+              <p className='min-w-0'>
+                {noted.length > 1 ? `${thing.label} · ` : null}
+                {`${t('fields.notes')} · `}
+                <CollapsibleText text={notesOf(thing)} lines={2} />
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {reasons.length > 0 ? (
         // In a light box like the strip above (2026-10-22), each with the
         // device the rule would have proposed when it chose another — or,
