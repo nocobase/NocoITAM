@@ -94,6 +94,7 @@ const SYSTEM_READ = ['historyEvents', 'changeLogs', 'allocations', 'reminders'];
 const IT_PAGES = [
   'workbench',
   'devices',
+  'device-sync',
   'accessories',
   'consumables',
   'components',

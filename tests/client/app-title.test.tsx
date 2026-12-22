@@ -5,6 +5,7 @@ import {
   defineAppRuntime,
   resolveAppRuntime,
 } from '@nocobase/app-client/runtime';
+import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
 import { describe, expect, it } from 'vitest';
 
 import { DefaultClientServiceProvider } from '../../client/service-provider.ts';
@@ -45,7 +46,8 @@ async function createTestApp(title: string) {
       serviceProviders: [DefaultClientServiceProvider],
       reactProviders: [],
       routes: [],
-      plugins: defineClientPlugins([]),
+      // The provider adds ITAM's notices to this plugin's inbox when it boots.
+      plugins: defineClientPlugins([notificationInApp()]),
     }),
     { rawConfig: { app: { title } } },
   );
