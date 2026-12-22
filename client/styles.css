@@ -656,6 +656,31 @@ label:has(> .sr-only:focus-visible),
   top: calc(var(--spacing) * 1.75);
 }
 
+/* Application change (ITAM, 2026-12-22): sub-menus give up the room on their
+   right that the template keeps at every level, so the expand arrows and the
+   counts of every level stand in one column with the top level's, and the
+   names of a third level (MDM 核对 under 设备 under 资产, since 资产 folds
+   rather than heading a section) fit the 64-unit sidebar. Their left keeps
+   the indent and the rule. */
+.app-navigation [data-slot='sidebar-menu-sub'] {
+  margin-right: 0;
+  padding-right: 0;
+}
+/* …and each row ends at the same place: a sub-menu row's count sits as far
+   in as a top-level row's (its right padding one unit, like the top level's
+   `right-1` badge), and a top-level group's expand arrow, drawn inside its
+   button, sits in the column of the nested ones (`right-1`, five units wide). */
+.app-navigation [data-slot='sidebar-menu-sub-button'] {
+  padding-right: calc(var(--spacing) * 1);
+}
+.app-navigation
+  [data-slot='collapsible']
+  > [data-slot='sidebar-menu-button']:has(
+    > svg.lucide-chevron-right:last-child
+  ) {
+  padding-right: calc(var(--spacing) * 1.25);
+}
+
 /* The preset pictures on Preferences (pages/me/appearance.tsx) draw a page in
    the preset's own tokens. Their lengths follow the preset's --spacing ten
    times as steeply as the page does, so the step from Compact (0.225rem) to

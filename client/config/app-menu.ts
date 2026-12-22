@@ -43,14 +43,20 @@ import {
  * ];
  * ```
  */
-// Application change (ITAM, 2026-12-22, after NocoCRM's): 工作台, then 待决定
-// under it; the rest as the routes declare them. The Agents plugin's
-// conversation list stays out of the menu, reached from the header's
-// assistant button (the owner's choice, unlike NocoCRM's 我的对话 entry), and
-// the in-app plugin's inbox is left to the header's bell.
+// Application change (ITAM, 2026-12-22): 工作台, then 待决定 under it; 资产,
+// 业务 and 主数据 as folding menus rather than headings — 资产 and 业务 open
+// to begin with, 主数据 folded — and Agents an entry of its own, the AI group
+// that held it alone flattened away (the owner's choice). The rest as the
+// routes declare them. The Agents plugin's conversation list stays out of the
+// menu, reached from the header's assistant button, and the in-app plugin's
+// inbox is left to the header's bell.
 export const appMenu: AppMenuConfig | undefined = [
   item('workbench'),
   item('decisions'),
+  item('devices-group', { defaultOpen: true }),
+  item('operations-group', { defaultOpen: true }),
+  item('master-data', { defaultOpen: false }),
+  item('ai-group', { flatten: true }),
   remaining(),
 ];
 
