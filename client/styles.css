@@ -263,6 +263,15 @@ span.rounded-full[data-tone]:not([data-slot='header-action-badge']) {
   line-height: 1.3;
 }
 
+/* Application change (ITAM, 2026-12-22, the owner's choice): the inbox
+   button's unread count in the theme's colour. The shell draws a count that
+   asks for nothing in grey, and the in-app plugin has no option for it. */
+[data-header-action='inbox']
+  > [data-slot='header-action-badge'][data-tone='default'] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
 /* Application change (ITAM, 2026-12-11): a row of the Agent page opens the
    agent (`openAgentRow` in components/itam/plugin-page.tsx), so it points
    like a row of ITAM's lists, and the ⋯ menu it opens on the way stays
