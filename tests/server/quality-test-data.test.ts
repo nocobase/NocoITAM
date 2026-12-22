@@ -746,8 +746,8 @@ test('enforces the quality manifest for each identity and operation', async ({
   for (const [key, path, allowed] of [
     ['administrator', '/api/config/appearance', true],
     ['manager', '/api/config/appearance', false],
-    ['administrator', '/api/mail/settings/overview', true],
-    ['manager', '/api/mail/settings/overview', false],
+    ['administrator', '/api/foundation/plugins', true],
+    ['manager', '/api/foundation/plugins', false],
     ['member', '/api/agents/available', true],
   ] as const)
     expect({
