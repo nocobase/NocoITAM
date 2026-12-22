@@ -24,6 +24,15 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   renames `requesterId` in saved field lists (`RENAMED_FIELDS`). Do not
   reintroduce employee sign-in or self-service pages without the user's
   decision, recorded here.
+- **No self-registration** (2026-12-22, the owner's choice): every account
+  is created by an administrator in User management, so
+  `server/config/auth.ts` defaults `emailAndPassword.disableSignUp` to
+  `true`. The server refuses `POST /api/auth/sign-up/email`
+  (`EMAIL_PASSWORD_SIGN_UP_DISABLED`), the sign-in page drops its link and
+  `/register` goes to `/login`; `tests/server/sign-up-disabled.test.ts`
+  holds it. `tests/server/member-role.test.ts` turns sign-up back on to keep
+  checking that a registered user gets only the default roles, since a
+  deployment may set it back in `config.yml`.
 - A person's 归属 tab **is** the recovery table, for everybody (2026-10-04,
   `client/components/itam/person-belongings.tsx`, the route child
   `holdings`). It was three plain lists — devices, stock, seats — with

@@ -21,7 +21,13 @@ const test = createAppTest({
   createServer: createStandaloneServer,
   config: {
     app: { publicOrigin: 'http://localhost' },
-    auth: { secret: 'test-auth-secret-at-least-32-characters' },
+    auth: {
+      secret: 'test-auth-secret-at-least-32-characters',
+      // ITAM turns self-registration off (server/config/auth.ts); a
+      // deployment may turn it back on, and then a registered user must
+      // still receive only the default roles, so these tests turn it on.
+      emailAndPassword: { disableSignUp: false },
+    },
   },
 });
 const json = (body: unknown, method = 'POST') => ({

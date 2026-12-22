@@ -46,7 +46,11 @@ const auth: AppConfigFactory<AuthConfig> = defineAuthConfig({
       }),
       bearer(),
     ],
-    emailAndPassword: { enabled: true, autoSignIn: true },
+    // No self-registration (2026-12-22, the owner's choice): ITAM is an
+    // internal tool whose accounts an administrator creates in User
+    // management. The server refuses sign-up, the sign-in page drops its link
+    // and /register goes to /login; a deployment may set it back in config.yml.
+    emailAndPassword: { enabled: true, autoSignIn: true, disableSignUp: true },
     session: { storeSessionInDatabase: true },
     account: { encryptOAuthTokens: true },
   },
