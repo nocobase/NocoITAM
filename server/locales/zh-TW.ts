@@ -16,6 +16,25 @@ const zhTW: AppServerResource = {
     leaverRecoveryBody: '其中 {{count}} 項由你處理',
   },
   scheduler: {
+    deviceSync: {
+      title: '裝置同步',
+      description:
+        '從已連接的 MDM 平台（Intune、Jamf Pro）取得裝置清單，更新裝置的 MDM 資訊，並依序號關聯台帳裝置。未連接平台時不執行任何操作。',
+    },
+    leavers: {
+      title: '人員在職狀態更新',
+      description:
+        '到職日期已到的待到職人員改為在職，離職日期已到的改為已離職。在每日維護之前執行，當天的提醒就能列出離職人員仍持有的資產。',
+    },
+    daily: {
+      title: '資產每日維護',
+      description:
+        '順延自動續訂訂閱的到期日，釋放逾期預留，更新工作台「需要關注」的提醒。',
+    },
+    monthly: {
+      title: '資產每月折舊',
+      description: '依每台裝置的折舊方式重新計算帳面價值和累計折舊。',
+    },
     prune: {
       title: '清理提交回執',
       description: '刪除用於防止重複提交的過期回執。',

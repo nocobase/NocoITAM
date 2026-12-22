@@ -16,6 +16,26 @@ const ptBR: AppServerResource = {
     leaverRecoveryBody: '{{count}} dos itens em seu nome cabem a você resolver',
   },
   scheduler: {
+    deviceSync: {
+      title: 'Sincronização de dispositivos',
+      description:
+        'Obtém a lista de dispositivos das plataformas de MDM conectadas (Intune, Jamf Pro), atualiza os dados de MDM e vincula os dispositivos do cadastro pelo número de série. Não faz nada se nenhuma plataforma estiver conectada.',
+    },
+    leavers: {
+      title: 'Atualização da situação de emprego',
+      description:
+        'Marca como ativas as pessoas cujo primeiro dia chegou e como desligadas as que atingiram a data de saída. Executa antes da manutenção diária, para que os lembretes do dia mostrem o que quem saiu ainda possui.',
+    },
+    daily: {
+      title: 'Manutenção diária de ativos',
+      description:
+        'Prorroga a data de término das assinaturas com renovação automática, libera reservas vencidas e atualiza os lembretes de “Precisa de atenção” na área de trabalho.',
+    },
+    monthly: {
+      title: 'Depreciação mensal de ativos',
+      description:
+        'Recalcula o valor contábil e a depreciação acumulada de cada dispositivo conforme seu método de depreciação.',
+    },
     prune: {
       title: 'Limpar registros de envio',
       description:

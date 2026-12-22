@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { schedulerServiceToken } from '@nocobase/app-plugin-scheduler/server/tokens';
-import { afterEach, describe, expect, it } from 'vitest';
+import { APP_NS, I18nRuntime } from '@nocobase/i18n';
+import { describe, expect, it } from 'vitest';
 
+import enUS from '../../server/locales/en-US.js';
+import locales from '../../server/locales/index.js';
 import ItamSchedulesProvider from '../../server/providers/itam-schedules.js';
 import { deviceSyncServiceToken } from '../../server/providers/itam/device-sync.js';
 import { maintenanceServiceToken } from '../../server/providers/itam/maintenance.js';
@@ -9,7 +12,8 @@ import { settingsServiceToken } from '../../server/providers/itam/settings.js';
 
 interface Definition {
   readonly key: string;
-  readonly title: string;
+  readonly title: unknown;
+  readonly description: unknown;
   readonly schedule: { readonly cron: string; readonly timezone: string };
   readonly target: { readonly type: string; readonly config: unknown };
 }
@@ -64,14 +68,7 @@ async function boot(
 }
 
 describe('ITAM schedules', () => {
-  const locale = process.env.APP_DEFAULT_LOCALE;
-  afterEach(() => {
-    if (locale === undefined) delete process.env.APP_DEFAULT_LOCALE;
-    else process.env.APP_DEFAULT_LOCALE = locale;
-  });
-
-  it('defines the leaver, daily and monthly tasks in the configured zone and language', async () => {
-    process.env.APP_DEFAULT_LOCALE = 'zh-CN';
+  it('defines the leaver, daily and monthly tasks in the configured zone', async () => {
     const { defined, target } = await boot(async () => ({}));
     expect(
       defined.map((definition) => [
@@ -97,15 +94,42 @@ describe('ITAM schedules', () => {
       // Device sync (2026-10-14), before the leavers are judged at 01:50.
       ['itam.device-sync', '30 1 * * *', 'Asia/Shanghai', {}],
     ]);
-    expect(defined[3]!.title).toBe('设备同步');
     expect(defined[3]!.target.type).toBe('app.itam.device-sync');
-    expect(defined[0]!.title).toBe('人员在职状态更新');
-    expect(defined[1]!.title).toBe('资产每日维护');
+    // Named by key, for the page to read in each reader's language.
+    for (const [index, name] of [
+      'leavers',
+      'daily',
+      'monthly',
+      'deviceSync',
+    ].entries()) {
+      expect(defined[index]).toMatchObject({
+        title: { key: `scheduler.${name}.title`, ns: APP_NS },
+        description: { key: `scheduler.${name}.description`, ns: APP_NS },
+      });
+      expect(enUS.scheduler).toHaveProperty([name, 'title']);
+      expect(enUS.scheduler).toHaveProperty([name, 'description']);
+    }
     expect(target.validate({ job: 'daily' }).valid).toBe(true);
     expect(target.validate({ job: 'leavers' }).valid).toBe(true);
     // Asset Steward chooses only when asked (2026-10-06): no nightly task.
     expect(target.validate({ job: 'onboardingAdvice' }).valid).toBe(false);
     expect(target.validate({ job: 'reminders' }).valid).toBe(false);
+  });
+
+  it('names the tasks in every interface language', async () => {
+    const runtime = new I18nRuntime({ defaultLocale: 'zh-CN' });
+    runtime.registerApplicationNamespace(APP_NS, locales);
+    await runtime.init();
+    const named = new Map<string, string>();
+    for (const locale of Object.keys(locales)) {
+      await runtime.ensureLocaleLoaded(locale);
+      const t = runtime.getFixedT(APP_NS, locale);
+      named.set(locale, t('scheduler.deviceSync.title'));
+    }
+    expect(named.get('zh-CN')).toBe('设备同步');
+    expect(named.get('en-US')).toBe('Device sync');
+    expect(named.get('ja-JP')).toBe('デバイス同期');
+    expect(new Set(named.values()).size).toBe(Object.keys(locales).length);
   });
 
   it('reports what a run did as counts, and a failure as its reason', async () => {

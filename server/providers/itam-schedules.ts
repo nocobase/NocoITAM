@@ -1,7 +1,10 @@
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
 import type { Application } from '@nocobase/app-server/application';
-import type { AppI18nConfig } from '@nocobase/app-server/i18n';
-import { schedulerServiceToken } from '@nocobase/app-plugin-scheduler/server/tokens';
+import {
+  schedulerServiceToken,
+  type ScheduleDefinition,
+} from '@nocobase/app-plugin-scheduler/server/tokens';
+import { APP_NS } from '@nocobase/i18n';
 import { ServiceProvider } from '@nocobase/service-provider';
 
 import {
@@ -12,36 +15,21 @@ import { itamChangesToken } from './itam/changes.js';
 import { deviceSyncServiceToken } from './itam/device-sync.js';
 import { settingsServiceToken } from './itam/settings.js';
 
-/** What each task is called on 设置 → 自动化 → 定时任务, in the deployment's language. */
-const TITLES: Readonly<
-  Record<string, Readonly<Record<MaintenanceJob, readonly [string, string]>>>
-> = {
-  'zh-CN': {
-    daily: [
-      '资产每日维护',
-      '顺延自动续订订阅的到期日，释放过期预留，重新计算待办「需要关注」的提醒',
-    ],
-    monthly: ['资产月度折旧', '按每台设备的折旧方式重算账面价值和累计折旧'],
-    leavers: [
-      '人员在职状态更新',
-      '按入职日期和离职日期更新在职状态：入职日期已到的待入职人员改为在职，离职日期已到的改为已离职；在每日维护之前运行，当天的提醒就能列出离职人员仍持有的资产',
-    ],
-  },
-  'en-US': {
-    daily: [
-      'Asset daily maintenance',
-      'Rolls auto-renewing subscriptions forward, releases lapsed reservations and recomputes the reminders on To-dos',
-    ],
-    monthly: [
-      'Asset monthly depreciation',
-      "Recomputes every device's book value and accumulated depreciation",
-    ],
-    leavers: [
-      'People employment status update',
-      "Updates employment status from the joining and leave dates: joiners whose first day has come become active, people whose leave date has come are marked as left; runs before the daily maintenance, so that day's reminders list what leavers still hold",
-    ],
-  },
-};
+/**
+ * What a task is called on 设置 → 自动化 → 定时任务: its texts under `scheduler`
+ * in server/locales, which the page translates into each reader's language
+ * (the deployment's language until 2026-12-22). `defineSchedule` declares
+ * strings but hands them unchanged to the jobs service, which takes a key,
+ * hence the cast. The jobs service's own `addJob` would register the tasks
+ * in another scope, as new ones: which are paused would be lost.
+ */
+function labels(
+  name: MaintenanceJob | 'deviceSync',
+): Pick<ScheduleDefinition, 'title' | 'description'> {
+  const label = (part: string) =>
+    ({ key: `scheduler.${name}.${part}`, ns: APP_NS }) as unknown as string;
+  return { title: label('title'), description: label('description') };
+}
 
 // Asset Steward's nightly pass over the joiners (`itam.onboarding-advice`, 02:30)
 // went on 2026-10-06: Asset Steward chooses only when the 入职负责人 asks. A database
@@ -70,16 +58,6 @@ const TARGET_TYPE = 'app.itam.maintenance';
  */
 const SYNC_TARGET_TYPE = 'app.itam.device-sync';
 const SYNC_SCHEDULE = { key: 'itam.device-sync', cron: '30 1 * * *' };
-const SYNC_TITLES: Readonly<Record<string, readonly [string, string]>> = {
-  'zh-CN': [
-    '设备同步',
-    '从已连接的 MDM（Intune、Jamf Pro）拉取设备清单，更新设备的 MDM 信息，按序列号关联台账设备；没有连接任何平台时什么也不做',
-  ],
-  'en-US': [
-    'Device sync',
-    'Pulls the device list from the connected management platforms (Intune, Jamf Pro), updates what each platform reports and links the register devices by serial number; does nothing when no platform is connected',
-  ],
-};
 
 /**
  * The ITAM maintenance jobs, scheduled through the scheduler plugin so an
@@ -203,27 +181,17 @@ export default class ItamSchedulesProvider extends ServiceProvider<Application> 
     } catch {
       // Keep UTC.
     }
-    const locale =
-      process.env.APP_DEFAULT_LOCALE ??
-      this.app.config?.get<AppI18nConfig>('i18n')?.defaultLocale ??
-      'en-US';
-    const titles = TITLES[locale] ?? TITLES['en-US'];
     for (const schedule of SCHEDULES) {
-      const [title, description] = titles[schedule.job];
       scheduler.defineSchedule({
         key: schedule.key,
-        title,
-        description,
+        ...labels(schedule.job),
         schedule: { cron: schedule.cron, timezone },
         target: { type: TARGET_TYPE, config: { job: schedule.job } },
       });
     }
-    const [syncTitle, syncDescription] =
-      SYNC_TITLES[locale] ?? SYNC_TITLES['en-US'];
     scheduler.defineSchedule({
       key: SYNC_SCHEDULE.key,
-      title: syncTitle,
-      description: syncDescription,
+      ...labels('deviceSync'),
       schedule: { cron: SYNC_SCHEDULE.cron, timezone },
       target: { type: SYNC_TARGET_TYPE, config: {} },
     });
