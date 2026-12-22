@@ -190,7 +190,9 @@ export default function WorkbenchPage(): ReactElement {
         )}
       >
         {loading ? <span /> : <WorkCounts cards={cards} offset={bar + 8} />}
+        {/* 全部 / 我负责的 before 看板 / 列表, as on the lists (2026-12-22). */}
         <div className='ml-auto flex shrink-0 items-center gap-2'>
+          <WorkScopeToggle />
           {phone ? null : (
             <WorkViewToggle
               value={view}
@@ -204,7 +206,6 @@ export default function WorkbenchPage(): ReactElement {
               }}
             />
           )}
-          <WorkScopeToggle />
         </div>
       </div>
       {view === 'board' ? (
