@@ -458,7 +458,7 @@ describe('application config', () => {
         'client.app.favicon': '/icon.png',
         'client.app.watermark': '/api/config/appearance/assets/w.png',
         'client.personalSettings.openMode': 'dialog',
-        'client.systemSettings.entry': 'header',
+        'client.systemSettings.entry': 'sidebar',
         // The sidebar footer's own text, which only Professional and Enterprise applications declare.
         ...(allowsCustomSidebarFooter(appEdition)
           ? {
@@ -479,7 +479,7 @@ describe('application config', () => {
         'mail.pushEnabled': false,
         'mail.pushWebhookUrl': 'https://app.example.com/main/mail/webhooks',
         'auth.passwordReset.enabled': false,
-        'auth.emailAndPassword.disableSignUp': true,
+        'auth.emailAndPassword.disableSignUp': false,
       };
       const restart = {
         'logging.file.retentionDays': 20,

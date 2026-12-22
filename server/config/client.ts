@@ -163,6 +163,9 @@ export function clientConfig(edition: ProductEdition | undefined) {
     defaults: {
       app: { logo: DEFAULT_LOGO },
       personalSettings: { openMode: 'page' },
+      // Application addition (ITAM, 2026-12-22, the owner's choice): the System settings entry beside the avatar in the
+      // header rather than at the foot of the sidebar; Appearance can still move it back.
+      systemSettings: { entry: 'header' },
     },
     fields: declared,
     writable: Object.keys(declared),
