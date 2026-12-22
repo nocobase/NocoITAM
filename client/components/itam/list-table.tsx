@@ -198,6 +198,11 @@ export function ListTable({
         onRetry={onRetry}
         onRowClick={(row) => void navigate(rowPath(row.original))}
         showSelectedCount={false}
+        // White rows, as ITAM's lists were before the template table (2026-12-22, the
+        // product owner's call): the template leaves the table on the page background.
+        // Frozen columns paint `bg-background` to cover what scrolls under them, so
+        // they turn white too.
+        className='[&_[data-slot=table-container]]:bg-card [&_[data-slot=table-container]_.bg-background]:bg-card'
       />
     </ListCellsContext>
   );

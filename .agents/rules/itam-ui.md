@@ -429,6 +429,13 @@ page, through `@nocobase/app-plugin-table-views`.
   after trying it): it is a second button beside 表格设置 and writes only the
   visible columns, while `app-plugin-import-export` exports by its template
   and imports too. A list keeps that one Import / Export pair.
+- The rows stay white (2026-12-22, the product owner's call), unlike the
+  template table, which leaves them on the page background: `list-table.tsx`
+  gives the table container and its frozen cells `bg-card`. Keep it when the
+  template table changes.
+- All lists share one settings store (`useSharedTableViewStore` in
+  `use-list-table.ts`), so the 表格设置 button does not blink on a page
+  switch; drop it once the plugin shares its cache (Studio PM-3554).
 
 ## A label's qualifier
 
