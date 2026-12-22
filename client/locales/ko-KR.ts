@@ -3597,13 +3597,17 @@ const koKR: AppResource = {
   guidance: {
     title: '업무 지침',
     description:
-      '자산 관리 에이전트가 모든 대화에서, 각 에이전트가 실행할 때마다 읽는 내용입니다: 조직 소개, 표준 장비, 예산, 승인이 필요한 경우 등.',
+      '에이전트가 따르는 회사 정보, 표준 장비, 구매 및 승인 규칙입니다.',
     placeholder:
       '예:\n- 직원 300명, 본사는 상하이, 지사는 선전.\n- 표준 노트북: 개발 직군은 MacBook Pro 14, 그 외 직군은 Latitude 5440.\n- 노트북은 4년, 모니터는 6년 후 교체.\n- 50,000을 초과하는 구매 주문은 재무 이사의 승인이 필요.',
     hint: 'Markdown으로 작성합니다. 비워 두면 업무 지침이 제공되지 않습니다.',
     save: '저장',
     saving: '저장하는 중…',
     saved: '저장했습니다. 다음 대화와 다음 실행부터 적용됩니다.',
+    empty: '아직 업무 지침이 없습니다.',
+    restore: '기본값 복원',
+    restoreTitle: '업무 지침을 기본값으로 복원할까요?',
+    restoreHint: '현재 내용이 기본 내용으로 바뀌며 되돌릴 수 없습니다.',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

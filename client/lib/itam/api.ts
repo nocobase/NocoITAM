@@ -300,6 +300,23 @@ export function useItamSettings(): UseQueryResult<ItamSettings> {
   });
 }
 
+/** The shipped business guidance, for whoever may change the settings. */
+export function useDefaultGuidance(enabled: boolean): UseQueryResult<string> {
+  const api = useApi();
+  return useQuery({
+    // Under the settings' key: a new AI language changes it too.
+    queryKey: ['itam', 'settings', 'defaultGuidance'],
+    queryFn: async () =>
+      (
+        await api.request<{ data: { guidance: string } }>({
+          path: 'itam/settings/defaultGuidance',
+        })
+      ).data.guidance,
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
 /** Reads the structured error body an ITAM route returned, if any. */
 export function apiErrorBody(error: unknown): ApiErrorBody | undefined {
   if (!(error instanceof ApiClientError)) return undefined;

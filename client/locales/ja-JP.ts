@@ -3624,13 +3624,17 @@ const jaJP: AppResource = {
   guidance: {
     title: '業務ガイド',
     description:
-      '資産管理エージェントは会話のたびに、各エージェントは実行のたびにここを読みます：あなたの組織について、標準の機器構成、予算、承認が必要になる場面など。',
+      'エージェントが従う会社情報、標準の機器構成、購買と承認のルール。',
     placeholder:
       '例：\n- 従業員 300 人、本社は上海、支社は深圳。\n- 標準のノート PC：開発は MacBook Pro 14、その他の職種は Latitude 5440。\n- ノート PC は 4 年、モニターは 6 年で更新。\n- 1 件 50,000 を超える発注書は財務部長の承認が必要。',
     hint: 'Markdown で記述します。空欄の場合、業務ガイドは提供されません。',
     save: '保存',
     saving: '保存中…',
     saved: '保存しました。次の会話と次の実行から適用されます。',
+    empty: '業務ガイドはまだありません。',
+    restore: '既定に戻す',
+    restoreTitle: '業務ガイドを既定に戻しますか？',
+    restoreHint: '現在の内容は既定の内容に置き換えられ、元に戻せません。',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

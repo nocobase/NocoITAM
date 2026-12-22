@@ -311,10 +311,16 @@ it('places database browsing in Data and files and hides its card when access is
       ['permissionManagement', '/settings/roles'],
     ],
   ];
+  // 业务指导, ITAM's own among the Agents plugin's pages (2026-12-22).
+  const ai = [
+    'systemSettings.ai',
+    [['itam-settings-guidance', '/settings/guidance']],
+  ];
   // Application change (ITAM): its own 业务配置 comes first (order 50).
   expect(catalog(routes)).toEqual([
     business,
     account,
+    ai,
     [
       'systemSettings.data',
       [['databaseExplorer', '/settings/database-explorer']],
@@ -324,6 +330,7 @@ it('places database browsing in Data and files and hides its card when access is
   expect(catalog(routes, new Set([routeKey(page)]))).toEqual([
     business,
     account,
+    ai,
   ]);
 });
 
@@ -354,6 +361,7 @@ describe('ITAM settings', () => {
         'itam-settings-numbering',
         'itam-settings-mdm',
         'itam-settings-flows',
+        'itam-settings-guidance',
       ].map((name) => {
         const route = find(resolved, name);
         return [route.path, route.authz];
@@ -364,6 +372,7 @@ describe('ITAM settings', () => {
       ['/settings/numbering', ITAM_SETTINGS],
       ['/settings/mdm', ITAM_SETTINGS],
       ['/settings/flows', ITAM_SETTINGS],
+      ['/settings/guidance', ITAM_SETTINGS],
     ]);
     for (const path of ['/settings/itam', '/settings/flows'])
       expect(selectedNavigationId(resolved, path)).toBe(
@@ -634,7 +643,16 @@ describe('The default System settings menu', () => {
     );
   const ai = [
     'systemSettings.ai',
-    ['agents', 'models', 'runtimes', 'skills', 'mcp', 'usage'],
+    [
+      'agents',
+      'models',
+      'runtimes',
+      'skills',
+      // Application change (ITAM, 2026-12-22): 业务指导, between Skills and MCP.
+      'itam-settings-guidance',
+      'mcp',
+      'usage',
+    ],
   ];
   // Applications composed from this template, such as the commercial editions, register more plugins whose pages join
   // the menu by their navigation.order. There the Default pages keep this order; in the template itself the menu has

@@ -3414,14 +3414,17 @@ const zhTW: AppResource = {
   },
   guidance: {
     title: '業務指引',
-    description:
-      '資產管家每次對話、每個 Agent 每次執行都會讀取這裡：你們是誰、標準配置、預算、什麼情況需要簽核。',
+    description: 'Agent 工作時遵循的公司資訊、標準配置、採購和簽核規則。',
     placeholder:
       '例如：\n- 公司 300 人，總部在台北，分部在台中。\n- 標準筆電：研發 MacBook Pro 14，其他職位 Latitude 5440。\n- 筆電 4 年汰換，顯示器 6 年。\n- 單張採購單超過 50 萬元需財務長簽核。',
     hint: '以 Markdown 撰寫。留空則不提供業務指引。',
     save: '儲存',
     saving: '儲存中…',
     saved: '已儲存。自下一次對話和下一次執行起生效。',
+    empty: '尚無業務指引。',
+    restore: '恢復預設',
+    restoreTitle: '恢復預設的業務指引？',
+    restoreHint: '目前的內容會被預設內容取代，無法復原。',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

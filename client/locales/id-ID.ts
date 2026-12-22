@@ -3660,13 +3660,18 @@ const idID: AppResource = {
   guidance: {
     title: 'Panduan bisnis',
     description:
-      'Yang dibaca Penjaga Aset di setiap percakapan dan setiap eksekusi agen: siapa Anda, peralatan standar Anda, anggaran Anda, kapan sesuatu memerlukan persetujuan.',
+      'Informasi perusahaan, peralatan standar, serta aturan pembelian dan persetujuan yang diikuti agen.',
     placeholder:
       'Contoh:\n- 300 orang, kantor pusat di Shanghai, cabang di Shenzhen.\n- Laptop standar: MacBook Pro 14 untuk tim engineering, Latitude 5440 untuk yang lain.\n- Laptop diganti setelah 4 tahun, monitor setelah 6 tahun.\n- Pesanan pembelian di atas 50.000 memerlukan persetujuan direktur keuangan.',
     hint: 'Ditulis dalam Markdown. Kosongkan jika tidak ada.',
     save: 'Simpan',
     saving: 'Menyimpan…',
     saved: 'Tersimpan. Berlaku mulai percakapan dan eksekusi berikutnya.',
+    empty: 'Belum ada panduan bisnis.',
+    restore: 'Pulihkan default',
+    restoreTitle: 'Pulihkan panduan bisnis default?',
+    restoreHint:
+      'Isi saat ini diganti dengan isi default dan tidak dapat dikembalikan.',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

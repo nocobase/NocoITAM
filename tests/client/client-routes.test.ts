@@ -85,7 +85,7 @@ describe('app client routes', () => {
       'departments',
       'people',
       // AI: the Agents page (2026-12-11, 智能体工作 until then), ITAM's own,
-      // at /agents with its business notes. 收件箱, first in the menu,
+      // at /agents. 收件箱, first in the menu,
       // checks no grant: everyone has one, showing only their own. The
       // Agents plugin's pages are in System settings › AI since template
       // 2.0.0-beta.13, registered by the plugin, not here.
@@ -117,6 +117,8 @@ describe('app client routes', () => {
       'settings.restrictionRules',
       // Reading anyone's permissions, for an unrestricted role.
       'unrestricted',
+      // AI: 业务指导, ITAM's own (2026-12-22).
+      'itam-settings',
       // 系统: the template's Database Explorer.
       'settings.databaseExplorer',
     ]);

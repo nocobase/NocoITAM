@@ -3676,13 +3676,18 @@ const ptBR: AppResource = {
   guidance: {
     title: 'Orientações de negócio',
     description:
-      'O que o Guardião de Ativos lê em cada conversa e em cada execução de agente: quem vocês são, seus equipamentos padrão, seus orçamentos, quando algo precisa de aprovação.',
+      'Dados da empresa, equipamentos padrão e regras de compra e aprovação que os agentes seguem.',
     placeholder:
       'Por exemplo:\n- 300 pessoas, matriz em Xangai, uma filial em Shenzhen.\n- Notebooks padrão: MacBook Pro 14 para engenharia, Latitude 5440 para os demais.\n- Notebooks são substituídos após 4 anos, monitores após 6.\n- Um pedido de compra acima de 50.000 precisa do diretor financeiro.',
     hint: 'Escrito em Markdown. Deixe vazio para nenhuma.',
     save: 'Salvar',
     saving: 'Salvando…',
     saved: 'Salvo. Vale a partir da próxima conversa e da próxima execução.',
+    empty: 'Ainda não há orientações de negócio.',
+    restore: 'Restaurar padrão',
+    restoreTitle: 'Restaurar as orientações de negócio padrão?',
+    restoreHint:
+      'O texto atual é substituído pelo padrão e não pode ser recuperado.',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

@@ -19,13 +19,11 @@ export const SLUGS = {
   deviceSync: 'device-sync',
   onboardingAdvice: 'onboarding',
   formCapture: 'forms',
-  guidance: 'guidance',
 } as const;
 
 export const workOfSlug = (slug: string): WorkName | undefined =>
   (Object.entries(SLUGS) as [string, string][]).find(
-    ([key, value]) =>
-      value === slug && key !== 'assistant' && key !== 'guidance',
+    ([key, value]) => value === slug && key !== 'assistant',
   )?.[0] as WorkName | undefined;
 
 /** Whether the reader may change ITAM's settings: switch and set up the AI. */
