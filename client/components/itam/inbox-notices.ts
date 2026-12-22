@@ -1,7 +1,6 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { Bell, MessageSquareText } from 'lucide-react';
 
-import { NoticeRecord } from './inbox-notice-record.js';
 import { noticeData, noticeRecord } from '@/lib/itam/inbox-notices';
 import {
   defineInboxRenderer,
@@ -12,12 +11,11 @@ import {
 /**
  * The inbox's knowledge of the notifications ITAM sends (2026-10-16, after
  * NocoCRM's `inbox-notices.ts`): the source asks the server which record
- * each in-app item opens (`/api/itam/notices`), and the renderer names the
- * record's kind on the card and, picked, shows the record itself beside
- * the list — its own detail page, at the comment the notification is about
- * (`inbox-notice-record.tsx`), under the detail pane's header, as the
- * in-app plugin's inbox draws a renderer's `Body` (template 2.0). An item
- * ITAM did not send keeps the inbox's plain rendering.
+ * each in-app item is about (`/api/itam/notices`), and the renderer names
+ * the record's kind on the card. Picked, the detail pane is the plugin's
+ * own: its header alone, the link to the record in it (2026-12-22, as
+ * NocoCRM; it showed the record's page below until then). An item ITAM did
+ * not send keeps the inbox's plain rendering.
  */
 
 export const itamInboxSource: InboxSource = {
@@ -55,5 +53,4 @@ export const itamNoticeRenderer = defineInboxRenderer<unknown>({
       }),
     };
   },
-  Body: NoticeRecord,
 });

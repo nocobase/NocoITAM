@@ -49,7 +49,6 @@ const idID: AppResource = {
     signOutFailed: 'Gagal keluar. Silakan coba lagi.',
   },
   inbox: {
-    views: { todo: 'Saran AI', all: 'Notifikasi' },
     noticeLabel: 'Notifikasi',
   },
   navigation: {
@@ -60,13 +59,14 @@ const idID: AppResource = {
     expand: 'Bentangkan navigasi',
     collapse: 'Ciutkan navigasi',
     label: 'Navigasi aplikasi',
-    workbench: 'Tugas',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'Ruang kerja',
+    decisions: 'Perlu diputuskan',
     agentWork: 'Pekerjaan agen',
     guidance: 'Panduan bisnis',
     search: 'Cari',
-    inboxGroup: 'Kotak masuk',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
     inbox: 'Kotak masuk',
-    notifications: 'Notifikasi',
     assetsGroup: 'Aset',
     operationsGroup: 'Operasional',
     devices: 'Perangkat',
@@ -90,7 +90,8 @@ const idID: AppResource = {
     departments: 'Departemen',
     people: 'Personel',
     onboardingKits: 'Paket karyawan baru',
-    aiGroup: 'Tim agen',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Agen',
     skills: 'Keterampilan',
     aiModels: 'Model',
@@ -2001,7 +2002,7 @@ const idID: AppResource = {
       all_one: 'Semua {{count}} item',
       all_other: 'Semua {{count}} item',
     },
-    title: 'Tugas',
+    title: 'Ruang kerja',
     myWork: 'Tugas',
     scope: {
       label: 'Tugas siapa yang ditampilkan',
@@ -3710,13 +3711,17 @@ const idID: AppResource = {
     saving: 'Menyimpan…',
     saved: 'Tersimpan. Berlaku mulai percakapan dan eksekusi berikutnya.',
   },
-  agentInbox: {
-    category: 'Saran AI',
-    nothingWaiting: 'Tidak ada saran AI yang menunggu Anda.',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: 'Perlu diputuskan',
+    description:
+      'Hasil kerja Agents di latar belakang, menunggu keputusan Anda.',
+    waiting: 'Menunggu',
     handled: 'Ditangani',
+    handledWindow:
+      'Hanya {{days}} hari terakhir; yang lebih lama ada di masing-masing data.',
+    empty: 'Tidak ada yang menunggu Anda.',
     nothingPicked: 'Pilih saran AI untuk membacanya',
-    nothingPickedHint:
-      'Tindak lanjut perbedaan MDM dan tinjauan persetujuan dari Penjaga Aset ada di sebelah kiri; yang menunggu ditandai garis kuning.',
   },
   review: {
     title: 'Asisten persetujuan',

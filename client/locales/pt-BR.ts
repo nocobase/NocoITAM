@@ -48,7 +48,6 @@ const ptBR: AppResource = {
     signOutFailed: 'Não foi possível sair. Tente novamente.',
   },
   inbox: {
-    views: { todo: 'Sugestões da IA', all: 'Notificações' },
     noticeLabel: 'Notificações',
   },
   navigation: {
@@ -59,13 +58,14 @@ const ptBR: AppResource = {
     expand: 'Expandir navegação',
     collapse: 'Recolher navegação',
     label: 'Navegação do aplicativo',
-    workbench: 'Pendências',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'Área de trabalho',
+    decisions: 'A decidir',
     agentWork: 'Trabalho dos agentes',
     guidance: 'Orientações de negócio',
     search: 'Pesquisar',
-    inboxGroup: 'Caixa de entrada',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
     inbox: 'Caixa de entrada',
-    notifications: 'Notificações',
     assetsGroup: 'Ativos',
     operationsGroup: 'Operações',
     devices: 'Dispositivos',
@@ -89,7 +89,8 @@ const ptBR: AppResource = {
     departments: 'Departamentos',
     people: 'Pessoas',
     onboardingKits: 'Kits de admissão',
-    aiGroup: 'Equipe de agentes',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Agentes',
     skills: 'Habilidades',
     aiModels: 'Modelos',
@@ -2004,7 +2005,7 @@ const ptBR: AppResource = {
       all_one: 'Todos ({{count}} item)',
       all_other: 'Todos os {{count}} itens',
     },
-    title: 'Pendências',
+    title: 'Área de trabalho',
     myWork: 'Pendências',
     scope: {
       label: 'De quem mostrar as pendências',
@@ -3727,13 +3728,17 @@ const ptBR: AppResource = {
     saving: 'Salvando…',
     saved: 'Salvo. Vale a partir da próxima conversa e da próxima execução.',
   },
-  agentInbox: {
-    category: 'Sugestões da IA',
-    nothingWaiting: 'Nenhuma sugestão da IA aguarda você.',
-    handled: 'Tratada',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: 'A decidir',
+    description:
+      'O que os Agents prepararam em segundo plano, aguardando sua decisão.',
+    waiting: 'Pendentes',
+    handled: 'Tratadas',
+    handledWindow:
+      'Apenas os últimos {{days}} dias; as anteriores estão em cada registro.',
+    empty: 'Nada aguardando você.',
     nothingPicked: 'Escolha uma sugestão da IA para lê-la',
-    nothingPickedHint:
-      'Os acompanhamentos de diferenças do MDM e as análises de aprovação do Guardião de Ativos ficam à esquerda; os que aguardam têm uma barra âmbar.',
   },
   review: {
     title: 'Assistente de aprovação',

@@ -49,7 +49,6 @@ const deDE: AppResource = {
     signOutFailed: 'Abmeldung fehlgeschlagen. Bitte versuchen Sie es erneut.',
   },
   inbox: {
-    views: { todo: 'KI-Vorschläge', all: 'Benachrichtigungen' },
     noticeLabel: 'Benachrichtigungen',
   },
   navigation: {
@@ -60,13 +59,14 @@ const deDE: AppResource = {
     expand: 'Navigation ausklappen',
     collapse: 'Navigation einklappen',
     label: 'Anwendungsnavigation',
-    workbench: 'Aufgaben',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'Arbeitsbereich',
+    decisions: 'Zu entscheiden',
     agentWork: 'Agentenarbeit',
     guidance: 'Fachliche Anleitung',
     search: 'Suche',
-    inboxGroup: 'Posteingang',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
     inbox: 'Posteingang',
-    notifications: 'Benachrichtigungen',
     assetsGroup: 'Assets',
     operationsGroup: 'Vorgänge',
     devices: 'Geräte',
@@ -90,7 +90,8 @@ const deDE: AppResource = {
     departments: 'Abteilungen',
     people: 'Personen',
     onboardingKits: 'Onboarding-Pakete',
-    aiGroup: 'Agententeam',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Agenten',
     skills: 'Skills',
     aiModels: 'Modelle',
@@ -2027,7 +2028,7 @@ const deDE: AppResource = {
       all_one: 'Alle {{count}} Artikel',
       all_other: 'Alle {{count}} Artikel',
     },
-    title: 'Aufgaben',
+    title: 'Arbeitsbereich',
     myWork: 'Aufgaben',
     scope: { label: 'Wessen Aufgaben anzeigen', all: 'Alle', mine: 'Meine' },
     seeAll: 'Alle ansehen',
@@ -3746,13 +3747,17 @@ const deDE: AppResource = {
     saved:
       'Gespeichert. Gilt ab der nächsten Unterhaltung und dem nächsten Lauf.',
   },
-  agentInbox: {
-    category: 'KI-Vorschläge',
-    nothingWaiting: 'Kein KI-Vorschlag wartet auf Sie.',
-    handled: 'Erledigt',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: 'Zu entscheiden',
+    description:
+      'Was die Agents im Hintergrund erarbeitet haben – wartet auf Ihre Entscheidung.',
+    waiting: 'Offen',
+    handled: 'Bearbeitet',
+    handledWindow:
+      'Nur die letzten {{days}} Tage; ältere finden Sie im jeweiligen Datensatz.',
+    empty: 'Nichts wartet auf Sie.',
     nothingPicked: 'Wählen Sie einen KI-Vorschlag zum Lesen',
-    nothingPickedHint:
-      'Links stehen die Nachverfolgungen von MDM-Abweichungen und Freigabeprüfungen von Asset Steward; wartende sind mit einem gelben Balken markiert.',
   },
   review: {
     title: 'Freigabeassistent',

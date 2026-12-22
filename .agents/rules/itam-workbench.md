@@ -95,7 +95,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   card back to the reader's part by the rules below. A row's buttons keep
   their own rules either way — another person's approval is still only
   theirs to decide — so 待审批 (no longer 待我审批) links to every pending
-  request in the team view. The sidebar's 待办 carries the reader's own total (我的, 2026-10-22; it followed the board's switch until then), and 收件箱 the decisions waiting plus the unread notifications (`useNavigationCounts`, 2026-10-17, the product owner's request, rather than the decisions alone). The
+  request in the team view. The sidebar's 工作台 (待办 until 2026-12-22) carries the reader's own total (我的, 2026-10-22; it followed the board's switch until then), and 待决定 the agents' runs waiting on the reader (2026-12-22; 收件箱 counted them with the unread notifications from 2026-10-17); the browser tab's title adds both (`useNavigationCounts`). The
   queue is **live**: every successful write through `/api/itam`
   (`server/itam-changes.ts`, an application-wide HTTP middleware
   registered in `server/app.ts`), every confirmed AI write and every
@@ -157,10 +157,12 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   — returning one thing emptied the reader's share and the whole person
   left their queue at 已处理 1 / 8.
 - The to-dos are the workbench's board (2026-10-05). Notices are read in
-  收件箱 (2026-10-16), whose sidebar entry counts the decisions waiting and
-  the unread notices; the header's 通知 bell went on 2026-10-17. The
-  `/notifications` route stays, without a menu entry, so it checks no page
-  grant.
+  站内信, the in-app plugin's page opened from its bell in the header and not
+  in the menu (2026-12-22; in 收件箱 from 2026-10-16). What the agents
+  suggest is 待决定, not the board's cards: a day's trial said each
+  suggestion on the card it is about, and was dropped for NocoCRM's page.
+  The `/notifications` route stays, without a menu entry, so it checks no
+  page grant.
 - The workbench **is** the to-do board (2026-10-05,
   `client/pages/itam/workbench.tsx`) and nothing else: 需要关注 as the first
   column, then one column per kind of to-do (`useWorkCards` in

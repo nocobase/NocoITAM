@@ -81,10 +81,8 @@ const messages = {
     signingOut: 'Signing out…',
     signOutFailed: 'Unable to sign out. Please try again.',
   },
-  // ITAM's inbox tabs (client/components/itam/inbox-tabs.tsx) and the label of
-  // a notification about no record (inbox-notices.ts), 2026-12-09.
+  // The label of a notification about no record (inbox-notices.ts), 2026-12-09.
   inbox: {
-    views: { todo: 'AI suggestions', all: 'Notifications' },
     noticeLabel: 'Notifications',
   },
   navigation: {
@@ -95,14 +93,14 @@ const messages = {
     expand: 'Expand navigation',
     collapse: 'Collapse navigation',
     label: 'Application navigation',
-    workbench: 'To-dos',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'Workbench',
+    decisions: 'To decide',
     agentWork: 'Agent work',
     guidance: 'Business guidance',
     search: 'Search',
-    inboxGroup: 'Inbox',
-    // The inbox, first in the menu (2026-10-16); it said To-dos before, unused.
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
     inbox: 'Inbox',
-    notifications: 'Notifications',
     assetsGroup: 'Assets',
     operationsGroup: 'Operations',
     devices: 'Devices',
@@ -127,7 +125,8 @@ const messages = {
     people: 'People',
     onboardingKits: 'Onboarding kits',
     // Named as NocoCRM's.
-    aiGroup: 'Agent team',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Agents',
     skills: 'Skills',
     aiModels: 'Models',
@@ -2047,7 +2046,7 @@ const messages = {
       all_one: 'All {{count}} item',
       all_other: 'All {{count}} items',
     },
-    title: 'To-dos',
+    title: 'Workbench',
     myWork: 'To-dos',
     scope: { label: 'Whose to-dos to show', all: 'All', mine: 'Mine' },
     seeAll: 'See all',
@@ -3744,13 +3743,17 @@ const messages = {
     saving: 'Saving…',
     saved: 'Saved. It applies from the next conversation and the next run.',
   },
-  agentInbox: {
-    category: 'AI suggestions',
-    nothingWaiting: 'No AI suggestion waits for you.',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: 'To decide',
+    description:
+      'What the agents found in the background, waiting for you to decide.',
+    waiting: 'Not handled',
     handled: 'Handled',
+    handledWindow:
+      'Showing the last {{days}} days; older ones are on their records.',
+    empty: 'Nothing is waiting on you.',
     nothingPicked: 'Pick an AI suggestion to read it',
-    nothingPickedHint:
-      'Asset Steward’s MDM difference follow-ups and approval reviews are on the left; those waiting carry an amber bar.',
   },
   review: {
     title: 'Approval assistant',

@@ -49,7 +49,6 @@ const esES: AppResource = {
     signOutFailed: 'No se ha podido cerrar la sesión. Inténtelo de nuevo.',
   },
   inbox: {
-    views: { todo: 'Sugerencias de la IA', all: 'Notificaciones' },
     noticeLabel: 'Notificaciones',
   },
   navigation: {
@@ -60,13 +59,14 @@ const esES: AppResource = {
     expand: 'Expandir la navegación',
     collapse: 'Contraer la navegación',
     label: 'Navegación de la aplicación',
-    workbench: 'Pendientes',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'Espacio de trabajo',
+    decisions: 'Por decidir',
     agentWork: 'Trabajo de los agentes',
     guidance: 'Guía de negocio',
     search: 'Buscar',
-    inboxGroup: 'Bandeja de entrada',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
     inbox: 'Bandeja de entrada',
-    notifications: 'Notificaciones',
     assetsGroup: 'Activos',
     operationsGroup: 'Operaciones',
     devices: 'Dispositivos',
@@ -90,7 +90,8 @@ const esES: AppResource = {
     departments: 'Departamentos',
     people: 'Personas',
     onboardingKits: 'Kits de incorporación',
-    aiGroup: 'Equipo de agentes',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Agentes',
     skills: 'Habilidades',
     aiModels: 'Modelos',
@@ -2016,7 +2017,7 @@ const esES: AppResource = {
       all_one: '{{count}} elemento en total',
       all_other: 'Los {{count}} elementos',
     },
-    title: 'Pendientes',
+    title: 'Espacio de trabajo',
     myWork: 'Pendientes',
     scope: {
       label: 'De quién mostrar los pendientes',
@@ -3750,13 +3751,17 @@ const esES: AppResource = {
     saved:
       'Guardado. Se aplica a partir de la próxima conversación y la próxima ejecución.',
   },
-  agentInbox: {
-    category: 'Sugerencias de la IA',
-    nothingWaiting: 'No le espera ninguna sugerencia de la IA.',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: 'Por decidir',
+    description:
+      'Lo que los Agents han preparado en segundo plano, a la espera de tu decisión.',
+    waiting: 'Pendientes',
     handled: 'Gestionadas',
+    handledWindow:
+      'Solo los últimos {{days}} días; las anteriores están en cada registro.',
+    empty: 'No tienes nada pendiente.',
     nothingPicked: 'Elija una sugerencia de la IA para leerla',
-    nothingPickedHint:
-      'Los seguimientos de diferencias de MDM y las revisiones de aprobación de Custodio de Activos están a la izquierda; las que esperan llevan una barra ámbar.',
   },
   review: {
     title: 'Asistente de aprobación',

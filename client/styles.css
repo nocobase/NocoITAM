@@ -139,6 +139,14 @@
 @utility shadow-2xl {
   @apply shadow-(--shadow-2xl);
 }
+/* A scrolling column without a scrollbar, whose gutter would stop the rules
+   across it short of the pane beside it (待决定's list, 2026-12-22). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
 
 /* The application's one toaster mounts before any dialog opens, and every
    overlay shares z-50, so a dialog portaled later would paint over its toasts.

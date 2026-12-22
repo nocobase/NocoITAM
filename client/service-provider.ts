@@ -1,7 +1,15 @@
 import { ClientApplication, toasterToken } from '@nocobase/app-client';
 import type { ClientServiceProviderConstructor } from '@nocobase/app-client/plugins';
+import {
+  inboxRenderersToken,
+  inboxSourcesToken,
+} from '@nocobase/app-plugin-notification-in-app/client';
 import { ServiceProvider } from '@nocobase/service-provider';
 
+import {
+  itamInboxSource,
+  itamNoticeRenderer,
+} from './components/itam/inbox-notices.js';
 import { createToaster } from './lib/toaster.js';
 
 export class DefaultClientServiceProvider extends ServiceProvider<ClientApplication> {
@@ -14,6 +22,11 @@ export class DefaultClientServiceProvider extends ServiceProvider<ClientApplicat
   }
 
   public override boot(): Promise<void> {
+    // A notification ITAM sent shows the record it is about in the inbox.
+    this.app.container
+      .resolve(inboxRenderersToken)
+      .register(itamNoticeRenderer);
+    this.app.container.resolve(inboxSourcesToken).register(itamInboxSource);
     const configuredTitle = this.app.config.get<unknown>('app.title');
     const title =
       typeof configuredTitle === 'string' && configuredTitle.trim()

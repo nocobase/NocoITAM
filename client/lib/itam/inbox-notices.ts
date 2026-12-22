@@ -14,13 +14,6 @@ export interface NoticeData {
 export const noticeData = (entry: InboxEntry): NoticeData =>
   (entry.notice?.data as NoticeData | null) ?? {};
 
-/** The record a notification opens, as its notice names it. */
-export function noticePath(entry: InboxEntry): string | undefined {
-  if (entry.notice?.source !== 'itam') return undefined;
-  const path = noticeData(entry).path;
-  return path && noticeRecord(path) ? path : undefined;
-}
-
 /** The record behind a path that may name one of its tabs. */
 export function noticeRecord(path: string): RecordTarget | undefined {
   return recordOrTabTarget(path);

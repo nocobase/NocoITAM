@@ -49,7 +49,6 @@ const frFR: AppResource = {
     signOutFailed: 'Impossible de se déconnecter. Veuillez réessayer.',
   },
   inbox: {
-    views: { todo: 'Suggestions de l’IA', all: 'Notifications' },
     noticeLabel: 'Notifications',
   },
   navigation: {
@@ -60,13 +59,14 @@ const frFR: AppResource = {
     expand: 'Déplier la navigation',
     collapse: 'Replier la navigation',
     label: 'Navigation de l’application',
-    workbench: 'À faire',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'Espace de travail',
+    decisions: 'À décider',
     agentWork: 'Travail des agents',
     guidance: 'Repères métier',
     search: 'Rechercher',
-    inboxGroup: 'Boîte de réception',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
     inbox: 'Boîte de réception',
-    notifications: 'Notifications',
     assetsGroup: 'Actifs',
     operationsGroup: 'Opérations',
     devices: 'Appareils',
@@ -90,7 +90,8 @@ const frFR: AppResource = {
     departments: 'Services',
     people: 'Personnes',
     onboardingKits: 'Kits d’arrivée',
-    aiGroup: 'Équipe d’agents',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Agents',
     skills: 'Compétences',
     aiModels: 'Modèles',
@@ -2016,7 +2017,7 @@ const frFR: AppResource = {
       all_one: 'Le seul élément ({{count}})',
       all_other: 'Les {{count}} éléments',
     },
-    title: 'À faire',
+    title: 'Espace de travail',
     myWork: 'À faire',
     scope: { label: 'À faire de qui afficher', all: 'Tous', mine: 'Les miens' },
     seeAll: 'Tout voir',
@@ -3746,13 +3747,17 @@ const frFR: AppResource = {
     saved:
       'Enregistré. S’applique dès la prochaine conversation et la prochaine exécution.',
   },
-  agentInbox: {
-    category: 'Suggestions de l’IA',
-    nothingWaiting: 'Aucune suggestion de l’IA ne vous attend.',
-    handled: 'Traité',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: 'À décider',
+    description:
+      'Ce que les Agents ont préparé en arrière-plan, en attente de votre décision.',
+    waiting: 'En attente',
+    handled: 'Traitées',
+    handledWindow:
+      'Seulement les {{days}} derniers jours ; les plus anciennes sont sur chaque fiche.',
+    empty: 'Rien ne vous attend.',
     nothingPicked: 'Choisissez une suggestion de l’IA pour la lire',
-    nothingPickedHint:
-      'Les suivis d’écarts MDM et les examens d’approbation de l’Intendant des actifs sont à gauche ; ceux en attente portent une barre orange.',
   },
   review: {
     title: 'Assistant d’approbation',

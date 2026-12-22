@@ -16,14 +16,14 @@ import { useInboxCount } from './agents.js';
 import { useWorkCards } from './my-work.js';
 
 /**
- * The numbers beside the sidebar's 待办 and 收件箱 (2026-10-17, asked for
- * by the product owner). 待办: the reader's own to-dos (我的, 2026-10-22;
- * it followed the board's 全部 / 我的 until then), kept live with the board.
- * 收件箱: what
- * waits on the reader's decision and the notifications they have not read —
- * rather than the decisions alone: the
- * inbox is where notifications are read now, and a number that stayed at
- * zero while unread notices piled up was asked to change.
+ * The number beside the sidebar's 待办 (2026-10-17, asked for by the
+ * product owner) and the one leading the browser tab's title. 待办: the
+ * reader's own to-dos (我的, 2026-10-22; it followed the board's 全部 / 我的
+ * until then), kept live with the board. `inbox`, for the tab's title (as
+ * NocoCRM's `useInboxTitleCount`, 2026-12-22): the agents' runs waiting on
+ * the reader in 待决定 and the unread notifications the header's bell
+ * counts, which never overlap. 待决定's own count is its route's badge
+ * (`decisions-badge.ts`), the same query.
  */
 export function useNavigationCounts(): {
   readonly workbench: number;

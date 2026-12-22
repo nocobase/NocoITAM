@@ -318,9 +318,10 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
 
 Every list page and the reference data overview show one sentence under
 the title (2026-12-18): a title alone failed the UI baseline's header rule.
-收件箱 shows its title alone, and 待办 no title on screen either, only a
-screen-reader `h1` (2026-12-21, the owner's choice): do not add them back. The inbox passes an empty `description`, since
-the plugin shows its own sentence when the prop is left out. The generic
+工作台 (the workbench) shows no title on screen, only a screen-reader `h1` (2026-12-21, the
+owner's choice): do not add it back. 站内信 is the in-app plugin's page with
+its own title and sentence, and 待决定 has its title and sentence as
+NocoCRM's (2026-12-22). The generic
 list reads `${domain.i18n}.description`, so a new `DomainConfig` needs that
 key; the overview reads `masterData.overviewDescription`. Write it in all
 twelve locales — `tests/client/itam-page-descriptions.test.ts` fails on a
@@ -352,7 +353,7 @@ centred on arriving, when it changes and when a tab changes width (a count
 arriving) unless the reader has moved the row, and the arrow keys, Home and End
 moving between tabs and opening the one landed on. Their icons go below `md`.
 A record's tabs (`DetailPage`) and MDM 核对's use it; a bar of two or
-three short tabs that fit, such as 收件箱's or Agent 工作's, does not need it.
+three short tabs that fit, such as Agent 工作's, does not need it.
 A bar that is really separate pages opened now and then, 报表's, is a `Select`
 on a phone, choosing with a replaced address; an icon in an item needs a
 `flex items-center gap-2` wrapper or it sits slightly high. 设置 needs neither

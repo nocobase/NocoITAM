@@ -1,4 +1,5 @@
 import { demoSettingsRoutes } from './lib/itam/demo-routes.js';
+import { useDecisionsBadge } from './lib/itam/decisions-badge.js';
 import { useDeviceSyncBadge } from './lib/itam/device-sync-badge.js';
 import databaseExplorerRoutes from './pages/settings/database-explorer/routes.js';
 import personalSettingsRoutes from './pages/me/routes.js';
@@ -23,7 +24,6 @@ import {
   Database,
   FolderTree,
   Factory,
-  Inbox,
   KeyRound,
   LayoutDashboard,
   Laptop,
@@ -36,6 +36,7 @@ import {
   Printer,
   Recycle,
   ShoppingCart,
+  Sparkles,
   Store,
   Users,
   Wrench,
@@ -265,23 +266,38 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
       navigation: { title: 'navigation.workbench', icon: LayoutDashboard },
       componentLoader: () => import('./pages/itam/workbench.js'),
     },
-    // 收件箱 (2026-10-16):
-    // under 待办 in the menu (2026-10-17; it was first), its count the runs
-    // waiting on the reader. Everyone
-    // has one and it shows only the reader's own, so it checks no page
-    // grant; `/notifications`, where the bell led, opens its 通知 tab.
+    // 待决定 (2026-12-22, as NocoCRM's): what the work agents leave for the
+    // reader to decide, under 待办 with its count. Everyone has one and it
+    // shows only the reader's own, so it checks no page grant.
+    {
+      name: 'decisions',
+      path: '/decisions',
+      auth: 'required',
+      authz: 'skip',
+      layout: 'fullWidth',
+      navigation: {
+        title: 'navigation.decisions',
+        icon: Sparkles,
+        badge: useDecisionsBadge,
+      },
+      componentLoader: () => import('./pages/itam/decisions.js'),
+    },
+    // 站内信 (2026-12-22): the in-app plugin's inbox page, opened from its
+    // bell in the header and not in the menu; ITAM's route rather than the
+    // plugin's, to leave out the empty 待处理 tab (pages/itam/inbox.tsx).
+    // Without `navigation` the page checks no page grant
+    // (`withPageGrants`), like a detail page. `/notifications`, where the
+    // bell led before, opens it.
     {
       name: 'inbox',
       path: '/inbox',
       auth: 'required',
       authz: 'skip',
-      navigation: { title: 'navigation.inbox', icon: Inbox },
+      layout: 'fullWidth',
+      breadcrumb: { title: 'navigation.inbox' },
       componentLoader: () => import('./pages/itam/inbox.js'),
     },
-    // 通知 has no menu entry: it opens from the bell in the header
-    // (2026-10-05), and 待办 is the workbench's board rather than a page of
-    // its own. Without `navigation` the page checks no page grant
-    // (`withPageGrants`), like a detail page.
+    // 待办 is the workbench's board rather than a page of its own.
     // A conversation's own page is the Agents plugin's (`/agent-chat`,
     // `chatPath` in client/plugins.ts, 2026-12-11).
     {

@@ -49,7 +49,6 @@ const jaJP: AppResource = {
     signOutFailed: 'サインアウトできませんでした。もう一度お試しください。',
   },
   inbox: {
-    views: { todo: 'AI の提案', all: '通知' },
     noticeLabel: '通知',
   },
   navigation: {
@@ -60,13 +59,14 @@ const jaJP: AppResource = {
     expand: 'ナビゲーションを展開',
     collapse: 'ナビゲーションを折りたたむ',
     label: 'アプリケーションナビゲーション',
-    workbench: 'ToDo',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'ワークベンチ',
+    decisions: '判断待ち',
     agentWork: 'エージェントの作業',
     guidance: '業務ガイド',
     search: '検索',
-    inboxGroup: '受信トレイ',
-    inbox: '受信トレイ',
-    notifications: '通知',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
+    inbox: '受信箱',
     assetsGroup: '資産',
     operationsGroup: '業務',
     devices: 'デバイス',
@@ -90,7 +90,8 @@ const jaJP: AppResource = {
     departments: '部署',
     people: '従業員',
     onboardingKits: '入社キット',
-    aiGroup: 'エージェントチーム',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'エージェント',
     skills: 'スキル',
     aiModels: 'モデル',
@@ -1983,7 +1984,7 @@ const jaJP: AppResource = {
       all_one: 'すべて {{count}} 件',
       all_other: 'すべて {{count}} 件',
     },
-    title: 'ToDo',
+    title: 'ワークベンチ',
     myWork: 'ToDo',
     scope: { label: '表示する ToDo', all: 'すべて', mine: '自分' },
     seeAll: 'すべて表示',
@@ -3664,13 +3665,17 @@ const jaJP: AppResource = {
     saving: '保存中…',
     saved: '保存しました。次の会話と次の実行から適用されます。',
   },
-  agentInbox: {
-    category: 'AI の提案',
-    nothingWaiting: '対応待ちの AI の提案はありません。',
-    handled: '処理済み',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: '判断待ち',
+    description:
+      'バックグラウンドで Agents が行った作業の成果です。あなたの判断を待っています。',
+    waiting: '未対応',
+    handled: '対応済み',
+    handledWindow:
+      '直近 {{days}} 日分のみ表示しています。それより前のものは各レコードで確認できます。',
+    empty: '対応待ちのものはありません。',
     nothingPicked: 'AI の提案を選んで表示してください',
-    nothingPickedHint:
-      '資産管理エージェントによる MDM 差異のフォローアップと承認レビューは左側にあります。対応待ちのものには琥珀色のバーが付いています。',
   },
   review: {
     title: '承認アシスタント',

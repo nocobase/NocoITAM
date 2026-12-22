@@ -260,7 +260,7 @@ product or in release notes, until it is listed here.
   follow-up's header no longer counts the steps waiting: 确认执行 N 步 says it.
 - **Each follow-up its own** (2026-10-22): a person's own devices' MDM
   跟进 and the shared one are separate cards on MDM 核对, each with its own
-  拒绝 / 确认执行, separate entries in 收件箱 and counted apart; they were
+  拒绝 / 确认执行, separate entries in 待决定 and counted apart; they were
   one card for a day (2026-10-21) and read worse. While one is worked out
   again, the others' follow-ups are hidden. Each card has its own 重新运行
   (`ask(by, part)`, `part` `own` or `shared`); the page header's starts only the parts with no card (none yet, set
@@ -298,7 +298,7 @@ product or in release notes, until it is listed here.
   copy no longer closes the others (`settleShared`). A step carried out
   shows as 已处理 on the others' cards; declining is the decider's own. A
   copy whose every planned item is off the lists closes as settled on the
-  server, so it does not wait in its manager's 收件箱.
+  server, so it does not wait in its manager's 待决定.
 - **A follow-up per tab** (2026-10-22): a person's own devices' MDM 跟进 and
   the shared one are each split by MDM 核对's tab (`tabOf(kind)`: checks,
   unregistered, unmanaged), subject `owner:<id>:<tab>` / `shared:<id>:<tab>`
@@ -308,7 +308,7 @@ product or in release notes, until it is listed here.
   page has no 等你决定 panel above the tabs any more. With no card shown on
   the tab, folded ones included (`onCards`), its hint's line offers MDM
   差异跟进 for that tab (`ask(by, part,
-tab)`); each card's 重新运行 runs its part and tab. 收件箱 lists one entry
+tab)`); each card's 重新运行 runs its part and tab. 待决定 lists one entry
   per follow-up and opens it on its tab (`?view=`). Shared copies settle
   across asset managers per tab.
 - **The device list** (2026-10-15): while a platform is connected the list
@@ -372,7 +372,7 @@ tab)`); each card's 重新运行 runs its part and tab. 收件箱 lists one entr
   item MDM 核对 lists — 失联, 使用人不一致, 状态不符, 只在台账, 只在 MDM — is
   worked out by Asset Steward with the `device-sync` skill (one call; each
   item under a short ref, material from `deviceSyncReview` read as the
-  person; a decision per item with its reason) and left as a plan in 收件箱:
+  person; a decision per item with its reason) and left as a plan in 待决定:
   a run per device 负责人 and tab for its devices (`owner:<id>:<tab>`), and
   one per holder of the asset manager set and tab for the platform records
   and the devices nobody owns (`shared:<id>:<tab>`; another holder's copy
@@ -400,7 +400,7 @@ tab)`); each card's 重新运行 runs its part and tab. 收件箱 lists one entr
   when they hold the asset manager set. It replaces only their own waiting
   run, ignores the agent's switch (asked by hand), and answers the runs it
   started — none when nothing is new for them, which the page says in an
-  alert. The page's 等你决定 (`DeviceSyncFollowUpBlock`, from the 收件箱's
+  alert. The page's 等你决定 (`DeviceSyncFollowUpBlock`, from the 待决定's
   runs) shows the reader's open follow-ups as their cards, a run just asked
   for at once, working; one a newer run replaced goes. One carried out or
   set aside stays while any of its items is still listed (2026-10-22: its
@@ -409,7 +409,7 @@ tab)`); each card's 重新运行 runs its part and tab. 收件箱 lists one entr
   and its time: carried out with notes left, open on them; otherwise
   folded. The other asset managers read it the same way under 其他负责人的
   跟进 (`others()`), with what a set-aside plan would have done. One just
-  carried out on the page stays, folded, till the page is left. 收件箱
+  carried out on the page stays, folded, till the page is left. 待决定
   keeps one carried out waiting, and counts it, while any of its items is
   still listed (`leftToDo()`, the inbox routes' `leftToDo`; its line says
   how many are left by hand), and shows the picked follow-up only in the
@@ -426,7 +426,7 @@ tab)`); each card's 重新运行 runs its part and tab. 收件箱 lists one entr
   item gone, a waiting follow-up settles itself and one carried out reads
   已全部处理, staying folded till the page is left. 其他负责人的跟进 reads
   the same (`others()`: each step's `handled`, `handledNotes`,
-  `allHandled`, worked out from what MDM 核对 lists when it is read). 收件箱 shows MDM 核对 itself beside an MDM
+  `allHandled`, worked out from what MDM 核对 lists when it is read). 待决定 shows MDM 核对 itself beside an MDM
   跟进 (`PagePane`), as it shows a request beside its review, with that run
   alone in 等你决定 (`FollowUpFocusContext`). Its title says whose it is —
   你负责的设备 (`owner:`) or 资产管理员 (`shared:`), `followUpTitle` — and a

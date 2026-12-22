@@ -49,7 +49,6 @@ const ruRU: AppResource = {
     signOutFailed: 'Не удалось выйти. Попробуйте ещё раз.',
   },
   inbox: {
-    views: { todo: 'Предложения ИИ', all: 'Уведомления' },
     noticeLabel: 'Уведомления',
   },
   navigation: {
@@ -60,13 +59,14 @@ const ruRU: AppResource = {
     expand: 'Развернуть навигацию',
     collapse: 'Свернуть навигацию',
     label: 'Навигация по приложению',
-    workbench: 'Задачи',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'Рабочее место',
+    decisions: 'Ждут решения',
     agentWork: 'Работа агентов',
     guidance: 'Бизнес-руководство',
     search: 'Поиск',
-    inboxGroup: 'Входящие',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
     inbox: 'Входящие',
-    notifications: 'Уведомления',
     assetsGroup: 'Активы',
     operationsGroup: 'Операции',
     devices: 'Устройства',
@@ -90,7 +90,8 @@ const ruRU: AppResource = {
     departments: 'Подразделения',
     people: 'Сотрудники',
     onboardingKits: 'Комплекты онбординга',
-    aiGroup: 'Команда агентов',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Агенты',
     skills: 'Навыки',
     aiModels: 'Модели',
@@ -2118,7 +2119,7 @@ const ruRU: AppResource = {
       all_many: 'Все: {{count}}',
       all_other: 'Все: {{count}}',
     },
-    title: 'Задачи',
+    title: 'Рабочее место',
     myWork: 'Задачи',
     scope: { label: 'Чьи задачи показывать', all: 'Все', mine: 'Мои' },
     seeAll: 'Все',
@@ -3878,13 +3879,17 @@ const ruRU: AppResource = {
     saved:
       'Сохранено. Применяется со следующего разговора и следующего запуска.',
   },
-  agentInbox: {
-    category: 'Предложения ИИ',
-    nothingWaiting: 'Нет предложений ИИ, ожидающих вас.',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: 'Ждут решения',
+    description:
+      'Результаты работы Agents в фоновом режиме — ждут вашего решения.',
+    waiting: 'Ожидают',
     handled: 'Обработано',
+    handledWindow:
+      'Только за последние {{days}} дней; более ранние — в самих записях.',
+    empty: 'Ничто не ждёт вашего решения.',
     nothingPicked: 'Выберите предложение ИИ, чтобы прочитать его',
-    nothingPickedHint:
-      'Слева — разбор расхождений MDM и проверки согласований от Хранителя активов; ожидающие отмечены жёлтой полосой.',
   },
   review: {
     title: 'Помощник по согласованию',

@@ -49,7 +49,6 @@ const viVN: AppResource = {
     signOutFailed: 'Không thể đăng xuất. Vui lòng thử lại.',
   },
   inbox: {
-    views: { todo: 'Gợi ý của AI', all: 'Thông báo' },
     noticeLabel: 'Thông báo',
   },
   navigation: {
@@ -60,13 +59,14 @@ const viVN: AppResource = {
     expand: 'Mở rộng điều hướng',
     collapse: 'Thu gọn điều hướng',
     label: 'Điều hướng ứng dụng',
-    workbench: 'Việc cần làm',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: 'Bàn làm việc',
+    decisions: 'Chờ quyết định',
     agentWork: 'Công việc của tác tử',
     guidance: 'Hướng dẫn nghiệp vụ',
     search: 'Tìm kiếm',
-    inboxGroup: 'Hộp thư đến',
-    inbox: 'Hộp thư đến',
-    notifications: 'Thông báo',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
+    inbox: 'Hộp thư',
     assetsGroup: 'Tài sản',
     operationsGroup: 'Nghiệp vụ',
     devices: 'Thiết bị',
@@ -90,7 +90,8 @@ const viVN: AppResource = {
     departments: 'Phòng ban',
     people: 'Nhân sự',
     onboardingKits: 'Bộ cấp phát nhân viên mới',
-    aiGroup: 'Đội tác tử',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Tác tử',
     skills: 'Kỹ năng',
     aiModels: 'Mô hình',
@@ -1986,7 +1987,7 @@ const viVN: AppResource = {
       all_one: 'Tất cả {{count}} mục',
       all_other: 'Tất cả {{count}} mục',
     },
-    title: 'Việc cần làm',
+    title: 'Bàn làm việc',
     myWork: 'Việc cần làm',
     scope: {
       label: 'Hiển thị việc cần làm của ai',
@@ -3666,13 +3667,17 @@ const viVN: AppResource = {
     saving: 'Đang lưu…',
     saved: 'Đã lưu. Áp dụng từ cuộc trò chuyện và lượt chạy tiếp theo.',
   },
-  agentInbox: {
-    category: 'Gợi ý của AI',
-    nothingWaiting: 'Không có gợi ý AI nào đang chờ bạn.',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: 'Chờ quyết định',
+    description:
+      'Kết quả làm việc của các Agents trong nền, đang chờ bạn quyết định.',
+    waiting: 'Chờ xử lý',
     handled: 'Đã xử lý',
+    handledWindow:
+      'Chỉ hiển thị {{days}} ngày gần nhất; các mục cũ hơn xem trong từng bản ghi.',
+    empty: 'Không có việc gì đang chờ bạn.',
     nothingPicked: 'Chọn một gợi ý AI để đọc',
-    nothingPickedHint:
-      'Các mục theo dõi chênh lệch MDM và xem xét phê duyệt của Quản gia Tài sản nằm bên trái; mục đang chờ có vạch màu hổ phách.',
   },
   review: {
     title: 'Trợ lý phê duyệt',

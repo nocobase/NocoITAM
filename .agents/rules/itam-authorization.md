@@ -206,7 +206,7 @@ key>', ns: 'itam' }`, the way the plugin's own 成员 and 系统管理员 are
   pages offer delete to root whatever a domain's `deletable` says
   (`useCan('unrestricted')`). Master data keeps its rules: it is deleted
   only when nothing uses it. Everyone else keeps the rules as they were.
-  Deleting an order or a disposal also removes its AI reviews in 收件箱,
+  Deleting an order or a disposal also removes its AI reviews in 待决定,
   whoever deletes it.
 - The initial administrator (`users.initialAdmin.username`) is also
   assigned `itam-asset-manager`, beside `root` (2026-10-23, seed

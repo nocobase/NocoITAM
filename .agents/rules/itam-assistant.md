@@ -340,7 +340,7 @@ triage.tsx`, under the description) fills only what is still empty,
   NocoCRM's): agents that work on a record without being asked in a
   conversation, and only suggest. Until plugin 1.0 each was an online
   agent of the plugin, created at start, whose model and instructions an
-  administrator set on Agent 团队 → Agent; 1.0 deleted them (2026-10-20). A
+  administrator set on AI → Agent; 1.0 deleted them (2026-10-20). A
   run now asks the gateway with the default chat model and the instructions
   ITAM writes for the work (`workRun` in `ai-model.ts`,
   `workInstructions` in `server/providers/itam-agents/work-agents.ts`), and
@@ -381,26 +381,31 @@ triage.tsx`, under the description) fills only what is still empty,
     2026-10-16) runs again with the approver's words, replacing the waiting
     one. The card offers no 讨论: a conversation about the request went the
     same day.
-  - **Where it shows**: 收件箱 (`/inbox`,
-    first in the menu, its badge the runs waiting, `useInboxCount`) is the
-    in-app notification plugin's `InboxPage` rendered by ITAM
-    (`client/pages/itam/inbox.tsx`, template 2.0.0-beta.13, 2026-12-09; the
-    UI Library's inbox block copied into `client/extensions/` before), with
-    the reviews added as a collection category and ITAM's two tabs as the
-    list's footer (`ItamInboxTabs`, `client/components/itam/inbox-tabs.tsx`):
-    AI 建议 (first, the default while any wait, counting what waits) and 通知;
-    the plugin's own route and header button are off (`client/plugins.ts`),
-    and its tabs and kind filter are hidden by the page's CSS
-    (`tests/client/itam-inbox-bar.test.ts` fails when a plugin update moves
-    them). The plugin draws the footer under its own translations, so the
-    page passes the tabs' names in (2026-12-21). A suggestion
-    shows its request's own page beside the list. `/notifications` opens
-    通知 (`?view=all`). A notification ITAM sent shows the record it is about
-    beside the list — the record's own page through `RecordPane`, at the
-    comment its `?focus=` names (on a phone too, since the plugin's page
-    has no per-item navigation): the source asks `/api/itam/notices` which
-    record each of the reader's own in-app items opens
-    (`server/providers/itam/notices.ts`), and the renderer is
+  - **Where it shows** (2026-12-22, as NocoCRM's): 待决定 (`/decisions`,
+    `client/pages/itam/decisions.tsx`, under 待办 in the menu, its badge the
+    runs waiting, `useInboxCount` through `decisions-badge.ts`), a page of its
+    own apart from the notifications: the list on the left — 未处理 with its
+    count, then 已处理 (the last 30 days the server lists), each heading
+    sticky over a rule — and the chosen one on the right (`?entry=`), the
+    request's own page (or MDM 核对 for an MDM 跟进), decided there; beside
+    the list the first waiting opens until one is chosen. Each card reads in
+    two lines, its kind's menu icon, what it is about with its kind and time
+    at the right, then where it stands; only the chosen one carries the bar.
+    Until then these were 收件箱's AI 建议 tab beside its 通知, and a day's
+    trial put them on 待办's cards instead; neither is to come back.
+    Notifications are 站内信: the in-app plugin's bell in the header and its
+    `InboxPage` at `/inbox`, not in the menu, rendered by ITAM's route
+    (`client/pages/itam/inbox.tsx`; the plugin's route is off in
+    `client/plugins.ts`) to pass a registry without the decisions group and to
+    hide the empty 待处理 tab (`tests/client/itam-inbox-bar.test.ts` fails when
+    a plugin update moves it). An old address of the AI 建议 tab
+    (`/inbox?view=todo`, `review=`) and `/notifications` lead on. A
+    notification ITAM sent is the plugin's own detail, its header alone with
+    the link to the record (as NocoCRM, 2026-12-22; it showed the record's page
+    below until then): the source asks `/api/itam/notices` which record each
+    of the reader's own in-app items is about
+    (`server/providers/itam/notices.ts`), and the renderer, naming the
+    record's kind on the card, is
     `client/components/itam/inbox-notices.ts`. The request's page shows 等你决定 under its
     title (`DomainConfig.Decisions` → `DetailPage`'s `decisions`, built by
     `createApprovalDecisions`), with one line offering 审阅 while the
@@ -412,7 +417,7 @@ triage.tsx`, under the description) fills only what is still empty,
     with the acceptance rate, and its runs on records the reader may read
     (see **The Agents page** below).
   - **MDM 跟进** (2026-10-17) is the second work agent: what a device sync
-    leaves for a person to judge, as a plan in 收件箱, its card the plan's
+    leaves for a person to judge, as a plan in 待决定, its card the plan's
     own (`DeviceSyncRunCard`); see `itam-device-sync.md`. A run of either
     agent goes to the job queue's one handler, which picks the agent's
     worker by `run.agent`.
@@ -436,7 +441,7 @@ locale })` — its own plans, the answers given — and the joiners'
     the model could only guess what the register does not hold (who will
     need the software). A work agent is for a judgement a rule cannot make
     and the register holds the material for, as 审批审阅 has. Removing one
-    takes it out of `AGENTS` and `WORK_AGENTS`, and 收件箱 and
+    takes it out of `AGENTS` and `WORK_AGENTS`, and 待决定 and
     its count read only the agents in `AGENTS`, so its old runs stop
     showing (the plugin agent it once had went with plugin 1.0). The plan
     operations they added (`adjust_entitlement_seats`,

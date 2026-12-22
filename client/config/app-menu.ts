@@ -1,4 +1,9 @@
-import type { AppMenuConfig, SidebarMenusConfig } from '@nocobase/app-client';
+import {
+  item,
+  remaining,
+  type AppMenuConfig,
+  type SidebarMenusConfig,
+} from '@nocobase/app-client';
 
 /**
  * Custom layout for the main application sidebar menu. Leave `undefined` to use the default navigation built from
@@ -38,7 +43,16 @@ import type { AppMenuConfig, SidebarMenusConfig } from '@nocobase/app-client';
  * ];
  * ```
  */
-export const appMenu: AppMenuConfig | undefined = undefined;
+// Application change (ITAM, 2026-12-22, after NocoCRM's): 工作台, then 待决定
+// under it; the rest as the routes declare them. The Agents plugin's
+// conversation list stays out of the menu, reached from the header's
+// assistant button (the owner's choice, unlike NocoCRM's 我的对话 entry), and
+// the in-app plugin's inbox is left to the header's bell.
+export const appMenu: AppMenuConfig | undefined = [
+  item('workbench'),
+  item('decisions'),
+  remaining(),
+];
 
 /**
  * Menus of independent route sidebars: a route declaring `sidebar` in `defineAppRoutes()` (like System settings, with

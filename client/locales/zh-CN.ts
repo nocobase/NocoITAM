@@ -50,7 +50,6 @@ const zhCN: AppResource = {
     signOutFailed: '退出登录失败，请重试。',
   },
   inbox: {
-    views: { todo: 'AI 建议', all: '通知' },
     noticeLabel: '通知',
   },
   navigation: {
@@ -61,14 +60,14 @@ const zhCN: AppResource = {
     expand: '展开导航',
     collapse: '收起导航',
     label: '应用导航',
-    workbench: '待办',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: '工作台',
+    decisions: '待决定',
     agentWork: 'Agent 工作',
     guidance: '业务指导',
     search: '搜索',
-    inboxGroup: '收件箱',
-    // 收件箱, first in the menu (2026-10-16); it said 待办 before, unused.
-    inbox: '收件箱',
-    notifications: '通知',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
+    inbox: '站内信',
     assetsGroup: '资产',
     operationsGroup: '业务',
     devices: '设备',
@@ -93,7 +92,8 @@ const zhCN: AppResource = {
     people: '人员',
     onboardingKits: '入职配置',
     // Named as NocoCRM's.
-    aiGroup: 'Agent 团队',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Agents',
     skills: '技能',
     aiModels: '模型',
@@ -1918,7 +1918,7 @@ const zhCN: AppResource = {
       all_one: '全部 {{count}} 项',
       all_other: '全部 {{count}} 项',
     },
-    title: '待办',
+    title: '工作台',
     myWork: '待办',
     scope: { label: '显示谁的待办', all: '全部', mine: '我的' },
     seeAll: '查看全部',
@@ -3486,13 +3486,15 @@ const zhCN: AppResource = {
     saving: '保存中…',
     saved: '已保存。下一次对话和下一次运行起生效。',
   },
-  agentInbox: {
-    category: 'AI 建议',
-    nothingWaiting: '没有待处理的 AI 建议。',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: '待决定',
+    description: '后台 Agents 的工作成果，等你决定。',
+    waiting: '未处理',
     handled: '已处理',
+    handledWindow: '只显示最近 {{days}} 天的，更早的请在各条记录里查看。',
+    empty: '没有等你处理的事。',
     nothingPicked: '选一条 AI 建议查看',
-    nothingPickedHint:
-      '资产管家的 MDM 差异跟进和审批建议都在左边，待处理的标着琥珀色竖条。',
   },
   review: {
     title: '审批助手',

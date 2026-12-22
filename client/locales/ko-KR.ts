@@ -49,7 +49,6 @@ const koKR: AppResource = {
     signOutFailed: '로그아웃할 수 없습니다. 다시 시도하십시오.',
   },
   inbox: {
-    views: { todo: 'AI 제안', all: '알림' },
     noticeLabel: '알림',
   },
   navigation: {
@@ -60,13 +59,14 @@ const koKR: AppResource = {
     expand: '내비게이션 펼치기',
     collapse: '내비게이션 접기',
     label: '애플리케이션 내비게이션',
-    workbench: '할 일',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: '워크벤치',
+    decisions: '결정 대기',
     agentWork: '에이전트 작업',
     guidance: '업무 가이드',
     search: '검색',
-    inboxGroup: '수신함',
-    inbox: '수신함',
-    notifications: '알림',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
+    inbox: '받은편지함',
     assetsGroup: '자산',
     operationsGroup: '업무',
     devices: '기기',
@@ -90,7 +90,8 @@ const koKR: AppResource = {
     departments: '부서',
     people: '직원',
     onboardingKits: '온보딩 키트',
-    aiGroup: '에이전트 팀',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: '에이전트',
     skills: '스킬',
     aiModels: '모델',
@@ -1971,7 +1972,7 @@ const koKR: AppResource = {
       all_one: '전체 {{count}}건',
       all_other: '전체 {{count}}건',
     },
-    title: '할 일',
+    title: '워크벤치',
     myWork: '할 일',
     scope: { label: '표시할 할 일', all: '전체', mine: '내 할 일' },
     seeAll: '모두 보기',
@@ -3634,13 +3635,17 @@ const koKR: AppResource = {
     saving: '저장하는 중…',
     saved: '저장했습니다. 다음 대화와 다음 실행부터 적용됩니다.',
   },
-  agentInbox: {
-    category: 'AI 제안',
-    nothingWaiting: '처리를 기다리는 AI 제안이 없습니다.',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: '결정 대기',
+    description:
+      '백그라운드에서 Agents가 작업한 결과로, 내 결정을 기다리고 있습니다.',
+    waiting: '대기 중',
     handled: '처리됨',
+    handledWindow:
+      '최근 {{days}}일만 표시합니다. 이전 항목은 각 레코드에서 확인하세요.',
+    empty: '기다리고 있는 항목이 없습니다.',
     nothingPicked: '읽을 AI 제안을 선택하십시오',
-    nothingPickedHint:
-      '자산 관리 에이전트의 MDM 차이 후속 조치와 승인 검토는 왼쪽에 있습니다. 처리를 기다리는 항목에는 호박색 막대가 표시됩니다.',
   },
   review: {
     title: '승인 도우미',

@@ -49,7 +49,6 @@ const zhTW: AppResource = {
     signOutFailed: '登出失敗，請重試。',
   },
   inbox: {
-    views: { todo: 'AI 建議', all: '通知' },
     noticeLabel: '通知',
   },
   navigation: {
@@ -60,13 +59,14 @@ const zhTW: AppResource = {
     expand: '展開導覽',
     collapse: '收合導覽',
     label: '應用導覽',
-    workbench: '待辦',
+    // 工作台 (2026-12-22; 待办 until then, beside 待决定 it read as the same).
+    workbench: '工作台',
+    decisions: '待決定',
     agentWork: 'Agent 工作',
     guidance: '業務指引',
     search: '搜尋',
-    inboxGroup: '收件匣',
-    inbox: '收件匣',
-    notifications: '通知',
+    // 站内信's breadcrumb, as the in-app plugin names its page (2026-12-22).
+    inbox: '站內信',
     assetsGroup: '資產',
     operationsGroup: '業務',
     devices: '設備',
@@ -90,7 +90,8 @@ const zhTW: AppResource = {
     departments: '部門',
     people: '人員',
     onboardingKits: '入職配置',
-    aiGroup: 'Agent 團隊',
+    // AI (2026-12-22, as NocoCRM's; Agent 团队 until then).
+    aiGroup: 'AI',
     agents: 'Agents',
     skills: '技能',
     aiModels: '模型',
@@ -1895,7 +1896,7 @@ const zhTW: AppResource = {
       all_one: '全部 {{count}} 項',
       all_other: '全部 {{count}} 項',
     },
-    title: '待辦',
+    title: '工作台',
     myWork: '待辦',
     scope: { label: '顯示誰的待辦', all: '全部', mine: '我的' },
     seeAll: '檢視全部',
@@ -3445,13 +3446,15 @@ const zhTW: AppResource = {
     saving: '儲存中…',
     saved: '已儲存。自下一次對話和下一次執行起生效。',
   },
-  agentInbox: {
-    category: 'AI 建議',
-    nothingWaiting: '沒有待處理的 AI 建議。',
+  // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
+  decisions: {
+    title: '待決定',
+    description: '後台 Agents 的工作成果，等你決定。',
+    waiting: '未處理',
     handled: '已處理',
+    handledWindow: '只顯示最近 {{days}} 天的，更早的請在各筆記錄裡查看。',
+    empty: '沒有等你處理的事。',
     nothingPicked: '選擇一則 AI 建議以檢視',
-    nothingPickedHint:
-      '資產管家的 MDM 差異追蹤和簽核建議都在左側，待處理的標有琥珀色直條。',
   },
   review: {
     title: '簽核助理',

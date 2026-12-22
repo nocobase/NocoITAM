@@ -59,13 +59,12 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   apiKeys(),
   i18n(),
   auditLabels(),
-  // Application change: ITAM's /inbox route (client/routes.ts) renders the
-  // plugin's inbox page with ITAM's AI suggestions and notices, under its
-  // menu entry with the count beside it, so the plugin's own route and header
-  // button are left out (as NocoCRM, template 2.0).
+  // Application change (2026-12-22, as NocoCRM): the header's bell is the
+  // plugin's own; its inbox page is ITAM's /inbox route (client/routes.ts),
+  // the plugin's page without the empty 待处理 tab, so the plugin's route is
+  // left out. ITAM adds what its notices are about (client/service-provider.ts).
   notificationInApp({
     inboxRoute: false,
-    headerButton: false,
     // The unread count also shows on the installed app's icon; without a revision it applies at once.
     appBadge: (count) => void setAppBadge('/', count),
   }),

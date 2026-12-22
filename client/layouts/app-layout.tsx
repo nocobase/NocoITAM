@@ -200,10 +200,10 @@ function AppLayoutShell({
   useItamQueryDefaults();
   // Application change (ITAM): to-dos stay current while a page is open.
   useLiveWork();
-  // Application change (ITAM): the numbers beside 待办 and 收件箱.
+  // Application change (ITAM): the number beside 工作台, and the one leading
+  // the browser tab's title (2026-10-25, as NocoCRM's): what waits in
+  // 待决定 and the unread notifications.
   const counts = useNavigationCounts();
-  // Application change (ITAM, 2026-10-25): 收件箱's number also leads the
-  // browser tab's title, as NocoCRM's does.
   useDocumentTitleBadge(titleBadgeText(counts.inbox));
 
   const { t, i18n } = useTranslation();
@@ -533,15 +533,13 @@ function AppLayoutShell({
                         label={navigationLabel}
                         selectedKey={selectedKey}
                         folds={appFolds}
-                        // Application change (ITAM): 待办 counts the board's
-                        // to-dos, 收件箱 the decisions and unread notices waiting
-                        // on the reader (navigation-counts.ts); 搜索 sits under
-                        // 收件箱 where the collapsed sidebar has no brand row.
+                        // Application change (ITAM): 工作台 counts the board's
+                        // to-dos (navigation-counts.ts); 搜索 sits under it
+                        // where the collapsed sidebar has no brand row.
                         badges={{
                           workbench: counts.workbench,
-                          inbox: counts.inbox,
                         }}
-                        after={{ inbox: <SearchNavButton /> }}
+                        after={{ workbench: <SearchNavButton /> }}
                       />
                     )}
                   </AppSidebar>
