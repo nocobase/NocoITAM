@@ -24,6 +24,7 @@ import { timeLimit } from '../support/test-database.js';
 // generator the Demo Mode dataset shares (2026-12-09, as NocoCRM).
 const installation = (sampleData: boolean) =>
   createAppTest({
+    scope: 'test',
     createServer: createStandaloneServer,
     connections: ['main'],
     config: {
