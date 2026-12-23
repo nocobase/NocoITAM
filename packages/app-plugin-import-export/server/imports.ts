@@ -679,6 +679,10 @@ export async function commitImport<Access>(
   access: Access,
   labels?: RecordImportLabels,
 ): Promise<RecordImportReport> {
+  const writeProblem = (error: unknown) => {
+    const issue = definition.writeIssue?.(error);
+    return issue ? rejected(issue) : writeFailed();
+  };
   // The application's rules are checked by the writes themselves here.
   const { rows, groups } = await analyse(
     definition,
@@ -705,8 +709,8 @@ export async function commitImport<Access>(
           access,
         );
         outcome = { status: 'created', id: String(created.id) };
-      } catch {
-        outcome = { status: 'error', problems: [writeFailed()] };
+      } catch (error) {
+        outcome = { status: 'error', problems: [writeProblem(error)] };
       }
       for (const line of entry.linesOf) {
         const row = done.get(line);
@@ -732,8 +736,8 @@ export async function commitImport<Access>(
         const created = await definition.create(row.values, access);
         done.push({ ...row, status: 'created', id: String(created.id) });
       }
-    } catch {
-      done.push({ ...row, status: 'error', problems: [writeFailed()] });
+    } catch (error) {
+      done.push({ ...row, status: 'error', problems: [writeProblem(error)] });
     }
   }
   return summarise(done);

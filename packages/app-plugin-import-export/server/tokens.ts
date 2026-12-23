@@ -36,10 +36,11 @@ export interface RecordImportGroupIssue extends RecordImportIssue {
 /**
  * The import of one collection. The plugin reads and checks the file; the
  * application writes each record through its own services, so its rules
- * and history apply. Hooks can return public validation issues. Thrown
- * write errors produce a generic row problem.
+ * and history apply. Only explicitly classified write errors are public.
  */
 export interface RecordImportDefinition<Access> {
+  /** Return a public business refusal for a known write error. Other errors stay private. */
+  writeIssue?(error: unknown): RecordImportIssue | undefined;
   readonly fields: readonly RecordImportField[];
   /**
    * Fields whose value must be unique in the file; an existing record with

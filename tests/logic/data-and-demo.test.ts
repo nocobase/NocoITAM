@@ -252,6 +252,20 @@ describe('CSV import / export and demo data', () => {
     }
   });
 
+  it('reports the parent rule when committing a location update', async () => {
+    const commit = async (csv: string) =>
+      data<Report>(await post('imports/locations/commit', { csv }));
+    expect((await commit('name,type\nNorth,room')).creates).toBe(1);
+    const report = await commit('name,type,parent\nNorth,room,North');
+    expect(report.rows[0]?.problems).toEqual([
+      {
+        code: 'rejected',
+        field: 'parentId',
+        message: 'A record cannot be its own parent',
+      },
+    ]);
+  });
+
   it('requires vendor types at validation and before writing', async () => {
     for (const step of ['validate', 'commit']) {
       const report = await data<Report>(
@@ -372,6 +386,20 @@ describe('CSV import / export and demo data', () => {
     });
     expect((await step('models', 'commit', models)).status).toBe(200);
     await step('locations', 'commit', 'name,type\nHQ,company\n');
+
+    const leased =
+      'Serial,Model,Location,ownership\nSN-L,MacBook Pro 14,HQ,leased';
+    for (const phase of ['validate', 'commit']) {
+      const report = await data<Report>(await step('devices', phase, leased));
+      expect(report.rows[0]?.problems).toEqual([
+        {
+          code: 'rejected',
+          field: 'lenderVendorId',
+          message:
+            'Leased and borrowed devices need a lender and a return date',
+        },
+      ]);
+    }
 
     const devicesCsv = [
       'Device No,Serial,Model,Location,Purchase Date,Price',
@@ -692,6 +720,7 @@ describe('CSV import / export and demo data', () => {
       'error',
       'created',
     ]);
+    expect(partial.rows[1]?.problems).toEqual(checked.rows[1]?.problems);
     const after = await data<{ id: string; orderNo: string }[]>(
       await get('purchase-orders?sort=createdAt&order=asc'),
     );

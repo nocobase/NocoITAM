@@ -37,6 +37,8 @@ function recordsOf(text: string): string[][] {
   }
   let field = '';
   let quoted = false;
+  // A quote can open a field after padding, but never after an inch mark.
+  let atFieldStart = true;
   for (let index = 0; index < source.length; index += 1) {
     const char = source[index];
     if (quoted) {
@@ -48,16 +50,24 @@ function recordsOf(text: string): string[][] {
       } else field += char;
       continue;
     }
-    if (char === '"' && field.length === 0) quoted = true;
-    else if (char === ',') {
+    if (char === '"' && atFieldStart) {
+      field = '';
+      quoted = true;
+      atFieldStart = false;
+    } else if (char === ',') {
       record.push(field);
       field = '';
+      atFieldStart = true;
     } else if (char === '\n' || char === '\r') {
       if (char === '\r' && source[index + 1] === '\n') index += 1;
       record.push(field);
       finish();
       field = '';
-    } else field += char;
+      atFieldStart = true;
+    } else {
+      if (atFieldStart && char.trim()) atFieldStart = false;
+      field += char;
+    }
   }
   if (field.length > 0 || record.length > 0) {
     record.push(field);

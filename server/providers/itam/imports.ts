@@ -401,7 +401,7 @@ export function createItamImports(dependencies: {
   });
 
   /** A refusal, as the plugin reports it: the service's message and field. */
-  const issuesOf = (error: unknown): RecordImportIssue[] => {
+  const writeIssue = (error: unknown): RecordImportIssue | undefined => {
     if (!(
       error instanceof ValidationError ||
       error instanceof BusinessRuleError ||
@@ -409,15 +409,19 @@ export function createItamImports(dependencies: {
       error instanceof UnauthorizedFieldsError ||
       error instanceof RecordNotFoundError
     ))
-      return [{ writeFailed: true, message: 'Could not save this row.' }];
+      return undefined;
     const field = (error as { field?: unknown }).field;
-    return [
-      {
-        message: error.message,
-        ...(typeof field === 'string' ? { field } : {}),
-      },
-    ];
+    return {
+      message: error.message,
+      ...(typeof field === 'string' ? { field } : {}),
+    };
   };
+  const issuesOf = (error: unknown): RecordImportIssue[] => [
+    writeIssue(error) ?? {
+      writeFailed: true,
+      message: 'Could not save this row.',
+    },
+  ];
 
   /**
    * Writes a new row in a transaction that is then rolled back: the
@@ -580,7 +584,7 @@ export function createItamImports(dependencies: {
       );
     const { match } = spec;
     const hooks = writer(collection);
-    if (spec.group) return { ...spec, lookup, ...hooks };
+    if (spec.group) return { ...spec, lookup, writeIssue, ...hooks };
     const { check, create, update } = hooks;
     if (!match?.length || !check || !create || !update)
       throw new Error('Incomplete row import definition');
@@ -608,6 +612,7 @@ export function createItamImports(dependencies: {
     return {
       ...spec,
       lookup,
+      writeIssue,
       existing: async (_, access) => {
         const rows = await matchRows<Row>(
           database,

@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { parseCsv, toCsv } from '../../server/csv.js';
 
 describe('CSV', () => {
+  it('recognizes a quoted field after whitespace without shifting later columns', () => {
+    expect(
+      parseCsv('id,name,qty\r\nA, "b, c",9\r\nB,\t"one\ntwo",3').rows,
+    ).toEqual([
+      { id: 'A', name: 'b, c', qty: '9' },
+      { id: 'B', name: 'one\ntwo', qty: '3' },
+    ]);
+  });
   it('reads quoted fields, doubled quotes, embedded newlines, CRLF and a BOM', () => {
     const table = parseCsv(
       '\uFEFFName,Notes\r\n"Acme, Inc.","said ""hi""\ntwice"\r\nBeta,\r\n\r\n',

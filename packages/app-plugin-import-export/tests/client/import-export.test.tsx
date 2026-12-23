@@ -439,7 +439,7 @@ describe('ImportExport', () => {
         { plugins: [importExport()], fetch },
       );
       await chooseImport();
-      const input = screen.getByLabelText('CSV file');
+      const input = await screen.findByLabelText('CSV file');
       await waitFor(() => expect(input.hasAttribute('disabled')).toBe(false));
       return input;
     };
@@ -464,7 +464,16 @@ describe('ImportExport', () => {
       choose(input, csvFile('pending.csv', 'SKU'));
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
       await HeldReader.reads[0]!.finish();
-      expect(bodies).toEqual([]);
+
+      // Wait for a later preview to reach the server before counting requests.
+      await chooseImport();
+      const next = await screen.findByLabelText('CSV file');
+      await waitFor(() => expect(next.hasAttribute('disabled')).toBe(false));
+      choose(next, csvFile('new.csv', 'NewSku'));
+      await HeldReader.reads[1]!.finish();
+      expect(await screen.findByText('new.csv · 1 rows')).toBeTruthy();
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]?.json).toMatchObject({ csv: 'NewSku\nA-1\n' });
     });
     it('keeps the preview, mapping and import with the last file chosen when an earlier one is read later', async () => {
       vi.stubGlobal('FileReader', HeldReader);
