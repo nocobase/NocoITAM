@@ -10,14 +10,15 @@ import type { Context } from 'hono';
 
 import {
   decideCollection,
+  maybeDecide,
   ForbiddenError,
   parseListOptions,
   principalId,
   type ItamContext,
 } from '../../routes/itam/http.js';
-import { outputFields } from './authz-filter.js';
+import { compileAuthzScope, outputFields } from './authz-filter.js';
 import type { Row } from './collection-query.js';
-import { findItamCollection } from './collections.js';
+import { exportAction, findItamCollection } from './collections.js';
 import {
   deviceReviewServiceToken,
   narrowBySyncState,
@@ -41,8 +42,8 @@ const INTERNAL_COLUMNS: ReadonlySet<string> = new Set(['id', 'path']);
 /**
  * Registers ITAM's CSV import and export with the import-export plugin
  * (2026-12-10): every listable collection exports, the ones in
- * `IMPORT_SPECS` import. Importing needs `create` on the collection,
- * exporting `read`, as the routes this replaced decided. Returns the
+ * `IMPORT_SPECS` import. Imports authorize each row by its operation.
+ * Exports require read and any declared export operation. Returns the
  * function that removes them again, for the provider's `shutdown()`.
  */
 export function registerItamImportExport(
@@ -64,13 +65,38 @@ export function registerItamImportExport(
     context: Context,
     collection: string,
     action: ImportExportAction,
-  ): Promise<DatabaseAuthorizationConditions> => {
+  ): Promise<ItamImportAccess> => {
+    const request = context as ItamContext;
+    const read = (other: string) => maybeDecide(request, other, 'read');
+    const common = {
+      read,
+      context: {
+        actorId: principalId(request),
+        origin: 'import' as const,
+        sourceType: 'import',
+      },
+    };
     try {
-      return await decideCollection(
-        context as ItamContext,
-        collection,
-        action === 'import' ? 'create' : 'read',
-      );
+      if (action === 'export')
+        return {
+          ...common,
+          conditions: await decideCollection(
+            request,
+            collection,
+            exportAction(collection),
+          ),
+        };
+      const create = await maybeDecide(request, collection, 'create');
+      const update = IMPORT_SPECS[collection]?.match
+        ? await maybeDecide(request, collection, 'update')
+        : undefined;
+      const conditions = create ?? update;
+      if (!conditions) throw new ForbiddenError();
+      const lines =
+        collection === 'purchaseOrders'
+          ? await decideCollection(request, 'purchaseOrderLines', 'read')
+          : undefined;
+      return { ...common, conditions, create, update, lines };
     } catch (error) {
       if (!(error instanceof ForbiddenError)) throw error;
       throw new ApiError({
@@ -119,13 +145,7 @@ export function registerItamImportExport(
   ) =>
     referenceNames(database, rows, {
       ownCollection: collection,
-      readable: async (other) =>
-        other === 'user' ||
-        other === collection ||
-        (await decideCollection(context, other, 'read').then(
-          () => true,
-          () => false,
-        )),
+      read: (other) => maybeDecide(context, other, 'read'),
     });
 
   /**
@@ -142,7 +162,7 @@ export function registerItamImportExport(
   ) => {
     const group = IMPORT_SPECS.purchaseOrders?.group;
     if (!group) throw new Error('Purchase orders import by line');
-    const lineConditions = await decide(
+    const { conditions: lineConditions } = await decide(
       context,
       'purchaseOrderLines',
       'export',
@@ -185,6 +205,7 @@ export function registerItamImportExport(
           .query()
           .selectFrom('purchaseOrderLines')
           .selectAll()
+          .where((eb) => compileAuthzScope(eb, lineConditions.scope))
           .where('purchaseOrderId', 'in', ids.slice(start, start + 500))
           .orderBy('sort')
           .execute<Row>()),
@@ -198,7 +219,9 @@ export function registerItamImportExport(
     const lineNames = await namesOf(context, lines, 'purchaseOrderLines');
     const rows = orders.flatMap((order) => {
       const own = {
-        [group.by]: order.orderNo,
+        [group.by]: orderReadable.includes('orderNo')
+          ? order.orderNo
+          : undefined,
         ...Object.fromEntries(
           ['status', ...headerColumns]
             .filter((column) => columns.includes(column))
@@ -235,14 +258,7 @@ export function registerItamImportExport(
     const importable = Boolean(IMPORT_SPECS[collection]);
     const release = registry.register<ItamImportAccess>({
       name: collection,
-      authorize: async (context, action) => ({
-        conditions: await decide(context, collection, action),
-        context: {
-          actorId: principalId(context as ItamContext),
-          origin: 'import' as const,
-          sourceType: 'import',
-        },
-      }),
+      authorize: (context, action) => decide(context, collection, action),
       ...(importable ? { import: imports(collection) } : {}),
       export: {
         rows: async (request, requested, { conditions }) => {

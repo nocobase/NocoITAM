@@ -17,6 +17,7 @@ import {
   newCategoryFacts,
 } from './category-reading.js';
 import { aiLanguageToken } from './ai-language.js';
+import { approverDirectoryToken } from './approvers.js';
 import { referenceNames } from './purchase-capture.js';
 import { BusinessRuleError, RecordNotFoundError } from './errors.js';
 import {
@@ -451,9 +452,10 @@ async function recordsFor(
   for (const field of fields.slice(0, 50)) {
     const reference = asText((field as Row | null)?.reference);
     if (!reference || records[reference]) continue;
-    if (reference !== 'users' && !(await scope.may(reference, 'read')))
-      continue;
-    const names = await referenceNames(database, reference);
+    const names = await referenceNames(database, reference, {
+      read: (name) => scope.may(name, 'read'),
+      directory: container.resolve(approverDirectoryToken),
+    });
     if (names) records[reference] = names;
   }
   return Object.keys(records).length ? records : undefined;

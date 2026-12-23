@@ -168,6 +168,7 @@ export interface ProcurementService {
     lines: readonly LineInput[],
     context: OperationContext,
     conditions: DatabaseAuthorizationConditions,
+    lineConditions: DatabaseAuthorizationConditions,
     options?: { readonly dryRun?: boolean },
   ): Promise<Row | undefined>;
   /** Sends the order for approval; `approverId` is who is being asked. */
@@ -1143,7 +1144,14 @@ export function createProcurementService(deps: {
       return shape((await findRaw(id)) ?? {}, conditions);
     },
 
-    async createWithLines(input, lines, context, conditions, options) {
+    async createWithLines(
+      input,
+      lines,
+      context,
+      conditions,
+      lineConditions,
+      options,
+    ) {
       assertInputFields(input, conditions.fieldAccess?.input ?? '*');
       try {
         const id = await database.transaction(async (connection) => {
@@ -1156,6 +1164,7 @@ export function createProcurementService(deps: {
             lines,
             context,
             unrestricted('purchaseOrders', 'update'),
+            lineConditions,
           );
           if (options?.dryRun) throw new DryRun();
           return created;

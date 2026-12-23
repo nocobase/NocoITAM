@@ -1899,6 +1899,8 @@ const ruRU: AppResource = {
         '{{count}} позиций не соответствуют ни одной модели или программному продукту: выберите существующую запись или создайте её, чтобы добавить в заказ.',
       unmatched_other:
         '{{count}} позиции не соответствуют ни одной модели или программному продукту: выберите существующую запись или создайте её, чтобы добавить в заказ.',
+      attachFailed:
+        'Документ не прикреплён. Загрузите его ещё раз на вкладке вложений заказа.',
       stillUnmatched: 'Эта запись не подходит для позиции. Выберите другую.',
       adjust: 'Уточнить',
       adjusting: 'Уточнение…',
@@ -2508,6 +2510,7 @@ const ruRU: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': 'У вас нет прав на импорт этой строки.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Здесь разрешены только публичные адреса Jamf Pro. Для подключения к внутреннему серверу попросите администратора настроить deviceSync.jamf в config.yml.',
       'Nothing to receive': 'Нечего принимать',

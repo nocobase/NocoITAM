@@ -1734,6 +1734,7 @@ const zhCN: AppResource = {
         '有 {{count}} 行没有对上型号或软件产品：选一个已有的，或新建后加入明细。',
       unmatched_other:
         '有 {{count}} 行没有对上型号或软件产品：选一个已有的，或新建后加入明细。',
+      attachFailed: '单据未能关联，请在采购单的「附件」页重新上传。',
       stillUnmatched: '选的这一项和这一行对不上，换一个再试。',
       adjust: '调整',
       adjusting: '调整中…',
@@ -2260,6 +2261,7 @@ const zhCN: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': '你没有权限导入这一行。',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         '这里只允许使用 Jamf Pro 公网地址。如需连接内网服务器，请联系运维人员在 config.yml 中配置 deviceSync.jamf。',
       'Nothing to receive': '没有要入库的内容',

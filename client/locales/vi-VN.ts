@@ -1779,6 +1779,8 @@ const viVN: AppResource = {
         '{{count}} mục không khớp với mẫu hay sản phẩm phần mềm nào: hãy chọn một mục có sẵn, hoặc tạo mới, để thêm vào các dòng.',
       unmatched_other:
         '{{count}} mục không khớp với mẫu hay sản phẩm phần mềm nào: hãy chọn một mục có sẵn, hoặc tạo mới, để thêm vào các dòng.',
+      attachFailed:
+        'Không thể đính kèm tài liệu. Hãy tải lại tài liệu trong thẻ tệp đính kèm của đơn mua hàng.',
       stillUnmatched:
         'Hồ sơ đó không phù hợp với dòng này. Hãy chọn hồ sơ khác.',
       adjust: 'Điều chỉnh',
@@ -2342,6 +2344,7 @@ const viVN: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': 'Bạn không có quyền nhập dòng này.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Ở đây chỉ được dùng địa chỉ Jamf Pro công cộng. Với máy chủ nội bộ, hãy yêu cầu quản trị viên cấu hình deviceSync.jamf trong config.yml.',
       'Nothing to receive': 'Không có gì để nhận',

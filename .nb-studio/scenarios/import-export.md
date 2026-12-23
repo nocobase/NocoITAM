@@ -5,6 +5,24 @@ function: CSV import and export
 ```json
 [
   {
+    "key": "importExport.updateByGrant",
+    "title": "An operator updates devices from a CSV file",
+    "expected": "Only readable matches within the update scope change. Rows with unauthorized fields are rejected, and an operator with only Create cannot overwrite an existing device.",
+    "permission": true
+  },
+  {
+    "key": "importExport.referenceAccess",
+    "title": "An operator validates device references",
+    "expected": "The preview matches only readable references and reports hidden references as unmatched without revealing their IDs or details.",
+    "permission": true
+  },
+  {
+    "key": "importExport.linePrice",
+    "title": "A buyer imports priced purchase order lines",
+    "expected": "The draft retains permitted prices. If the buyer cannot enter a unit price, the priced order is rejected in full.",
+    "permission": true
+  },
+  {
     "key": "importExport.spreadsheetText",
     "title": "An operator opens an exported list with formula-like values in a spreadsheet",
     "expected": "Text beginning with =, +, -, @, a tab or a line break is prefixed with an apostrophe in the CSV. Ordinary text stays unchanged."
@@ -12,7 +30,7 @@ function: CSV import and export
   {
     "key": "importExport.exportByGrant",
     "title": "An operator exports the device list",
-    "expected": "The CSV contains only readable device fields. Users without Export cannot download it.",
+    "expected": "The CSV includes only readable fields and devices within both the read and export scopes. Users without Export see no export control and cannot download the file.",
     "permission": true
   },
   {

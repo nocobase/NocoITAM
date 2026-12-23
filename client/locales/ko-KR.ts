@@ -1772,6 +1772,8 @@ const koKR: AppResource = {
         '{{count}}개 항목이 모델 또는 소프트웨어 제품과 일치하지 않습니다. 기존 항목을 선택하거나 새로 만들어 품목에 추가하십시오.',
       unmatched_other:
         '{{count}}개 항목이 모델 또는 소프트웨어 제품과 일치하지 않습니다. 기존 항목을 선택하거나 새로 만들어 품목에 추가하십시오.',
+      attachFailed:
+        '문서를 첨부하지 못했습니다. 구매 주문의 첨부 파일 탭에서 다시 업로드하세요.',
       stillUnmatched:
         '선택한 레코드가 이 품목에 맞지 않습니다. 다른 항목을 선택하십시오.',
       adjust: '조정',
@@ -2326,6 +2328,7 @@ const koKR: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': '이 행을 가져올 권한이 없습니다.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         '여기서는 Jamf Pro 공인 주소만 사용할 수 있습니다. 내부 서버를 사용하려면 관리자에게 config.yml의 deviceSync.jamf 설정을 요청하세요.',
       'Nothing to receive': '입고할 항목이 없습니다',

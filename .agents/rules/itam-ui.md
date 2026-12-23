@@ -574,10 +574,10 @@ route checks `read` on the record itself, under its scope — on the records
 own. `@` and a name mentions an IT account (`/itam/users`, through
 `MentionTextarea`, ported from NocoCRM); the mentioned, and on a reply
 whoever already wrote in the thread, are told in-app, with a link that
-opens the history at the comment (`?focus=`). Files are uploaded to
-`itamAttachments` first and attached by id only within the hour and while
-linked to nothing — an id alone does not hand somebody else's file over —
-and the comment keeps their names; they are not the record's attachments.
+opens the history at the comment (`?focus=`). Only the uploader can use a pending
+`itamAttachments` file, for one hour (2026-12-23). Saving it on a comment,
+record or model claims it once. Removing it does not restore the pending
+upload. A comment keeps its files’ names and shows them in its own group.
 
 - Files read one way everywhere (2026-10-16, after NocoCRM's
   comment-files.tsx): `FileRows` in `client/components/itam/file-cards.tsx`

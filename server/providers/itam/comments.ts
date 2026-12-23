@@ -12,7 +12,7 @@ import {
 import type { HistoryEventRecord, HistoryService } from './history.js';
 import { itamMessages } from './notification-messages.js';
 import type { ItamNotifier } from './notifier.js';
-import { isFileId } from './attachments.js';
+import { claimUploads, isFileId, uploadCutoff } from './attachments.js';
 
 /**
  * What people write on a record's history (2026-10-14, after NocoCRM's 动态):
@@ -100,8 +100,6 @@ export const COMMENT_SUBJECTS: Readonly<Record<string, Subject>> = {
 
 /** As long as a long text may be. */
 export const COMMENT_LIMIT = 5000;
-/** A file is attached within the hour it was uploaded, or not at all. */
-const UPLOAD_WINDOW_MS = 60 * 60 * 1000;
 
 export interface CommentService {
   add(actorId: string, input: CommentInput): Promise<HistoryEventRecord>;
@@ -228,7 +226,10 @@ export function createCommentService(
 
   // Files uploaded within the hour and attached to no record: an id alone
   // does not hand somebody else's attachment over to a comment.
-  const freshFiles = async (ids: readonly string[]): Promise<CommentFile[]> => {
+  const freshFiles = async (
+    actorId: string,
+    ids: readonly string[],
+  ): Promise<CommentFile[]> => {
     const wanted = [...new Set(ids)];
     if (wanted.length === 0) return [];
     if (!wanted.every(isFileId))
@@ -237,12 +238,8 @@ export function createCommentService(
       .selectFrom('itamFiles')
       .select(['id', 'filename', 'ext', 'mimeType', 'size'])
       .where('id', 'in', wanted)
-      // The file plugin stamps its rows in UTC without the `Z`.
-      .where(
-        'createdAt',
-        '>=',
-        new Date(Date.now() - UPLOAD_WINDOW_MS).toISOString().slice(0, -1),
-      )
+      .where('pendingUploaderId', '=', actorId)
+      .where('createdAt', '>=', uploadCutoff())
       .execute<{
         id: unknown;
         filename: unknown;
@@ -339,7 +336,7 @@ export function createCommentService(
   return {
     async add(actorId, input) {
       await subjectRow(input.subjectType, input.subjectId);
-      const files = await freshFiles(input.fileIds ?? []);
+      const files = await freshFiles(actorId, input.fileIds ?? []);
       const body = bodyOf(input.body, files.length);
       const mentions = await accounts(input.mentions ?? [], actorId);
       // A reply answers the thread's first comment, on the same record; a
@@ -385,13 +382,25 @@ export function createCommentService(
         files,
         ...(replyToId ? { replyToId } : {}),
       };
-      const id = await history.record({
-        subjectType: input.subjectType,
-        subjectId: input.subjectId,
-        type: 'comment',
-        summary: excerpt(body),
-        payload: { ...payload },
-        actorId,
+      const id = await database.transaction(async (connection) => {
+        const eventId = await history.record(
+          {
+            subjectType: input.subjectType,
+            subjectId: input.subjectId,
+            type: 'comment',
+            summary: excerpt(body),
+            payload: { ...payload },
+            actorId,
+          },
+          connection,
+        );
+        await claimUploads(
+          connection,
+          actorId,
+          files.map((file) => file.id),
+          eventId,
+        );
+        return eventId;
       });
       await tell(
         actorId,
@@ -421,7 +430,8 @@ export function createCommentService(
       const kept = input.keepFileIds
         ? before.files.filter((file) => input.keepFileIds?.includes(file.id))
         : before.files;
-      const files = [...kept, ...(await freshFiles(input.fileIds ?? []))];
+      const added = await freshFiles(actorId, input.fileIds ?? []);
+      const files = [...kept, ...added];
       const body = bodyOf(input.body, files.length);
       const mentions = await accounts(input.mentions ?? [], actorId);
       const payload: CommentPayload = {
@@ -431,11 +441,33 @@ export function createCommentService(
         mentions,
         editedAt: new Date().toISOString(),
       };
-      await query()
-        .updateTable('historyEvents')
-        .set({ payload: { ...payload }, summary: excerpt(body) })
-        .where('id', '=', id)
-        .execute();
+      await database.transaction(async (connection) => {
+        await claimUploads(
+          connection,
+          actorId,
+          added.map((file) => file.id),
+          id,
+        );
+        const removed = before.files.filter(
+          (file) => !kept.some((keptFile) => keptFile.id === file.id),
+        );
+        if (removed.length)
+          await connection.query
+            .updateTable('itamFiles')
+            .set({ commentId: null })
+            .where('commentId', '=', id)
+            .where(
+              'id',
+              'in',
+              removed.map((file) => file.id),
+            )
+            .execute();
+        await connection.query
+          .updateTable('historyEvents')
+          .set({ payload: { ...payload }, summary: excerpt(body) })
+          .where('id', '=', id)
+          .execute();
+      });
       // Only whoever the edit newly mentions is told.
       await tell(
         actorId,
@@ -456,20 +488,28 @@ export function createCommentService(
         );
       const before = payloadOf(row);
       // The line stays, so a thread keeps its start; what it said goes.
-      await query()
-        .updateTable('historyEvents')
-        .set({
-          summary: '',
-          payload: {
-            body: '',
-            mentions: [],
-            files: [],
-            ...(before.replyToId ? { replyToId: before.replyToId } : {}),
-            deletedAt: new Date().toISOString(),
-          },
-        })
-        .where('id', '=', id)
-        .execute();
+      await database.transaction(async (connection) => {
+        if (before.files.length)
+          await connection.query
+            .updateTable('itamFiles')
+            .set({ commentId: null })
+            .where('commentId', '=', id)
+            .execute();
+        await connection.query
+          .updateTable('historyEvents')
+          .set({
+            summary: '',
+            payload: {
+              body: '',
+              mentions: [],
+              files: [],
+              ...(before.replyToId ? { replyToId: before.replyToId } : {}),
+              deletedAt: new Date().toISOString(),
+            },
+          })
+          .where('id', '=', id)
+          .execute();
+      });
     },
 
     async subjectOf(id) {

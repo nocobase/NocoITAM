@@ -798,6 +798,7 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
               app.container.resolve(databaseManagerToken),
               collection as MasterCaptureCollection,
               input,
+              (name) => maybeDecide(context, name, 'read'),
             ),
           });
         } catch (error) {

@@ -1779,6 +1779,8 @@ const jaJP: AppResource = {
         '{{count}} 行がモデルまたはソフトウェア製品と一致しませんでした。既存のものを選ぶか、作成してから明細に追加してください。',
       unmatched_other:
         '{{count}} 行がモデルまたはソフトウェア製品と一致しませんでした。既存のものを選ぶか、作成してから明細に追加してください。',
+      attachFailed:
+        '書類を添付できませんでした。発注書の添付ファイルタブから再度アップロードしてください。',
       stillUnmatched:
         '選んだレコードはこの行に合いません。別のものを選んでください。',
       adjust: '調整',
@@ -2341,6 +2343,7 @@ const jaJP: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': 'この行をインポートする権限がありません。',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'ここでは Jamf Pro の公開アドレスのみ使用できます。社内サーバーを使用する場合は、管理者に config.yml の deviceSync.jamf の設定を依頼してください。',
       'Nothing to receive': '入荷する内容がありません',

@@ -194,6 +194,7 @@ describe('comments', () => {
     const stamp = new Date().toISOString().slice(0, -1);
     const file = (id: string) => ({
       id: uuidOf(id),
+      pendingUploaderId: 'mia',
       disk: 'local',
       key: id,
       filename: `${id}.pdf`,
@@ -245,6 +246,7 @@ describe('comments', () => {
       .values(
         ['one', 'two'].map((id) => ({
           id: uuidOf(id),
+          pendingUploaderId: 'mia',
           disk: 'local',
           key: id,
           filename: `${id}.pdf`,
@@ -286,6 +288,7 @@ describe('comments', () => {
       .insertInto('itamFiles')
       .values({
         id: uuidOf('three'),
+        pendingUploaderId: 'mia',
         disk: 'local',
         key: 'three',
         filename: 'three.pdf',
@@ -322,18 +325,25 @@ describe('comments', () => {
     });
 
     // The attachments tab lists them in a group of their own.
-    const groups = await app.container
-      .resolve(attachmentServiceToken)
-      .grouped('vendors', vendorId);
+    const attachments = app.container.resolve(attachmentServiceToken);
+    const groups = await attachments.grouped('vendors', vendorId);
+    expect(await attachments.libraryFiles()).toEqual([uuidOf('two')]);
     expect(groups.at(-1)).toMatchObject({
       source: 'comments',
       files: [
         expect.objectContaining({
           id: uuidOf('two'),
-          commentId: id,
+          linkId: `comment:${id}:${uuidOf('two')}`,
           uploadedById: 'mia',
         }),
       ],
     });
+    const removed = await app.request(`/api/itam/comments/${id}`, {
+      method: 'DELETE',
+      user: 'mia',
+      role: 'manager',
+    });
+    expect(removed.status).toBe(200);
+    expect(await attachments.libraryFiles()).toEqual([]);
   });
 });

@@ -1432,7 +1432,10 @@ export function createDeviceService(
         modelId: input.modelId,
         locationId: input.locationId,
       };
-      assertInputFields(common, conditions.fieldAccess?.input ?? '*');
+      assertInputFields(
+        serials.some(Boolean) ? { ...common, serialNo: true } : common,
+        conditions.fieldAccess?.input ?? '*',
+      );
       const ids: string[] = [];
       await database.transaction(async (connection) => {
         for (let index = 0; index < input.quantity; index += 1) {

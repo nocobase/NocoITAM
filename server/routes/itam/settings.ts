@@ -7,7 +7,10 @@ import {
 import { Hono } from 'hono';
 
 import { resourceIdOf } from '../../providers/itam/authz-resources.js';
-import { ITAM_SETTINGS_RESOURCE } from '../../providers/itam/collections.js';
+import {
+  exportAction,
+  ITAM_SETTINGS_RESOURCE,
+} from '../../providers/itam/collections.js';
 import { settingsServiceToken } from '../../providers/index.js';
 import { aiLanguageToken } from '../../providers/itam/ai-language.js';
 import { shippedGuidance } from '../../providers/itam/business-guidance.js';
@@ -20,6 +23,7 @@ import {
   errorResponse,
   itamAccess,
   itamApi,
+  maybeDecide,
   principalId,
   readJsonObject,
   requireGrant,
@@ -112,6 +116,14 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
         // the route that performs it does (`decideFor` in `http.ts`).
         const results = await Promise.all(
           actions.map(async (action) => {
+            if (action === 'export')
+              return Boolean(
+                await maybeDecide(
+                  context,
+                  collection,
+                  exportAction(collection),
+                ),
+              );
             const decision = await authz.authorize(
               CRUD_ACTIONS.has(action)
                 ? {

@@ -1793,6 +1793,8 @@ const ptBR: AppResource = {
         '{{count}} item não corresponde a nenhum modelo ou produto de software: escolha um existente ou crie-o para adicioná-lo às linhas.',
       unmatched_other:
         '{{count}} itens não correspondem a nenhum modelo ou produto de software: escolha um existente ou crie-o para adicioná-los às linhas.',
+      attachFailed:
+        'O documento não foi anexado. Envie-o novamente na aba de anexos do pedido.',
       stillUnmatched: 'Esse registro não serve para esta linha. Escolha outro.',
       adjust: 'Ajustar',
       adjusting: 'Ajustando…',
@@ -2366,6 +2368,8 @@ const ptBR: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row':
+        'Você não tem permissão para importar esta linha.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Aqui só são permitidos endereços públicos do Jamf Pro. Para usar um servidor privado, peça ao administrador que configure deviceSync.jamf em config.yml.',
       'Nothing to receive': 'Nada a receber',

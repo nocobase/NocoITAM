@@ -1803,6 +1803,8 @@ const esES: AppResource = {
         '{{count}} artículo no coincide con ningún modelo ni producto de software: elija uno existente o créelo para añadirlo a las líneas.',
       unmatched_other:
         '{{count}} artículos no coinciden con ningún modelo ni producto de software: elija uno existente o créelo para añadirlos a las líneas.',
+      attachFailed:
+        'No se adjuntó el documento. Vuelva a subirlo en la pestaña de adjuntos del pedido.',
       stillUnmatched: 'Ese registro no encaja con esta línea. Elija otro.',
       adjust: 'Ajustar',
       adjusting: 'Ajustando…',
@@ -2380,6 +2382,7 @@ const esES: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': 'No tiene permiso para importar esta fila.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Aquí solo se permiten direcciones públicas de Jamf Pro. Para usar un servidor privado, pida al administrador que configure deviceSync.jamf en config.yml.',
       'Nothing to receive': 'No hay nada que recibir',

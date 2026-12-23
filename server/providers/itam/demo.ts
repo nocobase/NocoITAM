@@ -1792,23 +1792,37 @@ export function createDemoService(dependencies: {
             .selectAll()
             .where('name', '=', String(input.name))
             .executeTakeFirst<Row>()) ?? (await md(collection, input));
-        // A picture for a model the demo enters (`DEMO_PICTURES`), with
-        // its credit, when the model seed stored it: a database seeded
-        // before the seed kept every picture gets the model without one.
-        const picture = async (image: DemoPicture): Promise<Row> =>
-          (await database
+        // The seed owns these shared pictures. Only a new demo model may
+        // reference one here, without claiming it as a user's pending upload.
+        const demoModel = async (
+          image: DemoPicture | undefined,
+          input: Row,
+        ): Promise<Row> => {
+          const model = await named('models', input);
+          if (!image || !demoMade.has(String(model.id))) return model;
+
+          const imageFileId = DEMO_PICTURES[image];
+          const file = await database
             .query()
             .selectFrom('itamFiles')
             .select('id')
-            .where('id', '=', DEMO_PICTURES[image])
-            .executeTakeFirst())
-            ? {
-                imageFileId: DEMO_PICTURES[image],
-                ...(DEMO_PICTURE_CREDITS[image]
-                  ? { imageCredit: DEMO_PICTURE_CREDITS[image] }
-                  : {}),
-              }
-            : {};
+            .where('id', '=', imageFileId)
+            .where('filename', '=', image)
+            .executeTakeFirst();
+          // Older installations did not seed the entire picture library.
+          if (!file) return model;
+          const picture = {
+            imageFileId,
+            imageCredit: DEMO_PICTURE_CREDITS[image] ?? null,
+          };
+          await database
+            .query()
+            .updateTable('models')
+            .set(picture)
+            .where('id', '=', String(model.id))
+            .execute();
+          return { ...model, ...picture };
+        };
         const mouseCat = await seeded('cat-mouse');
         const keyboardCat = await seeded('cat-keyboard');
         const tonerCat = await seeded('cat-toner');
@@ -3676,14 +3690,13 @@ export function createDemoService(dependencies: {
             name: texts.webcamCategory,
             appliesTo: 'accessory',
           });
-          const webcamModel = await named('models', {
+          const webcamModel = await demoModel('brio-301.jpg', {
             // The Brio 301 since 2026-10-21 (the Brio 4K until then), a
             // meeting-room webcam with an open photo of its own.
             name: 'Brio 301',
             categoryId: webcamCat.id,
             manufacturerId: mxMaster.manufacturer.id,
             code: '960-001513',
-            ...(await picture('brio-301.jpg')),
             specification: texts.webcamSpec,
           });
           const webcams = await boughtStock(
@@ -3816,12 +3829,11 @@ export function createDemoService(dependencies: {
             await issue(paper, 'location', floor3, quantity, day);
           await on(-601);
           const duracell = await named('manufacturers', { name: 'Duracell' });
-          const aaModel = await named('models', {
+          const aaModel = await demoModel('duracell-aa.jpg', {
             name: 'Plus AA',
             categoryId: batteryCat.id,
             manufacturerId: duracell.id,
             code: 'MN1500',
-            ...(await picture('duracell-aa.jpg')),
             specification: texts.batterySpec,
           });
           const aaBatteries = await stockItem(
@@ -3885,12 +3897,11 @@ export function createDemoService(dependencies: {
           const supportLaptop = staffLaptops.get('support');
           if (supportLaptop) await issue(ram, 'device', supportLaptop, 1, -290);
           await on(-251);
-          const bigSsdModel = await named('models', {
+          const bigSsdModel = await demoModel('990-pro.jpg', {
             name: '990 PRO 2 TB',
             categoryId: diskCat.id,
             manufacturerId: ssdModel.manufacturer.id,
             code: 'MZ-V9P2T0BW',
-            ...(await picture('990-pro.jpg')),
             specification: texts.ssdSpec,
           });
           const bigSsd = await stockItem(
@@ -3964,12 +3975,11 @@ export function createDemoService(dependencies: {
             await seeded(entry.categoryId);
             await seededIn('manufacturers', entry.manufacturerId);
             await on(entry.day);
-            const model = await named('models', {
+            const model = await demoModel(entry.image, {
               name: entry.name,
               categoryId: entry.categoryId,
               manufacturerId: entry.manufacturerId,
               code: entry.code,
-              ...(entry.image ? await picture(entry.image) : {}),
               warrantyMonths: entry.warrantyMonths,
               specification: content.modelSpecs[entry.name] ?? null,
             });

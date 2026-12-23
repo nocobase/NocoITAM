@@ -1713,6 +1713,7 @@ const zhTW: AppResource = {
         '有 {{count}} 列沒有對上型號或軟體產品：選擇一個既有的，或新建後加入明細。',
       unmatched_other:
         '有 {{count}} 列沒有對上型號或軟體產品：選擇一個既有的，或新建後加入明細。',
+      attachFailed: '單據未能關聯，請在採購單的「附件」頁重新上傳。',
       stillUnmatched: '選擇的這一項和這一列對不上，請換一個再試。',
       adjust: '調整',
       adjusting: '調整中…',
@@ -2234,6 +2235,7 @@ const zhTW: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': '你沒有權限匯入這一列。',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         '這裡只允許使用 Jamf Pro 公用位址。如需連線至內網伺服器，請聯絡管理員在 config.yml 中設定 deviceSync.jamf。',
       'Nothing to receive': '沒有要入庫的內容',

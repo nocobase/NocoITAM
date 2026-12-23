@@ -8,6 +8,7 @@ import { databaseManagerToken } from '@nocobase/db';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { requireFiles } from './file-access.js';
 import { commentServiceToken } from '../../providers/index.js';
 import { compileAuthzScope } from '../../providers/itam/authz-filter.js';
 import {
@@ -97,6 +98,10 @@ export const commentRoutes: AppApiRouteContribution<Application> =
         try {
           const input = addSchema.parse(await readJsonObject(context));
           await requireReadable(context, input.subjectType, input.subjectId);
+          if (input.fileIds?.length) {
+            await requireFiles(context);
+            await requireFiles(context, 'create');
+          }
           return context.json(
             { data: await comments.add(principalId(context), input) },
             201,
@@ -118,6 +123,10 @@ export const commentRoutes: AppApiRouteContribution<Application> =
       async (context) => {
         try {
           const input = editSchema.parse(await readJsonObject(context));
+          if (input.fileIds?.length) {
+            await requireFiles(context);
+            await requireFiles(context, 'create');
+          }
           const subject = await comments.subjectOf(context.req.param('id'));
           await requireReadable(
             context,

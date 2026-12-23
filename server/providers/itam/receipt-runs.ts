@@ -4,6 +4,7 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 
+import { requireOrderFile } from './attachments.js';
 import type { Row } from './collection-query.js';
 import { today } from './dates.js';
 import type { OperationContext } from './devices.js';
@@ -274,6 +275,11 @@ export function createReceiptRunService(deps: {
           'Only an order that has been placed can be received',
           'INVALID_TRANSITION',
         );
+      if (input.fileId)
+        await requireOrderFile(database, input.fileId, {
+          uploader: context.actorId,
+          orderId,
+        });
       const name = input.documentName.trim();
       if (!name)
         throw new ValidationError('documentName is required', 'documentName');

@@ -604,10 +604,11 @@ locale })` — its own plans, the answers given — and the joiners'
   tooltip says what it means — there is no sentence above the form) until it
   is changed. Adjusting happens in the dialog: each instruction is a new
   reading of the material, with the form as it stands and the request.
-  An uploaded document is read by `POST /itam/purchase-orders/capture/
-document-text`, which reads only a file uploaded within the hour and
-  attached to nothing — there is no order yet to scope it by — and the
-  saved order takes it as an attachment. The file plugin stamps `createdAt`
+  Until the order exists, `POST /itam/purchase-orders/capture/document-text`
+  reads only the caller’s own pending upload from the last hour (2026-12-23).
+  Saving the order claims the upload once. If linking fails, keep the order
+  and tell the user to upload the document again on its Attachments tab.
+  The file plugin stamps `createdAt`
   in UTC without the `Z`, so that window is compared in that form, not
   through `dbDateTime()`.
 - The new purchase order's AI 整理 fills **the form's own fields**

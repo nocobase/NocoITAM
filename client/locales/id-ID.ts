@@ -1790,6 +1790,8 @@ const idID: AppResource = {
         '{{count}} item tidak cocok dengan model atau produk perangkat lunak mana pun: pilih yang ada, atau buat baru, untuk menambahkannya ke baris.',
       unmatched_other:
         '{{count}} item tidak cocok dengan model atau produk perangkat lunak mana pun: pilih yang ada, atau buat baru, untuk menambahkannya ke baris.',
+      attachFailed:
+        'Dokumen tidak terlampir. Unggah lagi di tab Lampiran pada pesanan.',
       stillUnmatched:
         'Catatan itu tidak cocok untuk baris ini. Pilih yang lain.',
       adjust: 'Sesuaikan',
@@ -2363,6 +2365,8 @@ const idID: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row':
+        'Anda tidak memiliki izin untuk mengimpor baris ini.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Hanya alamat publik Jamf Pro yang diizinkan di sini. Untuk server privat, minta administrator mengatur deviceSync.jamf di config.yml.',
       'Nothing to receive': 'Tidak ada yang perlu diterima',

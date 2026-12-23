@@ -1811,6 +1811,8 @@ const deDE: AppResource = {
         '{{count}} Artikel passt zu keinem Modell oder Softwareprodukt: Wählen Sie ein vorhandenes oder legen Sie es an, um es zu den Positionen hinzuzufügen.',
       unmatched_other:
         '{{count}} Artikel passen zu keinem Modell oder Softwareprodukt: Wählen Sie ein vorhandenes oder legen Sie es an, um sie zu den Positionen hinzuzufügen.',
+      attachFailed:
+        'Das Dokument wurde nicht angehängt. Laden Sie es unter „Anhänge“ in der Bestellung erneut hoch.',
       stillUnmatched:
         'Dieser Datensatz passt nicht zu dieser Position. Wählen Sie einen anderen.',
       adjust: 'Anpassen',
@@ -2379,6 +2381,8 @@ const deDE: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row':
+        'Sie haben keine Berechtigung, diese Zeile zu importieren.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Hier sind nur öffentliche Jamf Pro-Adressen zulässig. Bitten Sie bei einem privaten Server die Administration, deviceSync.jamf in config.yml zu konfigurieren.',
       'Nothing to receive': 'Nichts zu buchen',

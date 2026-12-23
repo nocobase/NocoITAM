@@ -1838,6 +1838,8 @@ const messages = {
         '{{count}} item matched no model or software product: pick one that exists, or create it, to add it to the lines.',
       unmatched_other:
         '{{count}} items matched no model or software product: pick one that exists, or create it, to add it to the lines.',
+      attachFailed:
+        'The document was not attached. Upload it again in the order’s Attachments tab.',
       stillUnmatched: 'That record does not fit this line. Pick another.',
       adjust: 'Adjust',
       adjusting: 'Adjusting…',
@@ -2397,6 +2399,8 @@ const messages = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row':
+        'You do not have permission to import this row.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.',
       'Nothing to receive': 'Nothing to receive',

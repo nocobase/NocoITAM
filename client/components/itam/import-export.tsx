@@ -61,6 +61,7 @@ export function ImportExport({
   const permissions = useCollectionPermissions(collection, [
     'read',
     'create',
+    'update',
     'export',
   ]);
   const byKey = useMemo(
@@ -108,8 +109,14 @@ export function ImportExport({
         columns={columns}
         // A purchase order's lines, as its import reads them.
         lineExport={collection === 'purchaseOrders'}
-        canExport
-        canImport={IMPORTABLE.has(collection) && Boolean(permissions.create)}
+        canExport={Boolean(permissions.export)}
+        canImport={
+          IMPORTABLE.has(collection) &&
+          Boolean(
+            permissions.create ||
+            (collection !== 'purchaseOrders' && permissions.update),
+          )
+        }
         fieldLabel={fieldLabel}
         // A collection's menu name (供应商, 部门); `references` names the
         // records that point at one, so it says 子部门 and has no vendors.
