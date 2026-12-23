@@ -195,8 +195,8 @@ key>', ns: 'itam' }`, the way the plugin's own 成员 and 系统管理员 are
   stocktake in any state), and what is its own goes with it — an order's
   lines, approvals, receipts, receiving runs and AI reviews, a device's
   allocations and receipt, an entitlement's seats, a stock item's holdings
-  and movements, a disposal's device list (its devices still 待处置 go back
-  to stock), a stocktake's items, and every record's attachment links.
+  and movements, a disposal's device list (only devices still 待处置 held exclusively
+  by that approved disposal go back to stock, 2026-12-23), a stocktake's items, and every record's attachment links.
   Only another record still on the books that depends on it stops it: an
   order while what it brought in remains, a device while a repair,
   stocktake, disposal, seat, component or child device names it. The

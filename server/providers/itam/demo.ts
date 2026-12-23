@@ -181,8 +181,7 @@ export interface DemoAccounts {
  * employees, who do not sign in. The account that generated the demo is
  * the system administrator and no employee: it gets no person record and
  * answers for no record — the demo is written as 吴静 (`writerId`).
- * A password is the username and 123: this is demonstration data, and
- * clearing it removes the accounts. A username is therefore at least five
+ * Dedicated Demo Mode uses the username plus 123 as its password. A username is therefore at least five
  * letters, since a password must be at least eight characters (2026-10-23:
  * `ryan` and `mark` failed the English import).
  */
@@ -228,9 +227,6 @@ export const DEMO_STAFF: Readonly<Record<DemoLanguage, readonly StaffSpec[]>> =
     ),
   };
 
-/** The role accounts the demo created until 2026-10-05, removed by name. */
-const RETIRED_DEMO_USERNAMES = ['manager', 'support'] as const;
-
 /**
  * The sign-ins the demo creates in a language, as the settings page lists
  * them: the staff, then the leaver, who is IT support. Names follow the
@@ -264,30 +260,9 @@ export function demoAccountsIn(
   ];
 }
 
-/**
- * Every username the demo owns. `pnpm data:reset` wipes `demoRecords` with
- * the rest of the ITAM tables, which is where the demo tracks its accounts,
- * so the command removes them by name instead.
- */
-export function demoAccountUsernames(): readonly string[] {
-  return [
-    ...new Set([
-      ...DEMO_LANGUAGES.flatMap((language) =>
-        demoAccountsIn(language).map((account) => account.username),
-      ),
-      // A database generated before 2026-10-05 still holds these, one
-      // generated before 2026-10-06 the pinyin usernames of the English
-      // demo, and one before 2026-10-23 its four-letter ones.
-      ...RETIRED_DEMO_USERNAMES,
-      'sunqiang',
-      'wujing',
-      'zhouyu',
-      'chenjie',
-      'ryan',
-      'mark',
-    ]),
-  ];
-}
+// Legacy 'accounts' rows also included pre-existing users. Only this
+// collection records IDs returned exclusively by fresh sample account creation.
+export const SAMPLE_ACCOUNTS = 'createdSampleAccounts';
 
 export const demoServiceToken: ServiceToken<DemoService> =
   createServiceToken<DemoService>('itam/demo-service');
@@ -1563,16 +1538,18 @@ export function createDemoService(dependencies: {
               Date.parse(`${isoDate(new Date())}T12:00:00`)) /
               DAY,
           );
-        // The demo's own sign-ins, so every role can be tried straight away.
-        // Each is tracked like any other demo record and removed when the demo
-        // is cleared.
+        // Only dedicated Demo Mode uses the published sign-ins. Ordinary
+        // installations get disabled accounts with independent secrets.
         const account = async (
           spec: DemoAccountSpec,
         ): Promise<string | undefined> => {
           if (integration) return integration.createAccount(spec);
           if (!dependencies.accounts) return undefined;
-          const id = await dependencies.accounts.create(spec);
-          await track('accounts', { id });
+          const id = await dependencies.accounts.create({
+            ...spec,
+            password: crypto.randomUUID(),
+          });
+          await track(SAMPLE_ACCOUNTS, { id });
           return id;
         };
         const staffSpecs =
@@ -1581,15 +1558,14 @@ export function createDemoService(dependencies: {
           staffSpecs.map((spec) => account(spec)),
         );
         const [managerUserId, deskManagerUserId, supportUserId] = staffUserIds;
-        // Who decides the demo's requests: the first asset manager, who holds
-        // `approve`, so the approval trail reads as a colleague and the order
-        // left waiting can actually be decided by signing in as them. Without
-        // the accounts plugins the demo falls back to any other real account,
-        // then to a stand-in id whose request nobody can decide.
+        // Disabled staff are outside the approval range. Route ordinary
+        // samples to the importer and keep Demo Mode's first manager.
         const approverId =
-          managerUserId ??
-          (await dependencies.otherUser?.(actorId)) ??
-          'demo-approver';
+          !integration && managerUserId
+            ? actorId
+            : (managerUserId ??
+              (await dependencies.otherUser?.(actorId)) ??
+              'demo-approver');
         // Who writes the demo: the second asset manager, so the records read
         // as the IT team's work — she raises the requests the first manager
         // decides, and is the creator, requester or 负责人 wherever a service
@@ -7917,6 +7893,19 @@ export function createDemoService(dependencies: {
           }),
         ].map((run) => String(run.id));
         await inBatches(gone, async (part) => {
+          const plans = await connection.query
+            .selectFrom('itamPlans')
+            .select('id')
+            .where('runId', 'in', part)
+            .execute<{ id: string }>();
+          await inBatches(
+            plans.map((plan) => plan.id),
+            (ids) =>
+              connection.query
+                .deleteFrom('itamPlanSteps')
+                .where('planId', 'in', ids)
+                .execute(),
+          );
           await connection.query
             .deleteFrom('itamPlans')
             .where('runId', 'in', part)
@@ -7997,7 +7986,7 @@ export function createDemoService(dependencies: {
       // The sign-ins go last, once the people that referenced them are gone,
       // and through the users plugin rather than the table: removing an
       // account also ends its sessions and permission-set assignments.
-      for (const userId of byCollection.get('accounts') ?? [])
+      for (const userId of byCollection.get(SAMPLE_ACCOUNTS) ?? [])
         await dependencies.accounts?.remove(userId, actorId);
       // The importer's asset manager set, which the demo gave.
       for (const assignmentId of byCollection.get('importerGrants') ?? [])
