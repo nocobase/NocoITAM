@@ -20,6 +20,8 @@ For a Docker source build, pass `--build-arg CDN_BASE_URL=https://cdn.example.co
 
 `config.example.yml` travels with it because a deployment has to write a `config.yml` before it can start — `pnpm nocobase config init`, run inside `dist/`, does that from the example, in place, and `pnpm nocobase config check` there verifies it, database connection included, before the first start — and the example is the only statement of what may go in it. Directories of executable shims are left out: a `.bin` entry points at a path on the machine that installed it, and a dangling one makes `pnpm install` in the extracted tree report a corrupt store rather than repair it.
 
+Keep the archive under 95 MB (2026-12-23): `deploy-studio.yml` stops a release above that, before any Studio is deployed to, because the internal Studio refused a 105.5 MB upload with HTTP 413 while one just under 100 MiB went through. After a template upgrade or a new plugin, look at the size first. `pnpm-workspace.yaml` leaves out `tesseract.js` (`officeparser>tesseract.js: '-'`), about 17 MB of text recognition that `@nocobase/document-extractor` brings in through `officeparser` and never runs; drop that override once the package no longer depends on it.
+
 Without `--tar` no archive is produced, which is what you want when the build is only going to be run locally.
 
 ## Building a Docker image

@@ -75,6 +75,16 @@ jobs:
           # The client build outgrows Node's default heap on the runner
           # (about 2 GB there), which has 8 GB for a private repository.
           NODE_OPTIONS: --max-old-space-size=6144
+      # The internal Studio refuses an upload over about 100 MiB (HTTP 413),
+      # so a larger archive stops here, before any Studio is deployed to.
+      - name: Check the archive size
+        run: |
+          size=$(stat -c %s storage/exports/dist.tar.gz)
+          echo "Deployment archive: $size bytes" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt 95000000 ]; then
+            echo "::error::The deployment archive is $size bytes, over the limit of 95000000; see .agents/rules/build-and-deploy.md"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-archive
