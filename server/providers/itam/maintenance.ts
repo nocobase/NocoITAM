@@ -1,3 +1,6 @@
+import { readSet, type ReadDecision } from './read-visibility.js';
+import { unrestricted } from './authz-filter.js';
+import { findItamCollection } from './collections.js';
 import type { DatabaseManager } from '@nocobase/db';
 import { dbDateTime, isoDate, parseDbDateTime } from './dates.js';
 import {
@@ -97,9 +100,16 @@ export interface MaintenanceService {
    * it is read rather than what was true at 02:00. The daily job reports
    * what it did, not these counts.
    */
-  reminderCounts(now?: Date): Promise<readonly ReminderSummary[]>;
+  reminderCounts(
+    now?: Date,
+    read?: ReadDecision,
+  ): Promise<readonly ReminderSummary[]>;
   /** The records one rule finds now, with what it found about each. */
-  reminders(kind: ReminderKind, now?: Date): Promise<readonly Row[]>;
+  reminders(
+    kind: ReminderKind,
+    now?: Date,
+    read?: ReadDecision,
+  ): Promise<readonly Row[]>;
 }
 
 export const maintenanceServiceToken: ServiceToken<MaintenanceService> =
@@ -269,7 +279,46 @@ export function createMaintenanceService(dependencies: {
   };
 
   /** Every reminder the rules produce right now. */
-  const collect = async (now: Date): Promise<readonly ReminderRow[]> => {
+  const collect = async (
+    now: Date,
+    read?: ReadDecision,
+  ): Promise<readonly ReminderRow[]> => {
+    const sources = [
+      'people',
+      'onboardingKits',
+      'departments',
+      'models',
+      'softwareProducts',
+      'devices',
+      'stockItems',
+      'entitlements',
+      'entitlementSeats',
+      'stockHoldings',
+      'purchaseOrders',
+      'purchaseOrderLines',
+      'categories',
+    ];
+    const access = await readSet(
+      read ?? (async (name) => unrestricted(name, 'read')),
+      ['reminders', ...sources],
+    );
+    const { can, within } = access;
+    // Reminders are computed, with no stored rows against which to run a record policy.
+    if (
+      access.get('reminders')?.scope !== true ||
+      !can(
+        'reminders',
+        'id',
+        'kind',
+        'subjectType',
+        'subjectId',
+        'data',
+        'severity',
+        'computedAt',
+      )
+    )
+      return [];
+
     const thresholds = await settings.get('thresholds');
     const today = isoDate(now);
     const query = database.query();
@@ -278,6 +327,7 @@ export function createMaintenanceService(dependencies: {
     // These rules have disjoint statuses. Keep date comparisons in SQL.
     const dated = await query
       .selectFrom('devices')
+      .where(within('devices'))
       .select(['id', 'deviceNo', 'name', 'status', 'warrantyEndDate'])
       .where((eb) =>
         eb.or([
@@ -327,6 +377,7 @@ export function createMaintenanceService(dependencies: {
     )(
       query
         .selectFrom('entitlements')
+        .where(within('entitlements'))
         .select([
           'id',
           'kind',
@@ -341,6 +392,7 @@ export function createMaintenanceService(dependencies: {
     const leavers = await leaverSeatCounts(
       database,
       found.map((row) => String(row.id)),
+      access,
     );
     for (const entitlement of found) {
       const maintenance = entitlement.kind === 'perpetual';
@@ -370,6 +422,7 @@ export function createMaintenanceService(dependencies: {
     const ended = await endedWhere(today)(
       query
         .selectFrom('entitlements')
+        .where(within('entitlements'))
         .select(['id', 'name', 'expiryDate', 'assignedCount']),
     ).execute<Row>();
     for (const entitlement of ended)
@@ -397,6 +450,7 @@ export function createMaintenanceService(dependencies: {
     // A category's own audit cycle overrides the global threshold.
     const auditCandidates = await query
       .selectFrom('devices')
+      .where(within('devices'))
       .leftJoin('categories', 'categories.id', 'devices.categoryId')
       .leftJoin('people', 'people.id', 'devices.assigneeId')
       .select([
@@ -408,10 +462,29 @@ export function createMaintenanceService(dependencies: {
         'devices.departmentId as departmentId',
         'people.departmentId as holderDepartmentId',
         'categories.auditCycleDays as auditCycleDays',
+        'devices.categoryId as categoryId',
+        'devices.assigneeId as assigneeId',
       ])
       .where('devices.status', '!=', 'disposed')
       .execute<Row>();
+    const related = async (table: string, field: string) => {
+      const ids = auditCandidates.map((row) => String(row[field]));
+      if (!ids.length || access.get(table)?.scope === true) return;
+      return new Set(
+        (
+          await query
+            .selectFrom(table)
+            .select('id')
+            .where('id', 'in', ids)
+            .where(within(table))
+            .execute<Row>()
+        ).map((row) => row.id),
+      );
+    };
+    const categories = await related('categories', 'categoryId');
+    const people = await related('people', 'assigneeId');
     const auditOverdue = auditCandidates.filter((device) => {
+      if (categories && !categories.has(device.categoryId)) return false;
       const cycle = Number(device.auditCycleDays);
       const days =
         Number.isFinite(cycle) && cycle > 0 ? cycle : thresholds.auditDays;
@@ -430,7 +503,10 @@ export function createMaintenanceService(dependencies: {
       });
 
     for (const device of auditCandidates.filter(
-      (row) => row.assigneeType === 'person' && departmentMismatch(row),
+      (row) =>
+        (!people || people.has(row.assigneeId)) &&
+        row.assigneeType === 'person' &&
+        departmentMismatch(row),
     ))
       rows.push({
         kind: 'departmentMismatch',
@@ -442,6 +518,7 @@ export function createMaintenanceService(dependencies: {
 
     const exceptions = await query
       .selectFrom('entitlements')
+      .where(within('entitlements'))
       .select([
         'id',
         'kind',
@@ -478,6 +555,7 @@ export function createMaintenanceService(dependencies: {
 
     const stock = await query
       .selectFrom('stockItems')
+      .where(within('stockItems'))
       .select([
         'id',
         'name',
@@ -509,12 +587,19 @@ export function createMaintenanceService(dependencies: {
     // last day to order has passed — until then said only on
     // the joiner's own card, which nobody may be looking at. One row per
     // item and joiner, named as both, dated by that last day.
-    const plans = await dependencies.onboarding?.()?.plans();
+    // The onboarding planner combines inventory and orders without per-row grants.
+    const full = sources.every(
+      (name) =>
+        access.get(name)?.scope === true &&
+        can(name, ...(findItamCollection(name)?.fields ?? [])),
+    );
+    const plans = full ? await dependencies.onboarding?.()?.plans() : undefined;
     if (plans && plans.size > 0) {
       const names = new Map(
         (
           await query
             .selectFrom('people')
+            .where(within('people'))
             .select(['id', 'name'])
             .where('id', 'in', [...plans.keys()])
             .execute<Row>()
@@ -542,7 +627,47 @@ export function createMaintenanceService(dependencies: {
       }
     }
 
-    return rows;
+    return rows.filter(({ kind, subjectType, data }) => {
+      if (subjectType === 'onboardingLines') return full;
+      if (subjectType === 'stockItems')
+        return can(
+          subjectType,
+          'name',
+          'kind',
+          'totalQuantity',
+          'usedQuantity',
+          'minimumQuantity',
+        );
+      if (subjectType === 'entitlements') {
+        if (!can(subjectType, 'name', 'kind', 'assignedCount')) return false;
+        if (kind === 'entitlementEnded')
+          return can(subjectType, 'expiryDate', 'autoRenew');
+        if (!can(subjectType, 'seatCount')) return false;
+        return data.date
+          ? can(
+              subjectType,
+              'autoRenew',
+              'billingCycle',
+              'expiryDate',
+              'maintenanceExpiryDate',
+            )
+          : can(subjectType, 'complianceStatus');
+      }
+      if (!can('devices', 'name', 'deviceNo', 'status')) return false;
+      if (kind === 'idleDevice')
+        return can('devices', 'reservedForId', 'updatedAt');
+      if (kind === 'auditOverdue')
+        return (
+          can('devices', 'lastAuditedAt', 'categoryId') &&
+          can('categories', 'id', 'auditCycleDays')
+        );
+      if (kind === 'departmentMismatch')
+        return (
+          can('people', 'id', 'departmentId') &&
+          can('devices', 'assigneeId', 'assigneeType', 'departmentId')
+        );
+      return can('devices', 'warrantyEndDate');
+    });
   };
 
   /** The reminders of an entitlement coming up for renewal or support. */
@@ -613,8 +738,8 @@ export function createMaintenanceService(dependencies: {
       };
     },
 
-    async reminderCounts(now = new Date()) {
-      const rows = await collect(now);
+    async reminderCounts(now = new Date(), read) {
+      const rows = await collect(now, read);
       return REMINDER_KINDS.map((kind) => {
         const found = rows
           .filter((row) => row.kind === kind)
@@ -632,8 +757,8 @@ export function createMaintenanceService(dependencies: {
       });
     },
 
-    async reminders(kind, now = new Date()) {
-      return (await collect(now))
+    async reminders(kind, now = new Date(), read) {
+      return (await collect(now, read))
         .filter((row) => row.kind === kind)
         .map((row) => ({
           ...row,

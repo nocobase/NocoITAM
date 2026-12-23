@@ -1554,12 +1554,30 @@ async function leftAmong(
 export async function leaverSeatCounts(
   database: DatabaseManager,
   entitlementIds: readonly string[],
+  access?: ReadSet,
 ): Promise<ReadonlyMap<string, number>> {
   if (!entitlementIds.length) return new Map();
   const counts = await database
     .query()
     .selectFrom('entitlementSeats')
     .innerJoin('people', 'people.id', 'entitlementSeats.holderId')
+    .where((eb) =>
+      access
+        ? access.within('people', undefined, 'employmentStatus')(eb)
+        : eb.and([]),
+    )
+    .where((eb) =>
+      access
+        ? access.within(
+            'entitlementSeats',
+            undefined,
+            'entitlementId',
+            'holderId',
+            'holderType',
+            'releasedAt',
+          )(eb)
+        : eb.and([]),
+    )
     .where('entitlementSeats.entitlementId', 'in', [...entitlementIds])
     .where('entitlementSeats.holderType', '=', 'person')
     .where('entitlementSeats.releasedAt', 'is', null)

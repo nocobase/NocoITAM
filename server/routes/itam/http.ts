@@ -35,6 +35,8 @@ import { z, type ZodError, type ZodType } from 'zod';
 import {
   BusinessRuleError,
   DeleteBlockedError,
+  type DeleteImpact,
+  type DeleteReference,
   DuplicateValueError,
   RecordNotFoundError,
   UnauthorizedFieldsError,
@@ -629,3 +631,53 @@ export const OPT_OUT = {
     "The list page's tab and filter counts; Asset Steward counts through its `itam stats` command.",
   approvers: 'The approval flow settings, read by the settings page alone.',
 } as const;
+
+// Counts are computed across all dependencies so even a hidden reference
+// blocks deletion. A count is safe only if the whole group is readable.
+export async function visibleImpact(
+  context: ItamContext,
+  impact: DeleteImpact,
+) {
+  const visible = async (entries: readonly DeleteReference[]) => {
+    const result: DeleteReference[] = [];
+    for (const entry of entries) {
+      const access = await maybeDecide(context, entry.collection, 'read');
+      if (
+        access?.scope === true &&
+        (access.fieldAccess?.output === '*' ||
+          access.fieldAccess?.output?.includes(entry.field))
+      )
+        result.push(entry);
+    }
+    return result;
+  };
+  return {
+    ...impact,
+    references: await visible(impact.references),
+    ...(impact.parts ? { parts: await visible(impact.parts) } : {}),
+  };
+}
+export async function deleteError(context: ItamContext, error: unknown) {
+  return errorResponse(
+    context,
+    error instanceof DeleteBlockedError
+      ? new DeleteBlockedError(await visibleImpact(context, error.impact))
+      : error,
+  );
+}
+export async function requireDeleteTarget(
+  context: ItamContext,
+  collection: string,
+  id: string,
+  get: (grant: DatabaseAuthorizationConditions) => Promise<unknown>,
+) {
+  const grant = await decideFor(context, collection, 'delete');
+  if (!(await get(grant))) throw new RecordNotFoundError(collection, id);
+  const read = await decideFor(context, collection, 'read');
+  if (
+    (read.fieldAccess?.output !== '*' &&
+      !read.fieldAccess?.output?.includes('id')) ||
+    (read.scope !== true && !(await get(read)))
+  )
+    throw new RecordNotFoundError(collection, id);
+}

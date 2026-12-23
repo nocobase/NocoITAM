@@ -26,6 +26,9 @@ import {
   OPT_OUT,
   decideFor,
   errorResponse,
+  requireDeleteTarget,
+  visibleImpact,
+  deleteError,
   historyQuery,
   historyResponse,
   isUnrestricted,
@@ -293,12 +296,14 @@ export function createCrudRoutes(
     }),
     async (context) => {
       try {
-        await decide(context, 'delete');
-        return context.json({
-          data: await options.service.deleteImpact(context.req.param('id'), {
-            unrestricted: await isUnrestricted(context),
-          }),
+        const id = context.req.param('id');
+        await requireDeleteTarget(context, options.collection, id, (grant) =>
+          options.service.get(id, grant),
+        );
+        const impact = await options.service.deleteImpact(id, {
+          unrestricted: await isUnrestricted(context),
         });
+        return context.json({ data: await visibleImpact(context, impact) });
       } catch (error) {
         return errorResponse(context, error);
       }
@@ -400,7 +405,7 @@ export function createCrudRoutes(
         );
         return context.json({ data: { deleted: 1 } });
       } catch (error) {
-        return errorResponse(context, error);
+        return deleteError(context, error);
       }
     },
   );

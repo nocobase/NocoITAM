@@ -35,6 +35,9 @@ import {
   recordResponse,
   type RouteParameter,
   errorResponse,
+  requireDeleteTarget,
+  visibleImpact,
+  deleteError,
   parseListOptions,
   principalId,
   readJsonObject,
@@ -229,7 +232,9 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
         try {
           await decideCollection(context, collection, 'read');
           return context.json({
-            data: await masterData.listCounts(collection),
+            data: await masterData.listCounts(collection, (name) =>
+              maybeDecide(context, name, 'read'),
+            ),
           });
         } catch (error) {
           return errorResponse(context, error);
@@ -284,13 +289,12 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
       async (context) => {
         const collection = context.req.param('collection');
         try {
-          await decideCollection(context, collection, 'delete');
-          return context.json({
-            data: await masterData.deleteImpact(
-              collection,
-              context.req.param('id'),
-            ),
-          });
+          const id = context.req.param('id');
+          await requireDeleteTarget(context, collection, id, (grant) =>
+            masterData.get(collection, id, grant),
+          );
+          const impact = await masterData.deleteImpact(collection, id);
+          return context.json({ data: await visibleImpact(context, impact) });
         } catch (error) {
           return errorResponse(context, error);
         }
@@ -391,7 +395,11 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
               404,
             );
           }
-          return context.json({ data: await masterData.personHoldings(id) });
+          return context.json({
+            data: await masterData.personHoldings(id, undefined, (name) =>
+              maybeDecide(context, name, 'read'),
+            ),
+          });
         } catch (error) {
           return errorResponse(context, error);
         }
@@ -636,7 +644,9 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
             );
           }
           const items = recoveryPlan(
-            await masterData.personHoldings(id),
+            await masterData.personHoldings(id, undefined, (name) =>
+              maybeDecide(context, name, 'read'),
+            ),
           ).filter((item) => item.handling !== 'none');
           // What they answer for is read under each collection's own `read`
           // decision, and a collection this caller cannot read is left out
@@ -939,7 +949,7 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
           );
           return context.json({ data: { deleted: 1 } });
         } catch (error) {
-          return errorResponse(context, error);
+          return deleteError(context, error);
         }
       },
     );

@@ -1,3 +1,4 @@
+import { readSet, type ReadDecision } from './read-visibility.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
@@ -267,6 +268,7 @@ export interface MasterDataService {
    */
   listCounts(
     collection: string,
+    read: ReadDecision,
   ): Promise<Record<string, Record<string, number>>>;
   /**
    * Places `id` under `parentId` (null for the root) at `index` among its
@@ -307,6 +309,7 @@ export interface MasterDataService {
   personHoldings(
     id: string,
     connection?: DatabaseConnection,
+    access?: ReadDecision,
   ): Promise<PersonHoldings>;
   /**
    * The records that still name this person as the one who answers for them.
@@ -1497,10 +1500,24 @@ export function createMasterDataService(
       return found;
     },
 
-    async personHoldings(id, connection) {
+    async personHoldings(id, connection, access) {
+      // Recovery jobs operate on the full inventory. HTTP callers supply their own decisions.
+      const { within, project, can } = await readSet(
+        access ?? (async (name) => unrestricted(name, 'read')),
+        [
+          'devices',
+          'stockItems',
+          'stockHoldings',
+          'entitlements',
+          'entitlementSeats',
+          'repairs',
+        ],
+      );
+
       const read = connection ? connection.query : database.query();
       const devices = await read
         .selectFrom('devices')
+        .where(within('devices', undefined, 'assigneeType', 'assigneeId'))
         .select([
           'id',
           'deviceNo',
@@ -1514,10 +1531,20 @@ export function createMasterDataService(
         ])
         .where('assigneeType', '=', 'person')
         .where('assigneeId', '=', id)
-        .orderBy('deviceNo', 'asc')
+        .orderBy(can('devices', 'deviceNo') ? 'deviceNo' : 'id', 'asc')
         .execute<Row>();
       const stock = await read
         .selectFrom('stockHoldings')
+        .where(
+          within(
+            'stockHoldings',
+            undefined,
+            'stockItemId',
+            'holderType',
+            'holderId',
+          ),
+        )
+        .where(within('stockItems'))
         .innerJoin('stockItems', 'stockItems.id', 'stockHoldings.stockItemId')
         .select([
           'stockHoldings.id as id',
@@ -1533,6 +1560,17 @@ export function createMasterDataService(
         .execute<Row>();
       const entitlementSeats = await read
         .selectFrom('entitlementSeats')
+        .where(
+          within(
+            'entitlementSeats',
+            undefined,
+            'entitlementId',
+            'holderType',
+            'holderId',
+            'releasedAt',
+          ),
+        )
+        .where(within('entitlements'))
         .innerJoin(
           'entitlements',
           'entitlements.id',
@@ -1561,6 +1599,16 @@ export function createMasterDataService(
           ? []
           : await read
               .selectFrom('stockHoldings')
+              .where(
+                within(
+                  'stockHoldings',
+                  undefined,
+                  'stockItemId',
+                  'holderType',
+                  'holderId',
+                ),
+              )
+              .where(within('stockItems'))
               .innerJoin(
                 'stockItems',
                 'stockItems.id',
@@ -1585,21 +1633,46 @@ export function createMasterDataService(
           ? []
           : await read
               .selectFrom('repairs')
+              .where(within('repairs', undefined, 'deviceId', 'result'))
               .select(['id', 'repairNo', 'deviceId'])
               .where('deviceId', 'in', deviceIds)
               .where('result', '=', 'inProgress')
               .execute<Row>();
-      const decode = (rows: readonly Row[]) =>
-        rows.map((row) => decodeRow(row));
+      const shape = (rows: Row[], sources: Record<string, string[]>) =>
+        rows.map((row) => project(decodeRow(row), sources));
       return {
-        openRepairs: decode(repairs),
-        devices: decode(devices),
-        stock: decode(stock),
-        entitlementSeats: decode(entitlementSeats),
-        installed: decode(installed),
+        openRepairs: shape(repairs, {
+          repairs: ['id', 'deviceId', 'repairNo'],
+        }),
+        devices: shape(devices, {
+          devices: [
+            'id',
+            'deviceNo',
+            'name',
+            'status',
+            'assignedAt',
+            'categoryId',
+            'modelId',
+            'ownerId',
+          ],
+        }),
+        stock: shape(stock, {
+          stockHoldings: ['id', 'stockItemId', 'quantity', 'updatedAt'],
+          stockItems: ['name', 'kind', 'ownerId'],
+        }),
+        entitlementSeats: shape(entitlementSeats, {
+          entitlementSeats: ['id', 'entitlementId', 'account', 'assignedAt'],
+          entitlements: ['name', 'kind', 'ownerId'],
+        }),
+        installed: installed.map((row) => ({
+          ...project(decodeRow(row), {
+            stockHoldings: ['id', 'stockItemId', 'quantity'],
+            stockItems: ['name'],
+          }),
+          deviceId: row.deviceId,
+        })),
       };
     },
-
     async markPersonLeft(id, actorId, conditions) {
       const person = await database
         .query()
@@ -1787,15 +1860,41 @@ export function createMasterDataService(
       });
     },
 
-    async listCounts(collection) {
+    async listCounts(collection, read) {
+      const relations = LIST_COUNTS[collection] ?? [];
+      const { within } = await readSet(read, [
+        collection,
+        ...relations.map((r) => r.collection),
+        ...(collection === 'people' ? ['stockItems', 'entitlements'] : []),
+        ...(collection === 'categories' ? ['entitlements'] : []),
+      ]);
+
       require(collection);
       const result: Record<string, Record<string, number>> = {};
-      for (const related of LIST_COUNTS[collection] ?? []) {
+      for (const related of relations) {
         let query = database
           .query()
           .selectFrom(related.collection)
+          .where(
+            within(
+              related.collection,
+              undefined,
+              related.field,
+              ...(related.where ?? []).map((c) => c.field),
+            ),
+          )
+          .where(within(collection, related.collection + '.' + related.field))
           .select((eb) => [related.field, eb.fn.countAll().as('total')])
           .groupBy(related.field);
+        if (related.collection === 'stockHoldings')
+          query = query
+            .where(within('stockItems', 'stockItemId'))
+            .where(within('stockHoldings', undefined, 'stockItemId'));
+        if (related.collection === 'entitlementSeats')
+          query = query
+            .where(within('entitlements', 'entitlementId'))
+            .where(within('entitlementSeats', undefined, 'entitlementId'));
+
         for (const condition of related.where ?? [])
           query =
             condition.value === null
@@ -1821,6 +1920,8 @@ export function createMasterDataService(
         const rows = await database
           .query()
           .selectFrom('entitlements')
+          .where(within('entitlements', undefined, 'categoryId'))
+          .where(within('categories', 'categoryId'))
           .select((eb) => ['categoryId', eb.fn.countAll().as('total')])
           .where('categoryId', 'is not', null)
           .groupBy('categoryId')

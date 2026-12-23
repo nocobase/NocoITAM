@@ -208,7 +208,9 @@ export async function businessContext(reader: Reader): Promise<Row> {
     settings.get('ai'),
   ]);
   const reminders = (await reader.scope.may('reminders', 'read'))
-    ? await reader.container.resolve(maintenanceServiceToken).reminderCounts()
+    ? await reader.container
+        .resolve(maintenanceServiceToken)
+        .reminderCounts(undefined, (name) => reader.scope.may(name, 'read'))
     : [];
   const myWork = await reader.container
     .resolve(workbenchServiceToken)

@@ -18,7 +18,10 @@ import {
   DEVICE_SOURCES,
   SourceError,
 } from '../../providers/itam/device-sources.js';
-import { compileAuthzScope } from '../../providers/itam/authz-filter.js';
+import {
+  compileAuthzScope,
+  outputFields,
+} from '../../providers/itam/authz-filter.js';
 import {
   deviceSyncFollowUpToken,
   FOLLOW_UP_TABS,
@@ -635,7 +638,7 @@ export const deviceSyncRoutes: AppApiRouteContribution<Application> =
         try {
           const personId = context.req.param('personId') ?? '';
           const people = await decideFor(context, 'people', 'read');
-          await decideFor(context, 'devices', 'read');
+          const devicesRead = await decideFor(context, 'devices', 'read');
           const person = await database
             .query()
             .selectFrom('people')
@@ -654,10 +657,34 @@ export const deviceSyncRoutes: AppApiRouteContribution<Application> =
             );
           const leaveDate =
             person.employmentStatus === 'left' ? person.leaveDate : null;
+          if (
+            !leaveDate ||
+            outputFields(['id', 'leaveDate', 'employmentStatus'], people)
+              .length !== 3 ||
+            !outputFields(['id'], devicesRead).length
+          )
+            return context.json({ data: [] });
+          const rows = await review.onlineAfterLeavingOf(personId, leaveDate);
+          const allowed =
+            devicesRead.scope === true
+              ? undefined
+              : await devicesInScope(
+                  context,
+                  'read',
+                  rows.flatMap((row) => (row.deviceId ? [row.deviceId] : [])),
+                );
+          const fields = outputFields(['name', 'serialNo'], devicesRead);
           return context.json({
-            data: leaveDate
-              ? await review.onlineAfterLeavingOf(personId, leaveDate)
-              : [],
+            data: rows
+              .filter(
+                (row) =>
+                  !allowed || (row.deviceId && allowed.has(row.deviceId)),
+              )
+              .map((row) => ({
+                ...row,
+                deviceName: fields.includes('name') ? row.deviceName : null,
+                serialNo: fields.includes('serialNo') ? row.serialNo : null,
+              })),
           });
         } catch (error) {
           return errorResponse(context, error);
