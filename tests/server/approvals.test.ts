@@ -193,6 +193,37 @@ test('decides a disposal in the approvals plugin and tells each person once', as
   expect(notified).not.toHaveBeenCalled();
 }, 60_000);
 
+test('tells the owner of an order approved without a comment', async ({
+  testApp,
+}) => {
+  const f = await fixture(testApp);
+  const id = await f.draftOf('purchaseOrders', 'otherSupport');
+  const url = `/itam/purchase-orders/${id}`;
+  expect(
+    (
+      await f.post('otherSupport', `${url}/submit`, {
+        approverId: f.idOf('manager'),
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    (await f.post('manager', `${url}/decide`, { decision: 'approved' })).status,
+  ).toBe(200);
+  expect(await f.statusOf('purchaseOrders', id)).toBe('approved');
+
+  // In the inbox itself: the channel refuses a message without a body.
+  const number = await f.numberOf(id);
+  await vi.waitFor(async () =>
+    expect(
+      (await f.rows('notificationInAppItems')).filter(
+        (row) =>
+          row.userId === f.idOf('otherSupport') &&
+          String(row.title).startsWith(`Approved: ${number}`),
+      ),
+    ).toMatchObject([{ body: 'The approver left no comment' }]),
+  );
+}, 60_000);
+
 test('rejects, asks again, withdraws and cancels a purchase order', async ({
   testApp,
 }) => {

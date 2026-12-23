@@ -8,6 +8,7 @@ const ruRU: AppServerResource = {
     approvalApproved: 'Согласовано: {{title}}',
     approvalRejected: 'Отклонено: {{title}}',
     approvalBody: 'Заявка ожидает вашего решения',
+    approvalNoComment: 'Согласующий не оставил комментария',
     auditStarted: 'Инвентаризация начата: {{name}}',
     auditStartedBody: 'Запланирована до {{date}}',
     loanOverdue: 'Просрочен возврат: {{deviceNo}}',

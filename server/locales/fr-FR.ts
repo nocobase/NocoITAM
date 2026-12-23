@@ -8,6 +8,7 @@ const frFR: AppServerResource = {
     approvalApproved: 'Approuvé : {{title}}',
     approvalRejected: 'Rejeté : {{title}}',
     approvalBody: 'Une demande attend votre décision',
+    approvalNoComment: 'L’approbateur n’a laissé aucun commentaire',
     auditStarted: 'Inventaire commencé : {{name}}',
     auditStartedBody: 'Prévu jusqu’au {{date}}',
     loanOverdue: 'Prêt en retard : {{deviceNo}}',

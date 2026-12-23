@@ -8,6 +8,7 @@ const ptBR: AppServerResource = {
     approvalApproved: 'Aprovado: {{title}}',
     approvalRejected: 'Rejeitado: {{title}}',
     approvalBody: 'Uma solicitação aguarda a sua decisão',
+    approvalNoComment: 'O aprovador não deixou comentário',
     auditStarted: 'Inventário iniciado: {{name}}',
     auditStartedBody: 'Previsto até {{date}}',
     loanOverdue: 'Empréstimo atrasado: {{deviceNo}}',

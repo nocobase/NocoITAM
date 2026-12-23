@@ -121,8 +121,11 @@ export const itamMessages = {
           : 'notifications.approvalRejected',
       params: { title: input.title },
     },
-    // The approver's own sentence, passed through as written.
-    body: { text: input.comment },
+    // The approver's own sentence, passed through as written. Approving needs
+    // none, and the inbox refuses a message without a body (2026-12-23).
+    body: input.comment.trim()
+      ? { text: input.comment }
+      : { key: 'notifications.approvalNoComment', params: {} },
   }),
 
   /** A stocktake that has started, to the people counting. */

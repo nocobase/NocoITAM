@@ -8,6 +8,7 @@ const zhTW: AppServerResource = {
     approvalApproved: '已核准：{{title}}',
     approvalRejected: '已駁回：{{title}}',
     approvalBody: '有一份申請在等你決定',
+    approvalNoComment: '簽核人沒有填寫意見',
     auditStarted: '盤點已開始：{{name}}',
     auditStartedBody: '預計截止 {{date}}',
     loanOverdue: '借出逾期：{{deviceNo}}',

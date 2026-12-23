@@ -8,6 +8,7 @@ const koKR: AppServerResource = {
     approvalApproved: '승인됨: {{title}}',
     approvalRejected: '반려됨: {{title}}',
     approvalBody: '회원님의 결정을 기다리는 요청이 있습니다',
+    approvalNoComment: '승인자가 의견을 남기지 않았습니다',
     auditStarted: '재고 실사 시작: {{name}}',
     auditStartedBody: '{{date}}까지 예정',
     loanOverdue: '대여 기한 초과: {{deviceNo}}',

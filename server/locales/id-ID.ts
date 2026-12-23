@@ -8,6 +8,7 @@ const idID: AppServerResource = {
     approvalApproved: 'Disetujui: {{title}}',
     approvalRejected: 'Ditolak: {{title}}',
     approvalBody: 'Sebuah permintaan menunggu keputusan Anda',
+    approvalNoComment: 'Pemberi persetujuan tidak menulis komentar',
     auditStarted: 'Stock opname dimulai: {{name}}',
     auditStartedBody: 'Direncanakan hingga {{date}}',
     loanOverdue: 'Peminjaman terlambat: {{deviceNo}}',

@@ -8,6 +8,7 @@ const zhCN: AppServerResource = {
     approvalApproved: '已通过：{{title}}',
     approvalRejected: '已驳回：{{title}}',
     approvalBody: '有一条申请在等你的决定',
+    approvalNoComment: '审批人没有填写意见',
     auditStarted: '盘点已开始：{{name}}',
     auditStartedBody: '计划截止 {{date}}',
     loanOverdue: '借出逾期：{{deviceNo}}',

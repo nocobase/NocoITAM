@@ -8,6 +8,7 @@ const viVN: AppServerResource = {
     approvalApproved: 'Đã phê duyệt: {{title}}',
     approvalRejected: 'Bị từ chối: {{title}}',
     approvalBody: 'Có một yêu cầu đang chờ bạn quyết định',
+    approvalNoComment: 'Người phê duyệt không để lại ý kiến',
     auditStarted: 'Đã bắt đầu kiểm kê: {{name}}',
     auditStartedBody: 'Dự kiến đến {{date}}',
     loanOverdue: 'Quá hạn trả: {{deviceNo}}',

@@ -183,3 +183,37 @@ it('words every registered field by a key of the client copy, in every language'
       expect({ key, type: typeof value }).toEqual({ key, type: 'string' });
     }
 });
+
+it.each(['purchase', 'disposal'] as const)(
+  'tells the owner of a %s approved without a comment',
+  async (subject) => {
+    const sent: { title: string; body: string }[] = [];
+    const notifier = createItamNotifier(
+      async ({ messages }) => {
+        const message = messages['in-app'];
+        // As the in-app channel does.
+        if (!message.title.trim() || !message.body.trim())
+          throw new Error('In-app title and body are required.');
+        sent.push({ title: message.title, body: message.body });
+      },
+      undefined,
+      (text) => translate('en-US', text),
+    );
+    for (const comment of ['', '  ', 'Go ahead'])
+      await notifier.deliver({
+        key: `decided:${comment}`,
+        to: ['owner'],
+        ...itamMessages.approvalDecided({
+          subject,
+          outcome: 'approved',
+          title: 'PO-000001',
+          comment,
+        }),
+      });
+    expect(sent.map((message) => message.body)).toEqual([
+      'The approver left no comment',
+      'The approver left no comment',
+      'Go ahead',
+    ]);
+  },
+);

@@ -8,6 +8,7 @@ const deDE: AppServerResource = {
     approvalApproved: 'Freigegeben: {{title}}',
     approvalRejected: 'Abgelehnt: {{title}}',
     approvalBody: 'Eine Anfrage wartet auf Ihre Entscheidung',
+    approvalNoComment: 'Kein Kommentar der genehmigenden Person',
     auditStarted: 'Inventur gestartet: {{name}}',
     auditStartedBody: 'Geplant bis {{date}}',
     loanOverdue: 'Verleih überfällig: {{deviceNo}}',

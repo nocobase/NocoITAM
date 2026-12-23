@@ -142,7 +142,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   message is built by `itamMessages` (`notification-messages.ts`) and carries
   its template's id, `kind`, which the settings page counts sends by; a new
   one also needs its entry in `notification-templates.ts` and its words in
-  every language (2026-12-23). The approvals plugin's own templates are
+  every language (2026-12-23). The inbox refuses an empty body, so a message
+  built from somebody's optional words needs a sentence for when there are
+  none. The approvals plugin's own templates are
   listed there too, and ITAM never sends them.
 - `pnpm` 11 prints "Already up to date" on stdout before a script runs; a
   script whose stdout another program parses must pass `--silent`.

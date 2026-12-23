@@ -8,6 +8,7 @@ const jaJP: AppServerResource = {
     approvalApproved: '承認されました：{{title}}',
     approvalRejected: '却下されました：{{title}}',
     approvalBody: 'あなたの判断を待っている申請があります',
+    approvalNoComment: '承認者のコメントはありません',
     auditStarted: '棚卸を開始しました：{{name}}',
     auditStartedBody: '{{date}} までの予定です',
     loanOverdue: '貸出期限超過：{{deviceNo}}',

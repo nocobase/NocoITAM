@@ -8,6 +8,7 @@ const esES: AppServerResource = {
     approvalApproved: 'Aprobada: {{title}}',
     approvalRejected: 'Rechazada: {{title}}',
     approvalBody: 'Hay una solicitud pendiente de su decisión',
+    approvalNoComment: 'La persona que aprueba no dejó ningún comentario',
     auditStarted: 'Inventario iniciado: {{name}}',
     auditStartedBody: 'Previsto hasta el {{date}}',
     loanOverdue: 'Préstamo vencido: {{deviceNo}}',

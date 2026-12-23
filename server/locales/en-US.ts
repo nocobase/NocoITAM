@@ -14,6 +14,7 @@ const enUS = {
     approvalApproved: 'Approved: {{title}}',
     approvalRejected: 'Rejected: {{title}}',
     approvalBody: 'A request is waiting for your decision',
+    approvalNoComment: 'The approver left no comment',
     auditStarted: 'Audit started: {{name}}',
     auditStartedBody: 'Planned until {{date}}',
     loanOverdue: 'Loan overdue: {{deviceNo}}',
