@@ -2234,6 +2234,7 @@ const zhTW: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': '你沒有權限匯入這一列。',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         '這裡只允許使用 Jamf Pro 公用位址。如需連線至內網伺服器，請聯絡管理員在 config.yml 中設定 deviceSync.jamf。',
       'Nothing to receive': '沒有要入庫的內容',

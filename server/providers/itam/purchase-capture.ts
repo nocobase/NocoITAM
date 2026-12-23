@@ -1,4 +1,5 @@
 import { matchRows, type ReadAccess } from './matching.js';
+import type { ApproverDirectory } from './approvers.js';
 import type { DatabaseManager } from '@nocobase/db';
 
 import type { LineItemType } from './procurement.js';
@@ -145,6 +146,11 @@ function modelByCodePrefix<T extends { readonly code: string | null }>(
   return near.length === 1 ? near[0] : undefined;
 }
 
+interface CaptureAccess {
+  read: ReadAccess;
+  directory: ApproverDirectory;
+}
+
 interface ModelRow {
   readonly id: string;
   readonly name: string;
@@ -156,7 +162,7 @@ interface ModelRow {
 export async function matchPurchaseCapture(
   database: DatabaseManager,
   input: CaptureInput,
-  access: ReadAccess,
+  access: CaptureAccess,
 ): Promise<PurchaseCapture> {
   // Separate reads keep each scope on its own table and a hidden maker
   // cannot contribute a name to the matching algorithm.
@@ -169,23 +175,26 @@ export async function matchPurchaseCapture(
       manufacturerId?: string;
     }>(
       database,
-      access,
+      access.read,
       'models',
       ['name', 'categoryId'],
       ['code', 'manufacturerId'],
     ),
     matchRows<{ id: string; appliesTo: string }>(
       database,
-      access,
+      access.read,
       'categories',
       ['appliesTo'],
     ),
-    matchRows<{ id: string; name: string }>(database, access, 'manufacturers', [
-      'name',
-    ]),
     matchRows<{ id: string; name: string }>(
       database,
-      access,
+      access.read,
+      'manufacturers',
+      ['name'],
+    ),
+    matchRows<{ id: string; name: string }>(
+      database,
+      access.read,
       'softwareProducts',
       ['name'],
     ),
@@ -306,8 +315,8 @@ export async function matchPurchaseCapture(
  * Users are the accounts that can sign in, matched by name or sign-in.
  */
 const register =
-  (collection: string) => (database: DatabaseManager, access: ReadAccess) =>
-    matchRows<{ id: string; name: string }>(database, access, collection, [
+  (collection: string) => (database: DatabaseManager, access: CaptureAccess) =>
+    matchRows<{ id: string; name: string }>(database, access.read, collection, [
       'name',
     ]);
 
@@ -316,20 +325,25 @@ const REFERENCE_REGISTERS: Readonly<
     string,
     (
       database: DatabaseManager,
-      access: ReadAccess,
+      access: CaptureAccess,
     ) => Promise<readonly { id: string; name: string; aliases?: string[] }[]>
   >
 > = {
   vendors: register('vendors'),
   departments: register('departments'),
   locations: register('locations'),
-  // The signed-in user directory is available to every form (itam/users).
-  users: async (database) =>
-    (
+  // Owner candidates follow the ITAM user picker, including departures.
+  users: async (database, { directory }) => {
+    const assigned = [...(await directory.rolesOf()).keys()];
+    const left = await directory.leftUserIds(assigned);
+    const candidates = assigned.filter((id) => !left.has(id));
+    if (!candidates.length) return [];
+    return (
       await database
         .query()
         .selectFrom('user')
         .select(['id', 'name', 'username'])
+        .where('id', 'in', candidates)
         .where('deletedAt', 'is', null)
         .where('disabledAt', 'is', null)
         .execute<{
@@ -341,7 +355,8 @@ const REFERENCE_REGISTERS: Readonly<
       id: row.id,
       name: row.name ?? '',
       aliases: row.username ? [row.username] : [],
-    })),
+    }));
+  },
 };
 
 /**
@@ -353,7 +368,7 @@ const REFERENCE_REGISTERS: Readonly<
 export async function referenceNames(
   database: DatabaseManager,
   reference: string,
-  access: ReadAccess,
+  access: CaptureAccess,
 ): Promise<string[] | undefined> {
   const load = REFERENCE_REGISTERS[reference];
   if (!load) return undefined;
@@ -375,7 +390,7 @@ async function resolveFields(
   database: DatabaseManager,
   fields: readonly CaptureFieldInput[],
   read: Readonly<Record<string, string | null>>,
-  access: ReadAccess,
+  access: CaptureAccess,
 ): Promise<{
   values: Record<string, string>;
   unplaced: Record<string, string>;

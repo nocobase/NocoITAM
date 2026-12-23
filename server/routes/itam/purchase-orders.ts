@@ -358,9 +358,10 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
               );
               const input = captureSchema.parse(await readJsonObject(context));
               return context.json({
-                data: await matchPurchaseCapture(database, input, (name) =>
-                  maybeDecide(context, name, 'read'),
-                ),
+                data: await matchPurchaseCapture(database, input, {
+                  read: (name) => maybeDecide(context, name, 'read'),
+                  directory: approverDirectory,
+                }),
               });
             } catch (error) {
               return errorResponse(context, error);

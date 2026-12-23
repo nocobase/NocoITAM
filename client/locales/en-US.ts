@@ -2397,6 +2397,8 @@ const messages = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row':
+        'You do not have permission to import this row.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.',
       'Nothing to receive': 'Nothing to receive',

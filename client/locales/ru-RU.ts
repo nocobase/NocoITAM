@@ -2508,6 +2508,7 @@ const ruRU: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': 'У вас нет прав на импорт этой строки.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Здесь разрешены только публичные адреса Jamf Pro. Для подключения к внутреннему серверу попросите администратора настроить deviceSync.jamf в config.yml.',
       'Nothing to receive': 'Нечего принимать',

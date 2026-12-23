@@ -383,7 +383,6 @@ export function createItamImports(dependencies: {
     return rows.map((row) => ({
       id: String(row.id),
       names: columns
-        .filter((column) => column !== 'id')
         .map((column) => asText(row[column]))
         .filter((name): name is string => Boolean(name)),
     }));
@@ -455,16 +454,11 @@ export function createItamImports(dependencies: {
     switch (collection) {
       case 'devices':
         return {
-          check: async (values, { context, conditions }, id) =>
-            id
-              ? []
-              : trial(async (connection) => {
-                  assertInputFields(
-                    values,
-                    conditions.fieldAccess?.input ?? '*',
-                  );
-                  await devices.createWithin(connection, values, context);
-                }),
+          check: async (values, { context, conditions }) =>
+            trial(async (connection) => {
+              assertInputFields(values, conditions.fieldAccess?.input ?? '*');
+              await devices.createWithin(connection, values, context);
+            }),
           create: (values, { context, conditions }) =>
             devices.create(values, context, conditions).then(idOf),
           update: (id, values, { context, conditions }) =>
@@ -472,16 +466,11 @@ export function createItamImports(dependencies: {
         };
       case 'stockItems':
         return {
-          check: async (values, { context, conditions }, id) =>
-            id
-              ? []
-              : trial(async (connection) => {
-                  assertInputFields(
-                    values,
-                    conditions.fieldAccess?.input ?? '*',
-                  );
-                  await stock.createWithin(connection, values, context);
-                }),
+          check: async (values, { context, conditions }) =>
+            trial(async (connection) => {
+              assertInputFields(values, conditions.fieldAccess?.input ?? '*');
+              await stock.createWithin(connection, values, context);
+            }),
           create: (values, { context, conditions }) =>
             stock.create(values, context, conditions).then(idOf),
           update: (id, values, { context, conditions }) =>
@@ -489,16 +478,11 @@ export function createItamImports(dependencies: {
         };
       case 'entitlements':
         return {
-          check: async (values, { context, conditions }, id) =>
-            id
-              ? []
-              : trial(async (connection) => {
-                  assertInputFields(
-                    values,
-                    conditions.fieldAccess?.input ?? '*',
-                  );
-                  await entitlements.createWithin(connection, values, context);
-                }),
+          check: async (values, { context, conditions }) =>
+            trial(async (connection) => {
+              assertInputFields(values, conditions.fieldAccess?.input ?? '*');
+              await entitlements.createWithin(connection, values, context);
+            }),
           create: (values, { context, conditions }) =>
             entitlements.create(values, context, conditions).then(idOf),
           update: (id, values, { context, conditions }) =>
@@ -517,7 +501,7 @@ export function createItamImports(dependencies: {
           dryRun: boolean,
         ) => {
           if (!lineConditions)
-            throw new ValidationError('You may not write order lines.');
+            throw new ValidationError('You cannot import this row');
           return procurement.createWithLines(
             { ...header },
             lines as unknown as LineInput[],
@@ -553,12 +537,10 @@ export function createItamImports(dependencies: {
       }
       default:
         return {
-          check: async (values, { conditions }, id) =>
-            id
-              ? []
-              : refusals(() =>
-                  masterData.checkCreate(collection, { ...values }, conditions),
-                ),
+          check: async (values, { conditions }) =>
+            refusals(() =>
+              masterData.checkCreate(collection, { ...values }, conditions),
+            ),
           create: (values, { context, conditions }) =>
             masterData
               .create(collection, { ...values }, context.actorId, conditions)
@@ -606,7 +588,7 @@ export function createItamImports(dependencies: {
     const forRow = (access: ItamImportAccess, id?: string) => {
       const conditions = id ? access.update : access.create;
       if (!conditions || (id && access.updatable && !access.updatable.has(id)))
-        throw new ValidationError('You may not write this record.');
+        throw new ValidationError('You cannot import this row');
       return { ...access, conditions };
     };
     return {
@@ -644,7 +626,7 @@ export function createItamImports(dependencies: {
             );
             return [];
           }
-          return await check(values, row, id);
+          return await check(values, row);
         } catch (error) {
           return issuesOf(error);
         }

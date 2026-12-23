@@ -50,7 +50,8 @@ function: Device register
   {
     "key": "devices.batch",
     "title": "A technician registers a shipment by serial number",
-    "expected": "The devices have consecutive numbers and retain their individual serial numbers."
+    "expected": "The devices retain their individual serial numbers and receive consecutive numbers. A technician without permission to write serial numbers cannot register a batch that supplies them.",
+    "permission": true
   },
   {
     "key": "devices.inUse",

@@ -154,12 +154,13 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `/api/importExport` and the wizard; ITAM registers its collections with it in
   `server/providers/itam/import-export.ts` from `ItamProvider.boot`, and
   `shutdown` releases them. Every
-  listable collection exports (`read` on it, the caller's readable columns,
+  listable collection exports (`read` and, where declared, `export`, readable columns,
   references as names); an importable one is an entry in `IMPORT_SPECS`
   (`imports.ts`) naming its fields, header aliases and the reference
   collections resolved by name, plus its name in `IMPORTABLE`
-  (`client/components/itam/import-export.tsx`), and importing needs
-  `create`. `createItamImports` writes each row through the domain
+  (`client/components/itam/import-export.tsx`). Since 2026-12-23 a new row
+  requires `create` and a matched row requires `update` in scope. Match only
+  on readable rows and fields. `createItamImports` writes each row through the domain
   services. The client's `ImportExport` wraps the plugin's
   component of the same name with ITAM's permissions, labels and query refresh,
   so a new collection needs no client code. Keep ITAM's names out of the
