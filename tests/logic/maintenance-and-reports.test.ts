@@ -9,6 +9,7 @@ import {
 } from '../../server/providers/index.js';
 import { addDays, today } from '../../server/providers/itam/dates.js';
 import { REPORT_NAMES } from '../../server/providers/itam/reports.js';
+import { agentCommandRoutes } from '../../server/routes/itam/agent-commands.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
@@ -61,6 +62,7 @@ describe('maintenance, reminders, workbench and reports', () => {
   beforeEach(async () => {
     app = await createTestApp({ seeds: true });
     for (const routes of [
+      agentCommandRoutes,
       masterDataRoutes,
       deviceRoutes,
       stockRoutes,
@@ -960,6 +962,213 @@ describe('maintenance, reminders, workbench and reports', () => {
    * the denominator, and what it holds that nobody holds now is the part
    * that is finished — listed, not merely counted, so the reader sees which.
    */
+  it('counts only visible holdings and responsibilities before and after handover', async () => {
+    const device = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'TRANSFER',
+      name: 'Private laptop',
+      ownerId: employee.user,
+    });
+    await post(`devices/${device.id}/assign`, {
+      targetType: 'person',
+      targetId: personId,
+    });
+    await post(`stock/${stockId}/issue`, {
+      holderType: 'person',
+      holderId: personId,
+      quantity: 1,
+    });
+    const license = await create('entitlements', {
+      kind: 'perpetual',
+      softwareProductId: 'sp-microsoft-365',
+      name: 'Private license',
+      licensingModel: 'perUser',
+      seatCount: 1,
+    });
+    await post(`entitlements/${license.id}/assign-seats`, {
+      seats: [{ holderId: personId }],
+    });
+    await app.db.database
+      .query()
+      .updateTable('entitlementSeats')
+      .set({ account: 'private@example.test' })
+      .where('entitlementId', '=', license.id)
+      .execute();
+    await leave(personId);
+    const recovery = async (
+      role:
+        | 'root'
+        | 'manager'
+        | 'support'
+        | 'limitedDetails'
+        | 'peopleAndReminders'
+        | 'outsideAssets'
+        | 'masked'
+        | 'devicesOnly',
+    ) =>
+      data(
+        await app.request(`/api/itam/master/people/${personId}/recovery`, {
+          user: 'viewer',
+          role,
+        }),
+      );
+    const initial = await recovery('root');
+    expect(initial).toMatchObject({
+      progress: { done: 0, total: 4 },
+      owned: [{ id: device.id }],
+    });
+    expect(JSON.stringify(initial)).toContain('private@example.test');
+    expect(await recovery('support')).toEqual(initial);
+    expect(await recovery('manager')).toEqual(initial);
+    const checkHidden = async () => {
+      for (const role of [
+        'peopleAndReminders',
+        'outsideAssets',
+        'masked',
+      ] as const) {
+        expect(await recovery(role)).toMatchObject({
+          items: [],
+          settled: [],
+          owned: [],
+          settledOwned: [],
+          progress: { done: 0, total: 0 },
+        });
+      }
+    };
+    await checkHidden();
+    await post(`devices/${device.id}/return`, { nextStatus: 'inStock' });
+    await app.db.database
+      .query()
+      .updateTable('devices')
+      .set({ ownerId: manager.user })
+      .where('id', '=', device.id)
+      .execute();
+    const after = await recovery('root');
+    expect(after).toMatchObject({
+      progress: { done: 2, total: 4 },
+      settled: [{ id: device.id }],
+      settledOwned: [{ id: device.id }],
+    });
+    expect(await recovery('manager')).toEqual(after);
+    expect(await recovery('support')).toEqual(after);
+    expect(await recovery('devicesOnly')).toMatchObject({
+      progress: { done: 2, total: 2 },
+    });
+    await checkHidden();
+    const seat = await app.db.database
+      .query()
+      .selectFrom('entitlementSeats')
+      .select('id')
+      .where('entitlementId', '=', license.id)
+      .executeTakeFirstOrThrow<{ id: string }>();
+    await post(`entitlements/${license.id}/reclaim-seats`, {
+      seatIds: [seat.id],
+    });
+    const complete = await recovery('manager');
+    expect(JSON.stringify(complete)).toContain('private@example.test');
+    const partial = await recovery('limitedDetails');
+    expect(partial).toMatchObject({ progress: { done: 3, total: 4 } });
+    expect(JSON.stringify(partial)).not.toContain('private@example.test');
+    await checkHidden();
+  });
+
+  it('projects repair details and stored history on Asset Steward device reads', async () => {
+    const device = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'REPAIR',
+    });
+    const repair = await create('repairs', {
+      deviceId: device.id,
+      method: 'internal',
+      faultDescription: 'Private keyboard failure',
+      faultCategory: 'keyboard',
+      expectedReturnAt: '2030-01-01',
+    });
+    const read = async (
+      role:
+        | 'manager'
+        | 'support'
+        | 'root'
+        | 'noRelated'
+        | 'outsideRelated'
+        | 'limitedDetails',
+    ) => {
+      const response = await app.request(
+        '/api/assistant/records/devices/' + device.id,
+        { user: 'viewer', role },
+      );
+      expect(response.status).toBe(200);
+      return data<{
+        related: { repairs?: unknown[] };
+        history: { summary: string }[];
+      }>(response);
+    };
+    const full = await read('root');
+    expect(full.related.repairs).toMatchObject([
+      { id: repair.id, faultDescription: 'Private keyboard failure' },
+    ]);
+    expect(JSON.stringify(full.history)).toContain('Private keyboard failure');
+    expect(await read('manager')).toEqual(full);
+    expect(await read('support')).toEqual(full);
+    for (const role of [
+      'noRelated',
+      'outsideRelated',
+      'limitedDetails',
+    ] as const) {
+      const result = await read(role);
+      expect(JSON.stringify(result)).not.toContain('Private keyboard failure');
+      if (role === 'limitedDetails')
+        expect(result.related.repairs).toMatchObject([{ id: repair.id }]);
+      else expect(result.related.repairs ?? []).toEqual([]);
+    }
+  });
+
+  it('protects device names in both reminder previews and details', async () => {
+    const device = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'WARRANTY',
+      name: 'Private warranty device',
+      warrantyEndDate: addDays(today(), 5),
+    });
+    await post(`devices/${device.id}/assign`, {
+      targetType: 'person',
+      targetId: personId,
+    });
+    for (const role of [
+      'manager',
+      'support',
+      'peopleAndReminders',
+      'outsideAssets',
+      'masked',
+    ] as const) {
+      const path = '/api/itam/workbench/reminders';
+      const who = { role, user: 'viewer' };
+      const counts = await data<
+        { kind: string; count: number; preview: unknown[] }[]
+      >(await app.request(path, who));
+      const entry = counts.find((row) => row.kind === 'warrantyExpiring');
+      const details = await data<unknown[]>(
+        await app.request(path + '/warrantyExpiring', who),
+      );
+      if (role === 'manager' || role === 'support') {
+        expect(entry).toMatchObject({
+          count: 1,
+          preview: [{ label: 'Private warranty device' }],
+        });
+        expect(details).toMatchObject([
+          { data: { name: 'Private warranty device' } },
+        ]);
+      } else {
+        expect(entry?.count ?? 0).toBe(0);
+        expect(JSON.stringify(counts)).not.toContain('Private warranty device');
+        expect(details).toEqual([]);
+      }
+    }
+  });
+
   it('keeps what a leaver had, so a settled item still reads', async () => {
     const hr = await create('master/departments', { name: 'HR' });
     const leaver = await create('master/people', {

@@ -1,4 +1,8 @@
-import { readSet, type ReadDecision } from './read-visibility.js';
+import {
+  relatedFields,
+  readSet,
+  type ReadDecision,
+} from './read-visibility.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
@@ -334,7 +338,11 @@ export interface MasterDataService {
     connection?: DatabaseConnection,
   ): Promise<void>;
   /** What that snapshot holds, or undefined where none was taken. */
-  belongingsSnapshot(id: string): Promise<
+  belongingsSnapshot(
+    id: string,
+    access: ReadDecision,
+    allowed: ReadonlyMap<string, DatabaseAuthorizationConditions>,
+  ): Promise<
     | {
         readonly items: readonly RecoveryItem[];
         readonly owned: readonly OwnedRecord[];
@@ -1305,7 +1313,7 @@ export function createMasterDataService(
       );
     },
 
-    async belongingsSnapshot(id) {
+    async belongingsSnapshot(id, access, allowed) {
       const row = await database
         .query()
         .selectFrom('historyEvents')
@@ -1323,8 +1331,83 @@ export function createMasterDataService(
             owned?: readonly OwnedRecord[];
           }
         | undefined;
-      const items = payload?.items ?? [];
-      const owned = payload?.owned ?? [];
+      const snapshot = payload?.items ?? [];
+      // Check both ends of every historical reference before comparing it
+      // with the current list. Deleted rows require an unrestricted scope.
+      const ids = new Map<string, string[]>();
+      const include = (name: string, key: string) => {
+        if (!ids.has(name)) ids.set(name, []);
+        ids.get(name)!.push(key);
+      };
+      for (const item of snapshot) {
+        if (item.kind === 'device') include('devices', item.id);
+        if (item.kind === 'stock') {
+          include('stockHoldings', item.id);
+          include('stockItems', item.targetId);
+        }
+        if (item.kind === 'seat') {
+          include('entitlementSeats', item.id);
+          include('entitlements', item.targetId);
+        }
+        if (item.waitingOn) include('repairs', item.waitingOn.id);
+        for (const part of item.installed ?? []) {
+          include('stockHoldings', part.id);
+          include('stockItems', part.stockItemId);
+        }
+      }
+      for (const record of payload?.owned ?? []) {
+        if (allowed.has(record.collection))
+          include(record.collection, record.id);
+      }
+      const visible = new Map(
+        await Promise.all(
+          [...ids].map(
+            async ([name, keys]) =>
+              [
+                name,
+                await relatedFields(database, access, name, keys),
+              ] as const,
+          ),
+        ),
+      );
+      const can = (name: string, key: string, ...fields: string[]) => {
+        const output = visible.get(name)?.get(key);
+        return output?.has('id') && fields.every((field) => output.has(field));
+      };
+      const stockVisible = (key: string, target: string) =>
+        can(
+          'stockHoldings',
+          key,
+          'holderType',
+          'holderId',
+          'stockItemId',
+          'quantity',
+        ) && can('stockItems', target, 'name', 'kind');
+      const items = snapshot.filter((item) => {
+        if (item.kind === 'device')
+          return can(
+            'devices',
+            item.id,
+            'assigneeType',
+            'assigneeId',
+            'status',
+          );
+        if (item.kind === 'stock') return stockVisible(item.id, item.targetId);
+        return (
+          can(
+            'entitlementSeats',
+            item.id,
+            'holderType',
+            'holderId',
+            'entitlementId',
+            'releasedAt',
+          ) && can('entitlements', item.targetId)
+        );
+      });
+      const owned = (payload?.owned ?? []).filter(
+        (record) =>
+          allowed.has(record.collection) && can(record.collection, record.id),
+      );
 
       // What the snapshot settles is *which* things were in their name. Every
       // other word about them — the name, who answers for it now, what state
@@ -1334,19 +1417,22 @@ export function createMasterDataService(
       // would quietly show last month's answer beside this month's.
       const byId = <T extends Row>(rows: readonly T[]) =>
         new Map(rows.map((entry) => [String(entry.id), entry]));
-      const read = (
+      const read = async (
         collection: string,
         ids: readonly string[],
         fields: readonly string[],
-      ) =>
-        ids.length === 0
-          ? Promise.resolve([] as Row[])
-          : database
-              .query()
-              .selectFrom(collection)
-              .select(['id', ...fields])
-              .where('id', 'in', [...ids])
-              .execute<Row>();
+      ) => {
+        if (!ids.length) return [];
+        const grant = await access(collection);
+        if (!grant) return [];
+        return database
+          .query()
+          .selectFrom(collection)
+          .select(['id', ...outputFields(fields, grant)])
+          .where('id', 'in', [...ids])
+          .where((eb) => compileAuthzScope(eb, grant.scope))
+          .execute<Row>();
+      };
 
       const devices = byId(
         await read(
@@ -1375,22 +1461,48 @@ export function createMasterDataService(
       );
 
       const refreshed = items.map((item) => {
+        const source =
+          item.kind === 'device'
+            ? 'devices'
+            : item.kind === 'stock'
+              ? 'stockItems'
+              : 'entitlements';
         const live =
           item.kind === 'device'
             ? devices.get(item.id)
             : item.kind === 'stock'
               ? stockItems.get(item.targetId)
               : entitlements.get(item.targetId);
-        // Deleted since: the snapshot's own copy is all there is left of it.
-        if (!live) return item;
+        // A saved device label combines two fields and cannot be split safely.
+        const showLabel =
+          can(source, item.targetId, 'name') &&
+          (item.kind !== 'device' || can(source, item.id, 'deviceNo'));
         return {
           ...item,
-          label:
-            item.kind === 'device'
-              ? `${asText(live.deviceNo) ?? ''} / ${asText(live.name) ?? ''}`.trim()
-              : (asText(live.name) ?? item.label),
-          ownerId: asText(live.ownerId) ?? null,
-          ...(item.kind === 'device'
+          label: !showLabel
+            ? ''
+            : !live
+              ? item.label
+              : item.kind === 'device'
+                ? `${asText(live.deviceNo) ?? ''} / ${asText(live.name) ?? ''}`.trim()
+                : (asText(live.name) ?? item.label),
+          ownerId: !can(source, item.targetId, 'ownerId')
+            ? null
+            : live
+              ? (asText(live.ownerId) ?? null)
+              : item.ownerId,
+          account: can('entitlementSeats', item.id, 'account')
+            ? item.account
+            : undefined,
+          installed: item.installed?.filter((part) =>
+            stockVisible(part.id, part.stockItemId),
+          ),
+          waitingOn:
+            item.waitingOn &&
+            can('repairs', item.waitingOn.id, 'deviceId', 'result', 'repairNo')
+              ? item.waitingOn
+              : undefined,
+          ...(live && item.kind === 'device'
             ? { status: asText(live.status) ?? '' }
             : {}),
         };

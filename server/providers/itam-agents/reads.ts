@@ -5,6 +5,8 @@ import { z } from 'zod';
 
 import { auditServiceToken } from '../itam/audits.js';
 import { entitlementServiceToken } from '../itam/entitlements.js';
+import { projectHistory } from '../itam/history-visibility.js';
+import { readableFields } from '../itam/read-visibility.js';
 import { historyServiceToken } from '../itam/history.js';
 import { maintenanceServiceToken } from '../itam/maintenance.js';
 import { procurementServiceToken } from '../itam/procurement.js';
@@ -290,12 +292,24 @@ export async function getRecord(
   // History and related rows can contain data outside the key's grant.
   if (reader.scopedKey) return { record, related: {}, history: [] };
   const container = reader.container;
-  const history = await container
+  const stored = await container
     .resolve(historyServiceToken)
     .events({ subjectType: collection, subjectId: id }, { limit: 8 });
   // Each related collection answers to its own read grant, as its own page
   // would: holding a device does not grant its repairs or seats.
   const read = (name: string) => reader.scope.may(name, 'read');
+  const grant = await reader.scope.decide(collection, 'read');
+  const history = await projectHistory(
+    container.resolve(databaseManagerToken),
+    collection,
+    {
+      fields: readableFields(collection, grant),
+      read,
+      allFields: grant.fieldAccess?.output === '*',
+    },
+    stored.data,
+    [],
+  );
   const related: Record<string, unknown> = {};
   const readable = async (
     related: string,
@@ -325,11 +339,13 @@ export async function getRecord(
     related.seats = await readable('entitlements', () =>
       entitlements.seatsOf('device', id, read),
     );
-    related.repairs = await readable(
-      'repairs',
-      () => container.resolve(repairServiceToken).forDevice(id),
-      ['cost', 'currency'],
-    );
+    const repairs = await read('repairs');
+    if (repairs) {
+      const rows = await container
+        .resolve(repairServiceToken)
+        .forDevice(id, repairs);
+      related.repairs = await withNames(reader, rows.map(summarize));
+    }
   } else if (collection === 'people') {
     related.devices = await readable(
       'devices',
@@ -382,7 +398,7 @@ export async function getRecord(
   return {
     record: named,
     related,
-    history: history.data.map((event) => ({
+    history: history.events.map((event) => ({
       at: event.createdAt,
       type: event.type,
       summary: event.summary,

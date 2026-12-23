@@ -352,6 +352,60 @@ test('history and approval queries respect partial and seeded permission sets', 
   });
   expect(repair.status).toBe(201);
   const repairId = (await repair.json()).data.id as string;
+  const support = await asRole('itam-it-support');
+  const manager = await asRole('itam-asset-manager');
+  await connection.query
+    .insertInto('people')
+    .values({
+      id: 'leaver',
+      name: 'Leaver',
+      departmentId: 'dept-any',
+      employmentStatus: 'left',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .execute();
+  await app.container.resolve(historyServiceToken).record({
+    subjectType: 'people',
+    subjectId: 'leaver',
+    type: 'belongingsSnapshot',
+    summary: 'One device',
+    payload: {
+      items: [
+        {
+          kind: 'device',
+          id: deviceId,
+          targetId: deviceId,
+          label: 'Device',
+          handling: 'return',
+          assetType: 'device',
+          ownerId: admin.user.id,
+        },
+      ],
+    },
+  });
+  const handoverAndRepairs = async (session: TestSession) => {
+    const handover = await session.fetch('/itam/master/people/leaver/recovery');
+    expect(handover.status).toBe(200);
+    const record = await session.fetch(
+      '/assistant/records/devices/' + deviceId,
+    );
+    expect(record.status).toBe(200);
+    const { related, history } = (await record.json()).data;
+    return {
+      recovery: (await handover.json()).data,
+      repairs: related.repairs,
+      history,
+    };
+  };
+  const baseline = await handoverAndRepairs(admin);
+  expect(baseline.recovery.settled).toMatchObject([{ id: deviceId }]);
+  expect(baseline.repairs).toMatchObject([
+    { id: repairId, faultDescription: 'Private screen issue' },
+  ]);
+  expect(JSON.stringify(baseline.history)).toContain('Private screen issue');
+  expect(await handoverAndRepairs(manager)).toEqual(baseline);
+  expect(await handoverAndRepairs(support)).toEqual(baseline);
   const deleted = await admin.fetch('/itam/repairs/' + repairId, {
     method: 'DELETE',
     headers: { origin: 'http://localhost', 'Idempotency-Key': randomUUID() },
@@ -454,12 +508,7 @@ test('history and approval queries respect partial and seeded permission sets', 
     summary: 'Cancelled: private reason',
     payload: { from: 'draft', to: 'cancelled', reason: 'private reason' },
   });
-  for (const session of [
-    reader,
-    scoped,
-    await asRole('itam-it-support'),
-    await asRole('itam-asset-manager'),
-  ]) {
+  for (const session of [reader, scoped, support, manager]) {
     const full = session !== reader && session !== scoped;
     const get = async (path: string) => {
       const response = await session.fetch('/itam/' + path);

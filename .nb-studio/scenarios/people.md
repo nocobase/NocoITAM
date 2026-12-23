@@ -56,12 +56,14 @@ function: Employee onboarding and offboarding
   {
     "key": "people.handover",
     "title": "An operator identifies a departing employee’s open responsibilities",
-    "expected": "The handover lists records the employee still owns."
+    "expected": "The handover lists only records and fields the viewer can read among the employee’s open responsibilities.",
+    "permission": true
   },
   {
     "key": "people.recover",
     "title": "An operator checks progress after recovering equipment",
-    "expected": "Recovered items count toward the original holdings total."
+    "expected": "Progress counts only visible holdings and responsibilities. Hidden items never appear as recovered.",
+    "permission": true
   },
   {
     "key": "people.order",

@@ -7,7 +7,11 @@ import {
 } from '@nocobase/service-provider';
 
 import type { DeviceService, OperationContext } from './devices.js';
-import { assertInputFields } from './authz-filter.js';
+import {
+  assertInputFields,
+  compileAuthzScope,
+  outputFields,
+} from './authz-filter.js';
 import {
   asText,
   decodeRow,
@@ -160,7 +164,10 @@ export interface RepairService {
     options?: { readonly supervises?: boolean },
   ): Promise<Row>;
   /** Repairs of one device, newest first. */
-  forDevice(deviceId: string): Promise<readonly Row[]>;
+  forDevice(
+    deviceId: string,
+    conditions: DatabaseAuthorizationConditions,
+  ): Promise<readonly Row[]>;
 }
 
 export const repairServiceToken: ServiceToken<RepairService> =
@@ -548,14 +555,17 @@ export function createRepairService(dependencies: {
       return row;
     },
 
-    async forDevice(deviceId) {
+    async forDevice(deviceId, conditions) {
+      const fields = outputFields(REPAIRS_COLLECTION.fields, conditions);
+      if (!fields.includes('id') || !fields.includes('deviceId')) return [];
       const rows = await database
         .query()
         .selectFrom('repairs')
-        .selectAll()
+        .select([...fields])
+        .where((eb) => compileAuthzScope(eb, conditions.scope))
         .where('deviceId', '=', deviceId)
-        .orderBy('sentAt', 'desc')
-        .orderBy('createdAt', 'desc')
+        .orderBy(fields.includes('sentAt') ? 'sentAt' : 'id', 'desc')
+        .orderBy(fields.includes('createdAt') ? 'createdAt' : 'id', 'desc')
         .execute<Row>();
       return rows.map((row) => decodeRow(row));
     },

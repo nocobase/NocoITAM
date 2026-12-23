@@ -30,6 +30,7 @@ import { createTestDatabase, type TestDatabase } from './test-database.js';
  * own permission tables.
  */
 type TestRole =
+  | 'peopleAndReminders'
   | 'devicesOnly'
   | 'hiddenRepairCost'
   | 'masked'
@@ -62,6 +63,8 @@ const ROLE_GRANTS: Readonly<
   // It used to grant only `read`, which never matched the seeded role.
   support: (_resource, action) => action !== 'approve' && action !== 'delete',
   manager: () => true,
+  peopleAndReminders: (resource) =>
+    ['main.people', 'main.reminders'].includes(resource),
   devicesOnly: (resource) =>
     ['main.devices', 'main.reminders', 'main.people'].includes(resource),
   hiddenRepairCost: () => true,
@@ -116,7 +119,14 @@ const readOutput = (role: TestRole, resourceId: string): '*' | string[] => {
   if (!definition) return '*';
   const hidden = new Set(
     role === 'limitedDetails'
-      ? ['faultDescription', 'amount', 'approverIds', 'method', 'comment']
+      ? [
+          'account',
+          'faultDescription',
+          'amount',
+          'approverIds',
+          'method',
+          'comment',
+        ]
       : (definition.costFields ?? []),
   );
   return definition.fields.filter((field) => !hidden.has(field));
