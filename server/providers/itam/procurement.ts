@@ -10,7 +10,12 @@ import {
   PURCHASE_ORDER_LIFECYCLE,
   type PurchaseOrderState,
 } from '../../lifecycles/purchase-orders.js';
-import { requestTitle, type ApprovalService } from './approvals.js';
+import type { ApprovalEnginePort, ApprovalMove } from './approval-engine.js';
+import {
+  requestTitle,
+  requireReason,
+  type ApprovalService,
+} from './approvals.js';
 import type { DeviceService, OperationContext } from './devices.js';
 import {
   assertInputFields,
@@ -207,6 +212,15 @@ export interface ProcurementService {
     context: OperationContext,
     conditions: DatabaseAuthorizationConditions,
   ): Promise<Row>;
+  /**
+   * An administrator ended the approval in the approvals plugin: the order
+   * is a draft again, in the approval's transaction (2026-12-22).
+   */
+  terminateApproval(
+    connection: DatabaseConnection,
+    id: string,
+    context: OperationContext,
+  ): Promise<void>;
   cancel(
     id: string,
     reason: string,
@@ -312,6 +326,7 @@ export function createProcurementService(deps: {
   numbering: NumberingService;
   settings: SettingsService;
   approvals: ApprovalService;
+  engine: ApprovalEnginePort;
   lifecycles: LifecycleRuntime;
   devices: DeviceService;
   stock: StockService;
@@ -326,6 +341,7 @@ export function createProcurementService(deps: {
     numbering,
     settings,
     approvals,
+    engine,
     devices,
     stock,
     entitlements,
@@ -581,6 +597,7 @@ export function createProcurementService(deps: {
     input: JsonObject = {},
     summary: string | null = null,
     payload: Record<string, unknown> = {},
+    guardedAs: string = context.actorId,
   ): Promise<PurchaseOrderState> => {
     const id = String(order.id);
     let next: PurchaseOrderState;
@@ -593,7 +610,7 @@ export function createProcurementService(deps: {
         id,
       );
       const result = await lifecycles.fire(bound, id, transition, {
-        actor: { id: context.actorId },
+        actor: { id: guardedAs },
         input,
         transaction: connection,
       });
@@ -700,6 +717,29 @@ export function createProcurementService(deps: {
     await database.transaction(async (connection) => {
       const order = await load(id, conditions, connection);
       await fn(connection, order);
+    });
+    return shape((await findRaw(id)) ?? {}, conditions);
+  };
+
+  /** An operation the approval makes: `write` runs once it has taken it. */
+  const through = async (
+    id: string,
+    conditions: DatabaseAuthorizationConditions,
+    asked: Pick<ApprovalMove, 'action' | 'request' | 'comment'>,
+    context: OperationContext,
+    write: (connection: DatabaseConnection, order: Row) => Promise<void>,
+  ): Promise<Row> => {
+    // Out of the caller's reach is not found before the approval hears of it.
+    await load(id, conditions);
+    requireReason(asked);
+    await engine.run({
+      ...asked,
+      actorId: context.actorId,
+      past: context.sourceType === 'demo',
+      subjectType: 'purchaseOrder',
+      subjectId: id,
+      apply: async (connection) =>
+        write(connection, await load(id, conditions, connection)),
     });
     return shape((await findRaw(id)) ?? {}, conditions);
   };
@@ -1322,6 +1362,7 @@ export function createProcurementService(deps: {
           .where('subjectType', '=', 'purchaseOrders')
           .where('subjectId', '=', id)
           .execute();
+        await engine.forget(connection, [id]);
         await connection.query
           .deleteFrom('approvals')
           .where('subjectType', '=', 'purchaseOrder')
@@ -1375,7 +1416,7 @@ export function createProcurementService(deps: {
     // lifecycle's effects once the transaction commits.
     async submit(id, approverId, context, conditions) {
       // Asked before the transaction opens: who holds which permission set
-      // is read outside SQLite's one connection (设置 → 流程 → 采购,
+      // is read outside SQLite's one connection (设置 → 基本设置,
       // 2026-10-19).
       if (
         approverId &&
@@ -1394,67 +1435,117 @@ export function createProcurementService(deps: {
           'Ask someone else to approve your own request',
           'SELF_APPROVAL',
         );
-      return mutate(id, conditions, async (connection, order) => {
-        // The approval asks for the amount the lines make now.
-        await recomputeTotals(connection, id);
-        // Who it asks, and who asks: what the approver is told. The guard
-        // checks the owner and that there are lines.
-        await move(connection, order, 'submit', context, {
-          approverIds: approverId ? [approverId] : [],
-          requestedById: context.actorId,
-        });
-        const refreshed = (await findRaw(id, connection)) ?? order;
-        // Every purchase order is approved by the person its submitter
-        // names; there is no switch to skip it (removed 2026-09-27). It
-        // writes the event for this act.
-        await approvals.request(
-          {
-            subjectType: 'purchaseOrder',
-            subjectId: id,
-            title: requestTitle(order.orderNo, order.description),
-            amount: Number(refreshed.estimatedTotal ?? 0),
-            approverId,
+      const asked = await load(id, conditions);
+      const title = requestTitle(asked.orderNo, asked.description);
+      const approvalId = crypto.randomUUID();
+      return through(
+        id,
+        conditions,
+        {
+          action: 'submit',
+          request: {
+            approvalId,
+            title,
+            amount: Number(asked.estimatedTotal ?? 0),
+            approverId: approverId ?? '',
           },
-          context,
-          connection,
-        );
-      });
+        },
+        context,
+        async (connection, order) => {
+          // The approval asks for the amount the lines make now.
+          await recomputeTotals(connection, id);
+          // Who it asks, and who asks: what the approver is told. The guard
+          // checks the owner and that there are lines.
+          await move(connection, order, 'submit', context, {
+            approverIds: approverId ? [approverId] : [],
+            requestedById: context.actorId,
+          });
+          const refreshed = (await findRaw(id, connection)) ?? order;
+          // Every purchase order is approved by the person its submitter
+          // names; there is no switch to skip it (removed 2026-09-27). It
+          // writes the event for this act.
+          await approvals.request(
+            {
+              id: approvalId,
+              subjectType: 'purchaseOrder',
+              subjectId: id,
+              title,
+              amount: Number(refreshed.estimatedTotal ?? 0),
+              approverId,
+            },
+            context,
+            connection,
+          );
+        },
+      );
     },
 
     withdraw: (id, context, conditions) =>
-      mutate(id, conditions, async (connection, order) => {
-        await move(connection, order, 'withdraw', context);
-        await approvals.withdraw('purchaseOrder', id, context, connection);
-      }),
+      through(
+        id,
+        conditions,
+        { action: 'withdrawn' },
+        context,
+        async (connection, order) => {
+          await move(connection, order, 'withdraw', context);
+          await approvals.withdraw('purchaseOrder', id, context, connection);
+        },
+      ),
+
+    async terminateApproval(connection, id, context) {
+      const order = await findRaw(id, connection);
+      if (!order) throw new RecordNotFoundError('purchaseOrders', id);
+      // The transition is its owner's; the log says who ended the approval.
+      await move(
+        connection,
+        order,
+        'withdraw',
+        context,
+        {},
+        null,
+        {},
+        asText(order.ownerId) ?? asText(order.createdById),
+      );
+      await approvals.terminate('purchaseOrder', id, context, connection);
+    },
 
     decide: (id, decision, comment, context, conditions) =>
-      mutate(id, conditions, async (connection, order) => {
-        const pending = (
-          await approvals.forSubject('purchaseOrder', id, connection)
-        ).find((approval) => approval.status === 'pending');
-        await move(
-          connection,
-          order,
-          decision === 'approved' ? 'approve' : 'reject',
-          context,
-          // The owner hears the decision, in the approver's own words.
-          {
-            comment: comment ?? '',
-            ownerId: asText(order.ownerId) ?? null,
-            decidedById: context.actorId,
-          },
-        );
-        // The guard refuses an order with no request open.
-        if (!pending)
-          throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
-        await approvals.decide(
-          String(pending.id),
-          decision,
-          comment,
-          context,
-          connection,
-        );
-      }),
+      through(
+        id,
+        conditions,
+        {
+          action: decision,
+          ...(comment ? { comment } : {}),
+        },
+        context,
+        async (connection, order) => {
+          const pending = (
+            await approvals.forSubject('purchaseOrder', id, connection)
+          ).find((approval) => approval.status === 'pending');
+          await move(
+            connection,
+            order,
+            decision === 'approved' ? 'approve' : 'reject',
+            context,
+            // The owner hears the decision, in the approver's own words.
+            {
+              comment: comment ?? '',
+              ownerId: asText(order.ownerId) ?? null,
+              decidedById: context.actorId,
+            },
+          );
+          // The guard refuses an order with no request open.
+          if (!pending)
+            throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
+          await approvals.decide(
+            String(pending.id),
+            decision,
+            comment,
+            context,
+            connection,
+          );
+        },
+      ),
 
     markOrdered: (id, input, context, conditions) =>
       mutate(id, conditions, async (connection, order) => {
@@ -1535,13 +1626,13 @@ export function createProcurementService(deps: {
         await settleWithin(connection, id, order, context);
       }),
 
-    cancel: (id, reason, context, conditions) =>
-      mutate(id, conditions, async (connection, order) => {
-        if (!reason.trim())
-          throw new ValidationError('A reason is required', 'reason');
-        // From which steps, and who — the people the order went through —
-        // is the transition's (server/lifecycles/purchase-orders.ts).
-        await move(
+    async cancel(id, reason, context, conditions) {
+      if (!reason.trim())
+        throw new ValidationError('A reason is required', 'reason');
+      // From which steps, and who — the people the order went through —
+      // is the transition's (server/lifecycles/purchase-orders.ts).
+      const cancelIn = (connection: DatabaseConnection, order: Row) =>
+        move(
           connection,
           order,
           'cancel',
@@ -1550,9 +1641,28 @@ export function createProcurementService(deps: {
           `Cancelled: ${reason}`,
           { reason },
         );
+      // Waiting for a decision, the approval ends with the order.
+      if ((await load(id, conditions)).status === 'pendingApproval')
+        return through(
+          id,
+          conditions,
+          { action: 'cancelled', comment: reason },
+          context,
+          async (connection, order) => {
+            await cancelIn(connection, order);
+            await approvals.cancelForPurchaseOrder(id, context, connection);
+          },
+        );
+      return mutate(id, conditions, async (connection, order) => {
+        // Submitted since it was read: that approval would be left open.
         if (order.status === 'pendingApproval')
-          await approvals.cancelForPurchaseOrder(id, context, connection);
-      }),
+          throw new BusinessRuleError(
+            'The order was submitted meanwhile; reload it and try again',
+            'CONFLICT',
+          );
+        await cancelIn(connection, order);
+      });
+    },
 
     async receipts(id) {
       return (

@@ -29,6 +29,7 @@ import type { AuditService, CountInput } from './audits.js';
 import type { CommentService } from './comments.js';
 import { unrestricted } from './authz-filter.js';
 import { asText, decodeRow, type Row } from './collection-query.js';
+import type { ApprovalEnginePort } from './approval-engine.js';
 import type {
   DisposalInput,
   DisposalService,
@@ -1186,6 +1187,7 @@ export function createDemoService(dependencies: {
   repairs: RepairService;
   audits: AuditService;
   disposals: DisposalService;
+  approvalEngine: ApprovalEnginePort;
   /** The deployment's default locale; demo names follow it where they read as prose. */
   locale?: () => string;
   /**
@@ -7503,6 +7505,10 @@ export function createDemoService(dependencies: {
             });
         };
         await seedConversations();
+        // The demo's approvals count in 审批管理 as any other does, dated as
+        // they are here. One that cannot have its document is no reason to
+        // undo the import: the next start tries again.
+        await dependencies.approvalEngine.adoptExisting().catch(() => []);
 
         return await this.status();
       } catch (error) {
@@ -7693,6 +7699,9 @@ export function createDemoService(dependencies: {
           .where('sourceType', '=', 'demo')
           .execute();
         if (allIds.length > 0) {
+          await inBatches(allIds, (part) =>
+            dependencies.approvalEngine.forget(connection, part),
+          );
           for (const dependent of DEPENDENTS)
             await inBatches(allIds, (part) =>
               connection.query
@@ -7785,6 +7794,9 @@ export function createDemoService(dependencies: {
               .where('id', '=', disposalId)
               .executeTakeFirst<{ status: string }>();
             if (left.length === 0 && disposal?.status === 'draft') {
+              await dependencies.approvalEngine.forget(connection, [
+                disposalId,
+              ]);
               for (const dependent of DEPENDENTS)
                 await connection.query
                   .deleteFrom(dependent.table)

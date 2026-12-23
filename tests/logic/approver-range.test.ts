@@ -24,7 +24,7 @@ import {
   type TestDatabase,
 } from '../support/test-database.js';
 
-// 设置 → 流程's approver ranges (2026-10-18, purchase orders 2026-10-19): whom
+// 设置 → 基本设置's approver ranges (2026-10-18, purchase orders 2026-10-19): whom
 // a submitter may ask to approve, kept as a lifecycle parameter per kind of
 // request. It narrows the people
 // who hold disposal approval and never widens them; saving it is versioned,

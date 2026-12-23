@@ -1,0 +1,13 @@
+{
+  "approval.name": "报废审批",
+  "approval.description": "报废单由提交人选择的审批人审批，通过后才能执行报废。",
+  "node.approver": "审批人",
+  "field.number": "报废单号",
+  "field.title": "申请",
+  "field.amount": "金额",
+  "field.approver": "审批人",
+  "hook.submitted.title": "提交单据",
+  "hook.submitted.description": "审批发起后，单据进入审批中。",
+  "hook.settled.title": "更新单据",
+  "hook.settled.description": "单据按审批结果更新状态。"
+}

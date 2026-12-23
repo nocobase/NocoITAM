@@ -4,7 +4,7 @@ import type { AdminResource } from './index.js';
 const adminEsES: AdminResource = {
   pages: {
     itamSettings:
-      'Configuración: General, MDM, Flujos, Recepción desde albaranes, Datos de demostración; Guía de negocio',
+      'Configuración: General, MDM, Recepción desde albaranes, Datos de demostración; Guía de negocio',
   },
   authz: {
     collections: {

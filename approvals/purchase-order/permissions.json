@@ -1,0 +1,24 @@
+{
+  "fields": {
+    "number": {
+      "start": "req",
+      "resubmit": "read",
+      "approver": "read"
+    },
+    "title": {
+      "start": "req",
+      "resubmit": "read",
+      "approver": "read"
+    },
+    "amount": {
+      "start": "edit",
+      "resubmit": "read",
+      "approver": "read"
+    },
+    "approver": {
+      "start": "req",
+      "resubmit": "read",
+      "approver": "read"
+    }
+  }
+}

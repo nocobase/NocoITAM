@@ -1,5 +1,7 @@
 import { defineCliPlugin, type AppCliPlugin } from '@nocobase/app-cli';
 
+import { approvalCheckExtension } from './approval-check.js';
+
 /**
  * Application change (ITAM): this application's own build step, declared the
  * way a plugin declares one because `nocobase build` offers no other
@@ -12,7 +14,7 @@ import { defineCliPlugin, type AppCliPlugin } from '@nocobase/app-cli';
  * rather than a `devCommands` entry here, so nothing in this file reaches
  * for the server code.
  */
-const itam: AppCliPlugin = defineCliPlugin({
+const plugin: AppCliPlugin = defineCliPlugin({
   packageName: '@itam/itam',
   description: 'ITAM build steps.',
   buildHooks: {
@@ -24,5 +26,10 @@ const itam: AppCliPlugin = defineCliPlugin({
     ],
   },
 });
+
+// The approvals plugin's offline commands read it off the registration list.
+const itam: AppCliPlugin & {
+  readonly approvalCheckExtension: typeof approvalCheckExtension;
+} = { ...plugin, approvalCheckExtension };
 
 export default itam;

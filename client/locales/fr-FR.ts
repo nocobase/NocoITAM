@@ -1827,6 +1827,8 @@ const frFR: AppResource = {
     approve: 'Approuver',
     reject: 'Rejeter',
     comment: 'Commentaire',
+    commentHint: 'Facultatif ; obligatoire pour rejeter',
+    commentRequired: 'Saisissez un commentaire pour rejeter',
     markOrdered: 'Marquer comme commandé',
     cancel: 'Annuler la commande',
     editLines: 'Modifier les lignes',
@@ -2569,6 +2571,7 @@ const frFR: AppResource = {
       'Nothing to sign for': 'Rien à signer',
       'Only an unregistered item is registered':
         'Seul un élément non enregistré peut être enregistré',
+      'Enter a comment to reject': 'Saisissez un commentaire pour rejeter',
       'Only the requester can withdraw': 'Seul le demandeur peut retirer',
       'Order cannot be edited in this status':
         'La commande ne peut pas être modifiée dans ce statut',
@@ -2785,35 +2788,10 @@ const frFR: AppResource = {
         gone: 'Plus rapportés',
       },
     },
-    flows: {
-      title: 'Processus',
-      description:
-        'Chaque étape d’un bon de commande, d’une réparation, d’un inventaire, d’une mise au rebut et d’un appareil, du début à la fin, et à qui un demandeur peut soumettre pour approbation',
-      procurement: 'Achats',
-      repairs: 'Réparations',
-      audits: 'Inventaires',
-      disposals: 'Mises au rebut',
-      devices: 'Appareils',
-      diagram: 'Diagramme',
-      devicesOmitted: {
-        title:
-          'Pour rester lisible, le diagramme ne montre que les chemins principaux ; ces transitions ne sont pas dessinées :',
-        markLost:
-          'Déclarer perdu : un appareil en service, en prêt, en stock ou retiré du service peut être déclaré perdu, et revient en stock une fois retrouvé.',
-        markPendingDisposal:
-          'Passer en attente de mise au rebut : lorsqu’une mise au rebut est approuvée, ou qu’une réparation se termine avec l’appareil envoyé en attente de mise au rebut, il y passe depuis tout statut sauf mis au rebut.',
-        return:
-          'Une restitution peut aussi envoyer directement l’appareil en réparation, en attente de mise au rebut ou hors service au lieu du stock.',
-        correct:
-          'Corriger le statut : avec un motif, tout statut sauf mis au rebut peut être corrigé en en stock, en service, en prêt, en réparation, retiré du service ou perdu.',
-        unchanged:
-          'Réserver, annuler une réservation et transférer conservent le statut.',
-      },
-      diagramHint:
-        'Le processus est défini par le système et ne peut qu’être consulté ici ; qui peut effectuer chaque étape est également imposé par lui.',
-      approvers: 'Qui peut approuver',
-      approversHint:
-        'Un demandeur choisit l’approbateur parmi ces rôles et personnes ; l’un d’eux suffit. Si aucun n’est choisi, toute personne habilitée à approuver peut être choisie. Une modification s’applique aux demandes créées ensuite ; les demandes existantes, brouillons compris, gardent le périmètre de leur création.',
+    approvers: {
+      purchases: 'Qui peut approuver les achats',
+      disposals: 'Qui peut approuver les mises au rebut',
+      hint: 'Un demandeur choisit l’approbateur parmi ces rôles et personnes ; l’un d’eux suffit. Si aucun n’est choisi, toute personne habilitée à approuver peut être choisie. Une modification s’applique aux demandes créées ensuite ; les demandes existantes, brouillons compris, gardent le périmètre de leur création.',
       byRole: 'Rôles',
       byPerson: 'Personnes',
       choose: 'Choisir…',
@@ -2826,7 +2804,7 @@ const frFR: AppResource = {
       conflict:
         'Quelqu’un d’autre a modifié ce paramètre entre-temps et la dernière version est chargée. Vos modifications sont conservées ; enregistrez à nouveau pour la remplacer.',
       noApprovers:
-        'Personne ne peut être choisi comme approbateur, la soumission est donc impossible pour l’instant. Demandez à un administrateur de vérifier les approbateurs sous Paramètres système → Paramètres métier → Processus, ou l’approbation dans les jeux de permissions.',
+        'Personne ne peut être choisi comme approbateur, la soumission est donc impossible pour l’instant. Demandez à un administrateur de vérifier les approbateurs sous Paramètres système → Paramètres métier → Général, ou l’approbation dans les jeux de permissions.',
     },
     receiptAgent: {
       title: 'Réception d’après les bons de livraison',

@@ -4,7 +4,7 @@ import type { AdminResource } from './index.js';
 
 const adminZhTW: AdminResource = {
   pages: {
-    itamSettings: '設定：一般、MDM、流程、依送貨單入庫、示範資料；業務指引',
+    itamSettings: '設定：一般、MDM、依送貨單入庫、示範資料；業務指引',
   },
   authz: {
     collections: {

@@ -37,7 +37,7 @@ const graph = {
 };
 
 /**
- * 设置 → 流程 lays its diagrams out in a worker (2026-12-18). A worker
+ * A page of several diagrams lays them out in a worker (2026-12-18). A worker
  * whose script never loads must not leave the diagram waiting: the layout
  * finishes on the main thread, and later ones do not try the worker again.
  */

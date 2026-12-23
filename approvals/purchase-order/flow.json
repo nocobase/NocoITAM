@@ -1,0 +1,26 @@
+{
+  "start": {
+    "allUsers": true,
+    "draft": false
+  },
+  "settings": {
+    "withdraw": "beforeEnd"
+  },
+  "nodes": [
+    {
+      "key": "approver",
+      "type": "approve",
+      "name": "node.approver",
+      "assignee": {
+        "type": "itam.chosenApprover",
+        "params": {
+          "field": "approver"
+        }
+      },
+      "actions": {
+        "rejectNeedsComment": true,
+        "return": false
+      }
+    }
+  ]
+}

@@ -1830,6 +1830,8 @@ const esES: AppResource = {
     approve: 'Aprobar',
     reject: 'Rechazar',
     comment: 'Comentario',
+    commentHint: 'Opcional; obligatorio para rechazar',
+    commentRequired: 'Escribe un comentario para rechazar',
     markOrdered: 'Marcar como pedida',
     cancel: 'Cancelar la orden',
     editLines: 'Editar las líneas',
@@ -2576,6 +2578,7 @@ const esES: AppResource = {
       'Nothing to sign for': 'No hay nada que firmar',
       'Only an unregistered item is registered':
         'Solo se registra un elemento no registrado',
+      'Enter a comment to reject': 'Escribe un comentario para rechazar',
       'Only the requester can withdraw': 'Solo el solicitante puede retirarla',
       'Order cannot be edited in this status':
         'La orden no se puede editar en este estado',
@@ -2790,35 +2793,10 @@ const esES: AppResource = {
         gone: 'Ya no informados',
       },
     },
-    flows: {
-      title: 'Flujos',
-      description:
-        'Cada paso de una orden de compra, una reparación, un inventario, una baja y un dispositivo de principio a fin, y a quién puede pedir aprobación quien envía',
-      procurement: 'Compras',
-      repairs: 'Reparaciones',
-      audits: 'Inventarios',
-      disposals: 'Bajas',
-      devices: 'Dispositivos',
-      diagram: 'Diagrama de flujo',
-      devicesOmitted: {
-        title:
-          'Para que el diagrama se lea bien solo dibuja los caminos principales; estos movimientos no se dibujan:',
-        markLost:
-          'Marcar como perdido: un dispositivo en uso, prestado, en existencias o retirado se puede marcar como perdido, y vuelve a existencias cuando se encuentra.',
-        markPendingDisposal:
-          'Pasar a pendiente de baja: cuando se aprueba una baja, o una reparación termina con el dispositivo enviado a pendiente de baja, pasa a ese estado desde cualquier estado salvo dado de baja.',
-        return:
-          'Una devolución también puede enviar el dispositivo directamente a reparación, a pendiente de baja o a retirado en lugar de a existencias.',
-        correct:
-          'Corregir el estado: con un motivo, cualquier estado salvo dado de baja se puede corregir a en existencias, en uso, prestado, en reparación, retirado o perdido.',
-        unchanged:
-          'Reservar, cancelar una reserva y transferir mantienen el estado.',
-      },
-      diagramHint:
-        'El flujo lo define el sistema y aquí solo se puede consultar; el sistema también impone quién puede dar cada paso.',
-      approvers: 'Quién puede aprobar',
-      approversHint:
-        'Quien envía elige el aprobador entre estos roles y personas; basta con uno cualquiera. Si no se elige ninguno, se puede elegir a cualquiera que pueda aprobar. Un cambio se aplica a las solicitudes creadas después; las existentes, borradores incluidos, conservan el alcance con el que se crearon.',
+    approvers: {
+      purchases: 'Quién puede aprobar las compras',
+      disposals: 'Quién puede aprobar las bajas',
+      hint: 'Quien envía elige el aprobador entre estos roles y personas; basta con uno cualquiera. Si no se elige ninguno, se puede elegir a cualquiera que pueda aprobar. Un cambio se aplica a las solicitudes creadas después; las existentes, borradores incluidos, conservan el alcance con el que se crearon.',
       byRole: 'Roles',
       byPerson: 'Personas',
       choose: 'Elegir…',
@@ -2831,7 +2809,7 @@ const esES: AppResource = {
       conflict:
         'Otra persona ha cambiado esta configuración mientras tanto y se ha cargado la última versión. Sus cambios se conservan; guarde de nuevo para sustituirla.',
       noApprovers:
-        'No se puede elegir a nadie como aprobador, por lo que por ahora no se puede enviar. Pida a un administrador que revise los aprobadores en Configuración del sistema → Ajustes del negocio → Flujos, o el permiso de aprobación en los conjuntos de permisos.',
+        'No se puede elegir a nadie como aprobador, por lo que por ahora no se puede enviar. Pida a un administrador que revise los aprobadores en Configuración del sistema → Ajustes del negocio → General, o el permiso de aprobación en los conjuntos de permisos.',
     },
     receiptAgent: {
       title: 'Recepción desde albaranes',

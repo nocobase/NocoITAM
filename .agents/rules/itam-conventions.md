@@ -43,7 +43,7 @@ menu entry opening the first settings page the viewer may open, a settings
 menu by category on every settings page, and a module of several views as
 tabs (`SettingsModulePage`). ITAM adds one category, 业务配置 (first, in
 `client/routes.ts`), holding 业务设置, ITAM's configuration pages
-as one module's tabs (基本设置, 提醒阈值, 编号规则, MDM, 流程, in
+as one module's tabs (基本设置, 提醒阈值, 编号规则, MDM, in
 `client/pages/itam/settings/`), and, on a Demo Mode deployment only, 演示数据
 (`client/lib/itam/demo-routes.ts`). The rest is the plugins' own pages:
 账号与权限 the Users plugin's and the Authorization plugin's roles and
@@ -69,17 +69,6 @@ the shell keeps what a reader may never use out of it:
 - The assistant's dock (`ai/assistant-dock-slot.tsx`) decides before it
   mounts: on the pages it is hidden on and on a phone it neither loads nor
   asks for the assistant's status.
-- 设置 → 流程 draws its charts from layouts generated ahead of time
-  (2026-12-19), one JSON file per language in
-  `client/pages/itam/settings/flow-layouts/`, which the page reads before
-  drawing (`flow-layouts.ts`, `FlowDiagram`'s `layouts`). ELK's worker
-  (1.6 MB) loads only for a chart a file does not hold.
-  `tests/components/flow-layouts.test.tsx` renders every chart in every
-  language and compares the files; after a lifecycle or one of its labels
-  changes, run it with `-u` and commit the files. Elsewhere ELK lays a
-  diagram out in a Web Worker (`flow-layout.ts`); where no worker starts,
-  or a started one fails, the bundled ELK runs on the main thread instead,
-  and a failed worker is not reused.
 - The shell imports nothing about a domain's fields (2026-12-19):
   `record-view.ts` writes its table of record routes out (checked against
   the domains' modules by `tests/logic/record-view.test.ts`), the global

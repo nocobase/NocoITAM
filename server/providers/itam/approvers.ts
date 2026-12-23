@@ -37,7 +37,7 @@ import {
 
 /**
  * Who holds what, as the pickers offer people (moved out of the users route
- * 2026-10-18, so the services and 设置 → 流程 read the same answer): the
+ * 2026-10-18, so the services and 设置 → 基本设置 read the same answer): the
  * accounts a permission set of this application is assigned to, the ones
  * holding one business operation, and — for a request that is approved, a
  * purchase order or a disposal — the ones its approver range lets a
@@ -132,7 +132,7 @@ export interface ApproverDirectory {
     subject: ApprovalSubject,
     recordId?: string,
   ): Promise<readonly ReviewerSelection[]>;
-  /** 设置 → 流程: the approver range, and what it offers now. */
+  /** 设置 → 基本设置: the approver range, and what it offers now. */
   approverRangeView(subject: ApprovalSubject): Promise<ApproverRangeView>;
   /**
    * A new version of the range, made from the version the page showed
@@ -523,7 +523,7 @@ const DEFAULT_APPROVER_SET = 'itam-asset-manager';
  * 2026-10-19 for purchase orders): the IT Asset Manager set — the one this
  * application's seeds give both approvals to — saved as each range's first
  * version when the application starts and nobody has saved one, so
- * 设置 → 流程 opens with it ticked. Done at start rather than in a seed,
+ * 设置 → 基本设置 opens with it ticked. Done at start rather than in a seed,
  * which may not use the parameter store's database manager. A range already
  * saved, or a deployment without that set, is left alone; the lifecycles'
  * own default stays everyone who may approve.

@@ -1,0 +1,22 @@
+{
+  "fields": [
+    {
+      "name": "number",
+      "type": "string"
+    },
+    {
+      "name": "title",
+      "type": "string"
+    },
+    {
+      "name": "amount",
+      "type": "decimal"
+    },
+    {
+      "name": "approver",
+      "type": "belongsTo",
+      "interface": "user",
+      "target": "users"
+    }
+  ]
+}

@@ -182,7 +182,7 @@ async function workerEngine(): Promise<LayoutEngine> {
  * ELK, laying graphs out in a Web Worker.
  *
  * Application change (ITAM, 2026-12-18): the bundled ELK (1.4 MB) ran on the
- * main thread, and laying out the five lifecycles of 设置 → 流程 blocked the
+ * main thread, and laying out five lifecycles on one page blocked the
  * page for most of a second. Now the page loads only ELK's small API and the
  * layout runs in the worker; where no worker can start, or the one started
  * fails, the bundled ELK runs on the main thread as before.

@@ -91,6 +91,6 @@ it('opens master data and domain records, and nothing else', () => {
     path: 'itam/stock',
     i18n: 'consumables',
   });
-  expect(recordTarget('/settings/flows')).toBeUndefined();
+  expect(recordTarget('/settings/mdm')).toBeUndefined();
   expect(recordTarget('/devices')).toBeUndefined();
 });

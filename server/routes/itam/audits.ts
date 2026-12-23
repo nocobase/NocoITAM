@@ -3,7 +3,6 @@ import {
   defineApiRoutes,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
-import { lifecycleDescriptionView } from '@nocobase/lifecycle';
 import { Hono } from 'hono';
 
 import { historyServiceToken } from '../../providers/itam/history.js';
@@ -11,8 +10,6 @@ import {
   auditServiceToken,
   AUDIT_RESULTS,
 } from '../../providers/itam/audits.js';
-import { AUDIT_TASK_LIFECYCLE } from '../../lifecycles/audit-tasks.js';
-import { lifecycleRuntimeToken } from '../../providers/itam/lifecycles.js';
 import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
 import {
   scopeSchema,
@@ -23,13 +20,7 @@ import {
   cancelInput,
 } from './audits-schemas.js';
 import { createCrudRoutes } from './crud-routes.js';
-import {
-  OPT_OUT,
-  errorResponse,
-  itamAccess,
-  itamApi,
-  readJsonObject,
-} from './http.js';
+import { errorResponse, itamAccess, itamApi, readJsonObject } from './http.js';
 
 const docs = itamApi('ITAM stocktakes');
 
@@ -38,7 +29,6 @@ export const auditRoutes: AppApiRouteContribution<Application> =
     const router = new Hono();
     const audits = app.container.resolve(auditServiceToken);
     const history = app.container.resolve(historyServiceToken);
-    const lifecycles = app.container.resolve(lifecycleRuntimeToken);
 
     const routes = createCrudRoutes({
       collection: 'auditTasks',
@@ -57,29 +47,6 @@ export const auditRoutes: AppApiRouteContribution<Application> =
       updateSchema: taskSchema.partial(),
       middleware: itamAccess(app.container),
       before: (routes, { decide, operationContext, operation }) => {
-        // 设置 → 流程 → 盘点 (2026-10-19): the lifecycle as its flowchart
-        // draws it, from source; nothing about any one stocktake.
-        routes.get(
-          '/lifecycle',
-          docs.closedRead({
-            summary: 'Describe the stocktake lifecycle',
-            operationId: 'getStocktakeLifecycle',
-            optOut: OPT_OUT.lifecycle,
-          }),
-          async (context) => {
-            try {
-              await decide(context, 'read');
-              return context.json({
-                data: lifecycleDescriptionView(
-                  lifecycles,
-                  AUDIT_TASK_LIFECYCLE,
-                ),
-              });
-            } catch (error) {
-              return errorResponse(context, error);
-            }
-          },
-        );
         // A POST that only reads: how many devices a scope would list,
         // asked while a stocktake is being created.
         routes.post(

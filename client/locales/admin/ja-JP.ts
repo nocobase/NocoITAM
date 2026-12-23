@@ -3,8 +3,7 @@ import type { AdminResource } from './index.js';
 /** The settings pages' copy in Japanese; `./index.ts` holds the English and Chinese. */
 const adminJaJP: AdminResource = {
   pages: {
-    itamSettings:
-      '設定：一般、MDM、フロー、納品書からの入荷、デモデータ；業務ガイド',
+    itamSettings: '設定：一般、MDM、納品書からの入荷、デモデータ；業務ガイド',
   },
   authz: {
     collections: {

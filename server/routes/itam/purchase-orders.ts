@@ -22,12 +22,9 @@ import {
   LINE_ITEM_TYPES,
   PO_REASONS,
 } from '../../providers/itam/procurement.js';
-import { lifecycleDescriptionView } from '@nocobase/lifecycle';
 
-import { PURCHASE_ORDER_LIFECYCLE } from '../../lifecycles/purchase-orders.js';
 import { approverDirectoryToken } from '../../providers/itam/approvers.js';
 import { ITAM_SETTINGS_RESOURCE } from '../../providers/itam/collections.js';
-import { lifecycleRuntimeToken } from '../../providers/itam/lifecycles.js';
 import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
 import { createCrudRoutes } from './crud-routes.js';
 import { listWithMine } from './mine-view.js';
@@ -242,7 +239,6 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
     const procurement = app.container.resolve(procurementServiceToken);
     const approvals = app.container.resolve(approvalServiceToken);
     const history = app.container.resolve(historyServiceToken);
-    const lifecycles = app.container.resolve(lifecycleRuntimeToken);
     const approverDirectory = app.container.resolve(approverDirectoryToken);
     const approverRangeSchema = z.object({
       anyone: z.boolean(),
@@ -294,31 +290,6 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
       updateSchema: orderSchema.partial(),
       middleware: itamAccess(app.container),
       before: (routes, { decide, operationContext, operation }) => {
-        // 设置 → 流程 → 采购 (2026-10-19): the lifecycle as its flowchart
-        // draws it, from source, and whom a submitter may ask to approve —
-        // read by anybody who may read orders, changed under the settings'
-        // own grant.
-        routes.get(
-          '/lifecycle',
-          docs.closedRead({
-            summary: 'Describe the purchase order lifecycle',
-            operationId: 'getPurchaseOrderLifecycle',
-            optOut: OPT_OUT.lifecycle,
-          }),
-          async (context) => {
-            try {
-              await decide(context, 'read');
-              return context.json({
-                data: lifecycleDescriptionView(
-                  lifecycles,
-                  PURCHASE_ORDER_LIFECYCLE,
-                ),
-              });
-            } catch (error) {
-              return errorResponse(context, error);
-            }
-          },
-        );
         routes.get(
           '/lifecycle/approvers',
           docs.closedRead({

@@ -360,7 +360,6 @@ describe('ITAM settings', () => {
         'itam-settings-reminders',
         'itam-settings-numbering',
         'itam-settings-mdm',
-        'itam-settings-flows',
         'itam-settings-guidance',
       ].map((name) => {
         const route = find(resolved, name);
@@ -371,10 +370,9 @@ describe('ITAM settings', () => {
       ['/settings/reminders', ITAM_SETTINGS],
       ['/settings/numbering', ITAM_SETTINGS],
       ['/settings/mdm', ITAM_SETTINGS],
-      ['/settings/flows', ITAM_SETTINGS],
       ['/settings/guidance', ITAM_SETTINGS],
     ]);
-    for (const path of ['/settings/itam', '/settings/flows'])
+    for (const path of ['/settings/itam', '/settings/mdm'])
       expect(selectedNavigationId(resolved, path)).toBe(
         routeKey(buildRouteNavigation(resolved, new Set()).at(-1)!.route),
       );

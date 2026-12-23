@@ -1,4 +1,5 @@
 import {
+  hide,
   item,
   remaining,
   type AppMenuConfig,
@@ -49,7 +50,9 @@ import {
 // that held it alone flattened away (the owner's choice). The rest as the
 // routes declare them. The Agents plugin's conversation list stays out of the
 // menu, reached from the header's assistant button, and the in-app plugin's
-// inbox is left to the header's bell.
+// inbox is left to the header's bell. The approvals plugin's own center is
+// left out too: a purchase order or a disposal is submitted and decided on its
+// own page, and what waits for a person is in 待决定.
 export const appMenu: AppMenuConfig | undefined = [
   item('workbench'),
   item('decisions'),
@@ -57,6 +60,7 @@ export const appMenu: AppMenuConfig | undefined = [
   item('operations-group', { defaultOpen: true }),
   item('master-data', { defaultOpen: false }),
   item('ai-group', { flatten: true }),
+  hide('@nocobase/app-plugin-approvals:approvals'),
   remaining(),
 ];
 

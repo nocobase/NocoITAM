@@ -1818,6 +1818,8 @@ const idID: AppResource = {
     approve: 'Setujui',
     reject: 'Tolak',
     comment: 'Komentar',
+    commentHint: 'Opsional; wajib diisi saat menolak',
+    commentRequired: 'Isi komentar untuk menolak',
     markOrdered: 'Tandai sudah dipesan',
     cancel: 'Batalkan pesanan',
     editLines: 'Ubah baris',
@@ -2554,6 +2556,7 @@ const idID: AppResource = {
       'Nothing to sign for': 'Tidak ada yang perlu ditandatangani',
       'Only an unregistered item is registered':
         'Hanya item tak terdaftar yang dapat didaftarkan',
+      'Enter a comment to reject': 'Isi komentar untuk menolak',
       'Only the requester can withdraw': 'Hanya pengaju yang dapat menarik',
       'Order cannot be edited in this status':
         'Pesanan tidak dapat diubah pada status ini',
@@ -2765,35 +2768,10 @@ const idID: AppResource = {
         gone: 'Tidak dilaporkan lagi',
       },
     },
-    flows: {
-      title: 'Alur',
-      description:
-        'Setiap langkah pesanan pembelian, perbaikan, stock opname, penghapusan, dan perangkat dari awal hingga akhir, serta kepada siapa pengaju dapat meminta persetujuan',
-      procurement: 'Pengadaan',
-      repairs: 'Perbaikan',
-      audits: 'Stock opname',
-      disposals: 'Penghapusan',
-      devices: 'Perangkat',
-      diagram: 'Diagram alur',
-      devicesOmitted: {
-        title:
-          'Agar diagram mudah dibaca, hanya jalur utama yang digambar; perpindahan berikut tidak digambar:',
-        markLost:
-          'Tandai hilang: perangkat yang digunakan, dipinjamkan, di stok, atau dipensiunkan dapat ditandai hilang, dan kembali ke stok saat ditemukan.',
-        markPendingDisposal:
-          'Jadikan menunggu penghapusan: saat penghapusan disetujui, atau perbaikan berakhir dengan perangkat dikirim ke menunggu penghapusan, perangkat berpindah ke sana dari status apa pun kecuali dihapus.',
-        return:
-          'Pengembalian juga dapat langsung mengirim perangkat ke perbaikan, menunggu penghapusan, atau pensiun, alih-alih ke stok.',
-        correct:
-          'Koreksi status: dengan alasan, status apa pun kecuali dihapus dapat dikoreksi menjadi di stok, digunakan, dipinjamkan, dalam perbaikan, dipensiunkan, atau hilang.',
-        unchanged:
-          'Pencadangan, pembatalan pencadangan, dan pemindahtanganan tidak mengubah status.',
-      },
-      diagramHint:
-        'Alur ditentukan oleh sistem dan hanya dapat dilihat di sini; siapa yang boleh menjalankan setiap langkah juga ditegakkan oleh sistem.',
-      approvers: 'Siapa yang boleh menyetujui',
-      approversHint:
-        'Pengaju memilih penyetuju dari peran dan orang ini; salah satunya sudah cukup. Jika tidak ada yang dipilih, siapa pun yang berwenang menyetujui dapat dipilih. Perubahan berlaku untuk permintaan yang dibuat sesudahnya; permintaan yang sudah ada, termasuk draf, tetap memakai cakupan saat dibuat.',
+    approvers: {
+      purchases: 'Siapa yang boleh menyetujui pengadaan',
+      disposals: 'Siapa yang boleh menyetujui penghapusan',
+      hint: 'Pengaju memilih penyetuju dari peran dan orang ini; salah satunya sudah cukup. Jika tidak ada yang dipilih, siapa pun yang berwenang menyetujui dapat dipilih. Perubahan berlaku untuk permintaan yang dibuat sesudahnya; permintaan yang sudah ada, termasuk draf, tetap memakai cakupan saat dibuat.',
       byRole: 'Peran',
       byPerson: 'Orang',
       choose: 'Pilih…',
@@ -2806,7 +2784,7 @@ const idID: AppResource = {
       conflict:
         'Orang lain mengubah pengaturan ini sementara itu dan versi terbaru telah dimuat. Perubahan Anda tetap ada; simpan lagi untuk menggantinya.',
       noApprovers:
-        'Tidak ada yang dapat dipilih sebagai penyetuju, sehingga untuk sementara tidak dapat diajukan. Minta administrator memeriksa penyetuju di Pengaturan sistem → Pengaturan bisnis → Alur, atau wewenang persetujuan di set izin.',
+        'Tidak ada yang dapat dipilih sebagai penyetuju, sehingga untuk sementara tidak dapat diajukan. Minta administrator memeriksa penyetuju di Pengaturan sistem → Pengaturan bisnis → Umum, atau wewenang persetujuan di set izin.',
     },
     receiptAgent: {
       title: 'Penerimaan dari surat jalan',

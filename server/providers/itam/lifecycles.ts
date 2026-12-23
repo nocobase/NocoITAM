@@ -92,7 +92,7 @@ export function createItamLifecycleRuntime(dependencies: {
         ),
       notifier,
     }),
-    // 设置 → 流程 → 报废's approver range, frozen into each disposal's
+    // 设置 → 基本设置's approver range, frozen into each disposal's
     // snapshot when it is created (2026-11-23; read live before).
     parameterConfiguration: {
       store: lifecycleParameterStore(database),
@@ -117,7 +117,7 @@ export function createItamLifecycleRuntime(dependencies: {
         notifier,
       };
     },
-    // 设置 → 流程 → 采购's approver range, frozen into each order's snapshot
+    // 设置 → 基本设置's approver range, frozen into each order's snapshot
     // when it is created, as above.
     parameterConfiguration: {
       store: lifecycleParameterStore(database),

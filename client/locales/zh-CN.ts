@@ -474,10 +474,10 @@ const zhCN: AppResource = {
       approvalRequested: '等待审批',
       approvalRequestedOf: '等待 {{target}} 审批',
       approvalWithdrawn: '已撤回，回到草稿',
-      approvalApproved: '已批准',
-      approvalApprovedWithComment: '已批准，审批意见：{{comment}}',
-      approvalRejected: '已拒绝',
-      approvalRejectedWithComment: '已拒绝，审批意见：{{comment}}',
+      approvalApproved: '已通过',
+      approvalApprovedWithComment: '已通过，审批意见：{{comment}}',
+      approvalRejected: '已驳回',
+      approvalRejectedWithComment: '已驳回，审批意见：{{comment}}',
       linesChanged_one: '{{count}} 条明细',
       linesChanged_other: '{{count}} 条明细',
       // Kept for rows written while a line change after approval was
@@ -866,8 +866,8 @@ const zhCN: AppResource = {
     poStatus: {
       draft: '草稿',
       pendingApproval: '审批中',
-      approved: '已批准',
-      rejected: '已拒绝',
+      approved: '已通过',
+      rejected: '已驳回',
       ordered: '已下单',
       partiallyReceived: '部分到货',
       completed: '已完成',
@@ -884,8 +884,8 @@ const zhCN: AppResource = {
     },
     approvalStatus: {
       pending: '审批中',
-      approved: '已批准',
-      rejected: '已拒绝',
+      approved: '已通过',
+      rejected: '已驳回',
       withdrawn: '已撤回',
     },
     requestAssetType: {
@@ -961,8 +961,8 @@ const zhCN: AppResource = {
     disposalStatus: {
       draft: '草稿',
       pendingApproval: '审批中',
-      approved: '已批准',
-      rejected: '已拒绝',
+      approved: '已通过',
+      rejected: '已驳回',
       executed: '已执行',
     },
     dataWipe: {
@@ -1699,8 +1699,8 @@ const zhCN: AppResource = {
       $create: '创建',
       submit: '提交审批',
       withdraw: '撤回',
-      approve: '批准',
-      reject: '拒绝',
+      approve: '同意',
+      reject: '驳回',
       order: '下单',
       receivePartly: '部分到货',
       complete: '全部到货',
@@ -1754,10 +1754,12 @@ const zhCN: AppResource = {
     selectProduct: '请选择软件产品…',
     withdraw: '撤回',
     decide: '审批',
-    decideDescription: '批准或拒绝该申请',
-    approve: '批准',
-    reject: '拒绝',
+    decideDescription: '同意或驳回该申请',
+    approve: '同意',
+    reject: '驳回',
     comment: '审批意见',
+    commentHint: '选填；驳回时必填',
+    commentRequired: '驳回时请填写审批意见',
     markOrdered: '标记已下单',
     cancel: '取消',
     editLines: '编辑明细',
@@ -2413,6 +2415,7 @@ const zhCN: AppResource = {
       'No pending approval': '没有待处理的审批',
       'Nothing to sign for': '没有需要签收的内容',
       'Only an unregistered item is registered': '只有未登记的明细才能登记',
+      'Enter a comment to reject': '驳回时请填写审批意见',
       'Only the requester can withdraw': '只有提交人可以撤回',
       'Order cannot be edited in this status': '当前状态不能编辑采购单',
       'Quantity is below what was received': '数量低于已到货数量',
@@ -2607,32 +2610,10 @@ const zhCN: AppResource = {
     // 设置 → 报废流程 (2026-10-18).
     // 设置 → 流程 (2026-10-19; 报废流程 from 2026-10-18). 谁可以审批 is
     // worded as NocoCRM's.
-    flows: {
-      title: '流程',
-      description:
-        '采购单、维修单、盘点任务、报废单和设备从开始到结束的每一步，以及提交审批时可以选谁审批',
-      procurement: '采购',
-      repairs: '维修',
-      audits: '盘点',
-      disposals: '报废',
-      devices: '设备',
-      diagram: '流程图',
-      devicesOmitted: {
-        title: '为便于阅读，图中只画了主要流程，以下操作未画出：',
-        markLost:
-          '标记丢失：使用中、借出中、库存中、已停用的设备都可以标记丢失，找回后可恢复为库存中。',
-        markPendingDisposal:
-          '转待报废：报废单获批，或维修结束时选择转待报废，设备从除已报废外的任何状态转为待报废。',
-        return: '归还时也可以直接送修、转待报废或停用，而不回库存。',
-        correct:
-          '修正状态：除已报废外，任何状态都可以填写原因后更正为库存中、使用中、借出中、维修中、已停用或已丢失。',
-        unchanged: '预留、取消预留、调拨不改变状态。',
-      },
-      diagramHint:
-        '流程由系统定义，这里只能查看；每一步谁能操作也由系统强制执行。',
-      approvers: '谁可以审批',
-      approversHint:
-        '申请人从这些角色和人员中选择审批人，满足其中一项即可；都不选时，所有有审批权限的人都可选。修改只影响之后新建的申请；已建的申请（包括草稿）沿用创建时的范围。',
+    approvers: {
+      purchases: '谁可以审批采购',
+      disposals: '谁可以审批报废',
+      hint: '申请人从这些角色和人员中选择审批人，满足其中一项即可；都不选时，所有有审批权限的人都可选。修改只影响之后新建的申请；已建的申请（包括草稿）沿用创建时的范围。',
       byRole: '角色',
       byPerson: '人员',
       choose: '请选择…',
@@ -2645,7 +2626,7 @@ const zhCN: AppResource = {
       conflict:
         '其他人刚改过这项设置，已载入最新版本。你的修改还在，确认后再保存一次。',
       noApprovers:
-        '没有可选的审批人，暂时无法提交审批。请联系管理员检查「系统设置 → 业务设置 → 流程」中的可选审批人，或权限集里的审批权限。',
+        '没有可选的审批人，暂时无法提交审批。请联系管理员检查「系统设置 → 业务设置 → 基本设置」中的可选审批人，或权限集里的审批权限。',
     },
     receiptAgent: {
       title: '按送货单入库',
@@ -2916,7 +2897,7 @@ const zhCN: AppResource = {
     submitNeedsDevices: '先添加报废设备才能提交审批',
     withdraw: '撤回',
     execute: '执行报废',
-    decideDescription: '批准后清单内设备转待报废，并自动回收其上的席位与组件',
+    decideDescription: '同意后清单内设备转待报废，并自动回收其上的席位与组件',
     executeDescription: '设备将转为已报废并永久只读',
     triage: {
       ask: '报废诊断',
@@ -2952,8 +2933,8 @@ const zhCN: AppResource = {
       $create: '创建',
       submit: '提交审批',
       withdraw: '撤回',
-      approve: '批准',
-      reject: '拒绝',
+      approve: '同意',
+      reject: '驳回',
       execute: '执行报废',
     },
   },
@@ -3484,9 +3465,9 @@ const zhCN: AppResource = {
     ask: '审阅',
     askAgain: '重新审阅',
     recommendation: {
-      approve: '建议批准',
-      conditional: '建议有条件批准',
-      reject: '建议拒绝',
+      approve: '建议同意',
+      conditional: '建议有条件同意',
+      reject: '建议驳回',
       needMore: '建议补充材料',
     },
     asked: '要的是什么',
@@ -3498,8 +3479,8 @@ const zhCN: AppResource = {
     risks: '风险',
     missing: '要补充的',
     comment: '审批意见',
-    approve: '批准',
-    reject: '拒绝',
+    approve: '同意',
+    reject: '驳回',
     dismiss: '忽略',
     redo: '修改',
     redoPlaceholder: '说说要改什么，比如「只采购 3 台」',
@@ -3513,8 +3494,8 @@ const zhCN: AppResource = {
       failed: '审阅没有完成。',
     },
     decided: {
-      approved: '已按审阅批准',
-      rejected: '已按审阅拒绝',
+      approved: '已按审阅同意',
+      rejected: '已按审阅驳回',
     },
     dismissed: '已忽略这次审阅',
     superseded: '已在别处处理',
@@ -3642,7 +3623,7 @@ const zhCN: AppResource = {
     approvalReview: {
       name: '审批助手',
       description:
-        '采购单、报废单提交审批后，替审批人看清要什么、花多少钱、库存或闲置能否顶上、以前怎么批的，给出批准、有条件批准、拒绝或补充材料的建议，并起草审批意见。',
+        '采购单、报废单提交审批后，替审批人看清要什么、花多少钱、库存或闲置能否顶上、以前怎么批的，给出同意、有条件同意、驳回或补充材料的建议，并起草审批意见。',
       triggers: {
         submitted: {
           title: '提交审批',
@@ -3765,7 +3746,7 @@ const zhCN: AppResource = {
       disposed: {
         device: 'SH-PR-002',
         what: '报废，交给回收商',
-        by: '孙强批准 · 报废单 DP-000005',
+        by: '孙强同意 · 报废单 DP-000005',
       },
       counted: {
         device: '盘点',

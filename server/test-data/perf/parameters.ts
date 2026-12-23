@@ -71,6 +71,10 @@ export function parameters(
       'The baseline registers no agent subject to run an agent on.',
     '/api/settings/agents/runAgents':
       'The baseline registers no agent subject to run an agent on.',
+    '@nocobase/app-plugin-approvals:approvals-document':
+      'The baseline writes its requests as history, with no approval document.',
+    '@nocobase/app-plugin-approvals:approvals-admin-item':
+      'The baseline writes its requests as history, with no approval document.',
     '/api/apiKeys/scopeRecords':
       'The ITAM device scope references main.devices, which the API key record picker cannot resolve.',
     '/api/agents/skills/{skillId}/versions/{version}/file':
@@ -183,6 +187,11 @@ export function parameters(
     ) {
       missing[path] =
         'ITAM exposes operation resources but no selectable collection in the rule record picker.';
+      continue;
+    }
+    if (path.startsWith('/api/approvalFlows')) {
+      missing[path] =
+        'The baseline writes its requests as history, with no approval document, and measures none of the approval editor.';
       continue;
     }
     const values: Record<string, string> = { ...params };

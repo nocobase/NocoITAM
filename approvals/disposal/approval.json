@@ -1,0 +1,7 @@
+{
+  "name": "approval.name",
+  "description": "approval.description",
+  "title": "{{title}}",
+  "refKey": "{{number}}",
+  "summary": ["title", "amount"]
+}

@@ -4,7 +4,7 @@ import type { AdminResource } from './index.js';
 const adminFrFR: AdminResource = {
   pages: {
     itamSettings:
-      'Paramètres : général, MDM, processus, réception d’après les bons de livraison, données de démonstration ; repères métier',
+      'Paramètres : général, MDM, réception d’après les bons de livraison, données de démonstration ; repères métier',
   },
   authz: {
     collections: {

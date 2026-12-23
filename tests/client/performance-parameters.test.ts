@@ -22,7 +22,7 @@ it('binds dynamic pages by registered route ID and explains unavailable paramete
     for (const [, name] of (route.path ?? '').matchAll(/:(\w+)/g)) {
       if (
         name === 'id'
-          ? !routeBindings[route.id]?.id
+          ? !routeBindings[route.id]?.id && !missing[route.id]
           : !Object.hasOwn(params, name) && !missing[name]
       )
         unbound.push(route.id + ' ' + name);

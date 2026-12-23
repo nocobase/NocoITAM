@@ -83,7 +83,11 @@ it('offers the recommended decision alone and sends the comment as edited', () =
   render(<ApprovalReviewCard run={run()} />);
   expect(screen.getByText('review.recommendation.reject')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'review.approve' })).toBeNull();
-  fireEvent.change(screen.getByDisplayValue('Use the stock first.'), {
+  // 驳回 without a reason is not offered.
+  const comment = screen.getByDisplayValue('Use the stock first.');
+  fireEvent.change(comment, { target: { value: ' ' } });
+  expect(screen.getByRole('button', { name: 'review.reject' })).toBeDisabled();
+  fireEvent.change(comment, {
     target: { value: 'Take DE-000012 instead.' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'review.reject' }));

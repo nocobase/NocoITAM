@@ -1838,6 +1838,8 @@ const deDE: AppResource = {
     approve: 'Freigeben',
     reject: 'Ablehnen',
     comment: 'Kommentar',
+    commentHint: 'Optional; beim Ablehnen erforderlich',
+    commentRequired: 'Geben Sie zum Ablehnen einen Kommentar ein',
     markOrdered: 'Als bestellt markieren',
     cancel: 'Bestellung stornieren',
     editLines: 'Positionen bearbeiten',
@@ -2574,6 +2576,7 @@ const deDE: AppResource = {
       'Nothing to sign for': 'Nichts zu unterschreiben',
       'Only an unregistered item is registered':
         'Nur eine nicht erfasste Position kann erfasst werden',
+      'Enter a comment to reject': 'Geben Sie zum Ablehnen einen Kommentar ein',
       'Only the requester can withdraw':
         'Nur die anfragende Person kann zurückziehen',
       'Order cannot be edited in this status':
@@ -2790,35 +2793,10 @@ const deDE: AppResource = {
         gone: 'Nicht mehr gemeldet',
       },
     },
-    flows: {
-      title: 'Abläufe',
-      description:
-        'Jeder Schritt einer Bestellung, einer Reparatur, einer Inventur, einer Aussonderung und eines Geräts von Anfang bis Ende, und wen Einreichende um Freigabe bitten dürfen',
-      procurement: 'Einkauf',
-      repairs: 'Reparaturen',
-      audits: 'Inventuren',
-      disposals: 'Aussonderungen',
-      devices: 'Geräte',
-      diagram: 'Ablaufdiagramm',
-      devicesOmitted: {
-        title:
-          'Damit das Diagramm lesbar bleibt, zeigt es nur die Hauptpfade; diese Übergänge sind nicht eingezeichnet:',
-        markLost:
-          'Als verloren melden: Ein Gerät in Nutzung, verliehen, auf Lager oder stillgelegt kann als verloren gemeldet werden und geht nach dem Auffinden zurück ins Lager.',
-        markPendingDisposal:
-          'Zur Aussonderung vormerken: Wird eine Aussonderung freigegeben oder endet eine Reparatur mit Vormerkung zur Aussonderung, geht das Gerät aus jedem Status außer „Ausgesondert“ dorthin.',
-        return:
-          'Eine Rücknahme kann das Gerät statt ins Lager auch direkt in Reparatur, zur Aussonderung oder in die Stilllegung schicken.',
-        correct:
-          'Status korrigieren: Mit Begründung kann jeder Status außer „Ausgesondert“ auf „Auf Lager“, „In Nutzung“, „Verliehen“, „In Reparatur“, „Stillgelegt“ oder „Verloren“ korrigiert werden.',
-        unchanged:
-          'Reservieren, Reservierung aufheben und Übertragen behalten den Status bei.',
-      },
-      diagramHint:
-        'Der Ablauf ist vom System festgelegt und kann hier nur angesehen werden; wer welchen Schritt ausführen darf, setzt das System ebenfalls durch.',
-      approvers: 'Wer freigeben darf',
-      approversHint:
-        'Einreichende wählen die freigebende Person aus diesen Rollen und Personen; eine genügt. Ist niemand gewählt, kann jede freigabeberechtigte Person gewählt werden. Eine Änderung gilt für danach erstellte Anfragen; bestehende Anfragen, auch Entwürfe, behalten den Bereich, mit dem sie erstellt wurden.',
+    approvers: {
+      purchases: 'Wer Einkäufe freigeben darf',
+      disposals: 'Wer Aussonderungen freigeben darf',
+      hint: 'Einreichende wählen die freigebende Person aus diesen Rollen und Personen; eine genügt. Ist niemand gewählt, kann jede freigabeberechtigte Person gewählt werden. Eine Änderung gilt für danach erstellte Anfragen; bestehende Anfragen, auch Entwürfe, behalten den Bereich, mit dem sie erstellt wurden.',
       byRole: 'Rollen',
       byPerson: 'Personen',
       choose: 'Auswählen…',
@@ -2831,7 +2809,7 @@ const deDE: AppResource = {
       conflict:
         'Jemand anderes hat diese Einstellung inzwischen geändert, die neueste Version wurde geladen. Ihre Änderungen bleiben erhalten; speichern Sie erneut, um sie zu ersetzen.',
       noApprovers:
-        'Niemand kann als freigebende Person gewählt werden, daher kann derzeit nichts eingereicht werden. Bitten Sie eine Administration, die Freigebenden unter Systemeinstellungen → Geschäftseinstellungen → Abläufe oder die Freigabe in den Berechtigungssätzen zu prüfen.',
+        'Niemand kann als freigebende Person gewählt werden, daher kann derzeit nichts eingereicht werden. Bitten Sie eine Administration, die Freigebenden unter Systemeinstellungen → Geschäftseinstellungen → Allgemein oder die Freigabe in den Berechtigungssätzen zu prüfen.',
     },
     receiptAgent: {
       title: 'Wareneingang per Lieferschein',

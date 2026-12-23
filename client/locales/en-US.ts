@@ -1864,6 +1864,8 @@ const messages = {
     approve: 'Approve',
     reject: 'Reject',
     comment: 'Comment',
+    commentHint: 'Optional; required to reject',
+    commentRequired: 'Enter a comment to reject',
     markOrdered: 'Mark as ordered',
     cancel: 'Cancel order',
     editLines: 'Edit lines',
@@ -2586,6 +2588,7 @@ const messages = {
       'Nothing to sign for': 'Nothing to sign for',
       'Only an unregistered item is registered':
         'Only an unregistered item is registered',
+      'Enter a comment to reject': 'Enter a comment to reject',
       'Only the requester can withdraw': 'Only the requester can withdraw',
       'Order cannot be edited in this status':
         'Order cannot be edited in this status',
@@ -2797,35 +2800,10 @@ const messages = {
     // Settings → Disposal flow (2026-10-18).
     // Settings → Flows (2026-10-19; Disposal flow from 2026-10-18). Who may
     // approve is worded as NocoCRM's.
-    flows: {
-      title: 'Flows',
-      description:
-        'Every step of a purchase order, a repair, a stocktake, a disposal and a device from start to end, and whom a submitter may ask to approve',
-      procurement: 'Purchases',
-      repairs: 'Repairs',
-      audits: 'Stocktakes',
-      disposals: 'Disposals',
-      devices: 'Devices',
-      diagram: 'Flowchart',
-      devicesOmitted: {
-        title:
-          'To keep the chart readable it draws the main paths only; these moves are not drawn:',
-        markLost:
-          'Mark lost: a device in use, on loan, in stock or retired can be marked lost, and goes back to stock when found.',
-        markPendingDisposal:
-          'To pending disposal: when a disposal is approved, or a repair ends with the device sent to pending disposal, it goes there from any status but disposed.',
-        return:
-          'A return can also send the device straight to repair, pending disposal or retirement instead of stock.',
-        correct:
-          'Correct status: with a reason, any status but disposed can be corrected to in stock, in use, on loan, in repair, retired or lost.',
-        unchanged:
-          'Reserving, cancelling a reservation and transferring keep the status.',
-      },
-      diagramHint:
-        'The flow is defined by the system and can only be viewed here; who may take each step is enforced by it too.',
-      approvers: 'Who may approve',
-      approversHint:
-        'A submitter chooses the approver from these roles and people; any one of them is enough. With none chosen, anyone who may approve can be chosen. A change applies to requests created afterwards; existing requests, drafts included, keep the range they were created with.',
+    approvers: {
+      purchases: 'Who may approve purchases',
+      disposals: 'Who may approve disposals',
+      hint: 'A submitter chooses the approver from these roles and people; any one of them is enough. With none chosen, anyone who may approve can be chosen. A change applies to requests created afterwards; existing requests, drafts included, keep the range they were created with.',
       byRole: 'Roles',
       byPerson: 'People',
       choose: 'Choose…',
@@ -2838,7 +2816,7 @@ const messages = {
       conflict:
         'Someone else changed this setting meanwhile and the latest version is loaded. Your changes are kept; save again to replace it.',
       noApprovers:
-        'Nobody can be chosen as the approver, so it cannot be submitted for now. Ask an administrator to check the approvers under System settings → Business settings → Flows, or the approval in the permission sets.',
+        'Nobody can be chosen as the approver, so it cannot be submitted for now. Ask an administrator to check the approvers under System settings → Business settings → General, or the approval in the permission sets.',
     },
     receiptAgent: {
       title: 'Receiving from delivery notes',

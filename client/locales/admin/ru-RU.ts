@@ -4,7 +4,7 @@ import type { AdminResource } from './index.js';
 const adminRuRU: AdminResource = {
   pages: {
     itamSettings:
-      'Настройки: общие, MDM, процессы, приёмка по накладным, демо-данные; бизнес-руководство',
+      'Настройки: общие, MDM, приёмка по накладным, демо-данные; бизнес-руководство',
   },
   authz: {
     collections: {
