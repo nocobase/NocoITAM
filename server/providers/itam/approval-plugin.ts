@@ -649,16 +649,16 @@ async function refuse(
   });
 }
 
-/** Registers what the flows in `approvals/` call; released on shutdown. */
-export function registerItamApprovals(container: ServiceContainer): () => void {
-  if (!container.has(approvalFunctionsToken)) return () => undefined;
-  // ITAM tells the approver and the requester itself, with a link to the
-  // record (the lifecycles' effects), so the plugin sends none.
-  if (container.has(approvalExtensionsToken))
-    container.resolve(approvalExtensionsToken).noticeResolver = () => ({
-      channels: [],
-      byChannel: {},
-    });
+/**
+ * Registers the function the flows in `approvals/` call. It belongs in a
+ * provider's `register()`: since Approvals 3.0.0-beta.2 the build checks the
+ * hooks against the functions registered by then, without booting anything
+ * (2026-12-23).
+ */
+export function registerItamApprovalFunctions(
+  container: ServiceContainer,
+): void {
+  if (!container.has(approvalFunctionsToken)) return;
   container.resolve(approvalFunctionsToken).register(
     defineApprovalFunction({
       name: 'itam.settleApproval',
@@ -715,6 +715,18 @@ export function registerItamApprovals(container: ServiceContainer): () => void {
       },
     }),
   );
+}
+
+/** Registers how the flows in `approvals/` find the approver; released on shutdown. */
+export function registerItamApprovals(container: ServiceContainer): () => void {
+  if (!container.has(approvalFunctionsToken)) return () => undefined;
+  // ITAM tells the approver and the requester itself, with a link to the
+  // record (the lifecycles' effects), so the plugin sends none.
+  if (container.has(approvalExtensionsToken))
+    container.resolve(approvalExtensionsToken).noticeResolver = () => ({
+      channels: [],
+      byChannel: {},
+    });
   return container.resolve(userScopeServiceToken).register({
     key: CHOSEN_APPROVER,
     title: 'The approver the submitter chose',

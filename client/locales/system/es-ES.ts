@@ -294,6 +294,9 @@ const systemEsES: SystemResource = {
   'auth.foundation': 'Base de NocoBase',
   'auth.foundationDescription':
     'Datos, control de acceso y gobernanza fiables.',
+  'auth.extensible': 'Extensible',
+  'auth.extensibleDescription':
+    'Personalice con configuración, puntos de extensión, plugins o tomando el control de partes del código.',
   'auth.marketingFooter': 'Libertad arriba. Confianza abajo.',
   'status.loading': 'Cargando',
   'status.refreshing': 'Actualizando',
@@ -305,7 +308,6 @@ const systemEsES: SystemResource = {
   'status.retryFailedDescription':
     'Sigue sin poder cargarse. Volver a cargar toda la página puede ayudar; es posible que se pierdan los cambios no guardados de esta página.',
   'navigation.brandHome': 'Inicio de NocoBase',
-  'navigation.brandApps': 'Aplicaciones de NocoBase',
   'routeOverlay.close': 'Cerrar',
   'routeOverlay.discardTitle': '¿Descartar los cambios?',
   'routeOverlay.discardDescription':
@@ -349,7 +351,10 @@ const systemEsES: SystemResource = {
     capabilitiesTitle: 'Capacidades integradas',
     capabilitiesDescription:
       'Su agente las usa directamente en lugar de construirlas desde cero. Abra una para obtener una indicación que puede editar y copiar.',
-
+    capabilitiesDescriptionWithNotEnabled:
+      'Estas funciones vienen con la aplicación y su agente las reutiliza al desarrollar. Las marcadas como No activada están preinstaladas: abra una para ver cómo activarla.',
+    notEnabled: 'No activada',
+    notEnabledLabel: '{{title}}, no activada. Ver cómo activarla',
     prompt: {
       copy: 'Copiar',
       copiedShort: 'Copiado',
@@ -373,6 +378,11 @@ const systemEsES: SystemResource = {
         title: 'Flujos de trabajo',
         description:
           'Haga avanzar los registros de negocio por etapas, con esperas, tiempos de espera, reintentos y un historial de quién hizo qué.',
+      },
+      approvals: {
+        title: 'Aprobaciones',
+        description:
+          'Envía y gestiona aprobaciones, consulta sus registros y administra flujos con versiones.',
       },
       scheduler: {
         title: 'Tareas programadas',
@@ -442,6 +452,7 @@ const systemEsES: SystemResource = {
   },
   actions: {
     close: 'Cerrar',
+    done: 'Listo',
     save: 'Guardar',
     cancel: 'Cancelar',
     confirm: 'Confirmar',
@@ -483,7 +494,7 @@ const systemEsES: SystemResource = {
     sort: 'Ordenar',
     sortBy: 'Ordenar por',
     filters: 'Filtros',
-    filtersApplied: 'Filtros · {{count}}',
+    filtersApplied: 'Filtros ({{count}})',
     selectPage: 'Seleccionar todo en esta página',
     hideColumn: 'Ocultar',
     view: 'Vista',

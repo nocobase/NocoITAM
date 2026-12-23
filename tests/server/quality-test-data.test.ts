@@ -735,12 +735,17 @@ test('enforces the quality manifest for each identity and operation', async ({
       grants.filter((g) => !/^[\w:.-]+\/\w+(\.(related|all))?$/.test(g)),
     ).toEqual([]);
   // The administrator holds every action the document declares, but the one
-  // only a run holds, so each has a positive control.
+  // only a run holds and Demo Mode's, whose resources exist only on a Demo
+  // Mode deployment (3.0.0-beta.3), so each has a positive control.
   const documented = [
     ...new Set(operations.map((op) => op.action).filter(Boolean)),
   ] as string[];
   expect(
-    documented.filter((a) => !identity('administrator').grants.includes(a)),
+    documented.filter(
+      (a) =>
+        !a.startsWith('demoMode.') &&
+        !identity('administrator').grants.includes(a),
+    ),
   ).toEqual(['agents.runs/self']);
   // The framework's actions the grants name are what the API does.
   for (const [key, path, allowed] of [

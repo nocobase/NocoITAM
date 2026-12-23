@@ -9,6 +9,7 @@ import {
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -36,6 +37,10 @@ import {
   SessionProvider,
   sessionHttpMiddleware,
 } from '@nocobase/app-server/session';
+import {
+  runAppMigrations,
+  type AppDatabaseConfig,
+} from '@nocobase/app-server/database';
 import { createAppPaths } from '@nocobase/app-server/config';
 import {
   type AppIdentityConfig,
@@ -104,6 +109,7 @@ import { RESTRICTION_RULES_SETTINGS } from '@nocobase/app-plugin-authz-restricti
 
 import { createServer as createEmbeddedServer } from '../../server/embedded.ts';
 import { createStandaloneRuntimeScope } from '@nocobase/app-server/node';
+import appRuntime from '../../server/runtime.ts';
 import { runtimeWithoutPlugins } from '../helpers/reduced-runtime.js';
 import serverPlugins from '../../server/plugins.ts';
 import {
@@ -164,6 +170,8 @@ const ruleSettings = [
 async function checkEjectedRuleAccess(
   container: ServiceContainer,
   headers: { cookie: string } | { 'x-api-key': string },
+  // Whether a key follows its owner. One that does not holds none of these actions.
+  follows = false,
 ) {
   const isKey = 'x-api-key' in headers;
   for (const id of ruleSettings) {
@@ -196,10 +204,11 @@ async function checkEjectedRuleAccess(
         method,
         headers: { origin: 'http://localhost', ...headers },
       });
-      // The editor has View and Edit only. Keys cannot use any of the four actions.
-      const allowed = !isKey && (method === 'GET' || method === 'PATCH');
+      // The editor has View and Edit only. A key following its administrator takes every action.
+      const allowed = isKey ? follows : method === 'GET' || method === 'PATCH';
       expect(response.status).toBe(allowed ? 204 : 403);
-      if (isKey) expect(await response.json()).toContain('KEY_HUMAN_ONLY');
+      if (isKey && !allowed)
+        expect(await response.json()).toContain('KEY_SCOPE');
     }
   }
 }
@@ -317,6 +326,7 @@ describe('app server', () => {
 
       await createEmbeddedServer(
         await createEmbeddedTestScope({
+          reuseSchema: true,
           id: 'provider-lifecycle-app',
           basePath: '/provider-lifecycle-app',
         }),
@@ -341,6 +351,7 @@ describe('app server', () => {
   it('creates embedded apps from a scope', async () => {
     const app = await createEmbeddedServer(
       await createEmbeddedTestScope({
+        reuseSchema: true,
         id: 'app-template-default',
         basePath: '/embedded-app-template-default',
       }),
@@ -541,6 +552,7 @@ describe('app server', () => {
     const app = await createEmbeddedServer(
       await createEmbeddedTestScope(
         {
+          reuseSchema: true,
           id: 'app-template-default',
           basePath: '/embedded-app-template-default',
         },
@@ -571,6 +583,7 @@ describe('app server', () => {
 
     const app = await createEmbeddedServer(
       await createEmbeddedTestScope({
+        reuseSchema: true,
         id: 'app-template-default',
         basePath: '/app-template-default',
         clientDir: root,
@@ -781,7 +794,11 @@ describe('app server', () => {
 
   it('serves Users and API Keys with the application authentication and permissions', async () => {
     const app = trackCloseable(
-      await createInstalledStandaloneServer({ viteDevUrl: false }),
+      await createInstalledStandaloneServer({
+        viteDevUrl: false,
+        // The key below follows its administrator, which the key rules refuse by default.
+        config: { apiKeys: { allowSameAsMe: true } },
+      }),
     );
     const baseUrl = `http://localhost${app.application.publicBasePath}`;
     const anonymous = await requestApp(app, `${baseUrl}/api/users`);
@@ -826,8 +843,8 @@ describe('app server', () => {
     );
     expect(authenticated.status).toBe(200);
     const { container } = app.application;
-    const checkRuleAccess = async (secret: string) => {
-      await checkEjectedRuleAccess(container, { 'x-api-key': secret });
+    const checkRuleAccess = async (secret: string, follows = false) => {
+      await checkEjectedRuleAccess(container, { 'x-api-key': secret }, follows);
       for (const kind of [
         'defaultAccess',
         'sharingRules',
@@ -850,15 +867,15 @@ describe('app server', () => {
           });
           const removed =
             kind === 'defaultAccess' && suffix.startsWith('/subjects');
-          expect(response.status).toBe(removed ? 404 : 403);
+          if (removed) expect(response.status).toBe(404);
+          else if (follows) expect(response.status).not.toBe(403);
+          else expect(response.status).toBe(403);
         }
       }
     };
-    await checkRuleAccess(key.key);
-    // Following the administrator grants neither key management nor other session-only operations.
+    await checkRuleAccess(key.key, true);
+    // Following the administrator grants no session-only operation.
     for (const [method, path] of [
-      ['GET', 'authentication/settings'],
-      ['GET', 'apiKeys/grantable'],
       ['POST', 'webPush/subscriptions'],
       ['PATCH', 'webPush/subscriptions/missing'],
       ['POST', 'webPush/subscriptions/missing/test'],
@@ -870,11 +887,11 @@ describe('app server', () => {
       });
       expect({ path, status: denied.status }).toEqual({ path, status: 403 });
     }
-    // A key that follows its administrator has no explicit directory grant.
+    // A key that follows its administrator reads the directory as they do.
     const keyUsers = await requestApp(app, `${baseUrl}/api/users`, {
       headers: { 'x-api-key': key.key },
     });
-    expect(keyUsers.status).toBe(403);
+    expect(keyUsers.status).toBe(200);
 
     const {
       data: [admin],
@@ -947,7 +964,10 @@ describe('app server', () => {
       expect(
         (
           await requestKey(path, [
-            { resource: directory, actions: [{ action: 'resetPassword' }] },
+            {
+              resource: { type: 'page', id: 'settings.users' },
+              actions: [{ action: 'access' }],
+            },
           ])
         ).status,
       ).toBe(400);
@@ -1672,7 +1692,10 @@ function createTestConfig(
 }
 
 async function createEmbeddedTestScope(
-  options: Omit<AppScope, 'registerDisposer'>,
+  {
+    reuseSchema,
+    ...options
+  }: Omit<AppScope, 'registerDisposer'> & { reuseSchema?: boolean },
   registeredDisposers: RegisteredTestDisposer[] = [],
 ): Promise<AppScope> {
   const lifecycle = createAppDisposerRegistry();
@@ -1692,7 +1715,12 @@ async function createEmbeddedTestScope(
       ...options.env,
       APP_CONFIG_FILE: options.rootDir
         ? undefined
-        : await writeRuntimeTestConfig(databaseDir, options.env),
+        : await writeRuntimeTestConfig(
+            databaseDir,
+            options.env,
+            {},
+            reuseSchema,
+          ),
     },
     paths:
       options.paths ??
@@ -1731,6 +1759,7 @@ async function createIsolatedStandaloneServer(
         databaseDir,
         options.env,
         options.config,
+        !options.env && !options.config,
       ),
     },
     paths: {
@@ -1878,6 +1907,7 @@ async function writeRuntimeTestConfig(
   directory: string,
   env: Readonly<Record<string, string | undefined>> = {},
   extra: Record<string, unknown> = {},
+  reuseSchema = false,
 ): Promise<string> {
   const config = await createTestAppConfig({
     connections: ['main'],
@@ -1914,7 +1944,53 @@ async function writeRuntimeTestConfig(
     },
   });
   testConfigs.push(config);
+  if (reuseSchema) await prepareDefaultSchema(config);
   return config.path;
+}
+
+// Routing and WebSocket cases start separate servers with identical migrations.
+// Snapshot only a closed, migrated file, before seeds, jobs or requests run.
+// Server-backed databases and custom installation cases keep normal startup.
+let defaultSchema: Buffer | undefined;
+async function prepareDefaultSchema(config: TestAppConfig): Promise<void> {
+  const connection = config.testDatabases.connectionConfig();
+  if (!('filename' in connection) || typeof connection.filename !== 'string')
+    return;
+  if (defaultSchema) {
+    writeFileSync(connection.filename, defaultSchema, { flag: 'wx' });
+    return;
+  }
+  const scope = createStandaloneRuntimeScope({
+    rootDir: path.resolve(import.meta.dirname, '../..'),
+    configPath: config.path,
+  });
+  try {
+    const app = createApp(await resolveAppRuntime(appRuntime, scope));
+    try {
+      app.registerProviders();
+      const database = app.config.get<AppDatabaseConfig>('database')!;
+      const main = database.connections.main;
+      if (
+        !main ||
+        !('filename' in main) ||
+        main.filename !== connection.filename
+      )
+        throw new Error('Expected the isolated test database.');
+      await runAppMigrations(database, {
+        connection: 'main',
+        paths: app.paths,
+        contributions: app.databaseTaskContributions,
+        runtimeConfig: app.config,
+        container: app.container,
+        database: () => app.container.resolve(databaseManagerToken),
+      });
+    } finally {
+      await app.shutdown();
+    }
+  } finally {
+    await scope.destroy();
+  }
+  defaultSchema = readFileSync(connection.filename);
 }
 
 function readRuntimeConfig(html: string): {

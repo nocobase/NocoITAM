@@ -54,7 +54,7 @@ export function AppSidebarFooter(): ReactElement | null {
     ? `${brandPartnership} · ${editionLabel}`
     : brandPartnership;
   const buildReliableSystems = t('shell.buildReliableSystems', {
-    defaultValue: 'Build reliable business systems',
+    defaultValue: 'Build with AI. Build on NocoBase.',
   });
   // Application change (ITAM, 2026-12-19): the link goes where the wording's
   // `<brand>` tag is, split here rather than by react-i18next's `Trans`,

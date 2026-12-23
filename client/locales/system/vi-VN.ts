@@ -290,6 +290,9 @@ const systemViVN: SystemResource = {
   'auth.foundation': 'Nền móng NocoBase',
   'auth.foundationDescription':
     'Dữ liệu, kiểm soát truy cập và quản trị đáng tin cậy.',
+  'auth.extensible': 'Khả năng mở rộng',
+  'auth.extensibleDescription':
+    'Tùy chỉnh qua cấu hình, điểm mở rộng, plugin hoặc tiếp quản từng phần mã nguồn.',
   'auth.marketingFooter': 'Tự do ở bên trên. Vững tin ở bên dưới.',
   'status.loading': 'Đang tải',
   'status.refreshing': 'Đang làm mới',
@@ -301,7 +304,6 @@ const systemViVN: SystemResource = {
   'status.retryFailedDescription':
     'Vẫn không thể tải. Tải lại toàn bộ trang có thể giúp ích; các thay đổi chưa lưu trên trang này có thể bị mất.',
   'navigation.brandHome': 'Trang chủ NocoBase',
-  'navigation.brandApps': 'Ứng dụng NocoBase',
   'routeOverlay.close': 'Đóng',
   'routeOverlay.discardTitle': 'Hủy các thay đổi?',
   'routeOverlay.discardDescription':
@@ -345,7 +347,10 @@ const systemViVN: SystemResource = {
     capabilitiesTitle: 'Tính năng có sẵn',
     capabilitiesDescription:
       'Tác tử của bạn dùng trực tiếp các tính năng này thay vì tự xây từ đầu. Mở một mục để lấy câu lệnh có thể sửa và sao chép.',
-
+    capabilitiesDescriptionWithNotEnabled:
+      'Các tính năng này đi kèm ứng dụng và được tác tử dùng lại khi xây dựng. Những mục ghi Chưa bật đã được cài sẵn: mở một mục để xem cách bật.',
+    notEnabled: 'Chưa bật',
+    notEnabledLabel: '{{title}}, chưa bật. Xem cách bật',
     prompt: {
       copy: 'Sao chép',
       copiedShort: 'Đã sao chép',
@@ -368,6 +373,11 @@ const systemViVN: SystemResource = {
         title: 'Quy trình',
         description:
           'Đưa hồ sơ nghiệp vụ qua các giai đoạn, có chờ đợi, hết hạn, thử lại và lịch sử ai đã làm gì.',
+      },
+      approvals: {
+        title: 'Phê duyệt',
+        description:
+          'Gửi và xử lý phê duyệt, xem hồ sơ và quản lý các quy trình có phiên bản.',
       },
       scheduler: {
         title: 'Tác vụ định kỳ',
@@ -437,6 +447,7 @@ const systemViVN: SystemResource = {
   },
   actions: {
     close: 'Đóng',
+    done: 'Xong',
     save: 'Lưu',
     cancel: 'Hủy',
     confirm: 'Xác nhận',
@@ -478,7 +489,7 @@ const systemViVN: SystemResource = {
     sort: 'Sắp xếp',
     sortBy: 'Sắp xếp theo',
     filters: 'Bộ lọc',
-    filtersApplied: 'Bộ lọc · {{count}}',
+    filtersApplied: 'Bộ lọc ({{count}})',
     selectPage: 'Chọn tất cả trên trang này',
     hideColumn: 'Ẩn',
     view: 'Hiển thị',

@@ -296,6 +296,9 @@ const systemDeDE: SystemResource = {
   'auth.foundation': 'NocoBase-Fundament',
   'auth.foundationDescription':
     'Verlässliche Daten, Zugriffskontrolle und Governance.',
+  'auth.extensible': 'Erweiterbar',
+  'auth.extensibleDescription':
+    'Über Konfiguration, Erweiterungspunkte, Plugins oder das Übernehmen einzelner Quelldateien anpassen.',
   'auth.marketingFooter': 'Oben Freiheit. Unten Verlässlichkeit.',
   'status.loading': 'Wird geladen',
   'status.refreshing': 'Wird aktualisiert',
@@ -307,7 +310,6 @@ const systemDeDE: SystemResource = {
   'status.retryFailedDescription':
     'Die Seite konnte weiterhin nicht geladen werden. Das Neuladen der ganzen Seite kann helfen; nicht gespeicherte Änderungen auf dieser Seite können verloren gehen.',
   'navigation.brandHome': 'NocoBase-Startseite',
-  'navigation.brandApps': 'NocoBase-Anwendungen',
   'routeOverlay.close': 'Schließen',
   'routeOverlay.discardTitle': 'Änderungen verwerfen?',
   'routeOverlay.discardDescription':
@@ -353,7 +355,11 @@ const systemDeDE: SystemResource = {
     capabilitiesTitle: 'Integrierte Funktionen',
     capabilitiesDescription:
       'Ihr Agent nutzt diese direkt, statt sie von Grund auf zu bauen. Öffnen Sie eine, um einen Prompt zu erhalten, den Sie bearbeiten und kopieren können.',
-
+    capabilitiesDescriptionWithNotEnabled:
+      'Diese Funktionen gehören zur Anwendung, und Ihr Agent nutzt sie beim Entwickeln. Die mit „Nicht aktiviert“ markierten sind vorinstalliert: Öffnen Sie eine, um zu sehen, wie sie aktiviert wird.',
+    notEnabled: 'Nicht aktiviert',
+    notEnabledLabel:
+      '{{title}}, nicht aktiviert. Anleitung zum Aktivieren ansehen',
     prompt: {
       copy: 'Kopieren',
       copiedShort: 'Kopiert',
@@ -377,6 +383,11 @@ const systemDeDE: SystemResource = {
         title: 'Workflows',
         description:
           'Geschäftsdatensätze durch Phasen führen, mit Warten, Zeitlimits, Wiederholungen und einem Verlauf, wer was getan hat.',
+      },
+      approvals: {
+        title: 'Genehmigungen',
+        description:
+          'Genehmigungen einreichen und bearbeiten, Vorgänge einsehen und versionierte Abläufe verwalten.',
       },
       scheduler: {
         title: 'Geplante Aufgaben',
@@ -448,6 +459,7 @@ const systemDeDE: SystemResource = {
   },
   actions: {
     close: 'Schließen',
+    done: 'Fertig',
     save: 'Speichern',
     cancel: 'Abbrechen',
     confirm: 'Bestätigen',
@@ -489,7 +501,7 @@ const systemDeDE: SystemResource = {
     sort: 'Sortieren',
     sortBy: 'Sortieren nach',
     filters: 'Filter',
-    filtersApplied: 'Filter · {{count}}',
+    filtersApplied: 'Filter ({{count}})',
     selectPage: 'Alle auf dieser Seite auswählen',
     hideColumn: 'Ausblenden',
     view: 'Ansicht',

@@ -228,6 +228,10 @@ lifecycles (`server/lifecycles/`).
   the request id it was started with. One the plugin refuses (its requester
   or decider is gone) is left out with a warning in the log; still waiting,
   it gets its document when it is decided.
+- `itam.settleApproval` is registered in the provider's `register()`, not
+  `boot()` (2026-12-23): since Approvals 3.0.0-beta.2 the build checks the
+  hooks against the functions registered by then and boots nothing. The build
+  also compiles the hooks into `dist/approvals/manifest.json`.
 - The first start opens both flows (`openItamApprovals`); a later version of a
   flow waits for an administrator under 系统设置 → 审批管理, as does reopening one
   they closed. Closed, nothing can be submitted (`APPROVAL_DISABLED`).
