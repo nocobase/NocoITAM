@@ -842,7 +842,7 @@ test('enforces attachment grants before every file repository action', async ({
   testApp,
   request,
 }) => {
-  const { manifest, login } = await qualityFixture(testApp);
+  const { login } = await qualityFixture(testApp);
   const member = await login('member');
   const support = await login('support');
   const manager = await login('manager');
@@ -889,12 +889,38 @@ test('enforces attachment grants before every file repository action', async ({
     });
   const capture = (who: typeof manager) =>
     write(who, 'purchase-orders/capture/document-text', { fileId: id });
-  const orderId = manifest.entities.purchaseOrders[0].id;
-  await testApp.database
-    .query()
-    .updateTable('purchaseOrders')
-    .set({ status: 'ordered' })
-    .where('id', '=', orderId)
+  // The manifest exercise deletes its own fixtures. Use independent
+  // records so receipt authorization is checked against an existing order.
+  const orderId = randomUUID();
+  const device = randomUUID();
+  const query = testApp.database.query();
+  const now = new Date();
+  const common = { createdAt: now, updatedAt: now, ownerId: support.user.id };
+  await query
+    .insertInto('purchaseOrders')
+    .values({
+      ...common,
+      id: orderId,
+      orderNo: 'PO-ATTACH',
+      reason: 'stockReplenishment',
+      status: 'ordered',
+    })
+    .execute();
+  await query
+    .insertInto('devices')
+    .values({
+      ...common,
+      id: device,
+      deviceNo: 'DE-ATTACH',
+      name: 'Laptop',
+      modelId: 'model-latitude-5440',
+      categoryId: 'cat-laptop',
+      manufacturerId: 'mfr-dell',
+      status: 'inStock',
+      ownership: 'owned',
+      locationId: 'loc-hq-warehouse',
+      depreciationMethod: 'none',
+    })
     .execute();
   const receive = (who: typeof manager) =>
     write(who, 'purchase-orders/' + orderId + '/receipt-runs', {
@@ -955,7 +981,7 @@ test('enforces attachment grants before every file repository action', async ({
   } = (await batch.json()) as { data: { records: { id: string }[] } };
   expect(records).toHaveLength(2);
   const [comment, picture] = records;
-  const device = manifest.entities.devices[0].id;
+
   const commentBody = {
     subjectType: 'devices',
     subjectId: device,
@@ -1027,22 +1053,14 @@ test('enforces attachment grants before every file repository action', async ({
     });
     expect((await post(member.cookie, 'findOne', byId)).status).toBe(403);
     expect(
-      (
-        await write(
-          manager,
-          'attachments/devices/' + manifest.entities.devices[0].id,
-          { fileIds: [id] },
-        )
-      ).status,
+      (await write(manager, 'attachments/devices/' + device, { fileIds: [id] }))
+        .status,
     ).toBe(400);
-    const linked = await support.fetch(
-      `/itam/attachments/devices/${manifest.entities.devices[0].id}`,
-      {
-        method: 'POST',
-        headers: { Origin: origin, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileIds: [id] }),
-      },
-    );
+    const linked = await support.fetch(`/itam/attachments/devices/${device}`, {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileIds: [id] }),
+    });
     expect(linked.status).toBe(201);
     await denied(await download(member.cookie, comment.id));
     await denied(await download(member.cookie, picture.id));
