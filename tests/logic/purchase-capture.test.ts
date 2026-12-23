@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { driveManagerToken } from '@nocobase/app-server/drive';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -258,13 +259,21 @@ describe('AI 整理 for a new purchase order', () => {
   it('lists the names a reference may take, for the reading to pick from', async () => {
     // "marketing team" was left unplaced beside 市场部 (2026-10-30).
     const database = app.container.resolve(databaseManagerToken);
-    expect(await referenceNames(database, 'vendors')).toContain(
-      'Northwind Test Supplies Ltd.',
-    );
-    expect(await referenceNames(database, 'departments')).toContain(
-      'Test Laboratory',
-    );
-    expect(await referenceNames(database, 'models')).toBeUndefined();
+    expect(
+      await referenceNames(database, 'vendors', async (name) =>
+        unrestricted(name, 'read'),
+      ),
+    ).toContain('Northwind Test Supplies Ltd.');
+    expect(
+      await referenceNames(database, 'departments', async (name) =>
+        unrestricted(name, 'read'),
+      ),
+    ).toContain('Test Laboratory');
+    expect(
+      await referenceNames(database, 'models', async (name) =>
+        unrestricted(name, 'read'),
+      ),
+    ).toBeUndefined();
   });
 
   it('fills only the fields the form sent, each by its type', async () => {

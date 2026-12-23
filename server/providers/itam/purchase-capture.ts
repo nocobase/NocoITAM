@@ -1,3 +1,4 @@
+import { matchRows, type ReadAccess } from './matching.js';
 import type { DatabaseManager } from '@nocobase/db';
 
 import type { LineItemType } from './procurement.js';
@@ -155,31 +156,58 @@ interface ModelRow {
 export async function matchPurchaseCapture(
   database: DatabaseManager,
   input: CaptureInput,
+  access: ReadAccess,
 ): Promise<PurchaseCapture> {
-  const query = database.query();
-  const [models, products] = await Promise.all([
-    query
-      .selectFrom('models')
-      .innerJoin('categories', 'categories.id', 'models.categoryId')
-      .leftJoin('manufacturers', 'manufacturers.id', 'models.manufacturerId')
-      .select([
-        'models.id as id',
-        'models.name as name',
-        'models.code as code',
-        'categories.appliesTo as appliesTo',
-        'manufacturers.name as manufacturer',
-      ])
-      .execute<ModelRow>(),
-    query
-      .selectFrom('softwareProducts')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
+  // Separate reads keep each scope on its own table and a hidden maker
+  // cannot contribute a name to the matching algorithm.
+  const [records, categories, manufacturers, products] = await Promise.all([
+    matchRows<{
+      id: string;
+      name: string;
+      categoryId: string;
+      code?: string;
+      manufacturerId?: string;
+    }>(
+      database,
+      access,
+      'models',
+      ['name', 'categoryId'],
+      ['code', 'manufacturerId'],
+    ),
+    matchRows<{ id: string; appliesTo: string }>(
+      database,
+      access,
+      'categories',
+      ['appliesTo'],
+    ),
+    matchRows<{ id: string; name: string }>(database, access, 'manufacturers', [
+      'name',
+    ]),
+    matchRows<{ id: string; name: string }>(
+      database,
+      access,
+      'softwareProducts',
+      ['name'],
+    ),
   ]);
-
+  const kinds = new Map(categories.map((row) => [row.id, row.appliesTo]));
+  const makers = new Map(manufacturers.map((row) => [row.id, row.name]));
+  const models: ModelRow[] = [];
+  for (const row of records) {
+    const appliesTo = kinds.get(row.categoryId);
+    if (appliesTo)
+      models.push({
+        ...row,
+        appliesTo,
+        code: row.code ?? null,
+        manufacturer: makers.get(row.manufacturerId ?? '') ?? null,
+      });
+  }
   const { values, unplaced } = await resolveFields(
     database,
     input.fields ?? [],
     input.values ?? {},
+    access,
   );
 
   const lines: CapturedLine[] = [];
@@ -277,32 +305,25 @@ export async function matchPurchaseCapture(
  * name the reading gives is the one record with it, never the nearest.
  * Users are the accounts that can sign in, matched by name or sign-in.
  */
+const register =
+  (collection: string) => (database: DatabaseManager, access: ReadAccess) =>
+    matchRows<{ id: string; name: string }>(database, access, collection, [
+      'name',
+    ]);
+
 const REFERENCE_REGISTERS: Readonly<
   Record<
     string,
     (
       database: DatabaseManager,
+      access: ReadAccess,
     ) => Promise<readonly { id: string; name: string; aliases?: string[] }[]>
   >
 > = {
-  vendors: (database) =>
-    database
-      .query()
-      .selectFrom('vendors')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
-  departments: (database) =>
-    database
-      .query()
-      .selectFrom('departments')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
-  locations: (database) =>
-    database
-      .query()
-      .selectFrom('locations')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
+  vendors: register('vendors'),
+  departments: register('departments'),
+  locations: register('locations'),
+  // The signed-in user directory is available to every form (itam/users).
   users: async (database) =>
     (
       await database
@@ -332,10 +353,11 @@ const REFERENCE_REGISTERS: Readonly<
 export async function referenceNames(
   database: DatabaseManager,
   reference: string,
+  access: ReadAccess,
 ): Promise<string[] | undefined> {
   const load = REFERENCE_REGISTERS[reference];
   if (!load) return undefined;
-  const names = (await load(database))
+  const names = (await load(database, access))
     .map((row) => row.name)
     .filter((name) => name !== '');
   return names.length <= REFERENCE_NAMES_LIMIT ? names : undefined;
@@ -353,6 +375,7 @@ async function resolveFields(
   database: DatabaseManager,
   fields: readonly CaptureFieldInput[],
   read: Readonly<Record<string, string | null>>,
+  access: ReadAccess,
 ): Promise<{
   values: Record<string, string>;
   unplaced: Record<string, string>;
@@ -366,7 +389,7 @@ async function resolveFields(
   const registerOf = (name: string) => {
     const load = REFERENCE_REGISTERS[name];
     if (!load) return undefined;
-    if (!registers.has(name)) registers.set(name, load(database));
+    if (!registers.has(name)) registers.set(name, load(database, access));
     return registers.get(name);
   };
   for (const field of fields.slice(0, 50)) {

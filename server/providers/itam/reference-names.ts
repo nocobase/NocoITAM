@@ -1,3 +1,5 @@
+import { compileAuthzScope, outputFields } from './authz-filter.js';
+import type { ReadAccess } from './matching.js';
 import type { DatabaseManager } from '@nocobase/db';
 
 import type { Row } from './collection-query.js';
@@ -78,6 +80,7 @@ export async function referenceNames(
   rows: readonly Row[],
   options: {
     readonly ownCollection?: string;
+    readonly read?: ReadAccess;
     readonly readable?: (collection: string) => Promise<boolean>;
   } = {},
 ): Promise<Map<string, Map<string, string>>> {
@@ -96,7 +99,24 @@ export async function referenceNames(
     if (options.readable && !(await options.readable(collection))) continue;
     // A table this deployment lacks (the account table in a test database)
     // leaves its ids as they are rather than failing the whole read.
-    const found = await lookUp(database, collection, [...ids]).catch(() => []);
+    const access =
+      options.read && collection !== 'user'
+        ? await options.read(collection)
+        : undefined;
+    if (
+      options.read &&
+      collection !== 'user' &&
+      (!access ||
+        outputFields(['id', LABEL_COLUMNS[collection] ?? 'name'], access)
+          .length !== 2)
+    )
+      continue;
+    const found = await lookUp(
+      database,
+      collection,
+      [...ids],
+      access?.scope,
+    ).catch(() => []);
     names.set(
       collection,
       new Map(
@@ -114,6 +134,7 @@ async function lookUp(
   database: DatabaseManager,
   collection: string,
   ids: string[],
+  scope: Parameters<typeof compileAuthzScope>[1] = true,
 ): Promise<{ id: string; label: unknown }[]> {
   return collection === 'user'
     ? (
@@ -131,6 +152,7 @@ async function lookUp(
     : await database
         .query()
         .selectFrom(collection)
+        .where((eb) => compileAuthzScope(eb, scope))
         .select(['id', `${LABEL_COLUMNS[collection] ?? 'name'} as label`])
         .where('id', 'in', ids)
         .execute<{ id: string; label: unknown }>();

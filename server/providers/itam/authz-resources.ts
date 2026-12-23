@@ -220,7 +220,12 @@ export async function decideWith(
   });
   const conditions = checkOf(held, resource.id, databaseActionOf(action));
   if (!conditions) return undefined;
-  return withReadableOutput(authorize, resource, conditions);
+  return withReadableOutput(
+    authorize,
+    resource,
+    conditions,
+    action === 'export',
+  );
 }
 
 /**
@@ -238,14 +243,34 @@ async function withReadableOutput(
   authorize: Authorize,
   resource: { readonly type: string; readonly id: string },
   conditions: DatabaseAuthorizationConditions,
-): Promise<DatabaseAuthorizationConditions> {
-  const output = asConditions(
+  requireRead = false,
+): Promise<DatabaseAuthorizationConditions | undefined> {
+  const read = asConditions(
     await authorize<DatabaseAuthorizationParams>({
       resource,
       action: 'read',
       params: { fields: {} },
     }),
-  )?.fieldAccess?.output;
+  );
+  // Export can only narrow the list the caller can already read.
+  if (requireRead) {
+    if (!read) return undefined;
+    const scope = conditions.scope;
+    if (scope === true) return read;
+    if (read.scope === true) return { ...read, scope };
+    return {
+      ...read,
+      scope: {
+        ...scope,
+        root: {
+          kind: 'group',
+          logic: 'and',
+          items: [scope.root, read.scope.root],
+        },
+      },
+    };
+  }
+  const output = read?.fieldAccess?.output;
   return output === undefined
     ? conditions
     : {

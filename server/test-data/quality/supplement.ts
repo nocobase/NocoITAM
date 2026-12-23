@@ -186,6 +186,7 @@ export async function createSupplement(
       [{ itemType: 'accessory', modelId: KEYBOARD, quantity, unitPrice: 90 }],
       { ...context, actorId },
       unrestricted('purchaseOrders', 'create'),
+      unrestricted('purchaseOrderLines', 'read'),
     );
     if (!row) throw new Error('Quality purchase order was not created.');
     orderNumbers[String(row.id)] = String(row.orderNo);

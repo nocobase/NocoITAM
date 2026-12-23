@@ -451,9 +451,9 @@ async function recordsFor(
   for (const field of fields.slice(0, 50)) {
     const reference = asText((field as Row | null)?.reference);
     if (!reference || records[reference]) continue;
-    if (reference !== 'users' && !(await scope.may(reference, 'read')))
-      continue;
-    const names = await referenceNames(database, reference);
+    const names = await referenceNames(database, reference, (name) =>
+      scope.may(name, 'read'),
+    );
     if (names) records[reference] = names;
   }
   return Object.keys(records).length ? records : undefined;
