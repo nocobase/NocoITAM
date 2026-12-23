@@ -1737,6 +1737,8 @@ const zhTW: AppResource = {
     approve: '核准',
     reject: '駁回',
     comment: '簽核意見',
+    commentHint: '選填；駁回時必填',
+    commentRequired: '駁回時請填寫簽核意見',
     markOrdered: '標記已下單',
     cancel: '取消',
     editLines: '編輯明細',
@@ -2387,6 +2389,7 @@ const zhTW: AppResource = {
       'No pending approval': '沒有待處理的簽核',
       'Nothing to sign for': '沒有需要簽收的內容',
       'Only an unregistered item is registered': '只有未登記的明細才能登記',
+      'Enter a comment to reject': '駁回時請填寫簽核意見',
       'Only the requester can withdraw': '只有送出人可以撤回',
       'Order cannot be edited in this status': '目前狀態不能編輯採購單',
       'Quantity is below what was received': '數量低於已到貨數量',
@@ -2578,32 +2581,10 @@ const zhTW: AppResource = {
         gone: '已不在平台中',
       },
     },
-    flows: {
-      title: '流程',
-      description:
-        '採購單、維修單、盤點任務、報廢單和設備從開始到結束的每一步，以及送出簽核時可以選誰簽核',
-      procurement: '採購',
-      repairs: '維修',
-      audits: '盤點',
-      disposals: '報廢',
-      devices: '設備',
-      diagram: '流程圖',
-      devicesOmitted: {
-        title: '為便於閱讀，圖中只畫了主要流程，以下操作未畫出：',
-        markLost:
-          '標記遺失：使用中、借出中、庫存中、已停用的設備都可以標記遺失，尋回後可恢復為庫存中。',
-        markPendingDisposal:
-          '轉為待報廢：報廢單核准，或維修結束時選擇轉為待報廢，設備會從已報廢以外的任何狀態轉為待報廢。',
-        return: '歸還時也可以直接送修、轉為待報廢或停用，而不回到庫存。',
-        correct:
-          '修正狀態：除已報廢外，任何狀態都可以填寫原因後更正為庫存中、使用中、借出中、維修中、已停用或已遺失。',
-        unchanged: '預留、取消預留、調撥不改變狀態。',
-      },
-      diagramHint:
-        '流程由系統定義，這裡只能檢視；每一步誰能操作也由系統強制執行。',
-      approvers: '誰可以簽核',
-      approversHint:
-        '申請人從這些角色和人員中選擇簽核人，符合其中一項即可；都不選時，所有具簽核權限的人都可選。修改只影響之後新建的申請；已建立的申請（包括草稿）沿用建立時的範圍。',
+    approvers: {
+      purchases: '誰可以簽核採購',
+      disposals: '誰可以簽核報廢',
+      hint: '申請人從這些角色和人員中選擇簽核人，符合其中一項即可；都不選時，所有具簽核權限的人都可選。修改只影響之後新建的申請；已建立的申請（包括草稿）沿用建立時的範圍。',
       byRole: '角色',
       byPerson: '人員',
       choose: '請選擇…',
@@ -2616,7 +2597,7 @@ const zhTW: AppResource = {
       conflict:
         '其他人剛修改過此設定，已載入最新版本。你的修改仍在，確認後請再儲存一次。',
       noApprovers:
-        '沒有可選的簽核人，暫時無法送出簽核。請聯絡管理員檢查「系統設定 → 業務設定 → 流程」中的可選簽核人，或權限集中的簽核權限。',
+        '沒有可選的簽核人，暫時無法送出簽核。請聯絡管理員檢查「系統設定 → 業務設定 → 基本設定」中的可選簽核人，或權限集中的簽核權限。',
     },
     receiptAgent: {
       title: '依送貨單入庫',

@@ -1798,6 +1798,8 @@ const koKR: AppResource = {
     approve: '승인',
     reject: '반려',
     comment: '의견',
+    commentHint: '선택 사항이며 반려할 때는 필수입니다',
+    commentRequired: '반려하려면 의견을 입력하세요',
     markOrdered: '발주 완료로 표시',
     cancel: '주문 취소',
     editLines: '품목 편집',
@@ -2510,6 +2512,7 @@ const koKR: AppResource = {
       'Nothing to sign for': '서명할 항목이 없습니다',
       'Only an unregistered item is registered':
         '미등록 항목만 등록할 수 있습니다',
+      'Enter a comment to reject': '반려하려면 의견을 입력하세요',
       'Only the requester can withdraw': '요청자만 철회할 수 있습니다',
       'Order cannot be edited in this status':
         '현재 상태에서는 구매 주문을 편집할 수 없습니다',
@@ -2719,34 +2722,10 @@ const koKR: AppResource = {
     // Settings → Disposal flow (2026-10-18).
     // Settings → Flows (2026-10-19; Disposal flow from 2026-10-18). Who may
     // approve is worded as NocoCRM's.
-    flows: {
-      title: '흐름',
-      description:
-        '구매 주문, 수리, 재고 실사, 폐기, 기기의 시작부터 끝까지 모든 단계와 제출자가 승인을 요청할 수 있는 사람',
-      procurement: '구매',
-      repairs: '수리',
-      audits: '재고 실사',
-      disposals: '폐기',
-      devices: '기기',
-      diagram: '흐름도',
-      devicesOmitted: {
-        title:
-          '흐름도를 읽기 쉽게 하기 위해 주요 경로만 그렸습니다. 다음 이동은 그려지지 않았습니다:',
-        markLost:
-          '분실로 표시: 사용 중, 대여 중, 재고 또는 운영 중지 상태의 기기는 분실로 표시할 수 있으며, 찾으면 재고로 돌아갑니다.',
-        markPendingDisposal:
-          '폐기 대기로: 폐기가 승인되거나 수리가 폐기 대기로 끝나면 폐기됨을 제외한 모든 상태에서 폐기 대기가 됩니다.',
-        return:
-          '반납 시 재고 대신 바로 수리, 폐기 대기 또는 운영 중지로 보낼 수도 있습니다.',
-        correct:
-          '상태 수정: 사유를 입력하면 폐기됨을 제외한 모든 상태를 재고, 사용 중, 대여 중, 수리 중, 운영 중지 또는 분실로 수정할 수 있습니다.',
-        unchanged: '예약, 예약 취소, 이관은 상태를 바꾸지 않습니다.',
-      },
-      diagramHint:
-        '흐름은 시스템이 정의하며 여기서는 보기만 할 수 있습니다. 각 단계를 누가 수행할 수 있는지도 시스템이 적용합니다.',
-      approvers: '승인할 수 있는 사람',
-      approversHint:
-        '제출자는 이 역할과 직원 중에서 승인자를 선택하며, 그중 한 명이면 충분합니다. 아무도 선택하지 않으면 승인 권한이 있는 누구나 선택할 수 있습니다. 변경 사항은 이후에 만드는 신청에만 적용되며, 이미 만든 신청(초안 포함)은 생성 시의 범위를 유지합니다.',
+    approvers: {
+      purchases: '구매를 승인할 수 있는 사람',
+      disposals: '폐기를 승인할 수 있는 사람',
+      hint: '제출자는 이 역할과 직원 중에서 승인자를 선택하며, 그중 한 명이면 충분합니다. 아무도 선택하지 않으면 승인 권한이 있는 누구나 선택할 수 있습니다. 변경 사항은 이후에 만드는 신청에만 적용되며, 이미 만든 신청(초안 포함)은 생성 시의 범위를 유지합니다.',
       byRole: '역할',
       byPerson: '직원',
       choose: '선택…',
@@ -2759,7 +2738,7 @@ const koKR: AppResource = {
       conflict:
         '그 사이에 다른 사람이 이 설정을 변경하여 최신 버전을 불러왔습니다. 변경 내용은 유지되어 있으니 다시 저장하면 덮어씁니다.',
       noApprovers:
-        '승인자로 선택할 수 있는 사람이 없어 지금은 제출할 수 없습니다. 관리자에게 시스템 설정 → 업무 설정 → 흐름의 승인자 또는 권한 세트의 승인 권한을 확인해 달라고 요청하십시오.',
+        '승인자로 선택할 수 있는 사람이 없어 지금은 제출할 수 없습니다. 관리자에게 시스템 설정 → 업무 설정 → 일반의 승인자 또는 권한 세트의 승인 권한을 확인해 달라고 요청하십시오.',
     },
     receiptAgent: {
       title: '납품서로 입고',

@@ -65,7 +65,8 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   plans check; change it there. A device is created through the runtime
   (`$create`, always 库存中), and the demo puts a stranded device back with
   a correction, not a write.
-- A request's approver range (设置 → 流程; disposals 2026-10-18, purchase
+- A request's approver range (cards of 设置 → 基本设置 since 2026-12-22, when
+  the 流程 tab and its flowcharts went; disposals 2026-10-18, purchase
   orders 2026-10-19) is its lifecycle's `approverRange` parameter, not an
   `itamSettings` key — one group per kind (`server/lifecycles/approver-range.ts`),
   frozen per request since 2026-11-23 (above).
@@ -92,7 +93,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   never an edit of version 1. The approver range is no longer read live: a
   disposal or order freezes the range in force into its parameter snapshot
   when it is created, its submission and its approver picker
-  (`filter[recordId]`) read that, and 设置 → 流程 saves the lifecycle's one
+  (`filter[recordId]`) read that, and 设置 → 基本设置 saves the lifecycle's one
   configuration under the lifecycle's name (`configurationGroup()`), which
   only requests created afterwards take.
   `202611230002_lifecycle_parameter_snapshots` moved the saved ranges there

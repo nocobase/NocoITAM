@@ -34,7 +34,7 @@ export function ApproverHint({
   if (approvers.data && approvers.data.total === 0)
     return (
       <p role='alert' className='text-xs text-destructive'>
-        {t('settings.flows.noApprovers')}
+        {t('settings.approvers.noApprovers')}
       </p>
     );
   if (!hint) return null;

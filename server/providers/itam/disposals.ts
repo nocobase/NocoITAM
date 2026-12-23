@@ -1,6 +1,7 @@
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import type { JsonObject, LifecycleRuntime } from '@nocobase/lifecycle';
+import type { ApprovalEnginePort, ApprovalMove } from './approval-engine.js';
 import {
   createServiceToken,
   type ServiceToken,
@@ -12,6 +13,7 @@ import {
 } from '../../lifecycles/disposals.js';
 import {
   requestTitle,
+  requireReason,
   type ApprovalDecision,
   type ApprovalService,
 } from './approvals.js';
@@ -30,6 +32,7 @@ import { createRecordHelpers } from './domain-record.js';
 import {
   BusinessRuleError,
   assertNoLifecycleFields,
+  RecordNotFoundError,
   ValidationError,
   type DeleteImpact,
   type DeleteOptions,
@@ -193,6 +196,15 @@ export interface DisposalService {
     conditions: DatabaseAuthorizationConditions,
   ): Promise<Row>;
   /**
+   * An administrator ended the approval in the approvals plugin: the
+   * disposal is a draft again, in the approval's transaction (2026-12-22).
+   */
+  terminateApproval(
+    connection: DatabaseConnection,
+    id: string,
+    context: OperationContext,
+  ): Promise<void>;
+  /**
    * Disposals listing a device, newest first: the open ones (draft /
    * pending approval / approved), or every one including executed and
    * rejected.
@@ -261,6 +273,7 @@ export function createDisposalService(dependencies: {
   numbering: NumberingService;
   settings: SettingsService;
   approvals: ApprovalService;
+  engine: ApprovalEnginePort;
   devices: DeviceService;
   entitlements: EntitlementService;
   stock: StockService;
@@ -273,6 +286,7 @@ export function createDisposalService(dependencies: {
     numbering,
     settings,
     approvals,
+    engine,
     devices,
     entitlements,
     stock,
@@ -281,6 +295,28 @@ export function createDisposalService(dependencies: {
   } = dependencies;
   const definition = DISPOSALS_COLLECTION;
   const records = createRecordHelpers(database, history, definition);
+
+  /** An operation the approval makes: `write` runs once it has taken it. */
+  const through = async (
+    id: string,
+    conditions: DatabaseAuthorizationConditions,
+    asked: Pick<ApprovalMove, 'action' | 'request' | 'comment'>,
+    context: OperationContext,
+    write: (connection: DatabaseConnection, disposal: Row) => Promise<void>,
+  ): Promise<Row> => {
+    // Out of the caller's reach is not found before the approval hears of it.
+    await records.load(id, conditions);
+    requireReason(asked);
+    await engine.run({
+      ...asked,
+      actorId: context.actorId,
+      past: context.sourceType === 'demo',
+      subjectType: 'disposal',
+      subjectId: id,
+      apply: (connection) => records.mutate(id, conditions, write, connection),
+    });
+    return records.shape((await records.findRaw(id)) ?? {}, conditions);
+  };
 
   /**
    * Fires a transition in the operation's transaction: the runtime checks
@@ -293,6 +329,7 @@ export function createDisposalService(dependencies: {
     transition: string,
     context: OperationContext,
     input: JsonObject = {},
+    guardedAs: string = context.actorId,
   ): Promise<DisposalState> => {
     const id = String(disposal.id);
     let next: DisposalState;
@@ -305,7 +342,7 @@ export function createDisposalService(dependencies: {
         id,
       );
       const result = await lifecycles.fire(bound, id, transition, {
-        actor: { id: context.actorId },
+        actor: { id: guardedAs },
         input,
         transaction: connection,
       });
@@ -756,6 +793,7 @@ export function createDisposalService(dependencies: {
               unrestricted('devices', 'update'),
               connection,
             );
+        await engine.forget(connection, [id]);
         await connection.query
           .deleteFrom('approvals')
           .where('subjectType', '=', 'disposal')
@@ -845,71 +883,119 @@ export function createDisposalService(dependencies: {
           'Ask someone else to approve your own request',
           'SELF_APPROVAL',
         );
-      return records.mutate(id, conditions, async (connection, disposal) => {
-        // The guard reads the count the devices make now.
-        await recomputeTotals(connection, id);
-        // Who it asks, and who asks: what the approver is told.
-        await move(connection, disposal, 'submit', context, {
-          approverIds: approverId ? [approverId] : [],
-          requestedById: context.actorId,
-        });
-        const refreshed = (await records.findRaw(id, connection)) ?? disposal;
-        // Every disposal is approved by the person its submitter names;
-        // there is no switch to skip it (removed 2026-09-27). It writes the
-        // event for this act.
-        await approvals.request(
-          {
-            subjectType: 'disposal',
-            subjectId: id,
-            title: requestTitle(disposal.disposalNo, disposal.description),
-            amount: Number(refreshed.bookValueTotal ?? 0),
-            approverId,
+      const asked = await records.load(id, conditions);
+      const title = requestTitle(asked.disposalNo, asked.description);
+      const approvalId = crypto.randomUUID();
+      return through(
+        id,
+        conditions,
+        {
+          action: 'submit',
+          request: {
+            approvalId,
+            title,
+            amount: Number(asked.bookValueTotal ?? 0),
+            approverId: approverId ?? '',
           },
-          context,
-          connection,
-        );
-      });
+        },
+        context,
+        async (connection, disposal) => {
+          // The guard reads the count the devices make now.
+          await recomputeTotals(connection, id);
+          // Who it asks, and who asks: what the approver is told.
+          await move(connection, disposal, 'submit', context, {
+            approverIds: approverId ? [approverId] : [],
+            requestedById: context.actorId,
+          });
+          const refreshed = (await records.findRaw(id, connection)) ?? disposal;
+          // Every disposal is approved by the person its submitter names;
+          // there is no switch to skip it (removed 2026-09-27). It writes the
+          // event for this act.
+          await approvals.request(
+            {
+              id: approvalId,
+              subjectType: 'disposal',
+              subjectId: id,
+              title,
+              amount: Number(refreshed.bookValueTotal ?? 0),
+              approverId,
+            },
+            context,
+            connection,
+          );
+        },
+      );
     },
 
     withdraw: (id, context, conditions) =>
-      records.mutate(id, conditions, async (connection, disposal) => {
-        // Taking the request back makes it a draft again, the way a
-        // purchase order's withdrawal does; the timeline says it was
-        // withdrawn.
-        await move(connection, disposal, 'withdraw', context);
-        await approvals.withdraw('disposal', id, context, connection);
-      }),
+      through(
+        id,
+        conditions,
+        { action: 'withdrawn' },
+        context,
+        async (connection, disposal) => {
+          // Taking the request back makes it a draft again, the way a
+          // purchase order's withdrawal does; the timeline says it was
+          // withdrawn.
+          await move(connection, disposal, 'withdraw', context);
+          await approvals.withdraw('disposal', id, context, connection);
+        },
+      ),
+
+    async terminateApproval(connection, id, context) {
+      const disposal = await records.findRaw(id, connection);
+      if (!disposal) throw new RecordNotFoundError('disposals', id);
+      // The transition is its owner's; the log says who ended the approval.
+      await move(
+        connection,
+        disposal,
+        'withdraw',
+        context,
+        {},
+        asText(disposal.ownerId) ?? asText(disposal.createdById),
+      );
+      await approvals.terminate('disposal', id, context, connection);
+    },
 
     decide: (id, decision, comment, context, conditions) =>
-      records.mutate(id, conditions, async (connection, disposal) => {
-        const pending = (
-          await approvals.forSubject('disposal', id, connection)
-        ).find((approval) => approval.status === 'pending');
-        await move(
-          connection,
-          disposal,
-          decision === 'approved' ? 'approve' : 'reject',
-          context,
-          // Who asked hears the decision, in the approver's own words.
-          {
-            comment: comment ?? '',
-            requestedById: asText(pending?.requestedById) ?? null,
-            decidedById: context.actorId,
-          },
-        );
-        // The guard refuses a disposal with no request open.
-        if (!pending)
-          throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
-        await approvals.decide(
-          String(pending.id),
-          decision,
-          comment,
-          context,
-          connection,
-        );
-        if (decision === 'approved')
-          await applyApproval(connection, disposal, context);
-      }),
+      through(
+        id,
+        conditions,
+        {
+          action: decision,
+          ...(comment ? { comment } : {}),
+        },
+        context,
+        async (connection, disposal) => {
+          const pending = (
+            await approvals.forSubject('disposal', id, connection)
+          ).find((approval) => approval.status === 'pending');
+          await move(
+            connection,
+            disposal,
+            decision === 'approved' ? 'approve' : 'reject',
+            context,
+            // Who asked hears the decision, in the approver's own words.
+            {
+              comment: comment ?? '',
+              requestedById: asText(pending?.requestedById) ?? null,
+              decidedById: context.actorId,
+            },
+          );
+          // The guard refuses a disposal with no request open.
+          if (!pending)
+            throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
+          await approvals.decide(
+            String(pending.id),
+            decision,
+            comment,
+            context,
+            connection,
+          );
+          if (decision === 'approved')
+            await applyApproval(connection, disposal, context);
+        },
+      ),
 
     execute: (id, input, context, conditions) =>
       records.mutate(id, conditions, async (connection, disposal) => {

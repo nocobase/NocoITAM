@@ -76,7 +76,7 @@ export interface DisposalTypes {
   services: DisposalLifecycleServices;
 }
 
-/** 设置 → 流程 → 报废: whom a submitter may pick as the approver. */
+/** 设置 → 基本设置: whom a submitter may pick as the approver. */
 export const disposalApproverRange: ParameterGroup =
   approverRangeGroup('disposalApprovers');
 

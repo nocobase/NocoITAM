@@ -374,7 +374,7 @@ triage.tsx`, under the description) fills only what is still empty,
     serve instead, risks, what is missing, and a drafted comment. Only the
     approver sees the result (`/itam/agentRuns/latest` blanks it for anyone
     else). The card offers the one decision its comment was drafted for
-    (批准 or 拒绝, 2026-10-23); the other way is the request's own 审批 after
+    (同意 or 驳回, 2026-10-23); the other way is the request's own 审批 after
     忽略. Deciding from the review is the request's own decision under its
     `approve` grant (`POST /itam/agentRuns/:id/decide`, the run accepted
     first so its own `settled` leaves it so, reopened when the decision is

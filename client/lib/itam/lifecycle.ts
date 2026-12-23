@@ -1,28 +1,8 @@
-import type { LifecycleDescription } from '@nocobase/lifecycle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApi } from './api.js';
 
-/**
- * A lifecycle as 设置 → 报废流程 reads it (2026-10-18): the states and moves from source
- * (`GET <path>/lifecycle`), and the approver range set on it.
- */
-export function useLifecycleDescription(path: string) {
-  const api = useApi();
-  return useQuery({
-    queryKey: ['itam', path, 'lifecycle'],
-    queryFn: async () =>
-      (
-        await api.request<{
-          data: { readonly description: LifecycleDescription };
-        }>({ path: `${path}/lifecycle` })
-      ).data.description,
-    // Declared in source: it changes with a release, not while a page is open.
-    staleTime: Infinity,
-  });
-}
-
-/** 设置 → 报废流程: whom a submitter may ask to approve a disposal. */
+/** 设置 → 基本设置: whom a submitter may ask to approve one kind of request. */
 export interface ApproverRange {
   /** Everyone who may approve, or only the sets and people chosen. */
   readonly anyone: boolean;
@@ -46,10 +26,9 @@ interface ApproverPerson {
   readonly roles?: readonly { readonly key: string; readonly title: string }[];
 }
 
-export function useApproverRange(path: string, enabled = true) {
+export function useApproverRange(path: string) {
   const api = useApi();
   return useQuery({
-    enabled,
     queryKey: ['itam', path, 'lifecycle', 'approvers'],
     queryFn: async () =>
       (

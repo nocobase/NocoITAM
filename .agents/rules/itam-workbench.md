@@ -275,7 +275,7 @@ holds risks rather than to-dos), then, since 2026-10-22, 待审批, 人员变动
 `useWorkCards`). 待下单 (`pendingOrders`,
 2026-10-05) is the approved purchase orders nobody has placed yet, granted
 by `order` and scoped like 待到货入库: without it an approved order sat in
-已批准 with nothing on the board asking for it. The two are one column,
+已通过 with nothing on the board asking for it. The two are one column,
 采购中, since 2026-10-06 (`purchasingCard` in `client/lib/itam/my-work.ts`):
 they follow one order through and are the same people's work. They stay two
 to-dos underneath, each granted by its own act, and each card says which

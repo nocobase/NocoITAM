@@ -23,9 +23,11 @@ import type { HistoryService } from './history.js';
 import type { OperationContext } from './devices.js';
 
 /**
- * One approval record per submitted request. The workflow plugin ships no
- * human-approval Instruction, so the durable "waiting for a person" state
- * lives here: create → pending → approved | rejected | withdrawn. The
+ * One approval record per submitted request: pending → approved | rejected |
+ * withdrawn. The approvals plugin decides (`approval-engine.ts`,
+ * 2026-12-22); this is ITAM's own record of it, written in the same
+ * transaction, which the lists, the to-dos, the lifecycles' guards and
+ * 审批助手 read. The
  * submitter names the approver — one person who holds that approval, who may
  * be the submitter: a deployment with one Asset Manager has nobody else to
  * ask, and refusing that left their own requests undecidable (2026-09-27).
@@ -34,6 +36,8 @@ export type ApprovalSubject = 'purchaseOrder' | 'disposal';
 export type ApprovalDecision = 'approved' | 'rejected';
 
 interface ApprovalRequest {
+  /** Given where the approvals plugin has to know it (`approvalId`). */
+  readonly id?: string;
   readonly subjectType: ApprovalSubject;
   readonly subjectId: string;
   readonly title: string;
@@ -44,6 +48,18 @@ interface ApprovalRequest {
    * anyone who may approve can take it.
    */
   readonly approverId?: string | null;
+}
+
+/**
+ * A rejection says why (2026-12-23), as the approvals plugin's own does:
+ * its requester has to know what to change before asking again.
+ */
+export function requireReason(asked: {
+  readonly action: string;
+  readonly comment?: string;
+}): void {
+  if (asked.action === 'rejected' && !asked.comment?.trim())
+    throw new ValidationError('Enter a comment to reject', 'comment');
 }
 
 export function awaitsApproval(row: Row, userId: string) {
@@ -83,6 +99,13 @@ export interface ApprovalService {
     connection: DatabaseConnection,
   ): Promise<Row>;
   withdraw(
+    subjectType: ApprovalSubject,
+    subjectId: string,
+    context: OperationContext,
+    connection: DatabaseConnection,
+  ): Promise<void>;
+  /** An administrator ended the approval, whoever asked for it. */
+  terminate(
     subjectType: ApprovalSubject,
     subjectId: string,
     context: OperationContext,
@@ -193,6 +216,27 @@ export function createApprovalService(
     announce(connection, 'onSettled', { ...decode(open), ...changes });
   };
 
+  /** Withdrawn, and said on the record's timeline: it is a draft again. */
+  const settleWithdrawn = async (
+    open: Row,
+    context: OperationContext,
+    connection: DatabaseConnection,
+  ): Promise<void> => {
+    await markWithdrawn(open, context, connection);
+    await history.record(
+      {
+        subjectType:
+          open.subjectType === 'purchaseOrder' ? 'purchaseOrders' : 'disposals',
+        subjectId: String(open.subjectId),
+        type: 'approvalWithdrawn',
+        summary: 'Approval withdrawn',
+        payload: { approvalId: open.id },
+        ...context,
+      },
+      connection,
+    );
+  };
+
   const service: ApprovalService = {
     list: (options, conditions) =>
       listCollection(database, definition, options, conditions, {
@@ -248,7 +292,7 @@ export function createApprovalService(
           'An approval is already pending',
           'APPROVAL_PENDING',
         );
-      const id = crypto.randomUUID();
+      const id = input.id ?? crypto.randomUUID();
       const values = {
         id,
         subjectType: input.subjectType,
@@ -294,19 +338,12 @@ export function createApprovalService(
           'NOT_REQUESTER',
         );
       }
-      await markWithdrawn(open, context, connection);
-      await history.record(
-        {
-          subjectType:
-            subjectType === 'purchaseOrder' ? 'purchaseOrders' : 'disposals',
-          subjectId,
-          type: 'approvalWithdrawn',
-          summary: 'Approval withdrawn',
-          payload: { approvalId: open.id },
-          ...context,
-        },
-        connection,
-      );
+      await settleWithdrawn(open, context, connection);
+    },
+
+    async terminate(subjectType, subjectId, context, connection) {
+      const open = await requirePending(subjectType, subjectId, connection);
+      await settleWithdrawn(open, context, connection);
     },
 
     async cancelForPurchaseOrder(orderId, context, connection) {

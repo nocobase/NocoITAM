@@ -1309,16 +1309,6 @@ describe('repairs, audits and disposals', () => {
       ['disposals.notifyApprover', 'succeeded'],
       ['disposals.notifyDecision', 'succeeded'],
     ]);
-    const described = await data<{
-      description: { stateInfo: { name: string }[] };
-    }>(await get('disposals/lifecycle'));
-    expect(described.description.stateInfo.map((state) => state.name)).toEqual([
-      'draft',
-      'pendingApproval',
-      'approved',
-      'rejected',
-      'executed',
-    ]);
     expect(
       (await app.request(`/api/itam/disposals/${disposal.id}/lifecycle`))
         .status,

@@ -1,3 +1,4 @@
+import { defineApprovalsConfig } from '@nocobase/app-plugin-approvals/server';
 import { defineAuditConfig, type AuditConfig } from '@nocobase/audit';
 import apiKeys from './api-keys.js';
 import mailers from './mailers.js';
@@ -37,6 +38,9 @@ import demoMode from './demo-mode.js';
 
 const audit = defineAuditConfig();
 
+const approvals: ReturnType<typeof defineApprovalsConfig> =
+  defineApprovalsConfig();
+
 const defaultConfigs: AppConfigFactory<{
   apiKeys: ReturnType<typeof apiKeys>;
   mailers: ReturnType<typeof mailers>;
@@ -71,6 +75,7 @@ const defaultConfigs: AppConfigFactory<{
   ai: ReturnType<typeof ai>;
   agents: ReturnType<typeof agents>;
   deviceSync: ReturnType<typeof deviceSync>;
+  approvals: ReturnType<typeof approvals>;
   demoMode: ReturnType<typeof demoMode>;
 }> = defaultAppConfigs({
   apiKeys,
@@ -104,6 +109,7 @@ const defaultConfigs: AppConfigFactory<{
   ai,
   agents,
   deviceSync,
+  approvals,
   demoMode,
 });
 

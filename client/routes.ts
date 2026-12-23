@@ -775,16 +775,6 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
         breadcrumb: { title: 'settings.deviceSync.title' },
         componentLoader: () => import('./pages/itam/settings/mdm.js'),
       },
-      {
-        // The record lifecycles and their approvers (2026-10-19).
-        name: 'itam-settings-flows',
-        path: '/flows',
-        auth: 'required',
-        authz: ITAM_SETTINGS_GRANT,
-        navigation: { title: 'settings.flows.title' },
-        breadcrumb: { title: 'settings.flows.title' },
-        componentLoader: () => import('./pages/itam/settings/flows.js'),
-      },
     ],
   },
   // Last: a demo deployment's, registered only there.

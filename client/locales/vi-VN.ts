@@ -1806,6 +1806,8 @@ const viVN: AppResource = {
     approve: 'Phê duyệt',
     reject: 'Từ chối',
     comment: 'Ý kiến',
+    commentHint: 'Không bắt buộc; bắt buộc khi từ chối',
+    commentRequired: 'Nhập ý kiến để từ chối',
     markOrdered: 'Đánh dấu đã đặt hàng',
     cancel: 'Hủy đơn',
     editLines: 'Sửa các dòng',
@@ -2526,6 +2528,7 @@ const viVN: AppResource = {
       'Nothing to sign for': 'Không có gì để ký nhận',
       'Only an unregistered item is registered':
         'Chỉ mục chưa đăng ký mới được đăng ký',
+      'Enter a comment to reject': 'Nhập ý kiến để từ chối',
       'Only the requester can withdraw': 'Chỉ người yêu cầu mới có thể rút lại',
       'Order cannot be edited in this status':
         'Không thể sửa đơn hàng ở trạng thái này',
@@ -2735,35 +2738,10 @@ const viVN: AppResource = {
         gone: 'Không còn được báo cáo',
       },
     },
-    flows: {
-      title: 'Quy trình',
-      description:
-        'Mọi bước của đơn mua hàng, sửa chữa, kiểm kê, thanh lý và thiết bị từ đầu đến cuối, và người gửi có thể nhờ ai phê duyệt',
-      procurement: 'Mua sắm',
-      repairs: 'Sửa chữa',
-      audits: 'Kiểm kê',
-      disposals: 'Thanh lý',
-      devices: 'Thiết bị',
-      diagram: 'Lưu đồ',
-      devicesOmitted: {
-        title:
-          'Để lưu đồ dễ đọc, chỉ các luồng chính được vẽ; các bước sau không được vẽ:',
-        markLost:
-          'Đánh dấu mất: thiết bị đang sử dụng, đang cho mượn, trong kho hoặc ngừng sử dụng có thể được đánh dấu mất, và trở về kho khi tìm thấy.',
-        markPendingDisposal:
-          'Chuyển sang chờ thanh lý: khi phiếu thanh lý được phê duyệt, hoặc phiếu sửa chữa kết thúc với thiết bị chuyển sang chờ thanh lý, thiết bị chuyển sang trạng thái này từ mọi trạng thái trừ đã thanh lý.',
-        return:
-          'Khi thu hồi cũng có thể chuyển thiết bị thẳng sang sửa chữa, chờ thanh lý hoặc ngừng sử dụng thay vì về kho.',
-        correct:
-          'Sửa trạng thái: kèm lý do, mọi trạng thái trừ đã thanh lý đều có thể sửa thành trong kho, đang sử dụng, đang cho mượn, đang sửa chữa, ngừng sử dụng hoặc bị mất.',
-        unchanged:
-          'Giữ chỗ, hủy giữ chỗ và điều chuyển không làm đổi trạng thái.',
-      },
-      diagramHint:
-        'Quy trình do hệ thống định nghĩa và chỉ có thể xem tại đây; ai được thực hiện từng bước cũng do hệ thống kiểm soát.',
-      approvers: 'Ai có thể phê duyệt',
-      approversHint:
-        'Người gửi chọn người phê duyệt từ các vai trò và người này; chỉ cần một người duyệt. Nếu không chọn ai, bất kỳ ai có quyền phê duyệt đều có thể được chọn. Thay đổi chỉ áp dụng cho các yêu cầu tạo sau đó; yêu cầu đã tạo, kể cả bản nháp, giữ phạm vi lúc tạo.',
+    approvers: {
+      purchases: 'Ai có thể phê duyệt mua sắm',
+      disposals: 'Ai có thể phê duyệt thanh lý',
+      hint: 'Người gửi chọn người phê duyệt từ các vai trò và người này; chỉ cần một người duyệt. Nếu không chọn ai, bất kỳ ai có quyền phê duyệt đều có thể được chọn. Thay đổi chỉ áp dụng cho các yêu cầu tạo sau đó; yêu cầu đã tạo, kể cả bản nháp, giữ phạm vi lúc tạo.',
       byRole: 'Vai trò',
       byPerson: 'Người',
       choose: 'Chọn…',
@@ -2776,7 +2754,7 @@ const viVN: AppResource = {
       conflict:
         'Người khác đã thay đổi cài đặt này trong lúc bạn sửa và phiên bản mới nhất đã được tải. Các thay đổi của bạn vẫn được giữ; hãy lưu lại để ghi đè.',
       noApprovers:
-        'Không có ai có thể được chọn làm người phê duyệt nên tạm thời không thể gửi. Hãy nhờ quản trị viên kiểm tra người phê duyệt tại Cài đặt hệ thống → Cài đặt nghiệp vụ → Quy trình, hoặc quyền phê duyệt trong bộ quyền.',
+        'Không có ai có thể được chọn làm người phê duyệt nên tạm thời không thể gửi. Hãy nhờ quản trị viên kiểm tra người phê duyệt tại Cài đặt hệ thống → Cài đặt nghiệp vụ → Chung, hoặc quyền phê duyệt trong bộ quyền.',
     },
     receiptAgent: {
       title: 'Nhận hàng từ phiếu giao hàng',

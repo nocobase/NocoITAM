@@ -620,7 +620,7 @@ export function createWorkbenchService(dependencies: {
       async function collectOrders() {
         const orders = await decide('purchaseOrders', 'read');
         // 待下单: approved, and nobody has placed it yet. Without this an
-        // approved order sat in 已批准 with nothing on the board asking for
+        // approved order sat in 已通过 with nothing on the board asking for
         // it — 待审批 ends at the decision and 待到货入库 starts at 已下单
         // (2026-10-05). Whose it is follows the same rule as 待到货入库.
         if (orders && (await decide('purchaseOrders', 'order'))) {

@@ -1,0 +1,13 @@
+{
+  "approval.name": "Disposal",
+  "approval.description": "The approver the submitter chose decides the disposal, which can be carried out once approved.",
+  "node.approver": "Approver",
+  "field.number": "Disposal number",
+  "field.title": "Request",
+  "field.amount": "Amount",
+  "field.approver": "Approver",
+  "hook.submitted.title": "Submit the record",
+  "hook.submitted.description": "The record waits for a decision once the approval has started.",
+  "hook.settled.title": "Settle the record",
+  "hook.settled.description": "The record takes the approval's outcome."
+}

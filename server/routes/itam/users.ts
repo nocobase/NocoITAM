@@ -236,7 +236,7 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
         const subject = url.searchParams.get('filter[subject]') ?? '';
         if (!APPROVAL_SUBJECTS.has(subject)) return context.json(listed([]));
         // Whoever holds the approval, narrowed by the kind's approver range
-        // (设置 → 流程; disposals 2026-10-18, purchase orders 2026-10-19). The
+        // (设置 → 基本设置; disposals 2026-10-18, purchase orders 2026-10-19). The
         // reader is offered only when nobody else may approve (2026-10-30):
         // an Asset Manager who is the only one still asks themselves, as since
         // 2026-09-27, but with a colleague to ask, asks them.

@@ -7,6 +7,7 @@ import {
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { approvalEnginePortToken } from '../../server/providers/itam/approval-engine.js';
 import {
   maintenanceServiceToken,
   numberingServiceToken,
@@ -1675,6 +1676,7 @@ describe('CSV import / export and demo data', () => {
         repairs: resolve(repairServiceToken),
         audits: resolve(auditServiceToken),
         disposals: resolve(disposalServiceToken),
+        approvalEngine: resolve(approvalEnginePortToken),
         numbering: resolve(numberingServiceToken),
         deviceSync: resolve(deviceSyncServiceToken),
         // The comment service needs the users table, which this harness has

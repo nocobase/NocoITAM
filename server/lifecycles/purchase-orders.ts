@@ -86,7 +86,7 @@ export interface PurchaseOrderTypes {
   services: PurchaseOrderLifecycleServices;
 }
 
-/** 设置 → 流程 → 采购: whom a submitter may pick as the approver. */
+/** 设置 → 基本设置: whom a submitter may pick as the approver. */
 export const purchaseOrderApproverRange: ParameterGroup = approverRangeGroup(
   'purchaseOrderApprovers',
 );

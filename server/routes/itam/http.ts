@@ -625,8 +625,6 @@ export type ItamApi = ReturnType<typeof itamApi>;
 export const OPT_OUT = {
   deleteImpact:
     'Part of deleting a record, which a person confirms in the page; agents do not delete.',
-  lifecycle:
-    'The lifecycle as the settings flowchart draws it: configuration, not business data.',
   counts:
     "The list page's tab and filter counts; Asset Steward counts through its `itam stats` command.",
   approvers: 'The approval flow settings, read by the settings page alone.',

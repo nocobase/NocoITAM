@@ -16,7 +16,6 @@ export const pagePermissionTitles: PagePermissionTitles = {
       'itam-settings-reminders',
       'itam-settings-numbering',
       'itam-settings-mdm',
-      'itam-settings-flows',
       ...demoSettingsRoutes.map((route) => route.name),
     ].map((name) => [name, 'admin.pages.itamSettings']),
   ),

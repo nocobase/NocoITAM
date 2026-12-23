@@ -48,6 +48,13 @@ import {
   approvalReviewerToken,
   createApprovalReviewer,
 } from './approval-review.js';
+import { approvalEngineToken } from '@nocobase/app-plugin-approvals/server/tokens';
+import { approvalEnginePortToken, directApprovals } from './approval-engine.js';
+import {
+  openItamApprovals,
+  pluginApprovals,
+  registerItamApprovals,
+} from './approval-plugin.js';
 import { approvalServiceToken, createApprovalService } from './approvals.js';
 import { auditServiceToken, createAuditService } from './audits.js';
 import { deviceServiceToken, createDeviceService } from './devices.js';
@@ -386,6 +393,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
 
   /** Removes ITAM's collections from the import-export plugin. */
   private releaseImportExport: (() => void) | undefined;
+  private releaseApprovals: (() => void) | undefined;
   private releaseTableViews: (() => void) | undefined;
   private releaseGlobalSearch: (() => void) | undefined;
   private releaseUserDeletion: (() => void) | undefined;
@@ -548,6 +556,13 @@ export default class ItamProvider extends ServiceProvider<Application> {
         container.resolve(historyServiceToken),
       ),
     );
+    // The approvals plugin where it is registered (2026-12-22).
+    container.singleton(approvalEnginePortToken, () => {
+      const direct = directApprovals(container.resolve(databaseManagerToken));
+      return container.has(approvalEngineToken)
+        ? pluginApprovals(container, direct)
+        : direct;
+    });
     // The work agents' runs and the first of them, 审批审阅 (2026-10-16);
     // the agents' provider starts it on each request
     // and gives it the jobs service.
@@ -603,6 +618,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
         numbering: container.resolve(numberingServiceToken),
         settings: container.resolve(settingsServiceToken),
         approvals: container.resolve(approvalServiceToken),
+        engine: container.resolve(approvalEnginePortToken),
         lifecycles: container.resolve(lifecycleRuntimeToken),
         devices: container.resolve(deviceServiceToken),
         stock: container.resolve(stockServiceToken),
@@ -656,6 +672,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
         numbering: container.resolve(numberingServiceToken),
         settings: container.resolve(settingsServiceToken),
         approvals: container.resolve(approvalServiceToken),
+        engine: container.resolve(approvalEnginePortToken),
         devices: container.resolve(deviceServiceToken),
         entitlements: container.resolve(entitlementServiceToken),
         stock: container.resolve(stockServiceToken),
@@ -717,6 +734,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
         repairs: container.resolve(repairServiceToken),
         audits: container.resolve(auditServiceToken),
         disposals: container.resolve(disposalServiceToken),
+        approvalEngine: container.resolve(approvalEnginePortToken),
         numbering: container.resolve(numberingServiceToken),
         settings: container.resolve(settingsServiceToken),
         deviceSync: container.resolve(deviceSyncServiceToken),
@@ -970,8 +988,41 @@ export default class ItamProvider extends ServiceProvider<Application> {
     );
   }
 
+  /**
+   * Once every provider has started, so the approvals plugin has imported
+   * `approvals/`: opens a first start's flows for submissions, before the
+   * test data's provider submits any (approval-plugin.ts), then gives the
+   * approvals from before it their documents.
+   */
+  public override async ready(): Promise<void> {
+    try {
+      await openItamApprovals(this.app.container);
+    } catch (error) {
+      this.lifecycleLogger().error('The approvals were not opened', error);
+      return;
+    }
+    try {
+      const failed = await this.app.container
+        .resolve(approvalEnginePortToken)
+        .adoptExisting();
+      const [first] = failed;
+      if (first)
+        this.lifecycleLogger().warn(
+          `${String(failed.length)} approvals have no document in the approvals plugin yet, such as ${first.subjectType} ${first.subjectId}`,
+          first.error,
+        );
+    } catch (error) {
+      this.lifecycleLogger().error(
+        'The existing approvals were not given documents',
+        error,
+      );
+    }
+  }
+
   public override async shutdown(): Promise<void> {
     for (const release of this.releaseTemplates.splice(0)) release();
+    this.releaseApprovals?.();
+    this.releaseApprovals = undefined;
     this.releaseImportExport?.();
     this.releaseImportExport = undefined;
     this.releaseTableViews?.();
@@ -987,6 +1038,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
     // CSV import and export of ITAM's lists, through the import-export plugin.
     if (this.app.container.has(importExportToken))
       this.releaseImportExport = registerItamImportExport(this.app.container);
+    this.releaseApprovals = registerItamApprovals(this.app.container);
     // Personal settings of ITAM's main lists, through the table-views plugin.
     if (this.app.container.has(tableViewSourcesToken))
       this.releaseTableViews = registerItamTableViews(this.app.container);

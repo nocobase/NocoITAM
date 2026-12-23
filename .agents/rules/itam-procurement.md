@@ -181,3 +181,58 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `quoteRecommendation`, table `purchaseQuoteComparisons`) went from the
   order page, the approval assistant's material and the reading tasks. A
   supplier's quote can still fill a draft's lines through 解析单据.
+
+## Approvals run on the Approvals plugin (2026-12-22)
+
+Purchase orders and disposals, the only two things ITAM approves, are decided
+by `@nocobase/app-plugin-approvals`. The states of every record stay ITAM's
+lifecycles (`server/lifecycles/`).
+
+- One flow each in `approvals/purchase-order` and `approvals/disposal`: one
+  step, the approver the submitter chose (`itam.chosenApprover`, a user scope
+  type reading the `approver` value). Their keys, that type and the function
+  `itam.settleApproval` are stored with every document: never rename them.
+- A document's `refKey` is the record's number, because 审批管理 shows it to
+  people (2026-12-23; it was the record's id), and its title leaves the number
+  out. An administrator sees every field the start
+  requires, whatever `permissions.json` hides, and the plugin shows a `refKey`
+  only where its template makes it: so no field holds an internal id, `number`
+  makes the key and `approver` is a person field. `forget` therefore runs before the record is deleted.
+- The services ask through a port (`server/providers/itam/approval-engine.ts`)
+  and hand it what the move does to the record (`ApprovalMove.apply`). The
+  plugin's adapter (`approval-plugin.ts`) runs the plugin's operation, whose
+  hook (`afterStart` / `afterEnd`) calls `itam.settleApproval`, which runs
+  `apply` in the plugin's transaction: both commit or neither does. Never call
+  the port inside a transaction, since SQLite has one connection. The move
+  reaches the hook through `AsyncLocalStorage`, and its refusal comes back the
+  same way, as the plugin reports a hook's failure without its reason.
+- The `approvals` table stays, written in that transaction: the lists, 待决定,
+  the lifecycles' guards and 审批助手 read it, not the plugin's tables.
+- A decision or a withdrawal made on the plugin's own pages or API is refused
+  (`USE_RECORD_PAGE`), as they check none of ITAM's rules; the plugin's center
+  is hidden from the menu (`client/config/app-menu.ts`). An administrator
+  ending a document there returns the record to 草稿.
+- ITAM sends the notifications (the lifecycles' effects), so
+  `registerItamApprovals` turns the plugin's off through `noticeResolver`.
+- ITAM decides in the plugin's words, 同意 / 驳回 and 已通过 / 已驳回, and a
+  rejection needs a comment, as the plugin's own default (2026-12-23):
+  `requireReason` refuses one without in every path, before the engine.
+- Every approval of ITAM's has a document in the plugin, so 审批管理 counts
+  what ITAM does (2026-12-23). One asked before the plugin, or written by the
+  demo (`sourceType: 'demo'`), gets its document at the next start and at the
+  end of the demo's import (`adoptExisting`): it goes through the engine as
+  any other, changing nothing on the record and telling nobody, and
+  `approval-dates.ts` then writes its real dates over the plugin's own
+  tables, since the plugin has no import of the past. Check that file's
+  columns when upgrading the plugin. A document is known by the approval's id,
+  the request id it was started with. One the plugin refuses (its requester
+  or decider is gone) is left out with a warning in the log; still waiting,
+  it gets its document when it is decided.
+- The first start opens both flows (`openItamApprovals`); a later version of a
+  flow waits for an administrator under 系统设置 → 审批管理, as does reopening one
+  they closed. Closed, nothing can be submitted (`APPROVAL_DISABLED`).
+- `cli/approval-check.ts` tells the offline `approvals check` and the build
+  about `itam.chosenApprover`. Deleting a record deletes its documents
+  (`forget`), and so does clearing the demo.
+- The logic tests' harness has no plugin and applies moves directly;
+  `tests/server/approvals.test.ts` runs the real application.

@@ -140,6 +140,7 @@ export function ApprovalReviewCard({
               onChange={(event) => setComment(event.target.value)}
               rows={3}
               maxLength={2000}
+              placeholder={t('procurement.commentHint')}
             />
           </label>
           <div className='flex flex-wrap items-center gap-2'>
@@ -154,7 +155,10 @@ export function ApprovalReviewCard({
                         ? 'default'
                         : 'outline'
                   }
-                  disabled={busy}
+                  // 驳回 says why (2026-12-23); the draft is there to keep.
+                  disabled={
+                    busy || (decision === 'rejected' && !comment.trim())
+                  }
                   onClick={() =>
                     decide.mutate(
                       { run, decision, comment },
@@ -237,8 +241,8 @@ export function ApprovalReviewCard({
 
 /** The recommended decision first and solid; the other beside it. */
 /**
- * The one decision the review drafted its comment for (2026-10-23): 批准
- * for approve or conditional, 拒绝 for reject or need-more (there is no
+ * The one decision the review drafted its comment for (2026-10-23): 同意
+ * for approve or conditional, 驳回 for reject or need-more (there is no
  * 退回补充; the comment says what to add). Deciding the other way is the
  * request's own 审批, after 忽略 — the drafted comment argues for this one.
  */

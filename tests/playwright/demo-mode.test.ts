@@ -30,7 +30,6 @@ const paths = [
   '/people',
   '/settings/itam',
   '/settings/mdm',
-  '/settings/flows',
   '/agents',
   '/agents/forms',
   '/settings/users',

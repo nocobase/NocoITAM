@@ -18,7 +18,8 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   its tabs 基本设置 (`/settings/itam`, 通用 until 2026-12-22, when
   入职建议 went to the Agents page), 提醒阈值 (`/settings/reminders`, a card per
   group, each saving only its own numbers) and 编号规则 (`/settings/numbering`), both split from
-  通用 on 2026-12-22, MDM and 流程
+  通用 on 2026-12-22, and MDM (流程 went on 2026-12-22, its approver
+  ranges to 基本设置)
   (按送货单入库 went to the Agents page's 表单整理 on 2026-12-11), each a route of its own framed by `SettingsModulePage`, and,
   on a Demo Mode deployment, 演示数据 beside it (see
   [conventions](itam-conventions.md)). ITAM's tabs all check the page grant

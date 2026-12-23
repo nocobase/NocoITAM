@@ -59,6 +59,10 @@ vi.mock('../../client/pages/itam/settings/use-settings-save.js', () => ({
     error: null,
   }),
 }));
+// The approver ranges are cards of their own (approver-range-card.test.tsx).
+vi.mock('../../client/pages/itam/settings/approver-range-card.js', () => ({
+  ApproverRangeCard: ({ title }: { title: string }) => <div>{title}</div>,
+}));
 beforeEach(() => {
   saves.length = 0;
 });

@@ -118,32 +118,6 @@ describe('devices', () => {
     ).toBe(200);
   });
 
-  it('shows the device flow to readers only', async () => {
-    const path = '/api/itam/devices/lifecycle';
-    expect((await app.request(path)).status).toBe(401);
-    expect(
-      (await app.request(path, { user: 'eve', role: 'employee' })).status,
-    ).toBe(403);
-    const flow = await app.request(path, { user: 'sam', role: 'support' });
-    expect(flow.status).toBe(200);
-    expect(
-      (
-        (await flow.json()) as {
-          data: { description: { stateInfo: { name: string }[] } };
-        }
-      ).data.description.stateInfo.map((state) => state.name),
-    ).toEqual([
-      'inStock',
-      'inUse',
-      'onLoan',
-      'inRepair',
-      'retired',
-      'pendingDisposal',
-      'disposed',
-      'lost',
-    ]);
-  });
-
   it('finds a device by its model name, not only its own fields', async () => {
     // Devices are named by asset tag (SH-LT-001) while people search for
     // "MacBook", which is the model's name.

@@ -117,33 +117,13 @@ describe('procurement', () => {
     await app.destroy();
   });
 
-  it('shows the order flow and approver range to readers and lets only the settings change it', async () => {
+  it('shows the approver range to readers and lets only the settings change it', async () => {
     const path = '/api/itam/purchase-orders/lifecycle/approvers';
     const range = await app.request(path, manager);
     expect(range.status).toBe(200);
     expect(
       ((await range.json()) as { data: { anyone: boolean } }).data.anyone,
     ).toBe(true);
-    const flow = await app.request(
-      '/api/itam/purchase-orders/lifecycle',
-      manager,
-    );
-    expect(
-      (
-        (await flow.json()) as {
-          data: { description: { stateInfo: { name: string }[] } };
-        }
-      ).data.description.stateInfo.map((state) => state.name),
-    ).toEqual([
-      'draft',
-      'pendingApproval',
-      'approved',
-      'rejected',
-      'ordered',
-      'partiallyReceived',
-      'completed',
-      'cancelled',
-    ]);
     const body = JSON.stringify({
       anyone: true,
       roles: [],

@@ -1820,6 +1820,8 @@ const ptBR: AppResource = {
     approve: 'Aprovar',
     reject: 'Rejeitar',
     comment: 'Comentário',
+    commentHint: 'Opcional; obrigatório para rejeitar',
+    commentRequired: 'Escreva um comentário para rejeitar',
     markOrdered: 'Marcar como pedido feito',
     cancel: 'Cancelar pedido',
     editLines: 'Editar linhas',
@@ -2563,6 +2565,7 @@ const ptBR: AppResource = {
       'Nothing to sign for': 'Nada a assinar',
       'Only an unregistered item is registered':
         'Somente um item não cadastrado é cadastrado',
+      'Enter a comment to reject': 'Escreva um comentário para rejeitar',
       'Only the requester can withdraw': 'Somente o solicitante pode retirar',
       'Order cannot be edited in this status':
         'O pedido não pode ser editado neste status',
@@ -2775,35 +2778,10 @@ const ptBR: AppResource = {
         gone: 'Não mais informados',
       },
     },
-    flows: {
-      title: 'Fluxos',
-      description:
-        'Cada etapa de um pedido de compra, um reparo, um inventário, uma baixa e um dispositivo do início ao fim, e a quem um solicitante pode pedir aprovação',
-      procurement: 'Compras',
-      repairs: 'Reparos',
-      audits: 'Inventários',
-      disposals: 'Baixas',
-      devices: 'Dispositivos',
-      diagram: 'Fluxograma',
-      devicesOmitted: {
-        title:
-          'Para manter o gráfico legível, ele mostra apenas os caminhos principais; estas movimentações não aparecem:',
-        markLost:
-          'Marcar como perdido: um dispositivo em uso, emprestado, em estoque ou aposentado pode ser marcado como perdido e volta ao estoque quando é encontrado.',
-        markPendingDisposal:
-          'Para baixa pendente: quando uma baixa é aprovada, ou um reparo termina com o dispositivo enviado para baixa pendente, ele vai para lá a partir de qualquer status, exceto baixado.',
-        return:
-          'Uma devolução também pode enviar o dispositivo diretamente para reparo, baixa pendente ou aposentadoria, em vez do estoque.',
-        correct:
-          'Corrigir status: com um motivo, qualquer status exceto baixado pode ser corrigido para em estoque, em uso, emprestado, em reparo, aposentado ou perdido.',
-        unchanged:
-          'Reservar, cancelar uma reserva e transferir mantêm o status.',
-      },
-      diagramHint:
-        'O fluxo é definido pelo sistema e só pode ser visualizado aqui; quem pode executar cada etapa também é controlado por ele.',
-      approvers: 'Quem pode aprovar',
-      approversHint:
-        'Um solicitante escolhe o aprovador entre estas funções e pessoas; basta qualquer um deles. Se nenhum for escolhido, qualquer pessoa que possa aprovar pode ser escolhida. Uma alteração vale para as solicitações criadas depois; as existentes, inclusive rascunhos, mantêm o escopo com que foram criadas.',
+    approvers: {
+      purchases: 'Quem pode aprovar compras',
+      disposals: 'Quem pode aprovar baixas',
+      hint: 'Um solicitante escolhe o aprovador entre estas funções e pessoas; basta qualquer um deles. Se nenhum for escolhido, qualquer pessoa que possa aprovar pode ser escolhida. Uma alteração vale para as solicitações criadas depois; as existentes, inclusive rascunhos, mantêm o escopo com que foram criadas.',
       byRole: 'Funções',
       byPerson: 'Pessoas',
       choose: 'Escolher…',
@@ -2816,7 +2794,7 @@ const ptBR: AppResource = {
       conflict:
         'Outra pessoa alterou esta configuração nesse meio-tempo e a versão mais recente foi carregada. Suas alterações foram mantidas; salve novamente para substituí-la.',
       noApprovers:
-        'Ninguém pode ser escolhido como aprovador, então não é possível enviar por enquanto. Peça a um administrador para verificar os aprovadores em Configurações do sistema → Configurações de negócios → Fluxos, ou a permissão de aprovação nos conjuntos de permissões.',
+        'Ninguém pode ser escolhido como aprovador, então não é possível enviar por enquanto. Peça a um administrador para verificar os aprovadores em Configurações do sistema → Configurações de negócios → Geral, ou a permissão de aprovação nos conjuntos de permissões.',
     },
     receiptAgent: {
       title: 'Recebimento por notas de entrega',

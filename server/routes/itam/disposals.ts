@@ -4,7 +4,6 @@ import {
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
 import { databaseManagerToken } from '@nocobase/db';
-import { lifecycleDescriptionView } from '@nocobase/lifecycle';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -132,27 +131,7 @@ export const disposalRoutes: AppApiRouteContribution<Application> =
       updateSchema: disposalSchema.omit({ deviceIds: true }).partial(),
       middleware: itamAccess(app.container),
       before: (routes, { decide, operationContext, operation }) => {
-        // The lifecycle as its flowchart draws it (2026-10-18): states and
-        // transitions, from source; nothing about any one disposal.
-        routes.get(
-          '/lifecycle',
-          docs.closedRead({
-            summary: 'Describe the disposal lifecycle',
-            operationId: 'getDisposalLifecycle',
-            optOut: OPT_OUT.lifecycle,
-          }),
-          async (context) => {
-            try {
-              await decide(context, 'read');
-              return context.json({
-                data: lifecycleDescriptionView(lifecycles, DISPOSAL_LIFECYCLE),
-              });
-            } catch (error) {
-              return errorResponse(context, error);
-            }
-          },
-        );
-        // 设置 → 报废流程 (2026-10-18): whom a submitter may ask to approve.
+        // 设置 → 基本设置 (2026-10-18): whom a submitter may ask to approve.
         // Anybody who may read disposals may see it, as the picker shows
         // the people anyway; changing it is the settings' own grant.
         routes.get(

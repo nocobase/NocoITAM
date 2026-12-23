@@ -85,7 +85,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   colleague and the order left `pendingApproval` can actually be decided;
   with a single account it keeps a stand-in id and that order cannot.
   Purchase orders cover every status the list can show (2026-09-27: draft,
-  审批中, 已批准, 已下单, 部分到货, 已完成, 已拒绝, 已取消), most of them two or
+  审批中, 已通过, 已下单, 部分到货, 已完成, 已驳回, 已取消), most of them two or
   three deep, and audit tasks every status of theirs (2026-10-05:
   `queuedOrder` and `auditTask` in `demo.ts`), so each board column holds
   cards. One placed order — PO-000020 on a fresh import until 2026-10-16,

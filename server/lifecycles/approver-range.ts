@@ -6,7 +6,7 @@ import {
 
 /**
  * Whom a submitter may ask to approve a request — a lifecycle parameter an
- * administrator sets on 设置 → 流程 (2026-10-18 for disposals, 2026-10-19
+ * administrator sets on 设置 → 基本设置 (2026-10-18 for disposals, 2026-10-19
  * for purchase orders too). Each lifecycle with an approval declares it
  * under a group key of its own; the approver directory
  * (`server/providers/itam/approvers.ts`) resolves it among the people who
@@ -34,7 +34,7 @@ export interface ApproverRangeParameters {
 /**
  * The range's parameter group under `key`. Since lifecycle 0.1.0-beta.6
  * (2026-11-23) a request freezes the range in force when it is created, and
- * its submission and its approver picker read that snapshot; 设置 → 流程
+ * its submission and its approver picker read that snapshot; 设置 → 基本设置
  * saves the range as the lifecycle's configuration, kept under the
  * lifecycle's name, for requests created afterwards. Snapshots name this
  * `key` as each value's group: never rename it, and raise `schemaVersion`
