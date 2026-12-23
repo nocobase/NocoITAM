@@ -31,7 +31,7 @@ const asText = (value: unknown): string | undefined => {
   return undefined;
 };
 
-/** A refusal of the application's: a hook's issue or a thrown error. */
+/** Only explicit application issues may supply public text. */
 const rejected = (issue: {
   readonly writeFailed?: boolean;
   readonly message: string;

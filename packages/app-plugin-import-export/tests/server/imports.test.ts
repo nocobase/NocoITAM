@@ -240,7 +240,7 @@ describe('validate and commit', () => {
     ]);
   });
 
-  it('reports a row the application refuses with the refusal, and writes the others', async () => {
+  it('hides SQL in thrown write errors and writes the remaining rows', async () => {
     const { definition } = memoryImport({
       create: async (values) => {
         if (values.name === 'Bad')

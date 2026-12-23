@@ -36,8 +36,8 @@ export interface RecordImportGroupIssue extends RecordImportIssue {
 /**
  * The import of one collection. The plugin reads and checks the file; the
  * application writes each record through its own services, so its rules
- * and history apply. A hook that refuses a row throws, and the row is
- * reported with the error's message.
+ * and history apply. Hooks can return public validation issues. Thrown
+ * write errors produce a generic row problem.
  */
 export interface RecordImportDefinition<Access> {
   readonly fields: readonly RecordImportField[];
@@ -46,7 +46,7 @@ export interface RecordImportDefinition<Access> {
    * the same value is updated rather than created.
    */
   readonly match?: readonly string[];
-  /** Values every imported record starts from. */
+  /** Initial values for newly created records only. */
   readonly defaults?: Readonly<Record<string, unknown>>;
   /** Set when one record is built from several rows; such an import only creates. */
   readonly group?: RecordImportGroup;

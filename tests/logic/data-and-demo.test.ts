@@ -194,6 +194,29 @@ describe('CSV import / export and demo data', () => {
     );
   });
 
+  it('exports past 200 purchase orders in the line layout', async () => {
+    const now = '2026-01-01 00:00:00';
+    const orders = Array.from({ length: 201 }, (_, i) => ({
+      id: 'order-' + i,
+      orderNo: 'PO-' + i,
+      reason: 'newHire',
+      ownerId: 'mia',
+      status: 'draft',
+      createdAt: now,
+      updatedAt: now,
+    }));
+    for (let offset = 0; offset < orders.length; offset += 50)
+      await app.db.database
+        .query()
+        .insertInto('purchaseOrders')
+        .values(orders.slice(offset, offset + 50))
+        .execute();
+    const table = await data<{ rows: unknown[] }>(
+      await get('exports/purchaseOrders?layout=lines'),
+    );
+    expect(table.rows).toHaveLength(201);
+  });
+
   it('keeps existing tree sort and category options when only the required fields are imported', async () => {
     for (const [collection, csv] of [
       ['locations', 'name,type\nSample Room,room'],
