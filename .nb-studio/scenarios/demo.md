@@ -7,7 +7,7 @@ function: Demo mode
   {
     "key": "demo.sampleAccounts",
     "title": "An administrator installs sample data outside Demo Mode",
-    "expected": "User management shows all newly created sample accounts as disabled.",
+    "expected": "User management shows all newly created sample accounts as disabled. The sample purchase draft still lists the former employee as its owner.",
     "permission": true
   },
   {

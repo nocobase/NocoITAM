@@ -21,7 +21,6 @@ import {
   type TestApp,
   importExportRoutes,
 } from '../support/test-app.js';
-import { allowDemoBuyers } from '../support/demo-buyers.js';
 import { timeLimit } from '../support/test-database.js';
 
 // No model may be asked while the demo is imported.
@@ -64,7 +63,6 @@ describe('the demo’s AI suggestions', () => {
   beforeEach(async () => {
     model.opened = 0;
     app = await createTestApp({ seeds: true });
-    allowDemoBuyers(app, manager.user);
     for (const routes of [
       masterDataRoutes,
       deviceRoutes,

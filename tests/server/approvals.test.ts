@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { userAdministrationServiceToken } from '@nocobase/app-plugin-authentication';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -141,6 +142,42 @@ test('a root-only administrator can create and take over purchase orders', async
     status: 200,
     body: { data: { ownerId } },
   });
+}, 60_000);
+
+test('rejects a disabled buyer even when the request claims to be demo data', async ({
+  testApp,
+}) => {
+  const f = await fixture(testApp);
+  const ownerId = f.idOf('otherSupport');
+  await testApp.application.container
+    .resolve(userAdministrationServiceToken)
+    .disable(ownerId);
+  const id = await f.draftOf('purchaseOrders', 'support');
+  const draft = (await f.rows('purchaseOrders')).find((row) => row.id === id)!;
+  const url = '/itam/purchase-orders';
+  const input = { reason: 'other', vendorId: draft.vendorId, ownerId };
+  const refused = { status: 422, body: { rule: 'INVALID_PURCHASE_OWNER' } };
+  expect(await f.post('support', url, input)).toMatchObject(refused);
+  expect(
+    await f.post(
+      'support',
+      url + '?sourceType=demo&skipOwnerCheck=true',
+      input,
+    ),
+  ).toMatchObject(refused);
+  expect(
+    await f.post('support', url, {
+      ...input,
+      sourceType: 'demo',
+      skipOwnerCheck: true,
+    }),
+  ).toMatchObject({ status: 400 });
+  expect(
+    await f.post('support', url + '/' + id, { ownerId }, 'PATCH'),
+  ).toMatchObject(refused);
+  expect(
+    (await f.rows('purchaseOrders')).find((row) => row.id === id)?.ownerId,
+  ).toBe(draft.ownerId);
 }, 60_000);
 
 test('decides a disposal in the approvals plugin and tells each person once', async ({

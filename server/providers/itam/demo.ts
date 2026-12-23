@@ -4907,7 +4907,7 @@ export function createDemoService(dependencies: {
         const seedOpenOrders = async () => {
           const draftOrder = await track(
             'purchaseOrders',
-            await procurement.create(
+            await procurement.createDemoDraft(
               {
                 reason: 'batchReplacement',
                 description: texts.replacementOrder,
@@ -4918,8 +4918,7 @@ export function createDemoService(dependencies: {
                 // owns is a request that quietly stops existing.
                 ownerId: leaverUserId,
               },
-              context,
-              all('purchaseOrders', 'create'),
+              context.actorId,
             ),
           );
           await procurement.setLines(
@@ -5299,7 +5298,7 @@ export function createDemoService(dependencies: {
             await on(-order.raisedDaysAgo);
             const created = await track(
               'purchaseOrders',
-              await procurement.create(
+              await procurement.createDemoDraft(
                 {
                   reason: order.reason,
                   description: order.description,
@@ -5308,8 +5307,7 @@ export function createDemoService(dependencies: {
                   departmentId: order.departmentId,
                   ...(order.ownerId ? { ownerId: order.ownerId } : {}),
                 },
-                context,
-                all('purchaseOrders', 'create'),
+                context.actorId,
               ),
             );
             const id = String(created.id);

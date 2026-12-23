@@ -122,6 +122,8 @@ export interface ProcurementService {
     context: OperationContext,
     conditions: DatabaseAuthorizationConditions,
   ): Promise<Row>;
+  /** Only the sample generator restores drafts owned by disabled or departed staff. */
+  createDemoDraft(input: Row, actorId: string): Promise<{ id: string }>;
   /**
    * An order the demo shows as received long ago (2026-11-23): created
    * through the lifecycle, so it is bound to its definition and keeps its
@@ -1164,6 +1166,13 @@ export function createProcurementService(deps: {
         createIn(connection, input, context),
       );
       return shape((await findRaw(id)) ?? {}, conditions);
+    },
+
+    async createDemoDraft(input, actorId) {
+      const id = await database.transaction((connection) =>
+        createIn(connection, input, { actorId, sourceType: 'demo' }),
+      );
+      return { id };
     },
 
     async createWithLines(
