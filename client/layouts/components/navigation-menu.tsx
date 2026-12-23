@@ -469,9 +469,10 @@ export function NavigationItem({
 }
 
 /**
- * An entry's count at the row's end, on a round ground of its own; work under way in the primary color behind a
- * pulsing dot. The primitive hides it in the icon mode, where a dot on the icon's corner keeps it noticed and the
- * tooltip carries the count. The words are the entry's, so this is hidden from screen readers.
+ * An entry's count at the row's end, as a plain number (ITAM, 2026-12-23: the template draws it on a round ground);
+ * work under way in the primary color behind a pulsing dot. The primitive hides it in the icon mode, where a dot on
+ * the icon's corner keeps it noticed and the tooltip carries the count. The words are the entry's, so this is hidden
+ * from screen readers.
  */
 function EntryBadge({
   count,
@@ -539,7 +540,10 @@ function SubEntryBadge({
 
 const PULSE = 'animate-pulse motion-reduce:animate-none';
 
-/** The colors of an entry's count: work under way, a declared `attention` or `danger` tone, or a neutral count. */
+/**
+ * The colors of an entry's count: work under way, a declared `attention` or `danger` tone, or a neutral count. Only a
+ * declared tone has a ground; the padding stays, so every count ends in line with the arrows.
+ */
 function badgeTone({
   live,
   tone,
@@ -547,13 +551,12 @@ function badgeTone({
   readonly live: boolean;
   readonly tone: DeclaredTone;
 }): string {
-  if (live)
-    return 'gap-1 rounded-full bg-primary/10 px-1.5 text-primary dark:bg-primary/20';
+  if (live) return 'gap-1 px-1.5 text-primary';
   if (tone === 'danger')
     return 'rounded-full bg-destructive/10 px-1.5 text-destructive peer-hover/menu-button:text-destructive peer-data-active/menu-button:text-destructive dark:bg-destructive/20';
   if (tone === 'attention')
     return 'rounded-full bg-primary px-1.5 text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-active/menu-button:text-primary-foreground';
-  return 'rounded-full bg-foreground/8 px-1.5 dark:bg-foreground/15';
+  return 'px-1.5';
 }
 
 function BadgeCount({
