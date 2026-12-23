@@ -1,3 +1,14 @@
+import {
+  readSet,
+  readableFields,
+  canPrice,
+  purchaseSources,
+  type ReadDecision,
+  type ReadSet,
+} from './read-visibility.js';
+import { pickFields } from './authz-filter.js';
+import { projectHistory } from './history-visibility.js';
+import type { HistoryEventRecord } from './history.js';
 import { entitlementPurchaseCosts } from './entitlements.js';
 import { stockUnitPrices } from './stock.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
@@ -64,6 +75,7 @@ export interface ReportService {
     name: ReportName,
     filters: ReportFilters,
     conditions: DatabaseAuthorizationConditions,
+    read: ReadDecision,
   ): Promise<ReportResult>;
 }
 
@@ -102,6 +114,19 @@ export function createReportService(
   database: DatabaseManager,
   settings: SettingsService,
 ): ReportService {
+  return {
+    run: (name, filters, conditions, read) =>
+      runReport(database, settings, name, filters, conditions, read),
+  };
+}
+async function runReport(
+  database: DatabaseManager,
+  settings: SettingsService,
+  name: ReportName,
+  filters: ReportFilters,
+  conditions: DatabaseAuthorizationConditions,
+  read: ReadDecision,
+): Promise<ReportResult> {
   const resolveScope = async (filters: ReportFilters): Promise<Scope> => {
     const today = new Date();
     const from =
@@ -113,10 +138,20 @@ export function createReportService(
       from,
       to,
       locationIds: filters.locationId
-        ? await subtreeIds(database, 'locations', [filters.locationId])
+        ? await subtreeIds(
+            database,
+            'locations',
+            [filters.locationId],
+            access.get('locations'),
+          )
         : undefined,
       departmentIds: filters.departmentId
-        ? await subtreeIds(database, 'departments', [filters.departmentId])
+        ? await subtreeIds(
+            database,
+            'departments',
+            [filters.departmentId],
+            access.get('departments'),
+          )
         : undefined,
       categoryId: filters.categoryId,
     };
@@ -150,12 +185,106 @@ export function createReportService(
     return query;
   };
 
+  if (!REPORT_NAMES.includes(name))
+    throw new ValidationError('Unknown report', 'name');
+  const sources: Record<ReportName, string[]> = {
+    overview: [
+      'disposals',
+      'repairs',
+      'entitlements',
+      'departments',
+      'locations',
+    ],
+    distribution: ['departments', 'locations', 'categories'],
+    ledger: [
+      'models',
+      'locations',
+      'departments',
+      'stockItems',
+      'entitlements',
+      ...purchaseSources,
+    ],
+    costs: ['entitlements'],
+    perPersonCost: [
+      'people',
+      'departments',
+      'stockHoldings',
+      'stockItems',
+      'entitlementSeats',
+      'entitlements',
+      ...purchaseSources,
+    ],
+    expiry: ['entitlements'],
+    softwareCompliance: ['entitlements'],
+    repairs: ['repairs', 'models', 'vendors'],
+    auditResults: ['auditTasks', 'auditItems'],
+    changes: ['historyEvents'],
+  };
+  const access = await readSet(
+    (c) => (c === 'devices' ? Promise.resolve(conditions) : read(c)),
+    [
+      'devices',
+      ...sources[name],
+      ...(filters.locationId ? ['locations'] : []),
+      ...(filters.departmentId ? ['departments'] : []),
+      ...(filters.categoryId ? ['categories'] : []),
+    ],
+  );
+  const { can, within } = access;
+  const device = (...fields: string[]) => can('devices', ...fields);
+  const price = canPrice(access);
+  const depreciation = device(
+    'purchasePrice',
+    'depreciationMethod',
+    'residualRate',
+    'usefulLifeMonths',
+  );
+  const book = device('bookValue', 'status');
+  const repairCost = can('repairs', 'cost');
+  const annual = can('entitlements', 'annualCost');
+  const license = price && can('entitlements', 'unitPrice');
+  const warranty = device('warrantyEndDate', 'status');
+  const expiry = can(
+    'entitlements',
+    'id',
+    'kind',
+    'expiryDate',
+    'maintenanceExpiryDate',
+  );
+  const seats =
+    can(
+      'entitlementSeats',
+      'id',
+      'holderId',
+      'holderType',
+      'releasedAt',
+      'entitlementId',
+    ) && can('entitlements', 'id', 'kind', 'seatCount');
+  const stockValue =
+    price &&
+    can('stockItems', 'id') &&
+    can(
+      'stockHoldings',
+      'id',
+      'quantity',
+      'holderId',
+      'holderType',
+      'stockItemId',
+    );
+  const assigned = device('assigneeId', 'assigneeType', 'status');
+  const costs = {
+    annualDepreciation: assigned && depreciation,
+    licenseCost: seats && license,
+    subscriptionCost: seats && annual,
+    stockCost: stockValue,
+  };
+  const from = (table: string) =>
+    database.query().selectFrom(table).where(within(table));
   const names = async (table: string, ids: readonly string[]) => {
     const unique = [...new Set(ids.filter(Boolean))];
-    if (unique.length === 0) return new Map<string, string>();
-    const rows = await database
-      .query()
-      .selectFrom(table)
+    if (!can(table, 'name') || unique.length === 0)
+      return new Map<string, string>();
+    const rows = await from(table)
       .select(['id', 'name'])
       .where('id', 'in', unique)
       .execute<{ id: string; name: string }>();
@@ -223,7 +352,7 @@ export function createReportService(
         .select('status')
         .select((eb) => [
           eb.fn.countAll().as('count'),
-          ...(canSeeCost ? [eb.fn.sum('bookValue').as('value')] : []),
+          ...(book ? [eb.fn.sum('bookValue').as('value')] : []),
         ])
         .groupBy('status')
         .execute<Row>();
@@ -252,9 +381,7 @@ export function createReportService(
         )
         .select((eb) => [eb.fn.countAll().as('count')])
         .executeTakeFirst<Row>();
-      const disposals = await database
-        .query()
-        .selectFrom('disposals')
+      const disposals = await from('disposals')
         .select((eb) => [
           eb.fn.sum('deviceCount').as('devices'),
           eb.fn.sum('proceeds').as('proceeds'),
@@ -276,9 +403,8 @@ export function createReportService(
       const purchaseSpend = purchases
         .filter((row) => inPeriod(row.purchaseDate, scope))
         .reduce((sum, row) => sum + num(row.price), 0);
-      const repairSpend = await database
-        .query()
-        .selectFrom('repairs')
+      const repairSpend = await from('repairs')
+        .where(within('devices', 'deviceId'))
         .select((eb) => [eb.fn.sum('cost').as('total')])
         .where('actualReturnAt', '>=', scope.from)
         .where('actualReturnAt', '<=', scope.to)
@@ -291,7 +417,7 @@ export function createReportService(
           .select(field)
           .select((eb) => [
             eb.fn.countAll().as('count'),
-            ...(canSeeCost ? [eb.fn.sum('bookValue').as('value')] : []),
+            ...(book ? [eb.fn.sum('bookValue').as('value')] : []),
           ])
           .groupBy(field)
           .execute<Row>();
@@ -305,7 +431,7 @@ export function createReportService(
             id,
             name: labels.get(id) ?? '—',
             count: num(row.count),
-            bookValue: canSeeCost ? round(num(row.value)) : null,
+            bookValue: book ? round(num(row.value)) : null,
           };
         });
       };
@@ -326,9 +452,7 @@ export function createReportService(
         'expiryDate',
         'maintenanceExpiryDate',
       ];
-      const entitlements = await database
-        .query()
-        .selectFrom('entitlements')
+      const entitlements = await from('entitlements')
         .select(fields)
         .select((eb) => [eb.fn.countAll().as('count')])
         .groupBy(fields)
@@ -378,11 +502,12 @@ export function createReportService(
           .select((eb) => [eb.fn.countAll().as('count')])
           .groupBy(field)
           .execute<Row>();
+        if (!device(field, 'status')) continue;
         for (const row of dates) bump(monthOf(row[field]), key, num(row.count));
       }
       for (const row of entitlements) {
         const ends = entitlementEnd(row);
-        if (ends) bump(monthOf(ends), 'entitlements', num(row.count));
+        if (expiry && ends) bump(monthOf(ends), 'entitlements', num(row.count));
       }
       return {
         sections: [
@@ -413,15 +538,17 @@ export function createReportService(
         ],
         totals: {
           devices: total,
-          bookValue: canSeeCost
+          bookValue: book
             ? round(live.reduce((sum, row) => sum + num(row.value), 0))
             : null,
           utilization: total === 0 ? 0 : round(inUse / total),
           createdInPeriod: num(created?.count),
           disposedInPeriod: num(disposals?.devices),
           purchaseSpend: canSeeCost ? round(purchaseSpend) : null,
-          repairSpend: canSeeCost ? round(num(repairSpend?.total)) : null,
-          disposalProceeds: canSeeCost ? round(num(disposals?.proceeds)) : null,
+          repairSpend: repairCost ? round(num(repairSpend?.total)) : null,
+          disposalProceeds: can('disposals', 'proceeds')
+            ? round(num(disposals?.proceeds))
+            : null,
         },
       };
     },
@@ -430,7 +557,7 @@ export function createReportService(
       const devices = (
         await scopedDevices(scope, conditions, true)
           .selectAll()
-          .orderBy('deviceNo', 'asc')
+          .orderBy(device('deviceNo') ? 'deviceNo' : 'id', 'asc')
           .limit(5000)
           .execute<Row>()
       ).map((row) => decodeRow(row));
@@ -447,26 +574,26 @@ export function createReportService(
         devices.map((a) => asText(a.departmentId) ?? ''),
       );
       const stock = (
-        await database
-          .query()
-          .selectFrom('stockItems')
+        await from('stockItems')
           .selectAll()
-          .orderBy('name')
+          .orderBy(can('stockItems', 'name') ? 'name' : 'id')
           .limit(5000)
           .execute<Row>()
       ).map((r) => decodeRow(r));
       const entitlements = (
-        await database
-          .query()
-          .selectFrom('entitlements')
+        await from('entitlements')
           .selectAll()
-          .orderBy('name')
+          .orderBy(can('entitlements', 'name') ? 'name' : 'id')
           .limit(5000)
           .execute<Row>()
       ).map((r) => decodeRow(r));
       const cost = (value: unknown) => (canSeeCost ? value : null);
-      const stockPrices = await stockUnitPrices(database);
-      const entitlementCosts = await entitlementPurchaseCosts(database);
+      const stockPrices = price
+        ? await stockUnitPrices(database, access)
+        : new Map<string, number>();
+      const entitlementCosts = license
+        ? await entitlementPurchaseCosts(database, access)
+        : new Map<string, number>();
       return {
         sections: [
           {
@@ -493,7 +620,7 @@ export function createReportService(
                 departmentNames.get(asText(a.departmentId) ?? '') ?? '',
               purchaseDate: a.purchaseDate,
               purchasePrice: cost(a.purchasePrice),
-              bookValue: cost(a.bookValue),
+              bookValue: a.bookValue,
             })),
           },
           {
@@ -511,7 +638,7 @@ export function createReportService(
               kind: s.kind,
               totalQuantity: s.totalQuantity,
               usedQuantity: s.usedQuantity,
-              unitPrice: cost(stockPrices.get(String(s.id)) ?? null),
+              unitPrice: stockPrices.get(String(s.id)) ?? null,
             })),
           },
           {
@@ -534,8 +661,8 @@ export function createReportService(
               assignedCount: e.assignedCount,
               complianceStatus: e.complianceStatus,
               expiryDate: e.expiryDate,
-              purchasePrice: cost(entitlementCosts.get(String(e.id)) ?? null),
-              annualCost: cost(e.annualCost),
+              purchasePrice: entitlementCosts.get(String(e.id)) ?? null,
+              annualCost: e.annualCost,
             })),
           },
         ],
@@ -587,9 +714,7 @@ export function createReportService(
         (sum, a) => sum + monthlyDepreciation(a) * months,
         0,
       );
-      const subscriptions = await database
-        .query()
-        .selectFrom('entitlements')
+      const subscriptions = await from('entitlements')
         .select(['id', 'name', 'annualCost', 'billingCycle'])
         .where('kind', '=', 'subscription')
         .execute<Row>();
@@ -612,45 +737,41 @@ export function createReportService(
           {
             key: 'subscriptions',
             columns: ['name', 'billingCycle', 'annualCost'],
-            rows: hide(
-              subscriptions.map((s) => ({
-                id: s.id,
-                name: s.name,
-                billingCycle: s.billingCycle,
-                annualCost: s.annualCost,
-              })),
-            ),
+            rows: subscriptions.map((s) => ({
+              id: s.id,
+              name: s.name,
+              billingCycle: s.billingCycle,
+              annualCost: s.annualCost,
+            })),
           },
         ],
         totals: {
           purchaseSpend: canSeeCost
             ? round([...spendByMonth.values()].reduce((a, b) => a + b, 0))
             : null,
-          bookValue: canSeeCost
+          bookValue: book
             ? round(live.reduce((sum, a) => sum + num(a.bookValue), 0))
             : null,
-          periodDepreciation: canSeeCost ? round(periodDepreciation) : null,
-          subscriptionAnnualCost: canSeeCost ? round(subscriptionAnnual) : null,
+          periodDepreciation: depreciation ? round(periodDepreciation) : null,
+          subscriptionAnnualCost: annual ? round(subscriptionAnnual) : null,
         },
       };
     },
 
-    async perPersonCost(scope, conditions, canSeeCost) {
+    async perPersonCost(scope, conditions) {
+      const canSeeCost = Object.values(costs).some(Boolean);
       const devices = (
         await scopedDevices(scope, conditions).selectAll().execute<Row>()
       ).map((r) => decodeRow(r));
-      const people = await database
-        .query()
-        .selectFrom('people')
+      const people = await from('people')
         .select(['id', 'name', 'departmentId'])
         .where('employmentStatus', '!=', 'left')
         .execute<Row>();
       // One join for both kinds: a perpetual seat costs its share of the
       // purchase price spread over three years, a subscription seat its
       // share of the annualised cost.
-      const seats = await database
-        .query()
-        .selectFrom('entitlementSeats')
+      const seats = await from('entitlementSeats')
+        .where(within('entitlements'))
         .innerJoin(
           'entitlements',
           'entitlements.id',
@@ -666,11 +787,14 @@ export function createReportService(
         .where('entitlementSeats.holderType', '=', 'person')
         .where('entitlementSeats.releasedAt', 'is', null)
         .execute<Row>();
-      const stockPrices = await stockUnitPrices(database);
-      const entitlementCosts = await entitlementPurchaseCosts(database);
-      const stock = await database
-        .query()
-        .selectFrom('stockHoldings')
+      const stockPrices = price
+        ? await stockUnitPrices(database, access)
+        : new Map<string, number>();
+      const entitlementCosts = license
+        ? await entitlementPurchaseCosts(database, access)
+        : new Map<string, number>();
+      const stock = await from('stockHoldings')
+        .where(within('stockItems'))
         .innerJoin('stockItems', 'stockItems.id', 'stockHoldings.stockItemId')
         .select([
           'stockHoldings.holderId as holderId',
@@ -686,34 +810,40 @@ export function createReportService(
         const held = devices.filter(
           (a) => a.assigneeType === 'person' && a.assigneeId === id,
         );
-        const depreciation = held.reduce(
-          (sum, a) => sum + monthlyDepreciation(a) * 12,
-          0,
-        );
+        const depreciation = !costs.annualDepreciation
+          ? 0
+          : held.reduce((sum, a) => sum + monthlyDepreciation(a) * 12, 0);
         const heldSeats = seats.filter((s) => s.holderId === id);
-        const licenseCost = heldSeats
-          .filter((s) => s.kind === 'perpetual')
-          .reduce(
-            (sum, s) =>
-              sum +
-              perSeat(
-                entitlementCosts.get(String(s.entitlementId)) ?? 0,
-                s.seatCount,
-              ) /
-                3,
-            0,
-          );
-        const subscriptionCost = heldSeats
-          .filter((s) => s.kind === 'subscription')
-          .reduce((sum, s) => sum + perSeat(s.annualCost, s.seatCount), 0);
-        const stockCost = stock
-          .filter((s) => s.holderId === id)
-          .reduce(
-            (sum, s) =>
-              sum +
-              num(s.quantity) * (stockPrices.get(String(s.stockItemId)) ?? 0),
-            0,
-          );
+        const licenseCost = !costs.licenseCost
+          ? 0
+          : heldSeats
+              .filter((s) => s.kind === 'perpetual')
+              .reduce(
+                (sum, s) =>
+                  sum +
+                  perSeat(
+                    entitlementCosts.get(String(s.entitlementId)) ?? 0,
+                    s.seatCount,
+                  ) /
+                    3,
+                0,
+              );
+        const subscriptionCost = !costs.subscriptionCost
+          ? 0
+          : heldSeats
+              .filter((s) => s.kind === 'subscription')
+              .reduce((sum, s) => sum + perSeat(s.annualCost, s.seatCount), 0);
+        const stockCost = !costs.stockCost
+          ? 0
+          : stock
+              .filter((s) => s.holderId === id)
+              .reduce(
+                (sum, s) =>
+                  sum +
+                  num(s.quantity) *
+                    (stockPrices.get(String(s.stockItemId)) ?? 0),
+                0,
+              );
         return {
           id,
           name: person.name,
@@ -797,9 +927,7 @@ export function createReportService(
       // A subscription ends at its expiry, a perpetual entitlement at its
       // maintenance end; the report lists that date as `expiryDate`.
       const entitlements = (
-        await database
-          .query()
-          .selectFrom('entitlements')
+        await from('entitlements')
           .select(['id', 'kind', 'name', 'expiryDate', 'maintenanceExpiryDate'])
           .execute<Row>()
       )
@@ -828,8 +956,12 @@ export function createReportService(
         entry[key] += 1;
         months.set(month, entry);
       };
-      devices.forEach((a) => bump(monthOf(a.warrantyEndDate), 'warranty'));
-      entitlements.forEach((e) => bump(monthOf(e.expiryDate), 'entitlements'));
+      if (warranty)
+        devices.forEach((a) => bump(monthOf(a.warrantyEndDate), 'warranty'));
+      if (expiry)
+        entitlements.forEach((e) =>
+          bump(monthOf(e.expiryDate), 'entitlements'),
+        );
       return {
         sections: [
           {
@@ -858,11 +990,9 @@ export function createReportService(
     },
 
     async softwareCompliance() {
-      const entitlements = await database
-        .query()
-        .selectFrom('entitlements')
+      const entitlements = await from('entitlements')
         .selectAll()
-        .orderBy('name')
+        .orderBy(can('entitlements', 'name') ? 'name' : 'id')
         .execute<Row>();
       const rows = entitlements.map((l) => {
         // A null seat count means unlimited seats (site, free and flat-priced
@@ -914,36 +1044,35 @@ export function createReportService(
       };
     },
 
-    async repairs(scope, _conditions, canSeeCost) {
-      const repairs = (
-        await database
-          .query()
-          .selectFrom('repairs')
+    async repairs(scope, conditions) {
+      const canSeeCost = repairCost;
+      const candidates = (
+        await from('repairs')
+          .where(within('devices', 'deviceId'))
           .selectAll()
           .where('sentAt', '>=', scope.from)
           .where('sentAt', '<=', scope.to)
           .execute<Row>()
       ).map((r) => decodeRow(r));
-      const deviceModels = await database
-        .query()
-        .selectFrom('devices')
+      const deviceModels = await scopedDevices(scope, conditions, true)
         .select(['id', 'modelId'])
         .where(
           'id',
           'in',
-          repairs.length
-            ? repairs.map((r) => String(r.deviceId))
+          candidates.length
+            ? candidates.map((r) => String(r.deviceId))
             : ['__none__'],
         )
         .execute<Row>();
       const modelOf = new Map(
         deviceModels.map((a) => [String(a.id), String(a.modelId)]),
       );
+      const repairs = candidates.filter((row) =>
+        modelOf.has(String(row.deviceId)),
+      );
       const modelNames = await names('models', [...modelOf.values()]);
       const modelTotals = groupBy(
-        await database
-          .query()
-          .selectFrom('devices')
+        await scopedDevices(scope, conditions)
           .select(['modelId'])
           .where('status', '!=', 'disposed')
           .execute<Row>(),
@@ -1015,18 +1144,19 @@ export function createReportService(
 
     async auditResults(scope) {
       const tasks = (
-        await database
-          .query()
-          .selectFrom('auditTasks')
+        await from('auditTasks')
           .selectAll()
           .where('plannedStart', '<=', scope.to)
           .where('plannedEnd', '>=', scope.from)
           .orderBy('plannedStart', 'desc')
           .execute<Row>()
       ).map((r) => decodeRow(r, { jsonFields: ['scope', 'executorIds'] }));
-      const items = await database
-        .query()
-        .selectFrom('auditItems')
+      const items = await from('auditItems')
+        .where((eb) =>
+          conditions.scope === true
+            ? eb.and([])
+            : within('devices', 'deviceId')(eb),
+        )
         .select(['auditTaskId', 'result', 'resolution'])
         .where(
           'auditTaskId',
@@ -1102,10 +1232,8 @@ export function createReportService(
           .select('id')
           .execute<{ id: string }>()
       ).map((a) => a.id);
-      const events = (
-        await database
-          .query()
-          .selectFrom('historyEvents')
+      const rawEvents = (
+        await from('historyEvents')
           .selectAll()
           .where('subjectType', '=', 'devices')
           .where('subjectId', 'in', deviceIds.length ? deviceIds : ['__none__'])
@@ -1114,10 +1242,20 @@ export function createReportService(
           .orderBy('createdAt', 'desc')
           .limit(2000)
           .execute<Row>()
-      ).map((r) => decodeRow(r, { jsonFields: ['payload'] }));
-      const deviceLabels = await database
-        .query()
-        .selectFrom('devices')
+      ).map(
+        (r) =>
+          decodeRow(r, {
+            jsonFields: ['payload'],
+          }) as unknown as HistoryEventRecord,
+      );
+      const { events } = await projectHistory(
+        database,
+        'devices',
+        { fields: readableFields('devices', conditions), read },
+        rawEvents,
+        [],
+      );
+      const deviceLabels = await from('devices')
         .select(['id', 'deviceNo', 'name'])
         .where('id', 'in', deviceIds.length ? deviceIds : ['__none__'])
         .execute<Row>();
@@ -1137,9 +1275,12 @@ export function createReportService(
           {
             key: 'summary',
             columns: ['type', 'count'],
-            rows: [...groupBy(events, (e) => String(e.type))].map(
-              ([type, count]) => ({ type, count }),
-            ),
+            rows: [
+              ...groupBy(
+                events.map((e) => ({ ...e })),
+                (e) => String(e.type),
+              ),
+            ].map(([type, count]) => ({ type, count })),
           },
           {
             key: 'events',
@@ -1165,28 +1306,270 @@ export function createReportService(
     },
   };
 
+  const general = await settings.get('general');
+
+  for (const [table, field, id] of [
+    ['locations', 'locationId', filters.locationId],
+    ['departments', 'departmentId', filters.departmentId],
+    ['categories', 'categoryId', filters.categoryId],
+  ] as const) {
+    if (
+      id &&
+      (!device(field) ||
+        (table !== 'categories' && !can(table, 'path')) ||
+        !(await from(table)
+          .select('id')
+          .where('id', '=', id)
+          .executeTakeFirst()))
+    )
+      throw new ValidationError('Invalid report filter', field);
+  }
+  const resolved = await resolveScope(filters);
+  const { sections, totals } = await builders[name](
+    resolved,
+    conditions,
+    device('purchasePrice'),
+  );
+  const visible = visibleReport(name, access, sections, totals, costs);
   return {
-    async run(name, filters, conditions) {
-      if (!REPORT_NAMES.includes(name))
-        throw new ValidationError(`Unknown report: ${String(name)}`, 'name');
-      const scope = await resolveScope(filters);
-      const canSeeCost =
-        (conditions.fieldAccess?.output ?? '*') === '*' ||
-        (conditions.fieldAccess?.output ?? '*').includes('purchasePrice');
-      const general = await settings.get('general');
-      const { sections, totals } = await builders[name](
-        scope,
-        conditions,
-        canSeeCost,
-      );
-      return {
-        name,
-        filters: { ...filters, from: scope.from, to: scope.to },
-        generatedAt: new Date().toISOString(),
-        canSeeCost,
-        sections,
-        totals: { ...totals, currency: general.currency },
+    name,
+    filters: { ...filters, from: resolved.from, to: resolved.to },
+    generatedAt: new Date().toISOString(),
+    canSeeCost: device('purchasePrice'),
+    sections: visible.sections,
+    totals: { ...visible.totals, currency: general.currency },
+  };
+}
+
+// Apply the same projection to JSON rows (including link ids), CSV columns
+// and derived totals. A hidden input also hides any statistic based on it.
+function visibleReport(
+  name: ReportName,
+  access: ReadSet,
+  sections: ReportSection[],
+  totals: Record<string, number | string | null>,
+  costs: Record<string, boolean>,
+) {
+  const { can, get } = access;
+  const d = (...keys: string[]) => can('devices', ...keys);
+  const e = (...keys: string[]) => can('entitlements', 'id', ...keys);
+  const r = (...keys: string[]) => can('repairs', 'id', 'deviceId', ...keys);
+  const decisions: Record<string, boolean> = {};
+  const columns: Record<string, Record<string, boolean>> = {};
+  const aliases: Record<string, string> = {
+    entitlementKind: 'kind',
+    model: 'modelId',
+    department: 'departmentId',
+    location: 'locationId',
+  };
+  const direct = (
+    key: string,
+    table: string,
+    extra: Record<string, boolean> = {},
+  ) => {
+    decisions[key] = can(table, 'id');
+    const fields = sections.find((s) => s.key === key)?.columns ?? [];
+    columns[key] = {
+      ...Object.fromEntries(
+        fields.map((field) => [field, can(table, aliases[field] ?? field)]),
+      ),
+      ...extra,
+    };
+  };
+  const keep = (rules: Record<string, boolean>) => {
+    for (const [key, allowed] of Object.entries(rules))
+      if (!allowed) delete totals[key];
+  };
+  const label = (table: string) => can(table, 'id', 'name');
+  const book = d('bookValue', 'status');
+  const expiry = e('kind', 'expiryDate', 'maintenanceExpiryDate');
+  const warranty = d('status', 'warrantyEndDate');
+  const compliance = e('complianceStatus');
+  const purchase = d('purchaseDate', 'purchasePrice');
+  switch (name) {
+    case 'overview':
+    case 'distribution': {
+      const live = d('status');
+      const disposal = can('disposals', 'id', 'status', 'disposedAt');
+      Object.assign(decisions, {
+        byStatus: live,
+        byDepartment: live && d('departmentId') && label('departments'),
+        byLocation: live && d('locationId') && label('locations'),
+        byCategory: live && d('categoryId') && label('categories'),
+        byAge: live && d('purchaseDate'),
+        licenseCompliance: compliance,
+        forecast: warranty || expiry || d('status', 'plannedReplacementDate'),
+      });
+      columns.byDepartment = columns.byLocation = { bookValue: book };
+      columns.forecast = {
+        warranty,
+        entitlements: expiry,
+        replacements: d('status', 'plannedReplacementDate'),
       };
-    },
+      keep({
+        devices: live,
+        utilization: live,
+        bookValue: book,
+        createdInPeriod: d('createdAt'),
+        disposedInPeriod: disposal && can('disposals', 'deviceCount'),
+        purchaseSpend: live && purchase,
+        repairSpend: r('actualReturnAt', 'cost'),
+        disposalProceeds: disposal && can('disposals', 'proceeds'),
+      });
+      break;
+    }
+    case 'ledger':
+      direct('devices', 'devices', {
+        model: d('modelId') && label('models'),
+        location: d('locationId') && label('locations'),
+        department: d('departmentId') && label('departments'),
+      });
+      direct('stock', 'stockItems', { unitPrice: canPrice(access) });
+      direct('entitlements', 'entitlements', {
+        purchasePrice: e('unitPrice') && canPrice(access),
+      });
+      keep(decisions);
+      break;
+    case 'costs':
+      decisions.spendByMonth = purchase;
+      direct('subscriptions', 'entitlements');
+      decisions.subscriptions = e('kind', 'annualCost');
+      keep({
+        purchaseSpend: purchase,
+        bookValue: book,
+        periodDepreciation: d(
+          'status',
+          'depreciationMethod',
+          'purchasePrice',
+          'usefulLifeMonths',
+          'residualRate',
+        ),
+        subscriptionAnnualCost: decisions.subscriptions,
+      });
+      break;
+    case 'perPersonCost': {
+      const people = can('people', 'id', 'employmentStatus');
+      const any = people && Object.values(costs).some(Boolean);
+      decisions.byPerson = any;
+      decisions.byDepartment =
+        any && can('people', 'departmentId') && label('departments');
+      columns.byPerson = {
+        ...costs,
+        name: can('people', 'name'),
+        departmentId: decisions.byDepartment,
+        devices: d('status', 'assigneeType', 'assigneeId'),
+      };
+      keep({ headcount: people, annualTotal: any, perHead: any });
+      break;
+    }
+    case 'expiry':
+      direct('warranty', 'devices');
+      direct('entitlements', 'entitlements');
+      Object.assign(decisions, {
+        warranty: warranty && d('id'),
+        entitlements: expiry,
+        byMonth: warranty || expiry,
+      });
+      columns.byMonth = { warranty, entitlements: expiry };
+      keep(decisions);
+      break;
+    case 'softwareCompliance': {
+      const counts = e('seatCount', 'assignedCount');
+      direct('entitlements', 'entitlements', { overBy: counts, idle: counts });
+      columns.overAllocated = columns.idle = columns.entitlements!;
+      decisions.overAllocated = decisions.idle = counts;
+      keep({
+        entitlements: e(),
+        seats: e('seatCount'),
+        assigned: e('assignedCount'),
+        overAllocated: counts,
+      });
+      break;
+    }
+    case 'repairs': {
+      const repairs = r('sentAt');
+      decisions.byModel = repairs && d('modelId', 'status') && label('models');
+      decisions.byVendor = repairs && r('vendorId') && label('vendors');
+      columns.byVendor = {
+        cost: r('cost'),
+        averageDays: r('actualReturnAt'),
+        repaired: r('result'),
+      };
+      keep({ repairs, repairCost: repairs && r('cost') });
+      break;
+    }
+    case 'auditResults': {
+      const tasks = can('auditTasks', 'id', 'plannedStart', 'plannedEnd');
+      const items =
+        tasks && can('auditItems', 'id', 'auditTaskId', 'result', 'deviceId');
+      const expected =
+        can('auditTasks', 'expectedCount') &&
+        get('auditItems')?.scope === true &&
+        get('devices')?.scope === true;
+      direct('tasks', 'auditTasks', {
+        expected: items && expected,
+        counted: items,
+        coverage: items && expected,
+        differences: items,
+      });
+      Object.assign(decisions, {
+        tasks,
+        byResult: items,
+        byResolution: items && can('auditItems', 'resolution'),
+      });
+      keep({ tasks, differences: items });
+      break;
+    }
+    case 'changes': {
+      const events =
+        can(
+          'historyEvents',
+          'id',
+          'subjectType',
+          'subjectId',
+          'createdAt',
+          'type',
+        ) && d('id');
+      decisions.events = decisions.summary = events;
+      columns.events = {
+        device: d('name', 'deviceNo'),
+        summary: can(
+          'historyEvents',
+          'summary',
+          'payload',
+          'sourceType',
+          'sourceId',
+        ),
+      };
+      keep({
+        events,
+        created: events,
+        transfers: events,
+        statusChanges: events,
+        disposed: events && d('status') && can('historyEvents', 'payload'),
+      });
+    }
+  }
+  return {
+    totals,
+    sections: sections
+      .filter((s) => decisions[s.key])
+      .map((s) => {
+        const allowed = (key: string) => columns[s.key]?.[key] !== false;
+        const grouped = [
+          'byDepartment',
+          'byLocation',
+          'byCategory',
+          'byVendor',
+          'byModel',
+        ].includes(s.key);
+        return {
+          ...s,
+          columns: s.columns.filter(allowed),
+          rows: s.rows
+            .filter((row) => !grouped || !row.id || row.name !== '—')
+            .map((row) => pickFields(row, Object.keys(row).filter(allowed))),
+        };
+      }),
   };
 }

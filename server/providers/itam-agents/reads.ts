@@ -1,3 +1,4 @@
+import { outputFields } from '../itam/authz-filter.js';
 import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import { z } from 'zod';
@@ -292,6 +293,7 @@ export async function getRecord(
     .events({ subjectType: collection, subjectId: id }, { limit: 8 });
   // Each related collection answers to its own read grant, as its own page
   // would: holding a device does not grant its repairs or seats.
+  const read = (name: string) => reader.scope.may(name, 'read');
   const related: Record<string, unknown> = {};
   const readable = async (
     related: string,
@@ -316,10 +318,10 @@ export async function getRecord(
   const entitlements = container.resolve(entitlementServiceToken);
   if (collection === 'devices') {
     related.components = await readable('stockItems', () =>
-      stock.holdingsOf('device', id, 'component'),
+      stock.holdingsOf('device', id, read, 'component'),
     );
     related.seats = await readable('entitlements', () =>
-      entitlements.seatsOf('device', id),
+      entitlements.seatsOf('device', id, read),
     );
     related.repairs = await readable(
       'repairs',
@@ -338,10 +340,10 @@ export async function getRecord(
         ).data,
     );
     related.stock = await readable('stockItems', () =>
-      stock.holdingsOf('person', id),
+      stock.holdingsOf('person', id, read),
     );
     related.seats = await readable('entitlements', () =>
-      entitlements.seatsOf('person', id),
+      entitlements.seatsOf('person', id, read),
     );
   } else if (collection === 'entitlements') {
     related.seats = await withNames(
@@ -405,6 +407,9 @@ export async function stats(
 ): Promise<Row> {
   const conditions = await reader.scope.decide('devices', 'read');
   if (input.devicesBy) {
+    if (!outputFields([input.devicesBy], conditions).length)
+      return { groupBy: input.devicesBy, counts: {} };
+
     const counts = await reader.container
       .resolve(deviceServiceToken)
       .countsBy(input.devicesBy, conditions);
@@ -420,6 +425,7 @@ export async function stats(
       categoryId: input.categoryId,
     },
     conditions,
+    (name) => reader.scope.may(name, 'read'),
   );
   return {
     report: report.name,

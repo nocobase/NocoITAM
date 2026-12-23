@@ -1,3 +1,10 @@
+import {
+  readSet,
+  type ReadDecision,
+  type ReadSet,
+  purchaseSources,
+  canPrice,
+} from './read-visibility.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
@@ -104,7 +111,10 @@ export interface EntitlementService {
     id: string,
     conditions: DatabaseAuthorizationConditions,
   ): Promise<Row | undefined>;
-  stats(conditions: DatabaseAuthorizationConditions): Promise<EntitlementStats>;
+  stats(
+    conditions: DatabaseAuthorizationConditions,
+    read: ReadDecision,
+  ): Promise<EntitlementStats>;
   create(
     input: Row,
     context: OperationContext,
@@ -185,6 +195,7 @@ export interface EntitlementService {
   seatsOf(
     holderType: SeatHolderType,
     holderId: string,
+    read: ReadDecision,
   ): Promise<readonly Row[]>;
   /** Reveals the shared key, or one seat's own; the read is audited. */
   revealKey(
@@ -760,7 +771,8 @@ export function createEntitlementService(
       return row ? withAvailable(shape(decodeRow(row), conditions)) : undefined;
     },
 
-    async stats(conditions) {
+    async stats(conditions, read) {
+      const access = await readSet(read, ['entitlements', ...purchaseSources]);
       const count = (filter: ListOptions['filter'], extra?: ExtraWhere) =>
         countCollection(database, definition, filter, conditions, extra);
       const view = async (name: string) => {
@@ -825,12 +837,16 @@ export function createEntitlementService(
           Number(idleSums?.seats ?? 0) - Number(idleSums?.assigned ?? 0),
         ),
         expiring,
-        spendThisYear: canSee('unitPrice')
-          ? await receivedSpend(
-              database,
-              new Date(`${day.slice(0, 4)}-01-01T00:00:00`),
-            )
-          : null,
+        spendThisYear:
+          canSee('unitPrice') &&
+          canPrice(access) &&
+          access.can('purchaseReceipts', 'createdAt')
+            ? await receivedSpend(
+                database,
+                access,
+                new Date(`${day.slice(0, 4)}-01-01T00:00:00`),
+              )
+            : null,
         annualSpend: canSee('annualCost')
           ? await sum('annualCost', (query) =>
               query
@@ -1344,7 +1360,9 @@ export function createEntitlementService(
       }));
     },
 
-    async seatsOf(holderType, holderId) {
+    async seatsOf(holderType, holderId, read) {
+      const access = await readSet(read, ['entitlements', 'entitlementSeats']);
+
       const rows = await database
         .query()
         .selectFrom('entitlementSeats')
@@ -1352,6 +1370,17 @@ export function createEntitlementService(
           'entitlements',
           'entitlements.id',
           'entitlementSeats.entitlementId',
+        )
+        .where(access.within('entitlements'))
+        .where(
+          access.within(
+            'entitlementSeats',
+            undefined,
+            'holderType',
+            'holderId',
+            'entitlementId',
+            'releasedAt',
+          ),
         )
         .select([
           'entitlementSeats.id as id',
@@ -1366,9 +1395,19 @@ export function createEntitlementService(
         .where('entitlementSeats.holderType', '=', holderType)
         .where('entitlementSeats.holderId', '=', holderId)
         .where('entitlementSeats.releasedAt', 'is', null)
-        .orderBy('entitlements.name', 'asc')
+        .orderBy(
+          access.can('entitlements', 'name')
+            ? 'entitlements.name'
+            : 'entitlements.id',
+          'asc',
+        )
         .execute<Row>();
-      return rows.map((row) => decodeRow(row));
+      return rows.map((row) =>
+        access.project(decodeRow(row), {
+          entitlements: ['name', 'kind', 'categoryId', 'softwareProductId'],
+          entitlementSeats: ['id', 'entitlementId', 'account', 'assignedAt'],
+        }),
+      );
     },
 
     async revealKey(id, context, conditions, seatId) {
@@ -1541,10 +1580,13 @@ export async function leaverSeatCounts(
  */
 export async function entitlementPurchaseCosts(
   database: DatabaseManager,
+  access: ReadSet,
 ): Promise<Map<string, number>> {
   const rows = await database
     .query()
     .selectFrom('purchaseReceipts')
+    .where(access.within('purchaseReceipts'))
+    .where(access.within('purchaseOrderLines'))
     .innerJoin(
       'purchaseOrderLines',
       'purchaseOrderLines.id',
@@ -1569,11 +1611,14 @@ export async function entitlementPurchaseCosts(
 /** What was paid for entitlements received since `from`. */
 async function receivedSpend(
   database: DatabaseManager,
+  access: ReadSet,
   from: Date,
 ): Promise<number> {
   const rows = await database
     .query()
     .selectFrom('purchaseReceipts')
+    .where(access.within('purchaseReceipts'))
+    .where(access.within('purchaseOrderLines'))
     .innerJoin(
       'purchaseOrderLines',
       'purchaseOrderLines.id',
@@ -1584,6 +1629,11 @@ async function receivedSpend(
       'purchaseOrderLines.unitPrice as unitPrice',
     ])
     .where('purchaseReceipts.generatedType', '=', 'entitlement')
+    .where((eb) =>
+      access.get('entitlements')?.scope === true
+        ? eb.and([])
+        : access.within('entitlements', 'purchaseReceipts.generatedId')(eb),
+    )
     .where('purchaseReceipts.createdAt', '>=', dbDateTime(from))
     .execute<{ quantity: unknown; unitPrice: unknown }>();
   return (
