@@ -8,6 +8,7 @@ import AgentsPage from '../../client/pages/itam/agents/index.js';
 
 const state = vi.hoisted(() => ({
   available: false,
+  status: undefined as { available: boolean; assistant?: boolean } | undefined,
   models: vi.fn(),
   agents: vi.fn(),
 }));
@@ -29,7 +30,7 @@ vi.mock('@nocobase/i18n/client', () => ({
 }));
 vi.mock('../../client/lib/itam/ai.js', async (original) => ({
   ...(await original<object>()),
-  useAiStatus: () => ({ data: undefined }),
+  useAiStatus: () => ({ data: state.status }),
 }));
 vi.mock('../../client/pages/itam/agents/work-page.js', () => ({
   WorkPage: function Work({ work }: { work: string }) {
@@ -47,14 +48,24 @@ beforeEach(() => {
   state.agents.mockClear();
 });
 
-it('asks for no models or agents for a reader the assistant is closed to', () => {
+it('asks for no models or agents where there is no chat', () => {
   state.available = false;
+  state.status = { available: true };
   renderHook(() => useStartConversation());
   expect(state.models).toHaveBeenLastCalledWith(false);
   expect(state.agents).toHaveBeenLastCalledWith(false);
+});
+
+it.each([
+  ['the status is still loading', undefined, false],
+  ['no model answers', { available: false }, false],
+  ['Asset Steward is off', { available: true, assistant: false }, false],
+  ['it can answer', { available: true, assistant: true }, true],
+])('reads the model list only when usable: %s', (_name, status, asked) => {
   state.available = true;
+  state.status = status;
   renderHook(() => useStartConversation());
-  expect(state.models).toHaveBeenLastCalledWith(true);
+  expect(state.models).toHaveBeenLastCalledWith(asked);
 });
 
 it('does not carry one work agent’s error to the next one’s page', () => {

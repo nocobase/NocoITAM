@@ -18,7 +18,7 @@ function: Software entitlements
   {
     "key": "entitlements.productKeyPerRecord",
     "title": "IT support moves between entitlements after revealing a key",
-    "expected": "Opening another entitlement or seat shows its key masked, even when both were open before or the first key is still loading. Revealing the key again adds another entry to that entitlement's history."
+    "expected": "Opening another entitlement or seat shows its key masked, even when both were open before or the first key is still loading. Revealing the key again asks the server again, and the application log names the person and the entitlement each time."
   },
   {
     "key": "entitlements.listByGrant",
