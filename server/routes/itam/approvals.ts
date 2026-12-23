@@ -17,6 +17,7 @@ import {
   parseListOptions,
   principalId,
   decideCollection,
+  maybeDecide,
 } from './http.js';
 
 /** `/api/itam/approvals`: the caller's queue and the approval history. */
@@ -49,7 +50,11 @@ export const approvalRoutes: AppApiRouteContribution<Application> =
             'read',
           );
           return context.json(
-            await approvals.list(parseListOptions(context), conditions),
+            await approvals.list(
+              parseListOptions(context),
+              conditions,
+              (name) => maybeDecide(context, name, 'read'),
+            ),
           );
         } catch (error) {
           return errorResponse(context, error);
@@ -73,7 +78,11 @@ export const approvalRoutes: AppApiRouteContribution<Application> =
             'read',
           );
           return context.json({
-            data: await approvals.pendingFor(principalId(context), conditions),
+            data: await approvals.pendingFor(
+              principalId(context),
+              conditions,
+              (name) => maybeDecide(context, name, 'read'),
+            ),
           });
         } catch (error) {
           return errorResponse(context, error);

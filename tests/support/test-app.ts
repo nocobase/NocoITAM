@@ -36,7 +36,13 @@ type TestRole =
   | 'support'
   | 'manager'
   | 'noCost'
-  | 'root';
+  | 'root'
+  | 'noRelated'
+  | 'outsideRelated'
+  | 'limitedDetails'
+  | 'outsideParent';
+
+const related = new Set(['main.approvals', 'main.repairs', 'main.disposals']);
 
 // Employees hold no collection grants of their own in this double; their
 // pages read through the programmatic scope instead.
@@ -59,6 +65,10 @@ const ROLE_GRANTS: Readonly<
   // IT support was given the costs (2026-10-05), but a permission set an
   // administrator writes may, and the narrowing is still the routes' job.
   noCost: () => true,
+  noRelated: (resource, action) => action === 'read' && !related.has(resource),
+  outsideRelated: (_, action) => action === 'read',
+  outsideParent: (_, action) => action === 'read',
+  limitedDetails: (_, action) => action === 'read',
   // The platform's administrator set: unrestricted, which the snapshot says
   // (`isUnrestricted` in `server/routes/itam/http.ts`).
   root: () => true,
@@ -68,10 +78,14 @@ const ROLE_GRANTS: Readonly<
 const readOutput = (role: TestRole, resourceId: string): '*' | string[] => {
   if (role === 'hiddenFile' && resourceId === 'main.attachmentLinks')
     return ['id'];
-  if (role !== 'noCost') return '*';
+  if (role !== 'noCost' && role !== 'limitedDetails') return '*';
   const definition = findItamCollection(resourceId.replace(/^main\./, ''));
   if (!definition) return '*';
-  const hidden = new Set(definition.costFields ?? []);
+  const hidden = new Set(
+    role === 'limitedDetails'
+      ? ['faultDescription', 'amount', 'approverIds', 'method', 'comment']
+      : (definition.costFields ?? []),
+  );
   return definition.fields.filter((field) => !hidden.has(field));
 };
 
@@ -181,29 +195,46 @@ export async function createTestApp(
               // scope (`true` or a filter AST) and the readable fields,
               // with the input / output split under `fieldAccess`.
               scope:
-                role === 'employee' ||
-                (role === 'scoped' &&
-                  request.resource.id !== 'main.attachmentLinks')
+                (role === 'outsideRelated' &&
+                  related.has(request.resource.id)) ||
+                (role === 'outsideParent' &&
+                  ['main.purchaseOrders', 'main.disposals'].includes(
+                    request.resource.id,
+                  ))
                   ? {
                       kind: 'filter',
                       version: 1,
                       collection: request.resource.id,
                       root: {
-                        kind: 'group',
-                        logic: 'and',
-                        items: [
-                          {
-                            kind: 'condition',
-                            path: [
-                              role === 'scoped' ? 'id' : 'requesterUserId',
-                            ],
-                            operator: '$eq',
-                            value: user,
-                          },
-                        ],
+                        kind: 'condition',
+                        path: ['id'],
+                        operator: '$eq',
+                        value: 'outside',
                       },
                     }
-                  : true,
+                  : role === 'employee' ||
+                      (role === 'scoped' &&
+                        request.resource.id !== 'main.attachmentLinks')
+                    ? {
+                        kind: 'filter',
+                        version: 1,
+                        collection: request.resource.id,
+                        root: {
+                          kind: 'group',
+                          logic: 'and',
+                          items: [
+                            {
+                              kind: 'condition',
+                              path: [
+                                role === 'scoped' ? 'id' : 'requesterUserId',
+                              ],
+                              operator: '$eq',
+                              value: user,
+                            },
+                          ],
+                        },
+                      }
+                    : true,
               fields: [],
               // A grant states one field list per action, so a write
               // decision says nothing about what may be read back: the

@@ -5,7 +5,13 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 
-import { compileAuthzScope } from './authz-filter.js';
+import {
+  readableFields,
+  relatedFields,
+  totalField,
+  type ReadDecision,
+} from './read-visibility.js';
+import { compileAuthzScope, pickFields } from './authz-filter.js';
 import {
   decodeRow,
   listCollection,
@@ -81,12 +87,19 @@ export interface ApprovalService {
   list(
     options: ListOptions,
     conditions: DatabaseAuthorizationConditions,
+    read: ReadDecision,
   ): Promise<ListResult>;
+  visibleForSubject(
+    parent: DatabaseAuthorizationConditions,
+    conditions: DatabaseAuthorizationConditions | undefined,
+    subjectType: ApprovalSubject,
+    subjectId: string,
+  ): Promise<readonly Row[]>;
   /** Approvals the caller may decide now; `null` asks for every pending one. */
   pendingFor(
     userId: string | null,
     conditions: DatabaseAuthorizationConditions,
-    projection?: 'workbench',
+    projection: 'workbench' | ReadDecision,
   ): Promise<readonly Row[]>;
   forSubject(
     subjectType: ApprovalSubject,
@@ -237,11 +250,109 @@ export function createApprovalService(
     );
   };
 
+  // The amount is a copy of the subject total. Both grants must permit it.
+  const project = (
+    row: Row,
+    fields: ReadonlySet<string>,
+    parent?: ReadonlySet<string>,
+  ) => {
+    const result = { ...pickFields(row, [...fields]) };
+    const total = totalField(
+      row.subjectType === 'purchaseOrder' ? 'purchaseOrders' : 'disposals',
+    );
+    if (!total || !parent?.has(total)) delete result.amount;
+    return result;
+  };
+  const visibleRows = async (
+    rows: readonly Row[],
+    conditions: DatabaseAuthorizationConditions,
+    read: ReadDecision,
+  ) => {
+    const fields = readableFields('approvals', conditions);
+    const parents = async (type: ApprovalSubject, collection: string) =>
+      relatedFields(
+        database,
+        read,
+        collection,
+        rows
+          .filter(
+            (row) =>
+              row.subjectType === type &&
+              row.subjectId &&
+              row.amount != null &&
+              fields.has('amount'),
+          )
+          .map((row) => String(row.subjectId)),
+      );
+    const [orders, disposals] = await Promise.all([
+      parents('purchaseOrder', 'purchaseOrders'),
+      parents('disposal', 'disposals'),
+    ]);
+    return rows.map((row) =>
+      project(
+        row,
+        fields,
+        (row.subjectType === 'purchaseOrder' ? orders : disposals).get(
+          String(row.subjectId),
+        ),
+      ),
+    );
+  };
+
   const service: ApprovalService = {
-    list: (options, conditions) =>
-      listCollection(database, definition, options, conditions, {
-        jsonFields: JSON_FIELDS,
-      }),
+    async list(options, conditions, read) {
+      // Membership, counts and ordering must not disclose an amount that
+      // the per-row projection below could hide for either kind of subject.
+      const parents = ['purchaseOrders', 'disposals'];
+      const grants = new Map(
+        await Promise.all(
+          parents.map(async (name) => [name, await read(name)] as const),
+        ),
+      );
+      const queryAmount = parents.every((name) => {
+        const grant = grants.get(name);
+        return (
+          grant?.scope === true &&
+          readableFields(name, grant).has(totalField(name)!)
+        );
+      });
+      const page = await listCollection(
+        database,
+        queryAmount
+          ? definition
+          : { ...definition, sensitiveFields: ['amount'] },
+        options,
+        conditions,
+        {
+          jsonFields: JSON_FIELDS,
+        },
+      );
+      return {
+        ...page,
+        data: await visibleRows(page.data, conditions, async (name) =>
+          grants.get(name),
+        ),
+      };
+    },
+
+    async visibleForSubject(parent, conditions, subjectType, subjectId) {
+      if (!conditions) return [];
+      const fields = readableFields('approvals', conditions);
+      const parentFields = readableFields(
+        subjectType === 'purchaseOrder' ? 'purchaseOrders' : 'disposals',
+        parent,
+      );
+      const rows = await database
+        .query()
+        .selectFrom('approvals')
+        .selectAll()
+        .where('subjectType', '=', subjectType)
+        .where('subjectId', '=', subjectId)
+        .where((eb) => compileAuthzScope(eb, conditions.scope))
+        .orderBy('requestedAt', 'desc')
+        .execute<Row>();
+      return rows.map((row) => project(decode(row), fields, parentFields));
+    },
 
     async pendingFor(userId, conditions, projection) {
       const pending = database.query().selectFrom('approvals');
@@ -259,9 +370,12 @@ export function createApprovalService(
         .where('status', '=', 'pending')
         .orderBy('requestedAt', 'asc')
         .execute<Row>();
-      return rows
+      const waiting = rows
         .map(decode)
         .filter((row) => userId === null || awaitsApproval(row, userId));
+      return projection === 'workbench'
+        ? waiting
+        : visibleRows(waiting, conditions, projection);
     },
 
     async forSubject(subjectType, subjectId, connection) {

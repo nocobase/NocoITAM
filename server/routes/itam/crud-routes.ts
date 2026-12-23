@@ -1,3 +1,4 @@
+import { readableFields } from '../../providers/itam/read-visibility.js';
 import type {
   AuthorizationEnv,
   DatabaseAuthorizationConditions,
@@ -36,6 +37,7 @@ import {
   type ItamApi,
   type ItamContext,
   type ItamRouteDoc,
+  maybeDecide,
 } from './http.js';
 
 /**
@@ -269,7 +271,12 @@ export function createCrudRoutes(
         }
         const subject = { subjectType: options.collection, subjectId: id };
         return context.json(
-          await options.history.timeline(subject, context.req.valid('query')),
+          await options.history.timeline(subject, {
+            ...context.req.valid('query'),
+            fields: readableFields(subject.subjectType, conditions),
+            allFields: conditions.fieldAccess?.output === '*',
+            read: (name) => maybeDecide(context, name, 'read'),
+          }),
         );
       } catch (error) {
         return errorResponse(context, error);

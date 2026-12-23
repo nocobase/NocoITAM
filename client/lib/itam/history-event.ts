@@ -9,6 +9,15 @@ export function describeEvent(
   /** Substituted for the record the summary names, so it can be linked. */
   targetOverride?: { readonly slot: 'target' | 'from'; readonly mark: string },
 ): string {
+  // The timeline already renders the event type. Avoid an empty transition
+  // or a sentence with missing values when the details were withheld.
+  if (
+    !row.summary &&
+    (!row.payload ||
+      Object.keys(row.payload).length === 0 ||
+      (row.type === 'statusChange' && !row.payload.from && !row.payload.to))
+  )
+    return '';
   const payload = row.payload ?? {};
   const label = (key: string) =>
     typeof payload[key] === 'string' ? payload[key] : '';

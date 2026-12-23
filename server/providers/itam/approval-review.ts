@@ -603,6 +603,7 @@ async function earlierDecisions(
         pageSize: 12,
       },
       conditions,
+      async (name) => (await reader.scope.may(name, 'read')) ?? undefined,
     )
     .catch(() => null);
   return (listed?.data ?? [])

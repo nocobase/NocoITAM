@@ -43,7 +43,7 @@ export function listWithMine(dependencies: {
     const readable = await maybeDecide(context, 'approvals', 'read');
     const waiting = new Set(
       readable
-        ? (await approvals.pendingFor(me, readable))
+        ? (await approvals.pendingFor(me, readable, 'workbench'))
             .filter((entry) => entry.subjectType === subjectType)
             .map((entry) => String(entry.subjectId))
         : [],
