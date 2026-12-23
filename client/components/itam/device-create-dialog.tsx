@@ -1,5 +1,5 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { useRef, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { RecordFormDialog } from '@/components/itam/record-form-dialog';
 import {
@@ -132,11 +132,6 @@ export function DeviceCreateDialog({
   const { t } = useTranslation();
   const mutations = useItamMutations<ItamRecord>(DEVICES_PATH);
   const currentUserId = useCurrentUserId();
-  const derivedNameRef = useRef('');
-  // The model chosen and the warranty end it implied, so a changed purchase
-  // date recomputes a date the user never touched.
-  const derivedModelRef = useRef<ItamRecord | undefined>(undefined);
-  const derivedWarrantyRef = useRef('');
   // The category's warranty stands in when the model states none, as it
   // does on the server (2026-10-23); the same tree the path reads, cached.
   const categories = useItamList<ItamRecord>(masterDataPath('categories'), {
@@ -170,23 +165,24 @@ export function DeviceCreateDialog({
         startTargetType: 'person',
         ...initial,
       }}
-      derive={(change, values) => {
+      // `memory`: the name filled in, the model chosen and the warranty end it
+      // implied, so a changed purchase date recomputes a date the user never
+      // touched.
+      derive={(change, values, memory) => {
         if (change.key !== 'modelId' && change.key !== 'purchaseDate')
           return undefined;
         const next: Record<string, unknown> = {};
         if (change.key === 'modelId') {
-          derivedModelRef.current = change.record;
+          memory.model = change.record;
           // Category and manufacturer follow the model, read-only.
           next.categoryId = change.record?.categoryId ?? null;
           next.manufacturerId = change.record?.manufacturerId ?? null;
           // The name defaults to the model name and follows the model
           // until the user types a name of their own.
           const current = text(values.name);
-          if (!current || current === derivedNameRef.current) {
-            derivedNameRef.current = change.record
-              ? text(change.record.name)
-              : '';
-            next.name = derivedNameRef.current || null;
+          if (!current || current === memory.name) {
+            memory.name = change.record ? text(change.record.name) : '';
+            next.name = memory.name || null;
           }
         }
         // Warranty end = purchase date + the model's warranty months, else
@@ -195,7 +191,7 @@ export function DeviceCreateDialog({
         const purchaseDate = text(
           change.key === 'purchaseDate' ? change.value : values.purchaseDate,
         );
-        const model = derivedModelRef.current;
+        const model = memory.model as ItamRecord | undefined;
         const category = categories.data?.data.find(
           (entry) => entry.id === model?.categoryId,
         );
@@ -203,10 +199,10 @@ export function DeviceCreateDialog({
           model?.warrantyMonths ?? category?.warrantyMonths ?? 0,
         );
         const warranty = text(values.warrantyEndDate);
-        if (!warranty || warranty === derivedWarrantyRef.current) {
-          derivedWarrantyRef.current =
+        if (!warranty || warranty === memory.warrantyEndDate) {
+          memory.warrantyEndDate =
             purchaseDate && months > 0 ? addMonths(purchaseDate, months) : '';
-          next.warrantyEndDate = derivedWarrantyRef.current || null;
+          next.warrantyEndDate = memory.warrantyEndDate || null;
         }
         return next;
       }}

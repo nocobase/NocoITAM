@@ -1,6 +1,7 @@
 import type { AppClientRouteDefinition } from '@nocobase/app-client/plugins';
-import { lazy, type ComponentType } from 'react';
+import type { ComponentType } from 'react';
 
+import { lazyChunk } from '@/lib/chunk-reload';
 import { appRouteDefinitions } from '@/routes';
 
 /**
@@ -40,7 +41,7 @@ export interface RecordPage {
 const pages = new Map<string, RecordPage | null>();
 
 const lazyOf = (route: AppClientRouteDefinition): ComponentType =>
-  route.componentLoader ? lazy(route.componentLoader) : () => null;
+  route.componentLoader ? lazyChunk(route.componentLoader) : () => null;
 
 /**
  * The detail page of a segment and its tabs as lazy components, created

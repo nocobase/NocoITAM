@@ -118,11 +118,13 @@ export interface DomainConfig {
   /**
    * Values the create dialog fills in after a field changes, e.g. the name
    * and category that follow a chosen model; `record` is the chosen
-   * reference record.
+   * reference record, and `memory` holds what was last filled in while the
+   * dialog is open (see `RecordFormDialogProps.derive`).
    */
   readonly derive?: (
     change: { key: string; value: unknown; record?: ItamRecord },
     values: Readonly<Record<string, unknown>>,
+    memory: Record<string, unknown>,
   ) => Record<string, unknown> | undefined;
   /** Fixed values every created record carries (e.g. the stock kind). */
   readonly createDefaults?: Readonly<Record<string, unknown>>;

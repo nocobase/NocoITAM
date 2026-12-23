@@ -57,6 +57,14 @@ export function FieldInput(props: FieldInputProps): ReactElement {
   );
 }
 
+/**
+ * What an amount without a currency of its own is saved in: the system's,
+ * shown until another is chosen (2026-12-23).
+ */
+function SystemCurrency(): ReactElement {
+  return <>{text(useItamSettings().data?.general.currency)}</>;
+}
+
 function SettingPlaceholder(props: FieldInputProps): ReactElement {
   const { t } = useTranslation();
   const settings = useItamSettings();
@@ -283,7 +291,7 @@ function FieldControl({
             disabled={disabled}
           >
             <SelectTrigger className='w-28' aria-label={t('fields.currency')}>
-              <SelectValue placeholder='CNY' />
+              <SelectValue placeholder={<SystemCurrency />} />
             </SelectTrigger>
             <SelectContent>
               {currencies.map((item) => (

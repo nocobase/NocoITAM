@@ -1,7 +1,7 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SlidersHorizontal, Undo2, UserPlus } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { useParams } from 'react-router';
 
 import { ConfirmDialog } from '@/components/itam/confirm-dialog';
@@ -43,9 +43,6 @@ import { useConfirm } from '@/lib/itam/use-confirm';
  * kind (no statistics strip, as on the stock lists), the detail shows the fields of the record's kind, and the actions
  * (seat assignment, key reveal) follow the kind too.
  */
-// The last name the create dialog filled in from a software product.
-let derivedName = '';
-
 /**
  * A seat's own key as the inline editor sees it: never read back, only
  * replaced, so the editor opens empty (see `writeOnly` in `fields.ts`).
@@ -76,7 +73,7 @@ export const entitlementDomain: DomainConfig = {
   nameField: 'name',
   // As on devices and stock: the name defaults to the software product's
   // name and follows it until the user types one.
-  derive: (change, values) => {
+  derive: (change, values, memory) => {
     if (change.key !== 'softwareProductId') return undefined;
     const product = change.record;
     const next: Record<string, unknown> = {
@@ -84,9 +81,9 @@ export const entitlementDomain: DomainConfig = {
       manufacturerId: product?.manufacturerId ?? null,
     };
     const current = text(values.name);
-    if (!current || current === derivedName) {
-      derivedName = product ? text(product.name) : '';
-      next.name = derivedName || null;
+    if (!current || current === memory.name) {
+      memory.name = product ? text(product.name) : '';
+      next.name = memory.name || null;
     }
     return next;
   },
@@ -157,8 +154,13 @@ function EntitlementActions({
   // The email last filled in from the chosen person: replaced when another
   // person is chosen, kept once the account has been typed over.
   const [filledAccount, setFilledAccount] = useState('');
+  // Counts the holders chosen: an email that answers after another one was
+  // chosen, or after the dialog opened again, is not filled in.
+  const choiceRef = useRef(0);
   const chooseHolder = (next: string | null) => {
     setHolderId(next);
+    choiceRef.current += 1;
+    const choice = choiceRef.current;
     if (!byAccount || !next) return;
     void api
       .request<{ data: ItamRecord }>({
@@ -166,7 +168,7 @@ function EntitlementActions({
       })
       .then(({ data }) => {
         const email = text(data.email);
-        if (!email) return;
+        if (!email || choice !== choiceRef.current) return;
         setAccount((current) =>
           !current.trim() || current === filledAccount ? email : current,
         );
@@ -197,10 +199,6 @@ function EntitlementActions({
     onSuccess: async () => {
       await invalidate();
       setDialog(undefined);
-      setHolderId(null);
-      setAccount('');
-      setFilledAccount('');
-      setSeatKey('');
     },
   });
   const adjustSeats = useMutation({
@@ -217,8 +215,6 @@ function EntitlementActions({
     onSuccess: async () => {
       await invalidate();
       setDialog(undefined);
-      setSeatChangeCount('1');
-      setSeatChangeNotes('');
     },
   });
   const seatCount =
@@ -236,7 +232,13 @@ function EntitlementActions({
       {permissions.assignSeat ? (
         <Button
           onClick={() => {
+            // Empty each time: nothing of the last one, saved or not.
             assign.reset();
+            choiceRef.current += 1;
+            setHolderId(null);
+            setAccount('');
+            setFilledAccount('');
+            setSeatKey('');
             setDialog('seat');
           }}
           disabled={available <= 0}
@@ -251,6 +253,8 @@ function EntitlementActions({
           onClick={() => {
             adjustSeats.reset();
             setSeatChange('add');
+            setSeatChangeCount('1');
+            setSeatChangeNotes('');
             setDialog('seats');
           }}
         >

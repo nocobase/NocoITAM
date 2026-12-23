@@ -593,7 +593,6 @@ export function useDecideReview(): UseMutationResult<
 > {
   const api = useApi();
   const queryClient = useQueryClient();
-  const refresh = useRefreshRuns();
   return useMutation({
     mutationFn: ({ run, decision, comment }) =>
       api.request({
@@ -601,21 +600,9 @@ export function useDecideReview(): UseMutationResult<
         method: 'POST',
         json: { decision, comment },
       }),
-    onSuccess: async (_data, { run }) => {
-      await refresh();
-      // The request itself changed: its page, its list, the approvals queue.
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: [
-            'itam',
-            run.subjectType === 'purchaseOrders'
-              ? 'itam/purchase-orders'
-              : 'itam/disposals',
-          ],
-        }),
-        queryClient.invalidateQueries({ queryKey: ['itam', 'itam/approvals'] }),
-      ]);
-    },
+    // The request changed with it, and what waits for whom: its page and its
+    // list, the approvals, the workbench's queue, figures and dock.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['itam'] }),
   });
 }
 

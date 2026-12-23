@@ -67,6 +67,7 @@ export function DeviceReturnDialog({
       description={description ?? t('deviceActions.return.descriptionOne')}
       busy={busy}
       error={error}
+      values={{ nextStatus, locationId, condition }}
       confirmLabel={t('deviceActions.return.confirm')}
       onConfirm={() =>
         onConfirm({

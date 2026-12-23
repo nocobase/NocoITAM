@@ -3,7 +3,11 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { useSaveAgentSwitch } from '../../client/lib/itam/agents.js';
+import {
+  useDecideReview,
+  useSaveAgentSwitch,
+  type ApprovalReviewRun,
+} from '../../client/lib/itam/agents.js';
 import { useSearchQuestion } from '../../client/lib/itam/ask.js';
 
 vi.mock('@nocobase/i18n/client', () => ({
@@ -68,4 +72,29 @@ it('refreshes the AI status after an agent switch is saved', async () => {
   expect(
     client.getQueryState(['itam', 'itam/ai', 'status'])?.isInvalidated,
   ).toBe(true);
+});
+
+// Deciding on a review settles the request it was about: everything that
+// lists what waits for the reader is read again, wherever it stands.
+it('refreshes the workbench, the approvals and the order after a review is decided', async () => {
+  const client = new QueryClient();
+  const stale = [
+    ['itam', 'workbench'],
+    ['itam', 'workbench', 'queue'],
+    ['itam', 'approvals', 'purchaseOrders', 'po1'],
+    ['itam', 'itam/purchase-orders', 'po1'],
+  ];
+  for (const key of stale) client.setQueryData(key, {});
+  const { result } = renderHook(() => useDecideReview(), {
+    wrapper: wrapperFor(client),
+  });
+  await act(async () => {
+    await result.current.mutateAsync({
+      run: { id: 'run1', subjectType: 'purchaseOrders' } as ApprovalReviewRun,
+      decision: 'approved',
+      comment: '',
+    });
+  });
+  for (const key of stale)
+    expect(client.getQueryState(key)?.isInvalidated, key.join('/')).toBe(true);
 });

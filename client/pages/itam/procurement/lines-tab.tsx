@@ -54,7 +54,7 @@ import {
   raisedBy,
   type LineItemType,
 } from '@/lib/itam/procurement';
-import { useAiPageContext } from '@/lib/itam/ai-chat';
+import { useAiPageContext, useFormAi } from '@/lib/itam/ai-chat';
 import {
   blankLine as isBlankLine,
   captureLine,
@@ -153,11 +153,14 @@ export function PurchaseOrderLinesCard({
   }, [drafts]);
   // The order is the chat's page context while its lines are shown, so the
   // assistant reads it with its commands.
-  const { available: aiAvailable } = useAiPageContext({
+  useAiPageContext({
     kind: 'purchaseOrders',
     id,
     label: text(record.orderNo) || id,
   });
+  // Reading a delivery document is a form's reading, switched apart from
+  // the chat: the button follows the one, not the other.
+  const deliveryAi = useFormAi('deliveryDocument');
   const status = text(order.data?.status);
   const rows = lines.data ?? [];
 
@@ -438,7 +441,7 @@ export function PurchaseOrderLinesCard({
       <h2 className='font-heading text-sm font-semibold'>{t('tabs.lines')}</h2>
       {batchable && !drafts ? (
         <div className='flex flex-wrap items-center justify-end gap-3'>
-          {aiAvailable ? (
+          {deliveryAi.available ? (
             <>
               <input
                 ref={documentInputRef}

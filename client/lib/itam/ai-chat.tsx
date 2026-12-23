@@ -154,7 +154,7 @@ export function useStartConversation(): (input: {
     )?.chatModel ??
     status?.model ??
     undefined;
-  const searchFor = useWebSearchFor();
+  const searchFor = useWebSearchFor(panel.available);
   const { rememberAgent } = panel;
   return useCallback(
     ({ content, source, context, attachments = [], model: given }) =>

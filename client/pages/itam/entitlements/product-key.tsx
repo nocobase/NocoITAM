@@ -29,17 +29,33 @@ import { useCollectionPermissions } from '@/lib/itam/permissions';
  * Showing and copying both hand the key to the caller, so both are the same
  * `viewKey` operation and both are audited on the server; the controls appear
  * together and the request is refused anyway without it.
+ *
+ * What was shown, copied or asked for belongs to one key: the page keeps its
+ * components from one record to the next, so the state is keyed by the
+ * entitlement and seat, and an answer still on its way when the reader moves
+ * on lands on a component that is gone.
  */
-export function ProductKeyValue({
-  entitlementId,
-  seatId,
-  hasKey,
-}: {
+export function ProductKeyValue(props: ProductKeyValueProps): ReactElement {
+  return (
+    <OneProductKey
+      key={`${props.entitlementId}:${props.seatId ?? ''}`}
+      {...props}
+    />
+  );
+}
+
+interface ProductKeyValueProps {
   readonly entitlementId: string;
   /** A seat's own key; omitted for the entitlement's shared one. */
   readonly seatId?: string;
   readonly hasKey: boolean;
-}): ReactElement {
+}
+
+function OneProductKey({
+  entitlementId,
+  seatId,
+  hasKey,
+}: ProductKeyValueProps): ReactElement {
   const { t } = useTranslation();
   const api = useApi();
   const permissions = useCollectionPermissions('entitlements', ['viewKey']);

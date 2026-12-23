@@ -3,7 +3,13 @@ import { clientFileRepositoryManagerToken } from '@nocobase/app-plugin-file/clie
 import { useTranslation } from '@nocobase/i18n/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileCheck, FileText, Sparkles, Upload, X } from 'lucide-react';
-import { useRef, useState, type ReactElement, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 import { CaptureFailure } from '@/components/itam/ai/capture-failure';
 import { Button } from '@/components/ui/button';
@@ -15,6 +21,12 @@ import { useApi } from '@/lib/itam/api';
 import { errorMessage, text } from '@/lib/itam/format';
 import { DOCUMENT_ACCEPT } from '@/lib/itam/receipt';
 import { cn } from '@/lib/utils';
+
+/** What was pasted and the files chosen, before they are read. */
+export interface DocumentMaterial {
+  readonly pasted: string;
+  readonly files: readonly File[];
+}
 
 /**
  * A document read into the dialog it opens in (2026-10-23): a repair's
@@ -33,6 +45,7 @@ export function DocumentReading({
   context,
   placeholder,
   onRead,
+  onMaterialChange,
 }: {
   readonly ownerType: 'repairs' | 'disposals';
   readonly ownerId: string;
@@ -40,6 +53,11 @@ export function DocumentReading({
   readonly context: Readonly<Record<string, unknown>>;
   readonly placeholder: string;
   readonly onRead: (reading: Record<string, unknown>) => ReactNode;
+  /**
+   * Told what the box holds and has not been read, for the dialog to count
+   * among its `values`; a stable function, such as a state setter.
+   */
+  readonly onMaterialChange?: (material: DocumentMaterial) => void;
 }): ReactElement | null {
   const { t } = useTranslation();
   const ai = useFormAi(task);
@@ -52,6 +70,9 @@ export function DocumentReading({
   // Several documents may go together (2026-10-23): a quote and the
   // inspection report it rests on are read as one.
   const [chosen, setChosen] = useState<readonly File[]>([]);
+  useEffect(() => {
+    onMaterialChange?.({ pasted, files: chosen });
+  }, [onMaterialChange, pasted, chosen]);
   // Documents already on the record and read: their text goes with every
   // later go, never into the box, which holds only what the person typed.
   const [loaded, setLoaded] = useState<

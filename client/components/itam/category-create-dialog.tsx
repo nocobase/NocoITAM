@@ -397,6 +397,14 @@ function CategoryCreateForm({
     onOpenChange(next);
   };
 
+  // One error for as long as it holds: the dialog moves to a new one.
+  const fieldsInvalid = useMemo(
+    () =>
+      attempted && !templateValid
+        ? new Error(t('categoryCapture.fieldsInvalid'))
+        : undefined,
+    [attempted, templateValid, t],
+  );
   return (
     <RecordFormDialog
       open={open}
@@ -607,13 +615,13 @@ function CategoryCreateForm({
         ) : undefined
       }
       submitting={mutations.create.isPending || mutations.update.isPending}
-      error={mutations.create.error ?? mutations.update.error}
+      error={fieldsInvalid ?? mutations.create.error ?? mutations.update.error}
       onSubmit={async (payload) => {
-        // A field still missing its name or key stops the save, and the
-        // editor shows where.
+        // A field still missing its name or key stops the save: the dialog
+        // says so and the editor shows where.
         if (!templateValid) {
           setAttempted(true);
-          throw new Error(t('categoryCapture.fieldsInvalid'));
+          return;
         }
         if (record) {
           const saved = await mutations.update.mutateAsync({

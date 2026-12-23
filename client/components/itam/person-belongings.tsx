@@ -895,6 +895,7 @@ export function PersonBelongings({
           error={reassign.error}
           confirmLabel={t('people.recovery.changeOwner')}
           confirmDisabled={!nextOwner}
+          values={{ nextOwner }}
           onConfirm={() => reassign.mutate()}
         >
           <ReferenceSelect
@@ -1002,6 +1003,7 @@ export function PersonBelongings({
             if (!open) {
               setBatch(undefined);
               setBatchFailed([]);
+              setBatchOwner(null);
             }
           }}
           title={t('people.recovery.batch.handOverTitle', {
@@ -1010,6 +1012,7 @@ export function PersonBelongings({
           description={t('people.recovery.batch.handOverHint')}
           busy={batchBusy}
           confirmDisabled={!batchOwner || chosenRecords.length === 0}
+          values={{ batchOwner }}
           confirmLabel={t('people.recovery.batch.handOver')}
           onConfirm={() => void handOverChosen()}
         >

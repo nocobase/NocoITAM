@@ -72,7 +72,7 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
         summary: 'Check which actions the reader holds on a Collection',
         operationId: 'checkItamPermissions',
         description:
-          'For the pages to decide what to show; every request is still authorized on its own.',
+          'For the pages to decide what to show; every request is still authorized on its own. Asked about `update`, `meta.updateFields` names the fields an update may carry, or `*`.',
         parameters: [
           {
             name: 'collection',
@@ -144,10 +144,19 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
             return decision.effect !== 'deny';
           }),
         );
+        // A role may update a record and still not write some of its fields:
+        // which ones it may, so a page offers no editor the update refuses.
+        const update =
+          actions.includes('update') && results[actions.indexOf('update')]
+            ? await maybeDecide(context, collection, 'update')
+            : undefined;
         return context.json({
           data: Object.fromEntries(
             actions.map((action, index) => [action, results[index] ?? false]),
           ),
+          ...(update
+            ? { meta: { updateFields: update.fieldAccess?.input ?? '*' } }
+            : {}),
         });
       },
     );

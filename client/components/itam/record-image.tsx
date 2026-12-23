@@ -96,6 +96,8 @@ export function RecordImage({
   const [viewing, setViewing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string>();
+  // A refused removal is said in the confirmation, where the reader is.
+  const [removeError, setRemoveError] = useState<unknown>();
 
   const upload = async (file: File | undefined) => {
     if (!file || !onChange) return;
@@ -113,12 +115,12 @@ export function RecordImage({
   const remove = async () => {
     if (!onChange) return;
     setBusy(true);
-    setError(undefined);
+    setRemoveError(undefined);
     try {
       await onChange(null);
       setConfirming(false);
     } catch (cause) {
-      setError(errorMessage(cause));
+      setRemoveError(cause);
     } finally {
       setBusy(false);
     }
@@ -255,11 +257,16 @@ export function RecordImage({
       ) : null}
       <ConfirmDialog
         open={confirming}
-        onOpenChange={(open) => !open && setConfirming(false)}
+        onOpenChange={(open) => {
+          if (open) return;
+          setConfirming(false);
+          setRemoveError(undefined);
+        }}
         title={t('image.removeTitle')}
         description={t('image.removeDescription')}
         destructive
         busy={busy}
+        error={removeError}
         confirmLabel={t('image.remove')}
         onConfirm={() => void remove()}
       />

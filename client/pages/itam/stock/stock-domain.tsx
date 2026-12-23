@@ -40,8 +40,6 @@ import {
 /** DomainConfig for one stock kind; the three list pages differ only here. */
 // eslint-disable-next-line react-refresh/only-export-components -- a domain config is data that references its components
 export function stockDomain(kind: StockKind): DomainConfig {
-  // The last name the dialog filled in from a model, per list page.
-  let derivedName = '';
   return {
     name: 'stockItems',
     path: STOCK_PATH,
@@ -55,13 +53,13 @@ export function stockDomain(kind: StockKind): DomainConfig {
     // As on devices: the name defaults to the model name and follows the
     // model until the user types one. Category and manufacturer are not in
     // the dialog: the server takes them from the model.
-    derive: (change, values) => {
+    derive: (change, values, memory) => {
       if (change.key !== 'modelId') return undefined;
       const model = change.record;
       const current = text(values.name);
-      if (current && current !== derivedName) return undefined;
-      derivedName = model ? text(model.name) : '';
-      return { name: derivedName || null };
+      if (current && current !== memory.name) return undefined;
+      memory.name = model ? text(model.name) : '';
+      return { name: memory.name || null };
     },
     listFilter: { kind },
     nameField: 'name',
@@ -156,11 +154,19 @@ function StockActions({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['itam'] });
       setDialog(undefined);
-      setHolderId(null);
-      setQuantity(1);
-      setNotes('');
     },
   });
+  /** Opens one of them empty: nothing of the last one, saved or not. */
+  const openDialog = (next: 'issue' | 'stockIn' | 'adjust') => {
+    run.reset();
+    setHolderType(kind === 'component' ? 'device' : 'person');
+    setHolderId(null);
+    setAdjustDirection('remove');
+    setAdjustReason(null);
+    setQuantity(1);
+    setNotes('');
+    setDialog(next);
+  };
   const available =
     Number(record.totalQuantity ?? 0) - Number(record.usedQuantity ?? 0);
   const holderCollection =
@@ -180,41 +186,19 @@ function StockActions({
   return (
     <>
       {permissions.issue ? (
-        <Button
-          onClick={() => {
-            run.reset();
-            setDialog('issue');
-          }}
-          disabled={available <= 0}
-        >
+        <Button onClick={() => openDialog('issue')} disabled={available <= 0}>
           <Send data-icon='inline-start' />
           {issueLabel}
         </Button>
       ) : null}
       {permissions.stockIn ? (
-        <Button
-          variant='outline'
-          onClick={() => {
-            run.reset();
-            setDialog('stockIn');
-          }}
-        >
+        <Button variant='outline' onClick={() => openDialog('stockIn')}>
           <PackagePlus data-icon='inline-start' />
           {t('stock.stockIn')}
         </Button>
       ) : null}
       {permissions.update ? (
-        <Button
-          variant='outline'
-          onClick={() => {
-            run.reset();
-            setAdjustDirection('remove');
-            setAdjustReason(null);
-            setQuantity(1);
-            setNotes('');
-            setDialog('adjust');
-          }}
-        >
+        <Button variant='outline' onClick={() => openDialog('adjust')}>
           <SlidersHorizontal data-icon='inline-start' />
           {t('stock.adjust')}
         </Button>

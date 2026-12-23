@@ -47,8 +47,9 @@ export function InlineField({
   const [draft, setDraft] = useState<unknown>(value);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  // Selection controls save on change and close on dismiss; the ref keeps a
-  // dismiss that follows a change from closing the editor mid-save.
+  // Set in the same moment a save starts, before `saving` has rendered: a
+  // second Enter saves nothing again, and a dismiss that follows a change
+  // does not close the editor mid-save.
   const savingRef = useRef(false);
 
   const saveFailed = (caught: unknown) => {
@@ -70,7 +71,7 @@ export function InlineField({
   };
 
   const commit = async () => {
-    if (saving) return;
+    if (savingRef.current) return;
     // Leaving a write-only field empty means "unchanged", not "clear it".
     if (field.writeOnly && (draft === '' || draft === undefined)) {
       setEditing(false);
@@ -80,6 +81,7 @@ export function InlineField({
       setEditing(false);
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     setError(undefined);
     try {
@@ -88,6 +90,7 @@ export function InlineField({
     } catch (caught) {
       saveFailed(caught);
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -149,10 +152,13 @@ export function InlineField({
         field={field}
         value={draft}
         onChange={(next) => {
-          setDraft(next);
           if (immediate) {
             // Selection controls have no meaningful blur; save on change.
+            if (savingRef.current) return;
             savingRef.current = true;
+            setSaving(true);
+            setError(undefined);
+            setDraft(next);
             void Promise.resolve()
               .then(() => onSave(next))
               .then(
@@ -166,8 +172,11 @@ export function InlineField({
               )
               .finally(() => {
                 savingRef.current = false;
+                setSaving(false);
               });
+            return;
           }
+          setDraft(next);
         }}
         autoFocus
         disabled={saving}
@@ -192,7 +201,15 @@ export function InlineField({
             setDraft(value);
             setEditing(false);
           }
-          if (event.key === 'Enter' && field.type !== 'textarea') {
+          // Enter saves from a text input only. On a picker it opens the
+          // list or takes the choice, which saves by itself; on a button it
+          // presses the button.
+          if (
+            event.key === 'Enter' &&
+            !immediate &&
+            event.target instanceof HTMLInputElement &&
+            event.currentTarget.contains(event.target)
+          ) {
             event.preventDefault();
             void commit();
           }

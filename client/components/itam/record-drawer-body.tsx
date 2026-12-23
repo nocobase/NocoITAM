@@ -20,6 +20,7 @@ import {
   useLocation,
 } from 'react-router';
 
+import { ChunkBoundary } from '@/components/chunk-boundary';
 import { Button } from '@/components/ui/button';
 import { SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -149,13 +150,13 @@ export function RecordPane({
                 <Route
                   key={tab.path}
                   index
-                  element={<RoutePage page={tab.Component} />}
+                  element={<RoutePage key={tab.path} page={tab.Component} />}
                 />
               ) : (
                 <Route
                   key={tab.path}
                   path={tab.path}
-                  element={<RoutePage page={tab.Component} />}
+                  element={<RoutePage key={tab.path} page={tab.Component} />}
                 />
               ),
             )}
@@ -283,19 +284,25 @@ function IsolatedRouter({
   );
 }
 
-/** A lazily loaded page with a placeholder while its chunk arrives. */
+/**
+ * A lazily loaded page with a placeholder while its chunk arrives, and a
+ * boundary for one that does not: the pane around it stays, with a way to
+ * reload. Keyed by the tab where it is used, so another tab starts afresh.
+ */
 function RoutePage({ page }: { readonly page: ComponentType }): ReactElement {
   return (
-    <Suspense
-      fallback={
-        <div className='space-y-3'>
-          <Skeleton className='h-6 w-1/3' />
-          <Skeleton className='h-32 w-full' />
-        </div>
-      }
-    >
-      {createElement(page)}
-    </Suspense>
+    <ChunkBoundary>
+      <Suspense
+        fallback={
+          <div className='space-y-3'>
+            <Skeleton className='h-6 w-1/3' />
+            <Skeleton className='h-32 w-full' />
+          </div>
+        }
+      >
+        {createElement(page)}
+      </Suspense>
+    </ChunkBoundary>
   );
 }
 

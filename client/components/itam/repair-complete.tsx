@@ -3,7 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCheck } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
-import { DocumentReading } from '@/components/itam/ai/document-reading';
+import {
+  DocumentReading,
+  type DocumentMaterial,
+} from '@/components/itam/ai/document-reading';
 import { ConfirmDialog } from '@/components/itam/confirm-dialog';
 import { FieldInput } from '@/components/itam/field-input';
 import { DeviceMismatch } from '@/components/itam/repair-quote';
@@ -117,6 +120,8 @@ export function RepairCompleteDialog({
     currency: repair.currency ?? settings.data?.general.currency ?? null,
   });
   const [notes, setNotes] = useState('');
+  // What the document's box holds, which closing would lose too.
+  const [material, setMaterial] = useState<DocumentMaterial>();
   // What 读维修单 filled without being sure of it, until it is changed.
   const [review, setReview] = useState<ReadonlySet<string>>(() => new Set());
   const checked = (key: string) =>
@@ -175,6 +180,7 @@ export function RepairCompleteDialog({
       size='form'
       busy={complete.isPending}
       error={complete.error}
+      values={{ result, disposition, cost, notes, material }}
       confirmLabel={t('repairs.complete')}
       onConfirm={() =>
         complete.mutate({
@@ -196,6 +202,7 @@ export function RepairCompleteDialog({
         context={{ repairId: text(repair.id) }}
         placeholder={t('repairs.report.placeholder')}
         onRead={applyReport}
+        onMaterialChange={setMaterial}
       />
       <div className='grid gap-1.5'>
         <Label htmlFor='repair-result'>
