@@ -10,7 +10,10 @@ import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { createAppTest } from '@nocobase/app-testing/server';
 import { expect } from 'vitest';
 
-import { DEFAULT_LOGO } from '../../client/lib/default-logo.js';
+import {
+  DEFAULT_FAVICON,
+  DEFAULT_LOGO,
+} from '../../client/lib/default-logo.js';
 import { createStandaloneServer } from '../../server/standalone.js';
 
 const test = createAppTest({
@@ -97,7 +100,7 @@ test('a role granted the appearance changes it, and a value the application refu
   });
 });
 
-test('the NocoITAM logo is listed as the default until another is set', async ({
+test('the NocoITAM logo and tab icon are listed as the defaults until another is set', async ({
   app,
   testApp,
 }) => {
@@ -112,7 +115,12 @@ test('the NocoITAM logo is listed as the default until another is set', async ({
       ),
     );
   expect(await logos()).toEqual(DEFAULT_LOGO);
-  for (const path of Object.values(DEFAULT_LOGO))
+  expect(
+    (await read(admin)).items.find(
+      (item: { path: string }) => item.path === 'client.app.favicon',
+    ),
+  ).toMatchObject({ value: DEFAULT_FAVICON });
+  for (const path of [...Object.values(DEFAULT_LOGO), DEFAULT_FAVICON])
     expect(existsSync(`public${path}`)).toBe(true);
 
   const set = await change(admin, { logoLight: '/assets/acme.svg' });

@@ -17,3 +17,9 @@ export const DEFAULT_LOGO: Readonly<
   mark: '/assets/logo-mark.png',
   markDark: '/assets/logo-mark-dark.png',
 });
+
+/**
+ * The browser tab icon until another is set (2026-12-23, as NocoCRM's): black on a light tab bar, white on a dark one.
+ * The server puts it in place of both icons index.html names, so browsers without SVG icons get none.
+ */
+export const DEFAULT_FAVICON = '/assets/favicon.svg';

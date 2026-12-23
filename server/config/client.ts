@@ -4,7 +4,10 @@ import {
   appEdition,
   type ProductEdition,
 } from '../../client/lib/edition.js';
-import { DEFAULT_LOGO } from '../../client/lib/default-logo.js';
+import {
+  DEFAULT_FAVICON,
+  DEFAULT_LOGO,
+} from '../../client/lib/default-logo.js';
 import { themePresets } from '../../client/theme/theme-presets.js';
 
 const schemes = ['light', 'dark', 'system'];
@@ -158,10 +161,10 @@ export function clientConfig(edition: ProductEdition | undefined) {
   const customFooter = allowsCustomSidebarFooter(edition);
   const declared = customFooter ? { ...fields, ...footerFields } : fields;
   return defineAppConfig<ClientSettings>({
-    // Application addition (ITAM, 2026-12-21): the NocoITAM logo is a default here, so Appearance shows and can replace it.
-    // The tab icon is not: a configured one replaces both links of index.html, the .ico for older browsers included.
+    // Application addition (ITAM, 2026-12-21): the NocoITAM logo is a default here, so Appearance shows and can replace it;
+    // the tab icon too (2026-12-23, as NocoCRM's), though it replaces both links of index.html, the .ico included.
     defaults: {
-      app: { logo: DEFAULT_LOGO },
+      app: { logo: DEFAULT_LOGO, favicon: DEFAULT_FAVICON },
       personalSettings: { openMode: 'page' },
       // Application addition (ITAM, 2026-12-22, the owner's choice): the System settings entry beside the avatar in the
       // header rather than at the foot of the sidebar; Appearance can still move it back.
