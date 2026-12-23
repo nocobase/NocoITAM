@@ -387,6 +387,8 @@ test('history and approval queries respect partial and seeded permission sets', 
   const handoverAndRepairs = async (session: TestSession) => {
     const handover = await session.fetch('/itam/master/people/leaver/recovery');
     expect(handover.status).toBe(200);
+    const timeline = await session.fetch('/itam/master/people/leaver/history');
+    expect(timeline.status).toBe(200);
     const record = await session.fetch(
       '/assistant/records/devices/' + deviceId,
     );
@@ -394,12 +396,14 @@ test('history and approval queries respect partial and seeded permission sets', 
     const { related, history } = (await record.json()).data;
     return {
       recovery: (await handover.json()).data,
+      timeline: (await timeline.json()).data,
       repairs: related.repairs,
       history,
     };
   };
   const baseline = await handoverAndRepairs(admin);
   expect(baseline.recovery.settled).toMatchObject([{ id: deviceId }]);
+  expect(JSON.stringify(baseline.timeline)).toContain('One device');
   expect(baseline.repairs).toMatchObject([
     { id: repairId, faultDescription: 'Private screen issue' },
   ]);

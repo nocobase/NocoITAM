@@ -60,6 +60,12 @@ function: Employee onboarding and offboarding
     "permission": true
   },
   {
+    "key": "people.departureHistory",
+    "title": "An operator reviews an employee’s departure history",
+    "expected": "IT support and asset managers see the original departure snapshot. Readers with partial access see neither its details nor its total.",
+    "permission": true
+  },
+  {
     "key": "people.recover",
     "title": "An operator checks progress after recovering equipment",
     "expected": "Progress counts only visible holdings and responsibilities. Hidden items never appear as recovered.",

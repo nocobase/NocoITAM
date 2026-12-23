@@ -1021,6 +1021,33 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect(JSON.stringify(initial)).toContain('private@example.test');
     expect(await recovery('support')).toEqual(initial);
     expect(await recovery('manager')).toEqual(initial);
+    const history = async (role: Parameters<typeof recovery>[0]) => {
+      const response = await app.request(
+        `/api/itam/master/people/${personId}/history`,
+        { user: 'viewer', role },
+      );
+      expect(response.status).toBe(200);
+      return JSON.stringify(await response.json());
+    };
+    const full = await history('root');
+    expect(full).toContain('Private laptop');
+    expect(full).toContain('private@example.test');
+    expect(full).toContain('In their name when they left: 4');
+    for (const role of ['support', 'manager'] as const) {
+      expect(await history(role)).toEqual(full);
+    }
+    for (const role of [
+      'peopleAndReminders',
+      'outsideAssets',
+      'limitedDetails',
+      'devicesOnly',
+    ] as const) {
+      const restricted = await history(role);
+      expect(restricted).not.toContain('belongingsSnapshot');
+      expect(restricted).not.toContain('In their name when they left');
+      expect(restricted).not.toContain('Private laptop');
+      expect(restricted).not.toContain('private@example.test');
+    }
     const checkHidden = async () => {
       for (const role of [
         'peopleAndReminders',
