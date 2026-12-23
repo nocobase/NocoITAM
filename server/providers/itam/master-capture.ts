@@ -1,3 +1,4 @@
+import { matchRows, type ReadAccess } from './matching.js';
 import type { DatabaseManager } from '@nocobase/db';
 
 import { bareName, byName } from './purchase-capture.js';
@@ -146,17 +147,19 @@ export async function matchMasterCapture(
   database: DatabaseManager,
   collection: MasterCaptureCollection,
   input: MasterCaptureInput,
+  access: ReadAccess,
 ): Promise<MasterCapture> {
-  const query = database.query();
   const [manufacturers, categories] = await Promise.all([
-    query
-      .selectFrom('manufacturers')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
-    query
-      .selectFrom('categories')
-      .select(['id', 'appliesTo', 'fieldTemplate'])
-      .execute<{ id: string; appliesTo: string; fieldTemplate: unknown }>(),
+    matchRows<{ id: string; name: string }>(database, access, 'manufacturers', [
+      'name',
+    ]),
+    matchRows<{ id: string; appliesTo: string; fieldTemplate?: unknown }>(
+      database,
+      access,
+      'categories',
+      ['appliesTo'],
+      ['fieldTemplate'],
+    ),
   ]);
 
   const values: Record<string, unknown> = {};
@@ -248,7 +251,7 @@ export async function matchMasterCapture(
     values,
     manufacturerName:
       manufacturer || !manufacturerName ? null : manufacturerName,
-    ...(await lookalikesOf(database, collection, {
+    ...(await lookalikesOf(database, collection, access, manufacturers, {
       name,
       code: typeof values.code === 'string' ? values.code : '',
       maker: manufacturer?.name ?? manufacturerName,
@@ -368,6 +371,8 @@ type LookalikeRow = {
 async function lookalikesOf(
   database: DatabaseManager,
   collection: MasterCaptureCollection,
+  access: ReadAccess,
+  manufacturers: readonly { id: string; name: string }[],
   read: {
     readonly name: string;
     readonly code: string;
@@ -378,51 +383,24 @@ async function lookalikesOf(
   const name = bareName(read.name);
   const code = normalizeCode(read.code);
   if (!name && !code) return { duplicates: [], similar: [] };
-  const rows: readonly LookalikeRow[] =
-    collection === 'softwareProducts'
-      ? await database
-          .query()
-          .selectFrom('softwareProducts')
-          .leftJoin(
-            'manufacturers',
-            'manufacturers.id',
-            'softwareProducts.manufacturerId',
-          )
-          .select([
-            'softwareProducts.id as id',
-            'softwareProducts.name as name',
-            'softwareProducts.manufacturerId as manufacturerId',
-            'manufacturers.name as manufacturer',
-          ])
-          .execute<{
-            id: string;
-            name: string;
-            code?: null;
-            manufacturerId: string | null;
-            manufacturer: string | null;
-          }>()
-      : await database
-          .query()
-          .selectFrom('models')
-          .leftJoin(
-            'manufacturers',
-            'manufacturers.id',
-            'models.manufacturerId',
-          )
-          .select([
-            'models.id as id',
-            'models.name as name',
-            'models.code as code',
-            'models.manufacturerId as manufacturerId',
-            'manufacturers.name as manufacturer',
-          ])
-          .execute<{
-            id: string;
-            name: string;
-            code: string | null;
-            manufacturerId: string | null;
-            manufacturer: string | null;
-          }>();
+  const makers = new Map(manufacturers.map((row) => [row.id, row.name]));
+  const records = await matchRows<{
+    id: string;
+    name: string;
+    manufacturerId?: string;
+    code?: string;
+  }>(
+    database,
+    access,
+    collection,
+    ['name'],
+    collection === 'models' ? ['manufacturerId', 'code'] : ['manufacturerId'],
+  );
+  const rows: LookalikeRow[] = records.map((row) => ({
+    ...row,
+    manufacturerId: row.manufacturerId ?? null,
+    manufacturer: makers.get(row.manufacturerId ?? '') ?? null,
+  }));
   const named = (row: { name: string; manufacturer: string | null }) => {
     if (!name) return false;
     const own = bareName(row.name);

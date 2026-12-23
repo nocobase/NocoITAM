@@ -2379,6 +2379,8 @@ const deDE: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row':
+        'Sie haben keine Berechtigung, diese Zeile zu importieren.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Hier sind nur öffentliche Jamf Pro-Adressen zulässig. Bitten Sie bei einem privaten Server die Administration, deviceSync.jamf in config.yml zu konfigurieren.',
       'Nothing to receive': 'Nichts zu buchen',

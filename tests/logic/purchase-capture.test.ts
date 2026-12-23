@@ -1,7 +1,9 @@
 // @vitest-environment node
+import { approverDirectoryToken } from '../../server/providers/itam/approvers.js';
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { driveManagerToken } from '@nocobase/app-server/drive';
 import { databaseManagerToken } from '@nocobase/db';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PO_REASONS } from '../../server/providers/itam/procurement.js';
 import { referenceNames } from '../../server/providers/itam/purchase-capture.js';
@@ -235,6 +237,7 @@ describe('AI 整理 for a new purchase order', () => {
       .insertInto('user')
       .values([
         { id: 'u-wu', name: '吴静', username: 'wujing' },
+        { id: 'u-other', name: 'Other', username: 'other' },
         {
           id: 'u-gone',
           name: '陈杰',
@@ -243,6 +246,13 @@ describe('AI 整理 for a new purchase order', () => {
         },
       ])
       .execute();
+    const directory = app.container.resolve(approverDirectoryToken);
+    vi.spyOn(directory, 'rolesOf').mockResolvedValue(
+      new Map([
+        ['u-wu', []],
+        ['u-gone', []],
+      ]),
+    );
     expect((await match({ ownerId: '吴静', lines: [] })).values).toEqual({
       ownerId: 'u-wu',
     });
@@ -250,6 +260,7 @@ describe('AI 整理 for a new purchase order', () => {
       ownerId: 'u-wu',
     });
     // Someone who cannot sign in is named back rather than set.
+    expect((await match({ ownerId: 'Other', lines: [] })).values).toEqual({});
     const gone = await match({ ownerId: '陈杰', lines: [] });
     expect(gone.values).toEqual({});
     expect(gone.unplaced).toEqual({ ownerId: '陈杰' });
@@ -258,13 +269,17 @@ describe('AI 整理 for a new purchase order', () => {
   it('lists the names a reference may take, for the reading to pick from', async () => {
     // "marketing team" was left unplaced beside 市场部 (2026-10-30).
     const database = app.container.resolve(databaseManagerToken);
-    expect(await referenceNames(database, 'vendors')).toContain(
+    const access = {
+      read: async (name: string) => unrestricted(name, 'read'),
+      directory: app.container.resolve(approverDirectoryToken),
+    };
+    expect(await referenceNames(database, 'vendors', access)).toContain(
       'Northwind Test Supplies Ltd.',
     );
-    expect(await referenceNames(database, 'departments')).toContain(
+    expect(await referenceNames(database, 'departments', access)).toContain(
       'Test Laboratory',
     );
-    expect(await referenceNames(database, 'models')).toBeUndefined();
+    expect(await referenceNames(database, 'models', access)).toBeUndefined();
   });
 
   it('fills only the fields the form sent, each by its type', async () => {

@@ -899,3 +899,10 @@ export const ITAM_SETTINGS_RESOURCE = {
   type: 'resource',
   id: 'itam.settings',
 } as const;
+
+/** Master data has no separate export operation. */
+export function exportAction(collection: string) {
+  return findItamCollection(collection)?.actions.includes('export')
+    ? 'export'
+    : 'read';
+}

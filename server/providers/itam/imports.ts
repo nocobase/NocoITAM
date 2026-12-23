@@ -15,6 +15,7 @@ import { ValidationError } from './errors.js';
 import type { EntitlementService } from './entitlements.js';
 import type { MasterDataService } from './master-data.js';
 import type { LineInput, ProcurementService } from './procurement.js';
+import { matchRows, type ReadAccess } from './matching.js';
 import { assertInputFields } from './authz-filter.js';
 import type { StockService } from './stock.js';
 
@@ -351,6 +352,11 @@ const LINE_FIELDS: ReadonlySet<string> = new Set(
 export interface ItamImportAccess {
   readonly context: OperationContext;
   readonly conditions: DatabaseAuthorizationConditions;
+  readonly read: ReadAccess;
+  readonly create?: DatabaseAuthorizationConditions;
+  readonly update?: DatabaseAuthorizationConditions;
+  readonly lines?: DatabaseAuthorizationConditions;
+  updatable?: Set<string>;
 }
 
 export function createItamImports(dependencies: {
@@ -365,22 +371,18 @@ export function createItamImports(dependencies: {
     dependencies;
 
   /** Every record a reference may name, by its name and its search fields (a number, a code). */
-  const lookup = async (collection: string) => {
+  const lookup = async (collection: string, { read }: ItamImportAccess) => {
     const definition = findItamCollection(collection);
-    const columns = ['id', 'name', ...(definition?.searchFields ?? [])].filter(
+    const columns = ['name', ...(definition?.searchFields ?? [])].filter(
       (column, index, all) =>
+        column !== 'id' &&
         all.indexOf(column) === index &&
         (definition?.fields ?? []).includes(column),
     );
-    const rows = await database
-      .query()
-      .selectFrom(collection)
-      .select(columns)
-      .execute<Row>();
+    const rows = await matchRows<Row>(database, read, collection, [], columns);
     return rows.map((row) => ({
       id: String(row.id),
       names: columns
-        .filter((column) => column !== 'id')
         .map((column) => asText(row[column]))
         .filter((name): name is string => Boolean(name)),
     }));
@@ -452,61 +454,39 @@ export function createItamImports(dependencies: {
     switch (collection) {
       case 'devices':
         return {
-          check: async (values, { context, conditions }, id) =>
-            id
-              ? []
-              : trial(async (connection) => {
-                  assertInputFields(
-                    values,
-                    conditions.fieldAccess?.input ?? '*',
-                  );
-                  await devices.createWithin(connection, values, context);
-                }),
+          check: async (values, { context, conditions }) =>
+            trial(async (connection) => {
+              assertInputFields(values, conditions.fieldAccess?.input ?? '*');
+              await devices.createWithin(connection, values, context);
+            }),
           create: (values, { context, conditions }) =>
             devices.create(values, context, conditions).then(idOf),
-          update: (id, values, { context, conditions }) => {
-            const { modelId: _model, deviceNo: _no, ...rest } = values;
-            return devices.update(id, rest, context, conditions);
-          },
+          update: (id, values, { context, conditions }) =>
+            devices.update(id, values, context, conditions),
         };
       case 'stockItems':
         return {
-          check: async (values, { context, conditions }, id) =>
-            id
-              ? []
-              : trial(async (connection) => {
-                  assertInputFields(
-                    values,
-                    conditions.fieldAccess?.input ?? '*',
-                  );
-                  await stock.createWithin(connection, values, context);
-                }),
+          check: async (values, { context, conditions }) =>
+            trial(async (connection) => {
+              assertInputFields(values, conditions.fieldAccess?.input ?? '*');
+              await stock.createWithin(connection, values, context);
+            }),
           create: (values, { context, conditions }) =>
             stock.create(values, context, conditions).then(idOf),
-          update: (id, values, { context, conditions }) => {
-            const { kind: _kind, totalQuantity: _total, ...rest } = values;
-            return stock.update(id, rest, context, conditions);
-          },
+          update: (id, values, { context, conditions }) =>
+            stock.update(id, values, context, conditions),
         };
       case 'entitlements':
         return {
-          check: async (values, { context, conditions }, id) =>
-            id
-              ? []
-              : trial(async (connection) => {
-                  assertInputFields(
-                    values,
-                    conditions.fieldAccess?.input ?? '*',
-                  );
-                  await entitlements.createWithin(connection, values, context);
-                }),
+          check: async (values, { context, conditions }) =>
+            trial(async (connection) => {
+              assertInputFields(values, conditions.fieldAccess?.input ?? '*');
+              await entitlements.createWithin(connection, values, context);
+            }),
           create: (values, { context, conditions }) =>
             entitlements.create(values, context, conditions).then(idOf),
-          update: (id, values, { context, conditions }) => {
-            // The kind is fixed once created.
-            const { kind: _kind, ...rest } = values;
-            return entitlements.update(id, rest, context, conditions);
-          },
+          update: (id, values, { context, conditions }) =>
+            entitlements.update(id, values, context, conditions),
         };
       case 'purchaseOrders': {
         /**
@@ -517,16 +497,20 @@ export function createItamImports(dependencies: {
         const write = (
           header: Readonly<Record<string, unknown>>,
           lines: readonly Readonly<Record<string, unknown>>[],
-          { context, conditions }: ItamImportAccess,
+          { context, conditions, lines: lineConditions }: ItamImportAccess,
           dryRun: boolean,
-        ) =>
-          procurement.createWithLines(
+        ) => {
+          if (!lineConditions)
+            throw new ValidationError('You cannot import this row');
+          return procurement.createWithLines(
             { ...header },
             lines as unknown as LineInput[],
             context,
             conditions,
+            lineConditions,
             { dryRun },
           );
+        };
         return {
           checkGroup: async (header, lines, access) => {
             const whole = await refusals(() =>
@@ -553,12 +537,10 @@ export function createItamImports(dependencies: {
       }
       default:
         return {
-          check: async (values, { conditions }, id) =>
-            id
-              ? []
-              : refusals(() =>
-                  masterData.checkCreate(collection, { ...values }, conditions),
-                ),
+          check: async (values, { conditions }) =>
+            refusals(() =>
+              masterData.checkCreate(collection, { ...values }, conditions),
+            ),
           create: (values, { context, conditions }) =>
             masterData
               .create(collection, { ...values }, context.actorId, conditions)
@@ -583,20 +565,75 @@ export function createItamImports(dependencies: {
         'collection',
       );
     const { match } = spec;
+    const hooks = writer(collection);
+    if (spec.group) return { ...spec, lookup, ...hooks };
+    const { check, create, update } = hooks;
+    if (!match?.length || !check || !create || !update)
+      throw new Error('Incomplete row import definition');
+
+    // Keep immutable match and creation fields out of both field checks and writes.
+    const updateValues = (values: Readonly<Row>) => {
+      const writable = { ...values };
+      if (collection === 'devices') {
+        delete writable.modelId;
+        delete writable.deviceNo;
+      }
+      if (collection === 'stockItems') delete writable.totalQuantity;
+      if (collection === 'stockItems' || collection === 'entitlements')
+        delete writable.kind;
+      return writable;
+    };
+    // Validation and commit are independent requests. Both choose the grant
+    // from the server's match, never from a client-supplied row status.
+    const forRow = (access: ItamImportAccess, id?: string) => {
+      const conditions = id ? access.update : access.create;
+      if (!conditions || (id && access.updatable && !access.updatable.has(id)))
+        throw new ValidationError('You cannot import this row');
+      return { ...access, conditions };
+    };
     return {
       ...spec,
       lookup,
-      ...(match && match.length > 0
-        ? {
-            existing: () =>
-              database
-                .query()
-                .selectFrom(collection)
-                .select(['id', ...match])
-                .execute<Row>(),
+      existing: async (_, access) => {
+        const rows = await matchRows<Row>(
+          database,
+          access.read,
+          collection,
+          [],
+          match,
+        );
+        const scope = access.update?.scope;
+        if (scope && scope !== true && rows.length) {
+          const ids = await matchRows<{ id: string }>(
+            database,
+            access.read,
+            collection,
+            [],
+            [],
+            scope,
+          );
+          access.updatable = new Set(ids.map((row) => row.id));
+        }
+        return rows;
+      },
+      check: async (values, access, id) => {
+        try {
+          const row = forRow(access, id);
+          if (id) {
+            assertInputFields(
+              updateValues(values),
+              row.conditions.fieldAccess?.input ?? '*',
+            );
+            return [];
           }
-        : {}),
-      ...writer(collection),
+          return await check(values, row);
+        } catch (error) {
+          return issuesOf(error);
+        }
+      },
+      create: (values, access) => create(values, forRow(access)),
+      update: (id, values, access) =>
+        update(id, updateValues(values), forRow(access, id)),
     };
   };
 }

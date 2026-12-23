@@ -439,6 +439,9 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
               input: [
                 'modelId',
                 'locationId',
+                ...(input.serialNos?.some((serial) => serial.trim())
+                  ? ['serialNo']
+                  : []),
                 ...Object.keys(input.common ?? {}),
               ],
             },

@@ -2366,6 +2366,8 @@ const ptBR: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row':
+        'Você não tem permissão para importar esta linha.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Aqui só são permitidos endereços públicos do Jamf Pro. Para usar um servidor privado, peça ao administrador que configure deviceSync.jamf em config.yml.',
       'Nothing to receive': 'Nada a receber',

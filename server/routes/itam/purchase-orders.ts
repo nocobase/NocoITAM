@@ -31,6 +31,7 @@ import { listWithMine } from './mine-view.js';
 import {
   OPT_OUT,
   decideCollection,
+  maybeDecide,
   errorResponse,
   itamAccess,
   itamApi,
@@ -357,7 +358,10 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
               );
               const input = captureSchema.parse(await readJsonObject(context));
               return context.json({
-                data: await matchPurchaseCapture(database, input),
+                data: await matchPurchaseCapture(database, input, {
+                  read: (name) => maybeDecide(context, name, 'read'),
+                  directory: approverDirectory,
+                }),
               });
             } catch (error) {
               return errorResponse(context, error);

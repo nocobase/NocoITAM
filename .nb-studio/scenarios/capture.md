@@ -7,7 +7,8 @@ function: AI form capture
   {
     "key": "capture.order",
     "title": "A buyer prepares an order from a quote",
-    "expected": "The proposed lines identify matching models and leave unmatched items for review."
+    "expected": "Only readable models and vendors appear as matches. Unmatched lines remain available for review.",
+    "permission": true
   },
   {
     "key": "capture.compare",
@@ -22,7 +23,8 @@ function: AI form capture
   {
     "key": "capture.catalog",
     "title": "An operator identifies a catalog match",
-    "expected": "The proposed model is flagged when a matching model already exists."
+    "expected": "The form flags matching records the operator can read and reveals no names or IDs from hidden records.",
+    "permission": true
   },
   {
     "key": "capture.specs",

@@ -2380,6 +2380,7 @@ const esES: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': 'No tiene permiso para importar esta fila.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         'Aquí solo se permiten direcciones públicas de Jamf Pro. Para usar un servidor privado, pida al administrador que configure deviceSync.jamf en config.yml.',
       'Nothing to receive': 'No hay nada que recibir',

@@ -1,3 +1,5 @@
+import { matchRows, type ReadAccess } from './matching.js';
+import type { ApproverDirectory } from './approvers.js';
 import type { DatabaseManager } from '@nocobase/db';
 
 import type { LineItemType } from './procurement.js';
@@ -144,6 +146,11 @@ function modelByCodePrefix<T extends { readonly code: string | null }>(
   return near.length === 1 ? near[0] : undefined;
 }
 
+interface CaptureAccess {
+  read: ReadAccess;
+  directory: ApproverDirectory;
+}
+
 interface ModelRow {
   readonly id: string;
   readonly name: string;
@@ -155,31 +162,61 @@ interface ModelRow {
 export async function matchPurchaseCapture(
   database: DatabaseManager,
   input: CaptureInput,
+  access: CaptureAccess,
 ): Promise<PurchaseCapture> {
-  const query = database.query();
-  const [models, products] = await Promise.all([
-    query
-      .selectFrom('models')
-      .innerJoin('categories', 'categories.id', 'models.categoryId')
-      .leftJoin('manufacturers', 'manufacturers.id', 'models.manufacturerId')
-      .select([
-        'models.id as id',
-        'models.name as name',
-        'models.code as code',
-        'categories.appliesTo as appliesTo',
-        'manufacturers.name as manufacturer',
-      ])
-      .execute<ModelRow>(),
-    query
-      .selectFrom('softwareProducts')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
+  // Separate reads keep each scope on its own table and a hidden maker
+  // cannot contribute a name to the matching algorithm.
+  const [records, categories, manufacturers, products] = await Promise.all([
+    matchRows<{
+      id: string;
+      name: string;
+      categoryId: string;
+      code?: string;
+      manufacturerId?: string;
+    }>(
+      database,
+      access.read,
+      'models',
+      ['name', 'categoryId'],
+      ['code', 'manufacturerId'],
+    ),
+    matchRows<{ id: string; appliesTo: string }>(
+      database,
+      access.read,
+      'categories',
+      ['appliesTo'],
+    ),
+    matchRows<{ id: string; name: string }>(
+      database,
+      access.read,
+      'manufacturers',
+      ['name'],
+    ),
+    matchRows<{ id: string; name: string }>(
+      database,
+      access.read,
+      'softwareProducts',
+      ['name'],
+    ),
   ]);
-
+  const kinds = new Map(categories.map((row) => [row.id, row.appliesTo]));
+  const makers = new Map(manufacturers.map((row) => [row.id, row.name]));
+  const models: ModelRow[] = [];
+  for (const row of records) {
+    const appliesTo = kinds.get(row.categoryId);
+    if (appliesTo)
+      models.push({
+        ...row,
+        appliesTo,
+        code: row.code ?? null,
+        manufacturer: makers.get(row.manufacturerId ?? '') ?? null,
+      });
+  }
   const { values, unplaced } = await resolveFields(
     database,
     input.fields ?? [],
     input.values ?? {},
+    access,
   );
 
   const lines: CapturedLine[] = [];
@@ -277,38 +314,36 @@ export async function matchPurchaseCapture(
  * name the reading gives is the one record with it, never the nearest.
  * Users are the accounts that can sign in, matched by name or sign-in.
  */
+const register =
+  (collection: string) => (database: DatabaseManager, access: CaptureAccess) =>
+    matchRows<{ id: string; name: string }>(database, access.read, collection, [
+      'name',
+    ]);
+
 const REFERENCE_REGISTERS: Readonly<
   Record<
     string,
     (
       database: DatabaseManager,
+      access: CaptureAccess,
     ) => Promise<readonly { id: string; name: string; aliases?: string[] }[]>
   >
 > = {
-  vendors: (database) =>
-    database
-      .query()
-      .selectFrom('vendors')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
-  departments: (database) =>
-    database
-      .query()
-      .selectFrom('departments')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
-  locations: (database) =>
-    database
-      .query()
-      .selectFrom('locations')
-      .select(['id', 'name'])
-      .execute<{ id: string; name: string }>(),
-  users: async (database) =>
-    (
+  vendors: register('vendors'),
+  departments: register('departments'),
+  locations: register('locations'),
+  // Owner candidates follow the ITAM user picker, including departures.
+  users: async (database, { directory }) => {
+    const assigned = [...(await directory.rolesOf()).keys()];
+    const left = await directory.leftUserIds(assigned);
+    const candidates = assigned.filter((id) => !left.has(id));
+    if (!candidates.length) return [];
+    return (
       await database
         .query()
         .selectFrom('user')
         .select(['id', 'name', 'username'])
+        .where('id', 'in', candidates)
         .where('deletedAt', 'is', null)
         .where('disabledAt', 'is', null)
         .execute<{
@@ -320,7 +355,8 @@ const REFERENCE_REGISTERS: Readonly<
       id: row.id,
       name: row.name ?? '',
       aliases: row.username ? [row.username] : [],
-    })),
+    }));
+  },
 };
 
 /**
@@ -332,10 +368,11 @@ const REFERENCE_REGISTERS: Readonly<
 export async function referenceNames(
   database: DatabaseManager,
   reference: string,
+  access: CaptureAccess,
 ): Promise<string[] | undefined> {
   const load = REFERENCE_REGISTERS[reference];
   if (!load) return undefined;
-  const names = (await load(database))
+  const names = (await load(database, access))
     .map((row) => row.name)
     .filter((name) => name !== '');
   return names.length <= REFERENCE_NAMES_LIMIT ? names : undefined;
@@ -353,6 +390,7 @@ async function resolveFields(
   database: DatabaseManager,
   fields: readonly CaptureFieldInput[],
   read: Readonly<Record<string, string | null>>,
+  access: CaptureAccess,
 ): Promise<{
   values: Record<string, string>;
   unplaced: Record<string, string>;
@@ -366,7 +404,7 @@ async function resolveFields(
   const registerOf = (name: string) => {
     const load = REFERENCE_REGISTERS[name];
     if (!load) return undefined;
-    if (!registers.has(name)) registers.set(name, load(database));
+    if (!registers.has(name)) registers.set(name, load(database, access));
     return registers.get(name);
   };
   for (const field of fields.slice(0, 50)) {

@@ -248,9 +248,9 @@ key>', ns: 'itam' }`, the way the plugin's own 成员 and 系统管理员 are
   too, of an operation the reader holds. Names only; values stay behind the
   `read` grant. Remove it once the plugin resolves qualified names.
   A rule on an operation narrows or widens only routes that decide through
-  that operation (`decideWith`, such as reserve or assign); CSV export
-  decides on `read`, so a rule on `export` does not change what an export
-  returns.
+  that operation (`decideWith`, such as reserve or assign). Since 2026-12-23
+  CSV exports intersect the operation's scope with the reader's scope and
+  use the reader's fields. Master data has no export action and uses read alone.
 - **The permission check page is the plugin's own** (2026-12-21). ITAM's copy,
   its inspector route and the five-minute catalogue cache went with template
   3.0.0-beta.11, whose page lists pages, operations and Collections itself.

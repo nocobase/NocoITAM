@@ -2326,6 +2326,7 @@ const koKR: AppResource = {
   },
   serverErrors: {
     messages: {
+      'You cannot import this row': '이 행을 가져올 권한이 없습니다.',
       'Only public Jamf Pro addresses are allowed here. For a private server, ask your administrator to set deviceSync.jamf in config.yml.':
         '여기서는 Jamf Pro 공인 주소만 사용할 수 있습니다. 내부 서버를 사용하려면 관리자에게 config.yml의 deviceSync.jamf 설정을 요청하세요.',
       'Nothing to receive': '입고할 항목이 없습니다',
