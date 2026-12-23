@@ -20,10 +20,10 @@ export interface RecordLookupEntry {
 /**
  * A rule of the application's that a row breaks: its English message, which
  * the application's client words (the row's problem is `rejected`), and the
- * field it concerns. An error a write hook throws is reported the same way,
- * from its `message` and a string `field` property.
+ * field it concerns. Thrown write errors are private.
  */
 export interface RecordImportIssue {
+  readonly writeFailed?: boolean;
   readonly message: string;
   readonly field?: string;
 }
@@ -105,6 +105,7 @@ export interface RecordImportDefinition<Access> {
 /** The rows an export writes, each cell already as people read it. */
 export interface RecordExportTable {
   readonly columns: readonly string[];
+  readonly truncated?: boolean;
   readonly rows: readonly Readonly<Record<string, unknown>>[];
 }
 

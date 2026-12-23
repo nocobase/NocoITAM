@@ -53,6 +53,7 @@ import {
   DATA_WIPE_OPTIONS,
   WIPE_METHODS,
 } from '../../server/providers/itam/disposals.js';
+import { listCollection } from '../../server/providers/itam/collection-query.js';
 import { findItamCollection } from '../../server/providers/itam/collections.js';
 
 // Full-story imports exercise the real services and exceed the default 30-second budget.
@@ -135,6 +136,73 @@ describe('CSV import / export and demo data', () => {
 
   afterEach(async () => {
     await app.destroy();
+  });
+
+  it('exports past page one and stabilizes ties with hidden timestamps', async () => {
+    const database = app.db.database;
+    const now = '2026-01-01 00:00:00';
+    for (let start = 0; start < 5001; start += 100) {
+      const records = Array.from(
+        { length: Math.min(100, 5001 - start) },
+        (_, i) => {
+          const id = String(5001 - start - i).padStart(5, '0');
+          return {
+            id,
+            name: 'Batch' + id,
+            website: 'same',
+            createdAt: now,
+            updatedAt: now,
+          };
+        },
+      );
+      await database
+        .query()
+        .insertInto('manufacturers')
+        .values(records)
+        .execute();
+    }
+    const filtered = await data<{ rows: unknown[] }>(
+      await get('exports/manufacturers?q=Batch00'),
+    );
+    expect(filtered.rows).toHaveLength(999);
+    const capped = await data<{ rows: unknown[]; truncated: boolean }>(
+      await get('exports/manufacturers'),
+    );
+    expect(capped.truncated).toBe(true);
+    expect(capped.rows).toHaveLength(5000);
+    const definition = findItamCollection('manufacturers');
+    if (!definition) throw new Error('Missing collection');
+    const ids = [];
+    for (const page of [1, 2, 3]) {
+      const result = await listCollection(
+        database,
+        definition,
+        { page, pageSize: 3, sort: 'website' },
+        {
+          type: 'database',
+          collection: 'manufacturers',
+          action: 'read',
+          scope: true,
+          fields: [],
+          fieldAccess: { input: '*', output: ['id', 'website'] },
+        },
+      );
+      ids.push(...result.data.map((row) => row.id));
+    }
+    expect(ids).toEqual(
+      Array.from({ length: 9 }, (_, i) => String(i + 1).padStart(5, '0')),
+    );
+  });
+
+  it('requires vendor types at validation and before writing', async () => {
+    for (const step of ['validate', 'commit']) {
+      const report = await data<Report>(
+        await post('imports/vendors/' + step, { csv: 'name\nExample' }),
+      );
+      expect(report.rows[0]?.problems).toContainEqual(
+        expect.objectContaining({ code: 'required', field: 'types' }),
+      );
+    }
   });
 
   it('takes its lists off the import-export plugin when it stops', async () => {

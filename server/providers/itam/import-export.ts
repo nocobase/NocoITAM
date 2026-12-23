@@ -113,11 +113,12 @@ export function registerItamImportExport(
    * a device list exported under its 同步状态 filter exports those devices
    * (device sync, 2026-10-15).
    */
+  const limit = 5000;
   const listed = async (
     context: ItamContext,
     collection: string,
     conditions: DatabaseAuthorizationConditions,
-  ): Promise<readonly Row[]> => {
+  ) => {
     const options =
       collection === 'devices'
         ? await narrowBySyncState(
@@ -125,12 +126,17 @@ export function registerItamImportExport(
             parseListOptions(context, collection),
           )
         : parseListOptions(context, collection);
-    const result = await domains.list(
-      collection,
-      { ...options, page: 1, pageSize: 5000 },
-      conditions,
-    );
-    return result.data;
+    const records: Row[] = [];
+    for (let page = 1; ; page++) {
+      const { data, total } = await domains.list(
+        collection,
+        { ...options, page, pageSize: 200 },
+        conditions,
+      );
+      records.push(...data);
+      if (!data.length || records.length >= Math.min(total, limit))
+        return { records, truncated: total > limit };
+    }
   };
 
   /**
@@ -195,7 +201,11 @@ export function registerItamImportExport(
         ? ['receivedQuantity']
         : []),
     ];
-    const orders = await listed(context, 'purchaseOrders', conditions);
+    const { records: orders, truncated } = await listed(
+      context,
+      'purchaseOrders',
+      conditions,
+    );
     const ids = orders.map((order) => String(order.id));
     const lines: Row[] = [];
     // In batches, under the database's limit on bound parameters.
@@ -250,7 +260,7 @@ export function registerItamImportExport(
         ),
       }));
     });
-    return { columns, rows };
+    return { columns, rows, truncated };
   };
 
   const releases: (() => void)[] = [];
@@ -263,7 +273,11 @@ export function registerItamImportExport(
       export: {
         rows: async (request, requested, { conditions }) => {
           const context = request as ItamContext;
-          const records = await listed(context, collection, conditions);
+          const { records, truncated } = await listed(
+            context,
+            collection,
+            conditions,
+          );
           const readable = outputFields(
             findItamCollection(collection)?.fields ??
               Object.keys(records[0] ?? {}),
@@ -278,6 +292,7 @@ export function registerItamImportExport(
           const names = await namesOf(context, records, collection);
           return {
             columns,
+            truncated,
             rows: records.map((row) =>
               Object.fromEntries(
                 columns.map((column) => [
