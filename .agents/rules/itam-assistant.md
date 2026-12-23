@@ -30,18 +30,15 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   for the id `online` — which hid every AI entry point from template
   2.0.0-beta.13 until 2026-12-11. Since then the Agents plugin owns the
   chat panel and names the Chat Agent shown there.
-  Agents 2.0.0-beta.29 is patched (`patches/`, 2026-12-19) so a person
-  may save a Chat Agent as their own default chat agent: its preference
-  check took only agents with a coding tool, so every Chat Agent added from
-  a model service was refused with 403. Who may chat with it by role is
-  still checked. `tests/server/chat-agent-default.test.ts` covers both; drop
-  the patch when an Agents release accepts Chat Agents there (beta.35 still
-  does not).
+  Since Agents 3.0.0-beta.3 (2026-12-23) a person may save a Chat Agent as
+  their own default without ITAM's patch, which is gone.
   `server/providers/itam-agents/` (`ItamAgentsProvider`) also gives the
   plugin ITAM's two business actions — `itam.records/view` and
   `itam.plans/create` (`actions.ts`) — and the gate (`gate.ts`: a person
   or run holds the plugins' own actions its permissions of the same name
-  give, less what the agent is not configured for), the
+  give, less what the agent is not configured for; an agent that follows its
+  person never holds a `risk: 'high'` action, which must be given by name,
+  2026-12-23), the
   conversation rules (`rules.ts`), the page-context kinds (`context.ts`) and
   the `itam` conversation source, all for an agent on a runner. At start it
   creates, once each, the model services from `ai.llmServices` in

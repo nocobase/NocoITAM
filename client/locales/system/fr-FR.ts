@@ -295,6 +295,9 @@ const systemFrFR: SystemResource = {
   'auth.foundation': 'Socle NocoBase',
   'auth.foundationDescription':
     'Données fiables, contrôle d’accès et gouvernance.',
+  'auth.extensible': 'Extensible',
+  'auth.extensibleDescription':
+    'Personnalisez par la configuration, les points d’extension, les plugins ou la reprise de certaines parties du code.',
   'auth.marketingFooter': 'Liberté au-dessus. Confiance en dessous.',
   'status.loading': 'Chargement',
   'status.refreshing': 'Actualisation',
@@ -306,7 +309,6 @@ const systemFrFR: SystemResource = {
   'status.retryFailedDescription':
     'Le chargement échoue toujours. Recharger toute la page peut aider ; les modifications non enregistrées sur cette page risquent d’être perdues.',
   'navigation.brandHome': 'Accueil NocoBase',
-  'navigation.brandApps': 'Applications NocoBase',
   'routeOverlay.close': 'Fermer',
   'routeOverlay.discardTitle': 'Abandonner les modifications ?',
   'routeOverlay.discardDescription':
@@ -352,7 +354,10 @@ const systemFrFR: SystemResource = {
     capabilitiesTitle: 'Capacités intégrées',
     capabilitiesDescription:
       'Votre agent les utilise directement au lieu de les construire de zéro. Ouvrez-en une pour obtenir une invite que vous pouvez modifier et copier.',
-
+    capabilitiesDescriptionWithNotEnabled:
+      'Ces fonctions sont fournies avec l’application et votre agent les réutilise pour développer. Celles marquées Non activée sont préinstallées : ouvrez-en une pour voir comment l’activer.',
+    notEnabled: 'Non activée',
+    notEnabledLabel: '{{title}}, non activée. Voir comment l’activer',
     prompt: {
       copy: 'Copier',
       copiedShort: 'Copié',
@@ -376,6 +381,11 @@ const systemFrFR: SystemResource = {
         title: 'Workflows',
         description:
           'Faites passer les fiches métier par des étapes, avec attente, délais, nouvelles tentatives et un historique de qui a fait quoi.',
+      },
+      approvals: {
+        title: 'Approbations',
+        description:
+          'Soumettre et traiter les approbations, consulter leurs dossiers et gérer des circuits versionnés.',
       },
       scheduler: {
         title: 'Tâches planifiées',
@@ -447,6 +457,7 @@ const systemFrFR: SystemResource = {
   },
   actions: {
     close: 'Fermer',
+    done: 'Terminé',
     save: 'Enregistrer',
     cancel: 'Annuler',
     confirm: 'Confirmer',
@@ -488,7 +499,7 @@ const systemFrFR: SystemResource = {
     sort: 'Trier',
     sortBy: 'Trier par',
     filters: 'Filtres',
-    filtersApplied: 'Filtres · {{count}}',
+    filtersApplied: 'Filtres ({{count}})',
     selectPage: 'Tout sélectionner sur cette page',
     hideColumn: 'Masquer',
     view: 'Affichage',

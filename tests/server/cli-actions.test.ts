@@ -20,6 +20,8 @@ const test = createAppTest({
   config: {
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: 'test-auth-secret-at-least-32-characters' },
+    // The key below follows its administrator, which the key rules refuse by default.
+    apiKeys: { allowSameAsMe: true },
   },
 });
 
@@ -173,7 +175,7 @@ test('an administrator’s API key and agent can read runner settings but cannot
   expect(created.status).toBe(200);
   const { key } = (await created.json()) as { key: string };
 
-  // Even a stale agent configuration naming the human-only action cannot grant it.
+  // The agent was given the management action by name; the key follows its administrator.
   const actions = new Set(['agents.runners/manage', 'users/view']);
   const run = { id: randomUUID(), actorUserId: admin.user.id };
   const runHeader = 'x-nocobase-run-token';
@@ -221,8 +223,9 @@ test('an administrator’s API key and agent can read runner settings but cannot
     expect(
       (await testApp.request('/settings/agents/runners', { headers })).status,
     ).toBe(200);
-    expect(data.identity.actions).not.toContain('agents.runners/manage');
-    expect(commands).not.toContain('runtime:token:create');
+    // Managing runtimes is sensitive, not a person's alone: both hold it.
+    expect(data.identity.actions).toContain('agents.runners/manage');
+    expect(commands).toContain('runtime:token:create');
     expect(
       (
         await testApp.request('/settings/agents/runners/registrationTokens', {
@@ -230,7 +233,7 @@ test('an administrator’s API key and agent can read runner settings but cannot
           headers,
         })
       ).status,
-    ).toBe(403);
+    ).not.toBe(403);
   }
 
   actions.delete('agents.runners/read');

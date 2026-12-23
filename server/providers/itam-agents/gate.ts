@@ -88,7 +88,8 @@ function configuredActions(
  * The plugins' own actions a caller holds, each from the permission of the
  * same name (`<resource>/<action>`), under the scope of the key they call
  * with. ITAM's operations are left out: a command reads or proposes a plan,
- * whose steps check them. An agent never holds one only a person may take.
+ * whose steps check them. An agent never holds one only a person may take, and
+ * one that follows its person never holds a high-risk one.
  */
 async function heldPlatformActions(
   container: ServiceContainer,
@@ -103,6 +104,9 @@ async function heldPlatformActions(
       const key = `${resource.id}/${action}`;
       if (configured === undefined) return [{ id: resource.id, action, key }];
       if (resource.humanOnly ?? definition.humanOnly) return [];
+      // An agent that follows its person takes no high-risk action: one must be
+      // given to an agent by name (2026-12-23, as the plugin's own gate).
+      if (configured === 'business' && definition.risk === 'high') return [];
       if (configured !== 'business' && !configured.has(key)) return [];
       return [{ id: resource.id, action, key }];
     });

@@ -323,6 +323,9 @@ const systemRuRU: SystemResource = {
   'auth.foundation': 'Основа NocoBase',
   'auth.foundationDescription':
     'Надёжные данные, контроль доступа и управление.',
+  'auth.extensible': 'Расширяемость',
+  'auth.extensibleDescription':
+    'Настраивайте через конфигурацию, точки расширения, плагины или перенос отдельных частей исходного кода.',
   'auth.marketingFooter': 'Свобода сверху. Уверенность в основе.',
   'status.loading': 'Загрузка',
   'status.refreshing': 'Обновление',
@@ -334,7 +337,6 @@ const systemRuRU: SystemResource = {
   'status.retryFailedDescription':
     'Загрузить по-прежнему не удаётся. Может помочь перезагрузка всей страницы; несохранённые изменения на этой странице могут быть потеряны.',
   'navigation.brandHome': 'Главная NocoBase',
-  'navigation.brandApps': 'Приложения NocoBase',
   'routeOverlay.close': 'Закрыть',
   'routeOverlay.discardTitle': 'Отменить изменения?',
   'routeOverlay.discardDescription': 'Изменения не сохранены и будут потеряны.',
@@ -378,7 +380,10 @@ const systemRuRU: SystemResource = {
     capabilitiesTitle: 'Встроенные возможности',
     capabilitiesDescription:
       'Агент использует их напрямую, а не создаёт с нуля. Откройте любую, чтобы получить промпт, который можно изменить и скопировать.',
-
+    capabilitiesDescriptionWithNotEnabled:
+      'Эти функции поставляются с приложением, и агент использует их при разработке. Отмеченные «Не включено» уже установлены: откройте, чтобы узнать, как включить.',
+    notEnabled: 'Не включено',
+    notEnabledLabel: '{{title}}, не включено. Как включить',
     prompt: {
       copy: 'Копировать',
       copiedShort: 'Скопировано',
@@ -402,6 +407,11 @@ const systemRuRU: SystemResource = {
         title: 'Рабочие процессы',
         description:
           'Проводите бизнес-записи по этапам с ожиданием, тайм-аутами, повторами и историей того, кто что сделал.',
+      },
+      approvals: {
+        title: 'Согласования',
+        description:
+          'Отправляйте и обрабатывайте согласования, просматривайте записи и управляйте версиями процессов.',
       },
       scheduler: {
         title: 'Запланированные задачи',
@@ -472,6 +482,7 @@ const systemRuRU: SystemResource = {
   },
   actions: {
     close: 'Закрыть',
+    done: 'Готово',
     save: 'Сохранить',
     cancel: 'Отмена',
     confirm: 'Подтвердить',
@@ -512,7 +523,7 @@ const systemRuRU: SystemResource = {
     sort: 'Сортировка',
     sortBy: 'Сортировать по',
     filters: 'Фильтры',
-    filtersApplied: 'Фильтры · {{count}}',
+    filtersApplied: 'Фильтры ({{count}})',
     selectPage: 'Выбрать все на этой странице',
     hideColumn: 'Скрыть',
     view: 'Вид',

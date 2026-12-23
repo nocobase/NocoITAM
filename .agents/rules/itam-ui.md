@@ -437,9 +437,6 @@ page, through `@nocobase/app-plugin-table-views`.
   template table, which leaves them on the page background: `list-table.tsx`
   gives the table container and its frozen cells `bg-card`. Keep it when the
   template table changes.
-- All lists share one settings store (`useSharedTableViewStore` in
-  `use-list-table.ts`), so the 表格设置 button does not blink on a page
-  switch; drop it once the plugin shares its cache (Studio PM-3554).
 
 ## A label's qualifier
 

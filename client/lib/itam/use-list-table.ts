@@ -4,7 +4,6 @@ import {
   type TableViewStore,
   type UseTableViewsResult,
 } from '@nocobase/app-plugin-table-views/client';
-import { useApiClient } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useEffect, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -64,26 +63,6 @@ export interface ListTableState {
   readonly settings: ReactNode;
 }
 
-/**
- * One settings store for every list (2026-12-22). The plugin keeps what it
- * read per store, but `useApiTableViewStore()` makes a new store each time
- * a list page mounts, so every page switch started from nothing and hid
- * 表格设置 until its settings came back: the button blinked. Sharing the
- * first store made for the API client keeps what was read, so a list seen
- * before shows its button at once. Drop this once the plugin shares its
- * cache itself (Studio PM-3554).
- */
-const sharedStores = new WeakMap<object, TableViewStore>();
-
-function useSharedTableViewStore(): TableViewStore {
-  const api = useApiClient();
-  const made = useApiTableViewStore();
-  const shared = sharedStores.get(api);
-  if (shared) return shared;
-  sharedStores.set(api, made);
-  return made;
-}
-
 /** A tree page's records found by Asset Steward: a table nobody arranges. */
 const NO_SETTINGS: TableViewStore = {
   settings: () =>
@@ -118,7 +97,7 @@ export function useListTable({
   const { t } = useTranslation();
   const phone = useIsMobile();
   const declared = LIST_TABLES[table];
-  const store = useSharedTableViewStore();
+  const store = useApiTableViewStore();
   const identity = useCurrentUserId();
   // The default sort shows on the headers when they can carry it; one the
   // list has no column for (when a record was created) is only asked for.

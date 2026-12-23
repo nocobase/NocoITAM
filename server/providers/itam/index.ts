@@ -53,6 +53,7 @@ import { approvalEnginePortToken, directApprovals } from './approval-engine.js';
 import {
   openItamApprovals,
   pluginApprovals,
+  registerItamApprovalFunctions,
   registerItamApprovals,
 } from './approval-plugin.js';
 import { approvalServiceToken, createApprovalService } from './approvals.js';
@@ -438,6 +439,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
 
   public override register(): void {
     const container = this.app.container;
+    registerItamApprovalFunctions(container);
     container.singleton(settingsServiceToken, () =>
       createSettingsService(container.resolve(databaseManagerToken)),
     );

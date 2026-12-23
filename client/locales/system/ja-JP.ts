@@ -293,6 +293,9 @@ const systemJaJP: SystemResource = {
     '柔軟なフレームワークの上で自由に画面を構築できます。',
   'auth.foundation': 'NocoBase の基盤',
   'auth.foundationDescription': '信頼できるデータ、アクセス制御、ガバナンス。',
+  'auth.extensible': '拡張性',
+  'auth.extensibleDescription':
+    '設定、拡張ポイント、プラグイン、ソースの部分的な引き取りで必要に応じてカスタマイズできます。',
   'auth.marketingFooter': '上には自由を。下には安心を。',
   'status.loading': '読み込み中',
   'status.refreshing': '更新中',
@@ -304,7 +307,6 @@ const systemJaJP: SystemResource = {
   'status.retryFailedDescription':
     'まだ読み込めません。ページ全体を再読み込みすると解決する場合がありますが、このページの未保存の変更は失われる可能性があります。',
   'navigation.brandHome': 'NocoBase ホーム',
-  'navigation.brandApps': 'NocoBase アプリケーション',
   'routeOverlay.close': '閉じる',
   'routeOverlay.discardTitle': '変更を破棄しますか？',
   'routeOverlay.discardDescription': '変更は保存されておらず、失われます。',
@@ -347,7 +349,10 @@ const systemJaJP: SystemResource = {
     capabilitiesTitle: '組み込み機能',
     capabilitiesDescription:
       'エージェントはこれらを一から作らず、そのまま使います。開くと、編集してコピーできるプロンプトが表示されます。',
-
+    capabilitiesDescriptionWithNotEnabled:
+      'これらの機能はアプリに付属し、エージェントが業務を開発するときにも再利用されます。「未有効」の機能はプリインストール済みです。開くと有効にする方法を確認できます。',
+    notEnabled: '未有効',
+    notEnabledLabel: '{{title}}、未有効。有効にする方法を見る',
     prompt: {
       copy: 'コピー',
       copiedShort: 'コピーしました',
@@ -371,6 +376,11 @@ const systemJaJP: SystemResource = {
         title: 'ワークフロー',
         description:
           '業務レコードを段階ごとに進め、待機、タイムアウト、再試行、誰が何をしたかの履歴を扱います。',
+      },
+      approvals: {
+        title: '承認',
+        description:
+          '承認の申請と処理、承認記録の確認、バージョン付き承認フローの管理ができます。',
       },
       scheduler: {
         title: 'スケジュールタスク',
@@ -439,6 +449,7 @@ const systemJaJP: SystemResource = {
   },
   actions: {
     close: '閉じる',
+    done: '完了',
     save: '保存',
     cancel: 'キャンセル',
     confirm: '確認',
@@ -480,7 +491,7 @@ const systemJaJP: SystemResource = {
     sort: '並べ替え',
     sortBy: '並べ替え基準',
     filters: 'フィルター',
-    filtersApplied: 'フィルター · {{count}}',
+    filtersApplied: 'フィルター ({{count}})',
     selectPage: 'このページをすべて選択',
     hideColumn: '隠す',
     view: '表示',

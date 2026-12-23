@@ -269,6 +269,9 @@ const systemZhTW: SystemResource = {
   'auth.frontendDescription': '在靈活的框架上自由建構介面。',
   'auth.foundation': 'NocoBase 基礎能力',
   'auth.foundationDescription': '可靠的資料、存取控制與治理。',
+  'auth.extensible': '可擴充性',
+  'auth.extensibleDescription':
+    '透過設定、擴充點、外掛和局部接管原始碼按需客製。',
   'auth.marketingFooter': '自由建構，可靠支撐。',
   'status.loading': '載入中',
   'status.refreshing': '正在重新整理',
@@ -280,7 +283,6 @@ const systemZhTW: SystemResource = {
   'status.retryFailedDescription':
     '仍然無法載入。可以重新載入整個頁面，但本頁未儲存的變更可能會遺失。',
   'navigation.brandHome': 'NocoBase 首頁',
-  'navigation.brandApps': 'NocoBase 應用',
   'routeOverlay.close': '關閉',
   'routeOverlay.discardTitle': '放棄修改？',
   'routeOverlay.discardDescription': '修改尚未儲存，離開後將遺失。',
@@ -321,7 +323,10 @@ const systemZhTW: SystemResource = {
     capabilitiesTitle: '內建能力',
     capabilitiesDescription:
       'Agent 會直接使用這些能力，不必從零開發。開啟任一項，取得可以修改和複製的提示詞。',
-
+    capabilitiesDescriptionWithNotEnabled:
+      '這些功能隨應用程式一起提供，Agent 開發業務時也會重複使用。標為「未啟用」的已經預先安裝，點開查看啟用方法。',
+    notEnabled: '未啟用',
+    notEnabledLabel: '{{title}}，未啟用，查看啟用方法',
     prompt: {
       copy: '複製',
       copiedShort: '已複製',
@@ -342,6 +347,10 @@ const systemZhTW: SystemResource = {
         title: '工作流程',
         description:
           '讓業務單據依階段推進，處理等待、逾時、重試，並記錄誰做了什麼。',
+      },
+      approvals: {
+        title: '簽核',
+        description: '送出和處理簽核，查看簽核單，並管理有版本的簽核流程。',
       },
       scheduler: {
         title: '排程任務',
@@ -402,6 +411,7 @@ const systemZhTW: SystemResource = {
   },
   actions: {
     close: '關閉',
+    done: '完成',
     save: '儲存',
     cancel: '取消',
     confirm: '確認',
@@ -441,7 +451,7 @@ const systemZhTW: SystemResource = {
     sort: '排序',
     sortBy: '排序方式',
     filters: '篩選',
-    filtersApplied: '篩選 · {{count}}',
+    filtersApplied: '篩選 ({{count}})',
     selectPage: '全選本頁',
     hideColumn: '隱藏',
     view: '檢視',

@@ -292,6 +292,9 @@ const systemIdID: SystemResource = {
   'auth.foundation': 'Fondasi NocoBase',
   'auth.foundationDescription':
     'Data, kontrol akses, dan tata kelola yang andal.',
+  'auth.extensible': 'Dapat diperluas',
+  'auth.extensibleDescription':
+    'Sesuaikan lewat konfigurasi, titik ekstensi, plugin, atau dengan mengambil alih bagian kode sumber.',
   'auth.marketingFooter': 'Bebas di atas. Tenang di bawah.',
   'status.loading': 'Memuat',
   'status.refreshing': 'Memperbarui',
@@ -303,7 +306,6 @@ const systemIdID: SystemResource = {
   'status.retryFailedDescription':
     'Masih tidak dapat dimuat. Memuat ulang seluruh halaman mungkin membantu; perubahan yang belum disimpan di halaman ini bisa hilang.',
   'navigation.brandHome': 'Beranda NocoBase',
-  'navigation.brandApps': 'Aplikasi NocoBase',
   'routeOverlay.close': 'Tutup',
   'routeOverlay.discardTitle': 'Buang perubahan?',
   'routeOverlay.discardDescription':
@@ -349,7 +351,10 @@ const systemIdID: SystemResource = {
     capabilitiesTitle: 'Kemampuan bawaan',
     capabilitiesDescription:
       'Agen Anda langsung menggunakan kemampuan ini alih-alih membangunnya dari awal. Buka salah satunya untuk mendapatkan prompt yang dapat Anda ubah dan salin.',
-
+    capabilitiesDescriptionWithNotEnabled:
+      'Fitur ini disertakan dengan aplikasi dan dipakai ulang oleh agen Anda saat membangun. Yang bertanda Belum diaktifkan sudah terpasang: buka untuk melihat cara mengaktifkannya.',
+    notEnabled: 'Belum diaktifkan',
+    notEnabledLabel: '{{title}}, belum diaktifkan. Lihat cara mengaktifkannya',
     prompt: {
       copy: 'Salin',
       copiedShort: 'Tersalin',
@@ -373,6 +378,11 @@ const systemIdID: SystemResource = {
         title: 'Alur kerja',
         description:
           'Gerakkan catatan bisnis melalui tahapan, dengan penantian, batas waktu, percobaan ulang, dan riwayat siapa melakukan apa.',
+      },
+      approvals: {
+        title: 'Persetujuan',
+        description:
+          'Ajukan dan proses persetujuan, tinjau catatannya, dan kelola alur berversi.',
       },
       scheduler: {
         title: 'Tugas terjadwal',
@@ -442,6 +452,7 @@ const systemIdID: SystemResource = {
   },
   actions: {
     close: 'Tutup',
+    done: 'Selesai',
     save: 'Simpan',
     cancel: 'Batal',
     confirm: 'Konfirmasi',
@@ -483,7 +494,7 @@ const systemIdID: SystemResource = {
     sort: 'Urutkan',
     sortBy: 'Urutkan menurut',
     filters: 'Filter',
-    filtersApplied: 'Filter · {{count}}',
+    filtersApplied: 'Filter ({{count}})',
     selectPage: 'Pilih semua di halaman ini',
     hideColumn: 'Sembunyikan',
     view: 'Tampilan',

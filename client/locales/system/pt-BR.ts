@@ -294,6 +294,9 @@ const systemPtBR: SystemResource = {
   'auth.foundation': 'Base NocoBase',
   'auth.foundationDescription':
     'Dados, controle de acesso e governança confiáveis.',
+  'auth.extensible': 'Extensível',
+  'auth.extensibleDescription':
+    'Personalize por configuração, pontos de extensão, plugins ou assumindo partes do código-fonte.',
   'auth.marketingFooter': 'Liberdade em cima. Confiança embaixo.',
   'status.loading': 'Carregando',
   'status.refreshing': 'Atualizando',
@@ -305,7 +308,6 @@ const systemPtBR: SystemResource = {
   'status.retryFailedDescription':
     'Ainda não foi possível carregar. Recarregar a página inteira pode ajudar; as alterações não salvas nesta página podem ser perdidas.',
   'navigation.brandHome': 'Início do NocoBase',
-  'navigation.brandApps': 'Aplicativos NocoBase',
   'routeOverlay.close': 'Fechar',
   'routeOverlay.discardTitle': 'Descartar alterações?',
   'routeOverlay.discardDescription':
@@ -350,7 +352,10 @@ const systemPtBR: SystemResource = {
     capabilitiesTitle: 'Recursos integrados',
     capabilitiesDescription:
       'O seu agente usa estes recursos diretamente em vez de construí-los do zero. Abra um para obter um prompt que você pode editar e copiar.',
-
+    capabilitiesDescriptionWithNotEnabled:
+      'Estes recursos vêm com o aplicativo e seu agente os reutiliza ao desenvolver. Os marcados como Não ativado já estão pré-instalados: abra um para ver como ativá-lo.',
+    notEnabled: 'Não ativado',
+    notEnabledLabel: '{{title}}, não ativado. Ver como ativar',
     prompt: {
       copy: 'Copiar',
       copiedShort: 'Copiado',
@@ -374,6 +379,11 @@ const systemPtBR: SystemResource = {
         title: 'Fluxos de trabalho',
         description:
           'Leve os registros de negócio por etapas, com espera, prazos, novas tentativas e um histórico de quem fez o quê.',
+      },
+      approvals: {
+        title: 'Aprovações',
+        description:
+          'Envie e trate aprovações, consulte os registros e gerencie fluxos com versões.',
       },
       scheduler: {
         title: 'Tarefas agendadas',
@@ -443,6 +453,7 @@ const systemPtBR: SystemResource = {
   },
   actions: {
     close: 'Fechar',
+    done: 'Concluído',
     save: 'Salvar',
     cancel: 'Cancelar',
     confirm: 'Confirmar',
@@ -484,7 +495,7 @@ const systemPtBR: SystemResource = {
     sort: 'Ordenar',
     sortBy: 'Ordenar por',
     filters: 'Filtros',
-    filtersApplied: 'Filtros · {{count}}',
+    filtersApplied: 'Filtros ({{count}})',
     selectPage: 'Selecionar tudo nesta página',
     hideColumn: 'Ocultar',
     view: 'Exibição',

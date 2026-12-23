@@ -285,6 +285,9 @@ const systemKoKR: SystemResource = {
     '유연한 프레임워크 위에서 자유롭게 화면을 구성합니다.',
   'auth.foundation': 'NocoBase 기반',
   'auth.foundationDescription': '신뢰할 수 있는 데이터, 접근 제어, 거버넌스.',
+  'auth.extensible': '확장성',
+  'auth.extensibleDescription':
+    '설정, 확장 지점, 플러그인 또는 소스 일부를 직접 가져와 필요에 맞게 맞춤 설정합니다.',
   'auth.marketingFooter': '위에는 자유를, 아래에는 안심을.',
   'status.loading': '불러오는 중',
   'status.refreshing': '새로 고치는 중',
@@ -296,7 +299,6 @@ const systemKoKR: SystemResource = {
   'status.retryFailedDescription':
     '여전히 불러올 수 없습니다. 전체 페이지를 다시 불러오면 해결될 수 있지만, 이 페이지에서 저장하지 않은 변경 사항은 사라질 수 있습니다.',
   'navigation.brandHome': 'NocoBase 홈',
-  'navigation.brandApps': 'NocoBase 애플리케이션',
   'routeOverlay.close': '닫기',
   'routeOverlay.discardTitle': '변경 사항을 버릴까요?',
   'routeOverlay.discardDescription':
@@ -340,7 +342,10 @@ const systemKoKR: SystemResource = {
     capabilitiesTitle: '내장 기능',
     capabilitiesDescription:
       '에이전트는 이 기능들을 처음부터 만들지 않고 그대로 사용합니다. 하나를 열면 편집하고 복사할 수 있는 프롬프트가 표시됩니다.',
-
+    capabilitiesDescriptionWithNotEnabled:
+      '이 기능들은 애플리케이션과 함께 제공되며 에이전트가 업무를 개발할 때도 재사용합니다. 사용 안 함으로 표시된 기능은 미리 설치되어 있으며, 열면 사용 설정 방법을 볼 수 있습니다.',
+    notEnabled: '사용 안 함',
+    notEnabledLabel: '{{title}}, 사용 안 함. 사용 설정 방법 보기',
     prompt: {
       copy: '복사',
       copiedShort: '복사됨',
@@ -362,6 +367,11 @@ const systemKoKR: SystemResource = {
         title: '워크플로',
         description:
           '업무 레코드를 단계별로 진행하며 대기, 시간 초과, 재시도, 누가 무엇을 했는지의 이력을 다룹니다.',
+      },
+      approvals: {
+        title: '승인',
+        description:
+          '승인을 제출하고 처리하며, 승인 기록을 확인하고 버전별 승인 흐름을 관리합니다.',
       },
       scheduler: {
         title: '예약 작업',
@@ -430,6 +440,7 @@ const systemKoKR: SystemResource = {
   },
   actions: {
     close: '닫기',
+    done: '완료',
     save: '저장',
     cancel: '취소',
     confirm: '확인',
@@ -470,7 +481,7 @@ const systemKoKR: SystemResource = {
     sort: '정렬',
     sortBy: '정렬 기준',
     filters: '필터',
-    filtersApplied: '필터 · {{count}}',
+    filtersApplied: '필터 ({{count}})',
     selectPage: '이 페이지 모두 선택',
     hideColumn: '숨기기',
     view: '보기',
