@@ -1,9 +1,12 @@
+import { outputFields } from '../itam/authz-filter.js';
 import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import { z } from 'zod';
 
 import { auditServiceToken } from '../itam/audits.js';
 import { entitlementServiceToken } from '../itam/entitlements.js';
+import { projectHistory } from '../itam/history-visibility.js';
+import { readableFields } from '../itam/read-visibility.js';
 import { historyServiceToken } from '../itam/history.js';
 import { maintenanceServiceToken } from '../itam/maintenance.js';
 import { procurementServiceToken } from '../itam/procurement.js';
@@ -207,7 +210,9 @@ export async function businessContext(reader: Reader): Promise<Row> {
     settings.get('ai'),
   ]);
   const reminders = (await reader.scope.may('reminders', 'read'))
-    ? await reader.container.resolve(maintenanceServiceToken).reminderCounts()
+    ? await reader.container
+        .resolve(maintenanceServiceToken)
+        .reminderCounts(undefined, (name) => reader.scope.may(name, 'read'))
     : [];
   const myWork = await reader.container
     .resolve(workbenchServiceToken)
@@ -287,11 +292,24 @@ export async function getRecord(
   // History and related rows can contain data outside the key's grant.
   if (reader.scopedKey) return { record, related: {}, history: [] };
   const container = reader.container;
-  const history = await container
+  const stored = await container
     .resolve(historyServiceToken)
     .events({ subjectType: collection, subjectId: id }, { limit: 8 });
   // Each related collection answers to its own read grant, as its own page
   // would: holding a device does not grant its repairs or seats.
+  const read = (name: string) => reader.scope.may(name, 'read');
+  const grant = await reader.scope.decide(collection, 'read');
+  const history = await projectHistory(
+    container.resolve(databaseManagerToken),
+    collection,
+    {
+      fields: readableFields(collection, grant),
+      read,
+      allFields: grant.fieldAccess?.output === '*',
+    },
+    stored.data,
+    [],
+  );
   const related: Record<string, unknown> = {};
   const readable = async (
     related: string,
@@ -316,16 +334,18 @@ export async function getRecord(
   const entitlements = container.resolve(entitlementServiceToken);
   if (collection === 'devices') {
     related.components = await readable('stockItems', () =>
-      stock.holdingsOf('device', id, 'component'),
+      stock.holdingsOf('device', id, read, 'component'),
     );
     related.seats = await readable('entitlements', () =>
-      entitlements.seatsOf('device', id),
+      entitlements.seatsOf('device', id, read),
     );
-    related.repairs = await readable(
-      'repairs',
-      () => container.resolve(repairServiceToken).forDevice(id),
-      ['cost', 'currency'],
-    );
+    const repairs = await read('repairs');
+    if (repairs) {
+      const rows = await container
+        .resolve(repairServiceToken)
+        .forDevice(id, repairs);
+      related.repairs = await withNames(reader, rows.map(summarize));
+    }
   } else if (collection === 'people') {
     related.devices = await readable(
       'devices',
@@ -338,10 +358,10 @@ export async function getRecord(
         ).data,
     );
     related.stock = await readable('stockItems', () =>
-      stock.holdingsOf('person', id),
+      stock.holdingsOf('person', id, read),
     );
     related.seats = await readable('entitlements', () =>
-      entitlements.seatsOf('person', id),
+      entitlements.seatsOf('person', id, read),
     );
   } else if (collection === 'entitlements') {
     related.seats = await withNames(
@@ -378,7 +398,7 @@ export async function getRecord(
   return {
     record: named,
     related,
-    history: history.data.map((event) => ({
+    history: history.events.map((event) => ({
       at: event.createdAt,
       type: event.type,
       summary: event.summary,
@@ -405,6 +425,9 @@ export async function stats(
 ): Promise<Row> {
   const conditions = await reader.scope.decide('devices', 'read');
   if (input.devicesBy) {
+    if (!outputFields([input.devicesBy], conditions).length)
+      return { groupBy: input.devicesBy, counts: {} };
+
     const counts = await reader.container
       .resolve(deviceServiceToken)
       .countsBy(input.devicesBy, conditions);
@@ -420,6 +443,7 @@ export async function stats(
       categoryId: input.categoryId,
     },
     conditions,
+    (name) => reader.scope.may(name, 'read'),
   );
   return {
     report: report.name,

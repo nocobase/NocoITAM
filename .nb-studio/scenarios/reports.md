@@ -5,6 +5,12 @@ function: Reports
 ```json
 [
   {
+    "key": "reports.restrictedSections",
+    "title": "An analyst reviews a partially accessible report",
+    "expected": "The report and its CSV show only permitted sections, rows, columns, and totals. The page remains usable when a section is missing.",
+    "permission": true
+  },
+  {
     "key": "reports.spreadsheetText",
     "title": "An analyst exports a ledger with formula-like device names",
     "expected": "The CSV prefixes those names with an apostrophe and keeps each name in one cell. Ordinary names stay unchanged."

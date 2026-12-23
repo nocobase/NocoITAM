@@ -123,7 +123,9 @@ export const stockRoutes: AppApiRouteContribution<Application> =
               }
               const conditions = await decide(context, 'read');
               return context.json({
-                data: await stock.stats(kind as StockKind, conditions),
+                data: await stock.stats(kind as StockKind, conditions, (name) =>
+                  maybeDecide(context, name, 'read'),
+                ),
               });
             } catch (error) {
               return errorResponse(context, error);
@@ -157,6 +159,7 @@ export const stockRoutes: AppApiRouteContribution<Application> =
                 data: await stock.holdingsOf(
                   holderType as never,
                   context.req.param('holderId'),
+                  (name) => maybeDecide(context, name, 'read'),
                   kind as StockKind | undefined,
                 ),
               });

@@ -10,8 +10,6 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { receiptRunServiceToken } from '../../providers/index.js';
-import { readSnapshotsToken } from '../../providers/itam-agents/index.js';
-import { CONTEXT_KINDS } from '../../providers/itam-agents/context.js';
 import { scopeFor } from '../../providers/itam/ai-bridge.js';
 import {
   aiAvailable,
@@ -69,10 +67,7 @@ export const aiRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
     routes.use('*', ...itamAccess(app.container));
 
     // Available means a model to ask: Asset Steward's, else the system's default
-    // chat model (`itamModel` in ai-model.ts). The shell asks on every load,
-    // so this is also where the collections the reader may read are noted
-    // for the chat's page context, which is resolved where authorization
-    // cannot be asked (itam-agents/context.ts).
+    // chat model (`itamModel` in ai-model.ts).
     routes.get(
       '/status',
       docs.closedRead({
@@ -80,20 +75,10 @@ export const aiRoutes: AppApiRouteContribution<Application> = defineApiRoutes(
         operationId: 'getItamAiStatus',
         description:
           'Whether a model answers for Asset Steward, which one, and whether AI fill can search the web. The shell asks on every load.',
-        optOut:
-          "The shell's own check, which also notes what the reader may read for the chat's page context; nothing an agent reads.",
+        optOut: "The shell's own check; nothing an agent reads.",
       }),
       async (context) => {
         try {
-          const userId = principalId(context);
-          if (app.container.has(readSnapshotsToken)) {
-            const scope = scopeFor(app.container, userId);
-            const readable: string[] = [];
-            for (const collection of Object.keys(CONTEXT_KINDS))
-              if (await scope.may(collection, 'read').catch(() => undefined))
-                readable.push(collection);
-            app.container.resolve(readSnapshotsToken).set(userId, readable);
-          }
           // The model too, so the ask box offers it first (Agents plugin 1.0:
           // the client's model catalog does not say which is the default).
           const catalog = app.container.has(agentsToken)

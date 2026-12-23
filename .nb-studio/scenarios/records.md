@@ -5,6 +5,12 @@ function: Record history and files
 ```json
 [
   {
+    "key": "records.restrictedDelete",
+    "title": "An operator checks whether a referenced record can be deleted",
+    "expected": "A hidden dependency prevents deletion without disclosing its identity or count. A record outside the delete scope has no preview.",
+    "permission": true
+  },
+  {
     "key": "records.historyVisibility",
     "title": "A reader reviews changes to a record with restricted fields",
     "expected": "History includes only readable field changes. Earlier edits to hidden fields have no entries or values, and the page count covers visible entries only. Event summaries and details omit hidden values, including names and dates. Readers with full field access retain changes to retired fields.",
