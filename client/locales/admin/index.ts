@@ -17,8 +17,8 @@ export const adminWording = {
   // plugin's: the fields a field-limited read reaches.
   pages: {
     itamSettings: [
-      'Settings: General, MDM, Flows, Receiving from delivery notes, Demo data; Business guidance',
-      '设置：通用、MDM、流程、按送货单入库、演示数据；业务指导',
+      'Settings: General, MDM, Receiving from delivery notes, Demo data; Business guidance',
+      '设置：通用、MDM、按送货单入库、演示数据；业务指导',
     ],
   },
   authz: {

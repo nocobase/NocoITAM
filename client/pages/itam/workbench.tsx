@@ -33,6 +33,10 @@ import {
 } from '@/components/itam/board-card-specs';
 import { AssetTypeBadge } from '@/components/itam/asset-type-badge';
 import { BoardCards, type BoardCardSpec } from '@/components/itam/board-cards';
+import {
+  BOARD_CARD_CLASS,
+  BOARD_COLUMN_CLASS,
+} from '@/components/itam/board-styles';
 import { DifferenceTag } from '@/components/itam/difference-tag';
 import { DocumentTypeBadge } from '@/components/itam/document-type-badge';
 import { Page } from '@/components/itam/page-header';
@@ -440,7 +444,8 @@ function Column({
         id={id}
         aria-label={title}
         className={cn(
-          'scroll-mt-2 rounded-2xl bg-foreground/[0.025] pb-2',
+          'scroll-mt-2 pb-2',
+          BOARD_COLUMN_CLASS,
           dimmed && 'opacity-60',
         )}
       >
@@ -464,7 +469,8 @@ function Column({
       // The status boards' column: a tint of the foreground, since the page
       // is the muted grey, at least 15rem and sharing the room up to 22rem.
       className={cn(
-        'flex max-w-[22rem] min-w-[15rem] flex-1 basis-[15rem] scroll-ml-1 flex-col rounded-2xl bg-foreground/[0.025]',
+        'flex max-w-[22rem] min-w-[15rem] flex-1 basis-[15rem] scroll-ml-1 flex-col',
+        BOARD_COLUMN_CLASS,
         dimmed && 'opacity-60',
       )}
     >
@@ -639,10 +645,7 @@ function SummaryCard({
   const { t } = useTranslation();
   const SummaryIcon = SUMMARY_ICONS[entry.key];
   return (
-    <Link
-      to={entry.url}
-      className='block w-full rounded-xl border border-border/50 bg-card px-3.5 py-3 shadow-xs transition hover:-translate-y-px hover:border-border hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
-    >
+    <Link to={entry.url} className={cn('block', BOARD_CARD_CLASS)}>
       <span className='flex items-center gap-2'>
         {/* The tab's own icon on MDM 核对 (2026-10-22). */}
         <SummaryIcon
@@ -816,7 +819,7 @@ function RecordCard({
       onClick={() => {
         openRecord(record.url);
       }}
-      className='w-full rounded-xl border border-border/50 bg-card px-3.5 py-3 text-left shadow-xs transition hover:-translate-y-px hover:border-border hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+      className={BOARD_CARD_CLASS}
     >
       <div className='flex items-center gap-2'>
         {/* A record whose title is only a number says what kind
@@ -916,7 +919,7 @@ function LeaverCard({
       onClick={() => {
         openRecord(record.url);
       }}
-      className='w-full rounded-xl border border-border/50 bg-card px-3.5 py-3 text-left shadow-xs transition hover:-translate-y-px hover:border-border hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+      className={BOARD_CARD_CLASS}
     >
       {/* No avatar (2026-10-22): the tag and name lead the card. */}
       <div className='min-w-0'>

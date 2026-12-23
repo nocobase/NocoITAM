@@ -22,6 +22,26 @@ const enUS = {
     leaverRecoveryBody: '{{count}} of their holdings are yours to settle',
   },
   scheduler: {
+    deviceSync: {
+      title: 'Device sync',
+      description:
+        "Pulls the device list from the connected MDM platforms (Intune, Jamf Pro), updates each device's MDM details and links devices in the register by serial number. Does nothing when no platform is connected.",
+    },
+    leavers: {
+      title: 'Employment status update',
+      description:
+        "Marks joiners as active once their first day has come, and people as left once their leave date has come. Runs before the daily maintenance, so that day's reminders list what leavers still hold.",
+    },
+    daily: {
+      title: 'Daily asset maintenance',
+      description:
+        'Rolls the end dates of auto-renewing subscriptions forward, releases lapsed reservations and refreshes the reminders under Needs attention on the workbench.',
+    },
+    monthly: {
+      title: 'Monthly asset depreciation',
+      description:
+        "Recalculates every device's book value and accumulated depreciation by its depreciation method.",
+    },
     prune: {
       title: 'Clean up submission receipts',
       description:

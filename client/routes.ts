@@ -11,6 +11,7 @@ import {
   type AppClientRouteContribution,
   type AppClientRouteDefinition,
   type AppClientRouteIcon,
+  SYSTEM_SETTINGS_CATEGORIES,
 } from '@nocobase/app-client/plugins';
 import {
   AppWindow,
@@ -34,6 +35,7 @@ import {
   Package,
   Printer,
   Recycle,
+  ScrollText,
   ShoppingCart,
   Sparkles,
   Store,
@@ -677,8 +679,7 @@ export const appRouteDefinitions: readonly AppClientRouteDefinition[] =
       children: [
         // Agents (2026-12-11, after NocoCRM's): every AI of ITAM on one
         // page, a card each, and each its own page at /agents/<slug>,
-        // which the page reads (the child draws nothing); the business notes
-        // at /agents/guidance. It took the place of 智能体工作 (/agent-work,
+        // which the page reads (the child draws nothing). It took the place of 智能体工作 (/agent-work,
         // 2026-10-16), 业务说明 (/ai-guidance) and 设置 → 按送货单入库, none
         // of whose addresses lead here. The route keeps the name
         // `agent-work`, the page grant both IT roles hold.
@@ -776,6 +777,24 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
         componentLoader: () => import('./pages/itam/settings/mdm.js'),
       },
     ],
+  },
+  {
+    // 业务指导, among the Agents plugin's pages of what the agents share;
+    // under the Agents page until 2026-12-22, its former address gone.
+    parent: SYSTEM_SETTINGS_CATEGORIES.ai,
+    name: 'itam-settings-guidance',
+    path: '/guidance',
+    auth: 'required',
+    authz: ITAM_SETTINGS_GRANT,
+    navigation: {
+      title: 'guidance.title',
+      description: 'guidance.description',
+      icon: ScrollText,
+      // After Skills (400), before MCP (450).
+      order: 420,
+    },
+    breadcrumb: { title: 'guidance.title' },
+    componentLoader: () => import('./pages/itam/guidance.js'),
   },
   // Last: a demo deployment's, registered only there.
   ...demoSettingsRoutes,

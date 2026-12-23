@@ -3671,7 +3671,7 @@ const frFR: AppResource = {
   guidance: {
     title: 'Repères métier',
     description:
-      'Ce que l’Intendant des actifs lit dans chaque conversation et chaque exécution d’agent : qui vous êtes, votre équipement standard, vos budgets, quand une approbation est nécessaire.',
+      'Informations sur l’entreprise, équipement standard, règles d’achat et d’approbation que suivent les agents.',
     placeholder:
       'Par exemple :\n- 300 personnes, siège à Lyon, une agence à Lille.\n- Portables standard : MacBook Pro 14 pour l’ingénierie, Latitude 5440 pour tous les autres.\n- Les portables sont remplacés après 4 ans, les écrans après 6.\n- Un bon de commande de plus de 50 000 nécessite le directeur financier.',
     hint: 'Rédigé en Markdown. Laissez vide pour aucun.',
@@ -3679,6 +3679,11 @@ const frFR: AppResource = {
     saving: 'Enregistrement…',
     saved:
       'Enregistré. S’applique dès la prochaine conversation et la prochaine exécution.',
+    empty: 'Aucun repère métier pour le moment.',
+    restore: 'Rétablir par défaut',
+    restoreTitle: 'Rétablir les repères métier par défaut ?',
+    restoreHint:
+      'Le texte actuel est remplacé par celui par défaut et ne peut pas être récupéré.',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

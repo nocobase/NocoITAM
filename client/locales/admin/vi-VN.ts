@@ -6,7 +6,7 @@ const adminViVN: AdminResource = {
   // and their operations; see `./index.ts`.
   pages: {
     itamSettings:
-      'Cài đặt: Chung, MDM, Quy trình, Nhận hàng từ phiếu giao hàng, Dữ liệu demo; Hướng dẫn nghiệp vụ',
+      'Cài đặt: Chung, MDM, Nhận hàng từ phiếu giao hàng, Dữ liệu demo; Hướng dẫn nghiệp vụ',
   },
   authz: {
     collections: {

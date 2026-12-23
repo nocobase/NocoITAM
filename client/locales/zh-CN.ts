@@ -3435,14 +3435,17 @@ const zhCN: AppResource = {
   },
   guidance: {
     title: '业务指导',
-    description:
-      '资产管家每次对话、每个 Agent 每次运行都会读这里：你们是谁、标准配置、预算、什么情况要审批。',
+    description: 'Agent 工作时遵循的公司信息、标准配置、采购和审批规则。',
     placeholder:
       '比如：\n- 公司 300 人，总部在上海，分部在深圳。\n- 标准笔记本：研发 MacBook Pro 14，其他岗位 Latitude 5440。\n- 笔记本 4 年更换，显示器 6 年。\n- 单张采购单超过 5 万元要财务总监审批。',
     hint: '用 Markdown 写。留空则不提供业务指导。',
     save: '保存',
     saving: '保存中…',
     saved: '已保存。下一次对话和下一次运行起生效。',
+    empty: '还没有业务指导。',
+    restore: '恢复默认',
+    restoreTitle: '恢复默认的业务指导？',
+    restoreHint: '现在的内容会被默认内容替换，无法找回。',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

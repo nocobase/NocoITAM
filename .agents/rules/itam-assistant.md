@@ -765,12 +765,21 @@ document-text`, which reads only a file uploaded within the hour and
   none of the old addresses redirect. The route keeps the name and page
   grant `agent-work` both IT roles hold; `/agents/<slug>` is a child that
   draws nothing, the page reading the address (`SLUGS` in `lib.ts`:
-  `assistant`, `approvals`, `device-sync`, `forms`, `guidance`). Cards in
+  `assistant`, `approvals`, `device-sync`, `onboarding`, `forms`). Cards in
   two groups, 对话 (资产管家) and 后台工作 (审批助手, MDM 差异跟进, 表单整理),
   each with its switch, tag (已启用 / 仅手动 / 已关闭), runs at work, its
   30-day runs and acceptance and its last run; a banner while no model
   answers. Switching and setting up need `itam.settings` update
-  (`useCanSetUpAi`); 业务指导 is for those alone too.
+  (`useCanSetUpAi`).
+- **业务指导 is a System settings › AI page** (`/settings/guidance`,
+  2026-12-22, as NocoCRM's; `/agents/guidance` until then, with no redirect),
+  behind the settings' page grant `itam-settings`; the button on the Agents
+  page opens it. It shows the text laid out; 编辑 opens the Markdown source,
+  and a refused save keeps what was typed. Unlike NocoCRM's, an empty text
+  means no guidance, not the shipped one, so 恢复默认 saves the shipped text
+  itself: `server/providers/itam/business-guidance.ts`, in the AI language,
+  through `GET /itam/settings/defaultGuidance`. The settings seed keeps its
+  own copy, held equal by `tests/logic/seeds.test.ts`.
 - **资产管家's models are the plugin's Chat Agents**, one per model
   (2026-12-21, as NocoCRM's), and nothing else records them. Its page picks
   them (`useAssistantModels`, `client/lib/itam/assistant-models.ts`) through

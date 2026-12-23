@@ -3671,13 +3671,18 @@ const messages = {
   guidance: {
     title: 'Business guidance',
     description:
-      'What Asset Steward reads in every conversation and every agent run: who you are, your standard equipment, your budgets, when something needs approval.',
+      'The company details, standard equipment, purchasing and approval rules agents work by.',
     placeholder:
       'For example:\n- 300 people, head office in Shanghai, a branch in Shenzhen.\n- Standard laptops: MacBook Pro 14 for engineering, Latitude 5440 for everyone else.\n- Laptops are replaced after 4 years, monitors after 6.\n- A purchase order over 50,000 needs the finance director.',
     hint: 'Written in Markdown. Leave it empty for none.',
     save: 'Save',
     saving: 'Saving…',
     saved: 'Saved. It applies from the next conversation and the next run.',
+    empty: 'No business guidance yet.',
+    restore: 'Restore default',
+    restoreTitle: 'Restore the default business guidance?',
+    restoreHint:
+      'What is written now is replaced by the default and cannot be brought back.',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

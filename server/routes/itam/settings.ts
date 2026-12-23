@@ -9,6 +9,8 @@ import { Hono } from 'hono';
 import { resourceIdOf } from '../../providers/itam/authz-resources.js';
 import { ITAM_SETTINGS_RESOURCE } from '../../providers/itam/collections.js';
 import { settingsServiceToken } from '../../providers/index.js';
+import { aiLanguageToken } from '../../providers/itam/ai-language.js';
+import { shippedGuidance } from '../../providers/itam/business-guidance.js';
 import {
   DEFAULT_ITAM_SETTINGS,
   type ItamSettingsKey,
@@ -136,6 +138,27 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
           ),
         });
       },
+    );
+
+    routes.get(
+      '/defaultGuidance',
+      docs.closedRead({
+        summary: 'Get the shipped business guidance',
+        operationId: 'getItamDefaultGuidance',
+        description:
+          'The text an installation starts with, in the AI language: what restoring the default saves. Needs the right to change the ITAM settings.',
+        optOut:
+          'Configuration for the settings page; agents already read the guidance in force.',
+      }),
+      requireGrant(ITAM_SETTINGS_RESOURCE, 'update'),
+      (context) =>
+        context.json({
+          data: {
+            guidance: shippedGuidance(
+              app.container.resolve(aiLanguageToken).current(),
+            ),
+          },
+        }),
     );
 
     routes.put(

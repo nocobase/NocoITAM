@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createSeeder } from '@nocobase/db';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { shippedGuidance } from '../../server/providers/itam/business-guidance.js';
 import { reconcileGrants } from '../../server/providers/itam/reconcile-grants.js';
 import {
   createTestDatabase,
@@ -220,6 +221,8 @@ describe('ITAM seeds', () => {
     expect(ai.builtInEmployeesDisabled).toBe(true);
     expect(ai.businessNotes.startsWith('## ')).toBe(true);
     expect(ai.businessNotes).toContain('Onboarding kits');
+    // What Restore default puts back is what the seed wrote.
+    expect(ai.businessNotes).toBe(shippedGuidance('en-US'));
     expect(ai.businessNotes).not.toContain('MacBook Pro 14 M3');
   });
 

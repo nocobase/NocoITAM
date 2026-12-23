@@ -4,7 +4,7 @@ import type { AdminResource } from './index.js';
 const adminIdID: AdminResource = {
   pages: {
     itamSettings:
-      'Pengaturan: Umum, MDM, Alur, Penerimaan dari surat jalan, Data demo; Panduan bisnis',
+      'Pengaturan: Umum, MDM, Penerimaan dari surat jalan, Data demo; Panduan bisnis',
   },
   authz: {
     collections: {

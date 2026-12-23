@@ -3677,7 +3677,7 @@ const esES: AppResource = {
   guidance: {
     title: 'Guía de negocio',
     description:
-      'Lo que Custodio de Activos lee en cada conversación y en cada ejecución de agente: quiénes son ustedes, su equipamiento estándar, sus presupuestos y cuándo algo necesita aprobación.',
+      'Los datos de la empresa, el equipamiento estándar y las reglas de compra y aprobación que siguen los agentes.',
     placeholder:
       'Por ejemplo:\n- 300 personas, sede central en Shanghái y una sucursal en Shenzhen.\n- Portátiles estándar: MacBook Pro 14 para ingeniería, Latitude 5440 para el resto.\n- Los portátiles se sustituyen a los 4 años y los monitores a los 6.\n- Una orden de compra de más de 50.000 necesita al director financiero.',
     hint: 'Se escribe en Markdown. Déjelo vacío si no hay ninguna.',
@@ -3685,6 +3685,11 @@ const esES: AppResource = {
     saving: 'Guardando…',
     saved:
       'Guardado. Se aplica a partir de la próxima conversación y la próxima ejecución.',
+    empty: 'Aún no hay guía de negocio.',
+    restore: 'Restaurar valores predeterminados',
+    restoreTitle: '¿Restaurar la guía de negocio predeterminada?',
+    restoreHint:
+      'El texto actual se sustituye por el predeterminado y no se puede recuperar.',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

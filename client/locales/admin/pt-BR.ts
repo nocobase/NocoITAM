@@ -4,7 +4,7 @@ import type { AdminResource } from './index.js';
 const adminPtBR: AdminResource = {
   pages: {
     itamSettings:
-      'Configurações: Geral, MDM, Fluxos, Recebimento por notas de entrega, Dados de demonstração; Orientações de negócio',
+      'Configurações: Geral, MDM, Recebimento por notas de entrega, Dados de demonstração; Orientações de negócio',
   },
   authz: {
     collections: {

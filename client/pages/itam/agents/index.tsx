@@ -22,7 +22,6 @@ import { useAiStatus } from '@/lib/itam/ai';
 import { useAgentsOverview, type AgentOverview } from '@/lib/itam/agents';
 import { relativeTime } from '@/lib/itam/format';
 
-import GuidancePage from '../guidance.js';
 import { AssistantPage } from './assistant-page.js';
 import {
   SLUGS,
@@ -40,17 +39,14 @@ import { WorkPage } from './work-page.js';
  * under 后台工作, the work agents, 入职建议 and 表单整理 — whether each runs, how it
  * did over the last 30 days and when it last ran. A card opens its page
  * (`/agents/<slug>`), where it is set up and its runs are listed; the
- * business notes open at `/agents/guidance`. It took the place of 智能体工作
+ * business guidance is 系统设置 → AI's since 2026-12-22, a button here. It took the place of 智能体工作
  * (`/agent-work`), 业务说明 (`/ai-guidance`) and 设置 → 按送货单入库. The
  * child route draws nothing (`tab.tsx`): this page reads the address.
  */
 export default function AgentsPage(): ReactElement {
   const { pathname } = useLocation();
-  const admin = useCanSetUpAi();
   const slug = /\/agents\/([^/]+)/u.exec(pathname)?.[1];
   if (slug === SLUGS.assistant) return <AssistantPage />;
-  // The business notes are a setting: whoever may change the settings.
-  if (slug === SLUGS.guidance && admin) return <GuidancePage back />;
   const work = slug ? workOfSlug(slug) : undefined;
   if (work) return <WorkPage work={work} />;
   return <Overview />;
@@ -78,7 +74,7 @@ function Overview(): ReactElement {
           admin ? (
             <Button
               variant='outline'
-              render={<Link to={`/agents/${SLUGS.guidance}`} />}
+              render={<Link to='/settings/guidance' />}
               nativeButton={false}
             >
               <ScrollText aria-hidden />

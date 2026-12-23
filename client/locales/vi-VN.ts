@@ -3600,13 +3600,18 @@ const viVN: AppResource = {
   guidance: {
     title: 'Hướng dẫn nghiệp vụ',
     description:
-      'Những gì Quản gia Tài sản đọc trong mọi cuộc trò chuyện và mọi lượt chạy của tác tử: bạn là ai, thiết bị tiêu chuẩn, ngân sách, khi nào cần phê duyệt.',
+      'Thông tin công ty, thiết bị tiêu chuẩn, quy tắc mua sắm và phê duyệt mà các tác tử tuân theo.',
     placeholder:
       'Ví dụ:\n- 300 người, trụ sở chính tại Thượng Hải, một chi nhánh tại Thâm Quyến.\n- Laptop tiêu chuẩn: MacBook Pro 14 cho kỹ sư, Latitude 5440 cho những người khác.\n- Laptop được thay sau 4 năm, màn hình sau 6 năm.\n- Đơn mua hàng trên 50.000 cần giám đốc tài chính phê duyệt.',
     hint: 'Viết bằng Markdown. Để trống nếu không có.',
     save: 'Lưu',
     saving: 'Đang lưu…',
     saved: 'Đã lưu. Áp dụng từ cuộc trò chuyện và lượt chạy tiếp theo.',
+    empty: 'Chưa có hướng dẫn nghiệp vụ.',
+    restore: 'Khôi phục mặc định',
+    restoreTitle: 'Khôi phục hướng dẫn nghiệp vụ mặc định?',
+    restoreHint:
+      'Nội dung hiện tại sẽ được thay bằng nội dung mặc định và không thể lấy lại.',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

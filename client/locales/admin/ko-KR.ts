@@ -3,8 +3,7 @@ import type { AdminResource } from './index.js';
 /** The settings pages' copy in Korean; `./index.ts` holds the English and Chinese. */
 const adminKoKR: AdminResource = {
   pages: {
-    itamSettings:
-      '설정: 일반, MDM, 흐름, 납품서 기반 입고, 데모 데이터, 업무 가이드',
+    itamSettings: '설정: 일반, MDM, 납품서 기반 입고, 데모 데이터, 업무 가이드',
   },
   authz: {
     collections: {

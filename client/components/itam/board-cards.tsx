@@ -2,6 +2,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import type { LucideIcon } from 'lucide-react';
 import { Fragment, type ReactElement, type ReactNode } from 'react';
 
+import { BOARD_CARD_CLASS } from '@/components/itam/board-styles';
 import { FieldValue } from '@/components/itam/cells';
 import { DocumentTypeBadge } from '@/components/itam/document-type-badge';
 import { useItamSettings, type ItamRecord } from '@/lib/itam/api';
@@ -167,7 +168,7 @@ export function BoardCards({
           <li key={`${spec.nameField}:${String(row.id)}`}>
             <button
               type='button'
-              className='w-full rounded-xl border border-border/50 bg-card px-3.5 py-3 text-left shadow-xs transition hover:-translate-y-px hover:border-border hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+              className={BOARD_CARD_CLASS}
               onClick={() => {
                 onOpen(entry);
               }}

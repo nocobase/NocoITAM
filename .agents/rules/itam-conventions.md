@@ -128,7 +128,8 @@ pages; en-US and zh-CN are the pairs in `admin/index.ts`) and a file in
 beside a loader as a language, which is why the settings copy lives in a folder. `AppResource` and the other locale
 types make a key missing from any language a type error, so a new string is written in all twelve. The calendar follows
 the language through `dayPickerLocale()` (`client/lib/itam/day-picker-locale.ts`). Only the interface is translated:
-demo data, seeds, scheduled-task titles and the assistant's prompts stay Chinese or English and fall back to English.
+demo data, seeds and the assistant's prompts stay Chinese or English and fall back to English. A scheduled task's title and
+description are keys under `scheduler` in `server/locales/`, read in each reader's language (2026-12-22; `itam-schedules.ts`).
 
 The assistant is the Agents plugin's chat: its own ✦ button, panel and
 conversation pages since 2026-12-11, with ITAM's plan cards and tool lines

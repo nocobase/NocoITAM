@@ -297,7 +297,10 @@ rather than under the shortest column (2026-10-04; they used to be as tall
 as their cards). A column is a light tint of the foreground, because
 `bg-muted` is the page's own grey, and its heading is a dot in the
 status's colour, its name and its count in a small pill — not the coloured
-tag, whose row read as noise. The dots are their own maps beside the tag
+tag, whose row read as noise. The column's ground and the card's own look are
+`client/components/itam/board-styles.ts`, shared by the status boards and
+the workbench (2026-12-23): a card's hover is the base kanban's, and in dark
+a column has a line around it, its tint alone vanishing into the page. The dots are their own maps beside the tag
 tones (`PO_STATUS_DOT`, `AUDIT_STATUS_DOT`, `DISPOSAL_STATUS_DOT`, a
 domain's `dots`), since a tag's light fill is no colour for a dot; keep
 each in step with its tone map. A board page

@@ -3673,7 +3673,7 @@ const deDE: AppResource = {
   guidance: {
     title: 'Fachliche Anleitung',
     description:
-      'Was Asset Steward in jeder Unterhaltung und jedem Agentenlauf liest: wer Sie sind, Ihre Standardausstattung, Ihre Budgets, wann etwas eine Freigabe braucht.',
+      'Unternehmensangaben, Standardausstattung sowie Einkaufs- und Freigaberegeln, nach denen Agenten arbeiten.',
     placeholder:
       'Zum Beispiel:\n- 300 Mitarbeitende, Hauptsitz in Shanghai, eine Niederlassung in Shenzhen.\n- Standard-Laptops: MacBook Pro 14 für die Entwicklung, Latitude 5440 für alle anderen.\n- Laptops werden nach 4 Jahren ersetzt, Monitore nach 6.\n- Eine Bestellung über 50.000 braucht die Finanzleitung.',
     hint: 'In Markdown geschrieben. Leer lassen für keine.',
@@ -3681,6 +3681,11 @@ const deDE: AppResource = {
     saving: 'Wird gespeichert…',
     saved:
       'Gespeichert. Gilt ab der nächsten Unterhaltung und dem nächsten Lauf.',
+    empty: 'Noch keine fachliche Anleitung.',
+    restore: 'Standard wiederherstellen',
+    restoreTitle: 'Standardanleitung wiederherstellen?',
+    restoreHint:
+      'Der aktuelle Text wird durch den Standard ersetzt und kann nicht zurückgeholt werden.',
   },
   // 待决定 (client/pages/itam/decisions.tsx, 2026-12-22), worded as NocoCRM's.
   decisions: {

@@ -4,7 +4,7 @@ import type { AdminResource } from './index.js';
 const adminDeDE: AdminResource = {
   pages: {
     itamSettings:
-      'Einstellungen: Allgemein, MDM, Abläufe, Wareneingang per Lieferschein, Demodaten; Fachliche Anleitung',
+      'Einstellungen: Allgemein, MDM, Wareneingang per Lieferschein, Demodaten; Fachliche Anleitung',
   },
   authz: {
     collections: {

@@ -19,7 +19,7 @@ export function parameters(
     identityId: SERVICE,
     keyId: 'perf-personal-key',
     key: RULE,
-    agent: 'guidance',
+    agent: 'approvals',
     tab: 'history',
     personId,
     deviceId: id,
