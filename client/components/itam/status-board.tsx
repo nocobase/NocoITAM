@@ -3,10 +3,12 @@ import { useState, type ComponentType, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
 
 import { BoardCards, type BoardCardSpec } from '@/components/itam/board-cards';
+import { BOARD_COLUMN_CLASS } from '@/components/itam/board-styles';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDragPan } from '@/hooks/use-drag-pan';
 import { useItamList, type ItamRecord } from '@/lib/itam/api';
+import { cn } from '@/lib/utils';
 import { CountPill } from './count-pill.js';
 
 /** Cards a column reads at first, and how many each 加载更多 adds. */
@@ -77,13 +79,12 @@ export function createStatusBoard(
     return (
       <section
         aria-label={statusLabel}
-        // A tint of the foreground rather than `bg-muted`: the page itself is
-        // grey, and muted is the same grey, so the column vanished. A light
-        // one, since a column is mostly empty and a dark slab weighs on the
-        // cards it is meant to hold.
         // At least 15rem, sharing what room is left up to 22rem: a board of
         // five statuses on a wide screen fills it instead of stopping short.
-        className='flex max-w-[22rem] min-w-[15rem] flex-1 basis-[15rem] flex-col rounded-2xl bg-foreground/[0.025]'
+        className={cn(
+          'flex max-w-[22rem] min-w-[15rem] flex-1 basis-[15rem] flex-col',
+          BOARD_COLUMN_CLASS,
+        )}
       >
         {/* The heading is the status's name, not its coloured tag: a row of
             differently coloured tags read as noise, and the order of the
