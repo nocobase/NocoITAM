@@ -334,7 +334,7 @@ const REFERENCE_REGISTERS: Readonly<
   locations: register('locations'),
   // Owner candidates follow the ITAM user picker, including departures.
   users: async (database, { directory }) => {
-    const assigned = [...(await directory.rolesOf()).keys()];
+    const assigned = [...(await directory.rolesOf(true)).keys()];
     const left = await directory.leftUserIds(assigned);
     const candidates = assigned.filter((id) => !left.has(id));
     if (!candidates.length) return [];

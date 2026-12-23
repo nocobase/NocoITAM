@@ -78,6 +78,14 @@ beforeEach(() => {
   };
 });
 
+it('lets an administrator remove a saved role that no longer grants approval', async () => {
+  Object.assign(state.range as object, { anyone: false, roles: ['retired'] });
+  show();
+  await pick('settings.approvers.byRole', 'retired');
+  fireEvent.click(screen.getByRole('button', { name: /actions.save/ }));
+  expect(state.saves[0]).toMatchObject({ roles: [], anyone: true });
+});
+
 it('shows whom a submitter may pick, everyone by default', () => {
   show();
   expect(screen.getByText('Disposals')).toBeTruthy();

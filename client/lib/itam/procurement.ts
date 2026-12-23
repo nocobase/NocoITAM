@@ -237,7 +237,7 @@ export const PO_FIELDS: readonly FieldDefinition[] = [
     // included — so a request is handed over instead of cancelled and asked
     // again, and one whose 负责人 has left is not stuck (`handover` on the
     // domain).
-    reference: { collection: 'users' },
+    reference: { collection: 'users', filter: { purchaseOwner: 'true' } },
     aiHint:
       'The person in IT the material names to follow the order through (负责人, owner); never the requester or whom it is for. Left out, the person filing it stays.',
     required: true,

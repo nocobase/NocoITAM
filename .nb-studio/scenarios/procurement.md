@@ -23,8 +23,8 @@ function: Purchase orders
   },
   {
     "key": "procurement.cancelInvolvedOnly",
-    "title": "Only the owner or the approver cancels a submitted purchase order",
-    "expected": "When the owner or named approver cancels a pending order, it shows Canceled and its history names the person who canceled it. The request leaves pending approvals and its AI recommendation leaves the approver’s inbox. An unrelated IT support person cannot cancel it. If closing the approval fails, the user sees an error and the order still awaits approval.",
+    "title": "An owner, creator, or current approver cancels a pending purchase order",
+    "expected": "The owner, creator, and current approver see Cancel alongside their usual actions. After cancellation, the order shows Cancelled and its history names the person who canceled it. The request leaves pending approvals and its AI recommendation leaves the approver’s inbox. Unrelated users and previous approvers see no Cancel action and cannot cancel it directly. If closing the approval fails, the user sees an error and the order still awaits approval.",
     "permission": true
   },
   {
@@ -41,7 +41,7 @@ function: Purchase orders
   {
     "key": "procurement.lines",
     "title": "The owner revises a draft order's lines",
-    "expected": "The draft lists the replacement lines with their quantities and prices.",
+    "expected": "The draft lists the replacement lines with their quantities and prices. A missing, deleted, or unrelated line ID produces an error and leaves all lines, the total, and history unchanged.",
     "permission": true
   },
   {
@@ -121,9 +121,15 @@ function: Purchase orders
     "expected": "The equivalent purchase order page opens at the current address."
   },
   {
+    "key": "procurement.handover",
+    "title": "A buyer hands an open order to another buyer",
+    "expected": "Anyone with purchase order update access can change the owner on an open order. Only active buyers with update access are offered and accepted as new owners, including when creating an order. A former buyer can remain on an existing order when other fields change.",
+    "permission": true
+  },
+  {
     "key": "procurement.edit",
     "title": "An owner edits a purchase draft",
-    "expected": "The draft retains the revised description. An unrelated user cannot change it.",
+    "expected": "The owner or creator can save a revised description. Another buyer with update access can edit it only after taking ownership.",
     "permission": true
   },
   {
@@ -155,7 +161,7 @@ function: Purchase orders
   {
     "key": "procurement.inlineCurrency",
     "title": "The owner changes a draft order's currency in place",
-    "expected": "Picking a currency from the list saves it, and the order shows the new currency. A user who neither owns nor created the draft cannot change its currency.",
+    "expected": "Picking a currency from the list saves it, and the order shows the new currency. A buyer who neither owns nor created the draft must take ownership before changing its currency.",
     "permission": true
   }
 ]

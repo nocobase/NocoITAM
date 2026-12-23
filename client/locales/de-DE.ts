@@ -2606,6 +2606,8 @@ const deDE: AppResource = {
         'Nur die verantwortliche oder die freigebende Person kann diese Aussonderung durchführen',
       'Only the owner can submit or withdraw this request':
         'Nur die verantwortliche Person kann diese Anfrage einreichen oder zurückziehen',
+      'Choose an owner who can update purchase orders':
+        'Wählen Sie eine verantwortliche Person, die Bestellungen bearbeiten darf',
       'Only the owner can edit, submit or withdraw this request':
         'Nur die verantwortliche Person kann diese Anfrage bearbeiten, einreichen oder zurückziehen',
       'Only the owner or a supervisor can complete this repair':

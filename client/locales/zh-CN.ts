@@ -2437,6 +2437,8 @@ const zhCN: AppResource = {
         '只有负责人或审批人可以执行这张报废单',
       'Only the owner can submit or withdraw this request':
         '只有负责人或创建人可以提交和撤回',
+      'Choose an owner who can update purchase orders':
+        '请选择有权更新采购单的负责人',
       'Only the owner can edit, submit or withdraw this request':
         '只有负责人或创建人可以编辑、提交和撤回',
       'Only the owner or a supervisor can complete this repair':

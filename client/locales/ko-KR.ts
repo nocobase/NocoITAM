@@ -2538,6 +2538,8 @@ const koKR: AppResource = {
         '이 폐기는 담당자 또는 승인자만 실행할 수 있습니다',
       'Only the owner can submit or withdraw this request':
         '이 요청은 담당자만 제출하거나 철회할 수 있습니다',
+      'Choose an owner who can update purchase orders':
+        '구매 주문을 수정할 수 있는 담당자를 선택하세요',
       'Only the owner can edit, submit or withdraw this request':
         '이 요청은 담당자만 편집, 제출 또는 철회할 수 있습니다',
       'Only the owner or a supervisor can complete this repair':

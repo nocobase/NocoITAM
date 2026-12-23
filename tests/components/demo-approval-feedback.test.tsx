@@ -88,7 +88,7 @@ async function renderApproval(
       fetch: answerApi((call) => {
         if (call.method === 'POST' && call.path === path) return write();
         if (call.path === 'itam/settings/permissions')
-          return { data: { approve: true } };
+          return { data: { approve: true, update: true } };
         if (call.path === 'itam/purchase-orders/po-1/lines')
           return { data: [] };
         if (call.path === 'itam/purchase-orders/po-1/approvals')
@@ -100,6 +100,21 @@ async function renderApproval(
   );
   return write;
 }
+
+it('offers cancellation alongside a pending decision to the named approver', async () => {
+  const Actions = purchaseOrderDomain.Actions!;
+  await renderApproval(
+    <Actions record={{ id: 'po-1', status: 'pendingApproval' }} />,
+    '',
+    false,
+  );
+  expect(
+    await screen.findByRole('button', { name: enUS.procurement.decide }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: enUS.procurement.cancel }),
+  ).toBeTruthy();
+});
 
 it.each([true, false])(
   'retains ordinary purchase decision errors after closing the form (demo=%s)',

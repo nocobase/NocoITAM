@@ -621,7 +621,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
     async void(actor, id, revision) {
       const plan = await decidable(actor, id, revision);
       const now = new Date();
-      await query()
+      const changed = await query()
         .updateTable('itamPlans')
         .set({
           status: 'voided',
@@ -630,7 +630,15 @@ export function createPlanService(container: ServiceContainer): PlanService {
           updatedAt: now,
         })
         .where('id', '=', plan.id)
+        .where('status', '=', 'pending')
+        .where('revision', '=', plan.revision)
         .execute();
+      if (
+        Number(
+          (changed as { updatedCount?: unknown } | undefined)?.updatedCount,
+        ) !== 1
+      )
+        throw new PlanError('CONFLICT', 'The plan changed');
       const voided = await load(plan.id);
       await tell({ plan: voided, decision: 'voided' });
       return voided;

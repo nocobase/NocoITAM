@@ -782,6 +782,87 @@ describe('procurement', () => {
     ).toContain('purchaseOrders');
   });
 
+  it('rejects an ineligible owner on creation and transfer but allows unchanged owners', async () => {
+    const header = {
+      reason: 'other',
+      vendorId: fixture.vendorId,
+      departmentId: fixture.departmentId,
+    };
+    const directory = app.container.resolve(approverDirectoryToken);
+    directory.canOwnPurchaseOrder = async (id) => id === 'ann';
+    expect(
+      (await post('purchase-orders', { ...header, ownerId: 'member' })).status,
+    ).toBe(422);
+    const order = await data<{ id: string }>(
+      await post('purchase-orders', { ...header, ownerId: 'ann' }),
+    );
+    directory.canOwnPurchaseOrder = async () => false;
+    const patch = (ownerId: string) =>
+      app.request('/api/itam/purchase-orders/' + order.id, {
+        ...json({ ownerId, description: 'Changed' }),
+        method: 'PATCH',
+        ...manager,
+      });
+    expect((await patch('member')).status).toBe(422);
+    expect(await data(await patch('ann'))).toMatchObject({
+      ownerId: 'ann',
+      description: 'Changed',
+    });
+  });
+
+  it('rolls back a whole line replacement when one id is unknown, deleted or foreign', async () => {
+    const draft = async () =>
+      (
+        await data<{ id: string }>(
+          await post('purchase-orders', {
+            reason: 'other',
+            vendorId: fixture.vendorId,
+            departmentId: fixture.departmentId,
+          }),
+        )
+      ).id;
+    const id = await draft(),
+      other = await draft();
+    const base = '/api/itam/purchase-orders/' + id;
+    const line = {
+      itemType: 'device',
+      modelId: fixture.modelId,
+      quantity: 1,
+      unitPrice: 20,
+    };
+    const put = (order: string, lines: unknown[]) =>
+      app.request('/api/itam/purchase-orders/' + order + '/lines', {
+        ...json({ lines }),
+        method: 'PUT',
+        ...manager,
+      });
+    const [first, deleted] = await data<{ id: string }[]>(
+      await put(id, [line, line]),
+    );
+    const [foreign] = await data<{ id: string }[]>(await put(other, [line]));
+    const saved = await data(
+      await put(id, [{ ...line, id: first!.id, quantity: 2 }, line]),
+    );
+    expect(saved).toMatchObject([
+      { id: first!.id, quantity: 2 },
+      { quantity: 1 },
+    ]);
+    const read = async (path: string) =>
+      data(await app.request(base + path, manager));
+    const before = await Promise.all(['', '/lines', '/history'].map(read));
+    for (const bad of ['unknown', deleted!.id, foreign!.id]) {
+      const response = await put(id, [
+        { ...line, id: first!.id, quantity: 5 },
+        line,
+        { ...line, id: bad },
+      ]);
+      expect(response.status).toBe(404);
+      expect(await Promise.all(['', '/lines', '/history'].map(read))).toEqual(
+        before,
+      );
+    }
+  });
+
   it('keeps a line field the caller cannot read out of their write', async () => {
     const order = await data<{ id: string }>(
       await post('purchase-orders', {
@@ -972,6 +1053,10 @@ describe('procurement', () => {
         ...approver,
       });
 
+    app.container.resolve(approverDirectoryToken).canOwnPurchaseOrder = async (
+      id,
+    ) => id === 'ann';
+    expect((await patch({ ownerId: 'member' })).status).toBe(422);
     // Waiting for a decision, and not Ann's: she may still hand it over…
     const handed = await patch({ ownerId: 'ann' });
     expect(handed.status).toBe(200);

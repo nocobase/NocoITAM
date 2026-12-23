@@ -313,6 +313,69 @@ describe('the assistant’s commands and plans', () => {
     ).toMatchObject({ serialNo: 'SN-NEW', assigneeId: personId });
   });
 
+  it.each([{ status: 'executing' }, { revision: 2 }])(
+    'refuses a stale void after a concurrent %j update',
+    async (change) => {
+      const plans = app.container.resolve(planServiceToken);
+      const laptop = await create('devices', {
+        modelId,
+        locationId,
+        serialNo: 'race',
+      });
+      const plan = await plans.create(
+        manager.user,
+        {
+          title: 'Race',
+          steps: [
+            {
+              op: 'assign_device',
+              params: { deviceId: laptop.id, targetId: personId },
+            },
+          ],
+        },
+        { agentId: null, agentName: null, runId: null, conversationId: null },
+      );
+      const db = app.db.database;
+      const outcomes: string[] = [];
+      plans.onDecided = async (outcome) => {
+        outcomes.push(outcome.decision);
+      };
+      // Queue the competing write after the plan read, while void loads the steps.
+      const client = await db
+        .connection()
+        .client<{
+          on(event: string, fn: (q: { sql: string }) => void): void;
+          off(event: string, fn: (q: { sql: string }) => void): void;
+        }>();
+      let write: Promise<unknown> | undefined;
+      const compete = ({ sql }: { sql: string }) => {
+        if (/select.*itam_plan_steps/i.test(sql) && !write) {
+          write = db
+            .query()
+            .updateTable('itamPlans')
+            .set(change)
+            .where('id', '=', plan.id)
+            .execute();
+        }
+      };
+      client.on('query', compete);
+      try {
+        await expect(
+          plans.void(manager.user, plan.id, plan.revision),
+        ).rejects.toMatchObject({ code: 'CONFLICT' });
+      } finally {
+        client.off('query', compete);
+        await write;
+      }
+      expect(await plans.get(manager.user, plan.id)).toMatchObject(change);
+      expect(outcomes).toEqual([]);
+      if (change.status)
+        await expect(
+          plans.void(manager.user, plan.id, plan.revision),
+        ).rejects.toMatchObject({ code: 'PLAN_DECIDED' });
+    },
+  );
+
   it('declines a plan, and lets it expire after a day', async () => {
     const plans = app.container.resolve(planServiceToken);
     const outcomes: string[] = [];

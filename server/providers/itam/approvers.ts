@@ -85,8 +85,9 @@ export interface ApproverCandidate {
 export interface ApproverDirectory {
   /** The sign-ins among these whose person has left. */
   leftUserIds(userIds: readonly string[]): Promise<ReadonlySet<string>>;
-  /** Which of this application's permission sets each account holds. */
-  rolesOf(): Promise<Map<string, ApproverRole[]>>;
+  canOwnPurchaseOrder(id: string): Promise<boolean>;
+  /** All ITAM badges, optionally restricted to people who can own orders. */
+  rolesOf(forPurchaseOrder?: boolean): Promise<Map<string, ApproverRole[]>>;
   /** Who holds `action` on `resource`: active, not leavers, by name. */
   holders(
     resource: string,
@@ -244,6 +245,7 @@ export function createApproverDirectory(
   const assignedTo = async (
     granted: (grant: Grant) => boolean,
     allRoles?: Map<string, Role[]>,
+    options?: Map<string, Role>,
   ): Promise<Map<string, Role[]>> => {
     const holders = new Map<string, Role[]>();
     if (!container.has(authorizationToken)) return holders;
@@ -256,6 +258,7 @@ export function createApproverDirectory(
       // translates this application's own sets by key either way.
       const title =
         typeof set.title === 'string' ? set.title : (set.title?.key ?? set.key);
+      if (matches) options?.set(set.key, { key: set.key, title });
       for (const assignment of await permissionSets.listAssignments(set.key))
         if (assignment.subject.type === 'user') {
           const id = String(assignment.subject.id);
@@ -274,7 +277,21 @@ export function createApproverDirectory(
    * (2026-10-06). Only the sets granting an `itam.*` operation count —
    * those are what make somebody a candidate at all.
    */
-  const rolesOf = () => assignedTo(isItamGrant);
+  const grants = (resource: string, action: string) => (grant: Grant) =>
+    grant.resource.type === 'resource' &&
+    grant.resource.id === resource &&
+    grant.actions.some((entry) => entry.action === action);
+  // CRUD belongs to the collection. Only business operations such as approve use itam.*.
+  const purchaseUpdate = (grant: Grant) =>
+    grant.resource.type === 'database.collection' &&
+    grant.resource.id === 'main.purchaseOrders' &&
+    grant.actions.some((entry) => entry.action === 'update');
+  const rolesOf = async (forPurchaseOrder = false) => {
+    if (!forPurchaseOrder) return assignedTo(isItamGrant);
+    const roles = new Map<string, Role[]>();
+    const buyers = await assignedTo(purchaseUpdate, roles);
+    return new Map([...buyers.keys()].map((id) => [id, roles.get(id) ?? []]));
+  };
 
   /**
    * Who holds one business operation, read from the permission sets that
@@ -287,16 +304,11 @@ export function createApproverDirectory(
     resource: string,
     action: string,
     q: string,
+    options?: Map<string, Role>,
   ): Promise<Holder[]> => {
     if (!container.has(userAdministrationServiceToken)) return [];
     const roles = new Map<string, Role[]>();
-    const ids = await assignedTo(
-      (grant) =>
-        grant.resource.type === 'resource' &&
-        grant.resource.id === resource &&
-        grant.actions.some((entry) => entry.action === action),
-      roles,
-    );
+    const ids = await assignedTo(grants(resource, action), roles, options);
     if (ids.size === 0) return [];
     const users = container.resolve(userAdministrationServiceToken);
     const page = await users.list({
@@ -361,12 +373,31 @@ export function createApproverDirectory(
       })) as ApproverRangeParameters
     ).approverRange;
   };
-  const holdersFor = (subject: ApprovalSubject) =>
-    holdersOf(SUBJECTS[subject].resource, 'approve', '');
+  const holdersFor = async (subject: ApprovalSubject) => {
+    const options = new Map<string, Role>();
+    const holders = await holdersOf(
+      SUBJECTS[subject].resource,
+      'approve',
+      '',
+      options,
+    );
+    return { holders, options };
+  };
 
   const directory: ApproverDirectory = {
     leftUserIds,
     rolesOf,
+    async canOwnPurchaseOrder(id) {
+      if (
+        !container.has(userAdministrationServiceToken) ||
+        !(await assignedTo(purchaseUpdate)).has(id)
+      )
+        return false;
+      const user = await container
+        .resolve(userAdministrationServiceToken)
+        .get(id);
+      return !!user && !user.disabledAt && !(await leftUserIds([id])).has(id);
+    },
     holders: (resource, action, q = '') => holdersOf(resource, action, q),
     approverRangeView: (subject) => approverRangeView(subject),
     saveApproverRange: (subject, input, actorId) =>
@@ -394,7 +425,7 @@ export function createApproverDirectory(
     },
   };
   async function filterHolders(
-    holders: readonly ApproverCandidate[],
+    { holders, options }: Awaited<ReturnType<typeof holdersFor>>,
     rule: readonly ReviewerSelection[],
     q = '',
   ) {
@@ -409,11 +440,13 @@ export function createApproverDirectory(
           selectors: {
             anyone: async () => [...byId.keys()],
             role: async (key) =>
-              holders
-                .filter((holder) =>
-                  (holder.roles ?? []).some((role) => role.key === key),
-                )
-                .map((holder) => holder.id),
+              !options.has(key)
+                ? []
+                : holders
+                    .filter((holder) =>
+                      (holder.roles ?? []).some((role) => role.key === key),
+                    )
+                    .map((holder) => holder.id),
             user: async (id) => (byId.has(id) ? [id] : []),
           },
           eligible: async (id) => byId.has(id),
@@ -430,7 +463,7 @@ export function createApproverDirectory(
   async function approverRangeView(
     subject: ApprovalSubject,
   ): Promise<ApproverRangeView> {
-    const [version, holders] = await Promise.all([
+    const [version, candidates] = await Promise.all([
       store.read(LIFECYCLE_PARAMETER_SCOPE, SUBJECTS[subject].lifecycle),
       holdersFor(subject),
     ]);
@@ -450,9 +483,6 @@ export function createApproverDirectory(
       })),
       ...version?.values,
     }).approverRange as unknown as readonly ReviewerSelection[];
-    const roleOptions = new Map<string, ApproverRole>();
-    for (const holder of holders)
-      for (const role of holder.roles ?? []) roleOptions.set(role.key, role);
     return {
       anyone: range.some((selection) => selection.type === 'anyone'),
       roles: range.filter((s) => s.type === 'role').map((s) => s.referenceId),
@@ -460,9 +490,9 @@ export function createApproverDirectory(
       revision: version?.revision ?? 0,
       updatedById: version?.actorId ?? null,
       updatedAt: version?.at ?? null,
-      roleOptions: [...roleOptions.values()],
-      userOptions: holders,
-      approvers: await filterHolders(holders, range),
+      roleOptions: [...candidates.options.values()],
+      userOptions: candidates.holders,
+      approvers: await filterHolders(candidates, range),
     };
   }
   async function saveApproverRange(
@@ -470,23 +500,24 @@ export function createApproverDirectory(
     input: ApproverRangeInput,
     actorId: string,
   ): Promise<ApproverRangeView> {
-    const holders = await holdersFor(subject);
-    const roleKeys = new Set(
-      holders.flatMap((holder) => (holder.roles ?? []).map((role) => role.key)),
-    );
+    const candidates = await holdersFor(subject);
     if (!input.anyone) {
       if (input.roles.length === 0 && input.users.length === 0)
         throw new ValidationError('Choose who may be asked', 'roles');
-      if (input.roles.some((key) => !roleKeys.has(key)))
+      if (input.roles.some((key) => !candidates.options.has(key)))
         throw new ValidationError('Unknown permission set', 'roles');
-      if (input.users.some((id) => !holders.some((holder) => holder.id === id)))
+      if (
+        input.users.some(
+          (id) => !candidates.holders.some((holder) => holder.id === id),
+        )
+      )
         throw new ValidationError(
           'Only someone who may approve this kind of request can be chosen',
           'users',
         );
     }
     const range = rangeOf(input);
-    if (!input.anyone && (await filterHolders(holders, range)).length === 0)
+    if (!input.anyone && (await filterHolders(candidates, range)).length === 0)
       throw new BusinessRuleError(
         'The range leaves nobody to ask for approval',
         'NO_APPROVERS',

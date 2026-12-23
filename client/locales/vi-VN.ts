@@ -2552,6 +2552,8 @@ const viVN: AppResource = {
         'Chỉ người phụ trách hoặc người phê duyệt mới có thể thực hiện thanh lý này',
       'Only the owner can submit or withdraw this request':
         'Chỉ người phụ trách mới có thể gửi hoặc rút yêu cầu này',
+      'Choose an owner who can update purchase orders':
+        'Chọn người phụ trách có quyền cập nhật đơn mua hàng',
       'Only the owner can edit, submit or withdraw this request':
         'Chỉ người phụ trách mới có thể sửa, gửi hoặc rút yêu cầu này',
       'Only the owner or a supervisor can complete this repair':

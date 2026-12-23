@@ -137,6 +137,12 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
           idsQuery,
           qQuery,
           {
+            name: 'filter[purchaseOwner]',
+            in: 'query',
+            description: 'Only active users who can update purchase orders.',
+            schema: { type: 'boolean' },
+          },
+          {
             name: 'pageSize',
             in: 'query',
             schema: { type: 'integer', minimum: 1, maximum: 100 },
@@ -158,7 +164,9 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
           return context.json({ data: [], total: 0, page: 1, pageSize: 0 });
         const users = app.container.resolve(userAdministrationServiceToken);
         const empty = { data: [], total: 0, page: 1, pageSize };
-        const roles = await rolesOf();
+        const roles = await directory.rolesOf(
+          url.searchParams.get('filter[purchaseOwner]') === 'true',
+        );
         const left = await leftUserIds([...roles.keys()]);
         const candidates = [...roles.keys()].filter((id) => !left.has(id));
         if (candidates.length === 0) return context.json(empty);

@@ -404,11 +404,11 @@ function PurchaseOrderActions({
     permissions.update &&
     // Calling the order off is for the people it went through: the side
     // that raised it, and whoever was asked to decide or decided.
-    (mine || decider) &&
-    // A draft is deleted instead, an order waiting for a decision is
-    // withdrawn, and a rejected one is fixed and asked again: cancelling is
-    // for one that was approved and still has to be called off.
-    ['approved', 'ordered'].includes(status)
+    (mine ||
+      (status === 'pendingApproval'
+        ? currentUserId !== undefined && askedIds.includes(currentUserId)
+        : decider)) &&
+    ['pendingApproval', 'approved', 'ordered'].includes(status)
   ) {
     buttons.push(
       <Button

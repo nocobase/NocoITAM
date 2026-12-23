@@ -270,6 +270,26 @@ describe('approval review', () => {
     await settled('superseded');
   });
 
+  it('does not let an earlier approver cancel a resubmission addressed to someone else', async () => {
+    await submit();
+    await settled();
+    await call('POST', `purchase-orders/${orderId}/withdraw`, {}, requester);
+    await settled('superseded');
+    const resubmitted = await call(
+      'POST',
+      `purchase-orders/${orderId}/submit`,
+      { approverId: 'mo' },
+      requester,
+    );
+    expect(resubmitted.status).toBe(200);
+    await settled();
+    expect(await (await cancel(approver)).json()).toMatchObject({
+      rule: 'NOT_INVOLVED',
+    });
+    expect((await order()).status).toBe('pendingApproval');
+    expect((await cancel({ user: 'mo', role: 'manager' })).status).toBe(200);
+  });
+
   it('retires the approval and review when the named approver cancels the order', async () => {
     expect((await submit()).status).toBe(200);
     const run = await settled();

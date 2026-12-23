@@ -2724,6 +2724,8 @@ const ruRU: AppResource = {
         'Провести это списание может только ответственный или согласующий',
       'Only the owner can submit or withdraw this request':
         'Отправить или отозвать эту заявку может только ответственный',
+      'Choose an owner who can update purchase orders':
+        'Выберите ответственного с правом изменения заказов на закупку',
       'Only the owner can edit, submit or withdraw this request':
         'Изменить, отправить или отозвать эту заявку может только ответственный',
       'Only the owner or a supervisor can complete this repair':

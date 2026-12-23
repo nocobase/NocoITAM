@@ -225,6 +225,13 @@ function ChoiceSelect({
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
+          {[...chosen]
+            .filter((key) => !options.some((option) => option.key === key))
+            .map((key) => (
+              <SelectItem key={key} value={key}>
+                {key}
+              </SelectItem>
+            ))}
           {options.map((option) => (
             <SelectItem key={option.key} value={option.key}>
               {option.label}

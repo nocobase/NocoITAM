@@ -2592,6 +2592,8 @@ const ptBR: AppResource = {
         'Somente o responsável ou o aprovador pode executar esta baixa',
       'Only the owner can submit or withdraw this request':
         'Somente o responsável pode enviar ou retirar esta solicitação',
+      'Choose an owner who can update purchase orders':
+        'Escolha um responsável que possa editar pedidos de compra',
       'Only the owner can edit, submit or withdraw this request':
         'Somente o responsável pode editar, enviar ou retirar esta solicitação',
       'Only the owner or a supervisor can complete this repair':
