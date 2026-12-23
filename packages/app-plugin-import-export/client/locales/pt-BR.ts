@@ -1,6 +1,9 @@
 import type { ImportExportResource } from './en-US.js';
 
 const ptBR: ImportExportResource = {
+  truncated: 'Apenas os primeiros 5.000 registros foram exportados.',
+  rowLimit:
+    'O limite é de 5.000 linhas de dados por arquivo. Divida o arquivo.',
   export: 'Exportar CSV',
   exportVisible_one: 'Coluna visível ({{count}})',
   exportVisible_other: 'Colunas visíveis ({{count}})',
@@ -43,6 +46,9 @@ const ptBR: ImportExportResource = {
   close: 'Fechar',
   cancel: 'Cancelar',
   problems: {
+    conflict: 'Os identificadores correspondem a registros diferentes.',
+    writeFailed:
+      'O banco de dados não conseguiu salvar esta linha. Confira os valores.',
     required: '{{field}} é obrigatório',
     notANumber: '{{field}}: "{{value}}" não é um número',
     notADate: '{{field}}: "{{value}}" não é uma data (YYYY-MM-DD)',

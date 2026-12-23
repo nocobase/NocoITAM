@@ -1,6 +1,9 @@
 import type { LocaleResource } from '@nocobase/i18n';
 
 const enUS = {
+  truncated: 'Only the first 5,000 records were exported.',
+  rowLimit:
+    'Import up to 5,000 data rows per file. Split the file and try again.',
   export: 'Export CSV',
   exportVisible_one: 'Visible column ({{count}})',
   exportVisible_other: 'Visible columns ({{count}})',
@@ -42,6 +45,9 @@ const enUS = {
   close: 'Close',
   cancel: 'Cancel',
   problems: {
+    conflict: 'The identifiers match different records.',
+    writeFailed:
+      'The database could not save this row. Check the values and try again.',
     required: '{{field}} is required',
     notANumber: '{{field}}: "{{value}}" is not a number',
     notADate: '{{field}}: "{{value}}" is not a date (YYYY-MM-DD)',

@@ -1,6 +1,9 @@
 import type { ImportExportResource } from './en-US.js';
 
 const deDE: ImportExportResource = {
+  truncated: 'Nur die ersten 5.000 Datensätze wurden exportiert.',
+  rowLimit:
+    'Pro Datei sind höchstens 5.000 Datenzeilen zulässig. Teilen Sie die Datei auf.',
   export: 'CSV exportieren',
   exportVisible_one: 'Sichtbare Spalte ({{count}})',
   exportVisible_other: 'Sichtbare Spalten ({{count}})',
@@ -43,6 +46,9 @@ const deDE: ImportExportResource = {
   close: 'Schließen',
   cancel: 'Abbrechen',
   problems: {
+    conflict: 'Die Kennungen verweisen auf verschiedene Datensätze.',
+    writeFailed:
+      'Die Datenbank konnte diese Zeile nicht speichern. Prüfen Sie die Werte.',
     required: '{{field}} ist erforderlich',
     notANumber: '{{field}}: „{{value}}“ ist keine Zahl',
     notADate: '{{field}}: „{{value}}“ ist kein Datum (YYYY-MM-DD)',

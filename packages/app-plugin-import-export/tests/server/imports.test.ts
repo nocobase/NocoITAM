@@ -243,7 +243,8 @@ describe('validate and commit', () => {
   it('reports a row the application refuses with the refusal, and writes the others', async () => {
     const { definition } = memoryImport({
       create: async (values) => {
-        if (values.name === 'Bad') throw new Error('INSERT INTO products failed');
+        if (values.name === 'Bad')
+          throw new Error('INSERT INTO products failed');
         return { id: 'ok' };
       },
     });
@@ -254,7 +255,16 @@ describe('validate and commit', () => {
       access,
     );
     expect(report.rows.map((row) => [row.status, row.problems])).toEqual([
-      ['error', [{ code:'writeFailed',message:'The database could not save this row. Check the values and try again.' }]],
+      [
+        'error',
+        [
+          {
+            code: 'writeFailed',
+            message:
+              'The database could not save this row. Check the values and try again.',
+          },
+        ],
+      ],
       ['created', []],
     ]);
   });
@@ -587,7 +597,12 @@ describe('grouped imports', () => {
       [2, ['"PO-1" not imported: line 3 failed']],
       [3, ['supplier: differs from line 2 of "PO-1"']],
       [4, ['supplier: required']],
-      [5, ['The database could not save this row. Check the values and try again.']],
+      [
+        5,
+        [
+          'The database could not save this row. Check the values and try again.',
+        ],
+      ],
       [6, ['quantity: not a number (x)']],
     ]);
     expect(report.errors).toBe(5);
@@ -763,15 +778,31 @@ describe('grouped imports', () => {
   });
 });
 
-it('rejects conflicting identifiers and ignores punctuation-only matches',async()=>{
- const {definition,written}=memoryImport({match:['code','name'],existing:async()=>[{id:'1',code:'A',name:'Pen'},{id:'2',code:'---',name:'Clip'}]});
- const report=await commitImport(definition,'code,name\nA,Clip\n---,Box\n...,Bag',{code:'code',name:'name'},access);
- expect(report.rows[0]?.problems[0]?.code).toBe('conflict');
- expect(written.updated).toEqual([]);
- expect(written.created).toHaveLength(2);
+it('rejects conflicting identifiers and ignores punctuation-only matches', async () => {
+  const { definition, written } = memoryImport({
+    match: ['code', 'name'],
+    existing: async () => [
+      { id: '1', code: 'A', name: 'Pen' },
+      { id: '2', code: '---', name: 'Clip' },
+    ],
+  });
+  const report = await commitImport(
+    definition,
+    'code,name\nA,Clip\n---,Box\n...,Bag',
+    { code: 'code', name: 'name' },
+    access,
+  );
+  expect(report.rows[0]?.problems[0]?.code).toBe('conflict');
+  expect(written.updated).toEqual([]);
+  expect(written.created).toHaveLength(2);
 });
-it('reads only own CSV headers',async()=>{
- const {definition}=memoryImport();
- const report=await validateImport(definition,'code\nA',{code:'code',name:'toString'},access);
- expect(report.rows[0]?.problems[0]?.code).toBe('required');
+it('reads only own CSV headers', async () => {
+  const { definition } = memoryImport();
+  const report = await validateImport(
+    definition,
+    'code\nA',
+    { code: 'code', name: 'toString' },
+    access,
+  );
+  expect(report.rows[0]?.problems[0]?.code).toBe('required');
 });

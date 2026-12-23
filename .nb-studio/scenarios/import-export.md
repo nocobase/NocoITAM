@@ -25,7 +25,7 @@ function: CSV import and export
   {
     "key": "importExport.spreadsheetText",
     "title": "An operator opens an exported list with formula-like values in a spreadsheet",
-    "expected": "Text beginning with =, +, -, @, a tab or a line break is prefixed with an apostrophe in the CSV. Ordinary text stays unchanged."
+    "expected": "Formula-like text, even after spaces or nonbreaking spaces, is prefixed with an apostrophe in the CSV. Ordinary text stays unchanged."
   },
   {
     "key": "importExport.exportByGrant",
@@ -41,7 +41,7 @@ function: CSV import and export
   {
     "key": "importExport.import",
     "title": "An operator imports new vendors",
-    "expected": "Validated vendor rows appear in the vendor list after import.",
+    "expected": "Rows missing the required vendor type are flagged during validation. Validated vendor rows appear in the vendor list after import.",
     "permission": true
   },
   {
@@ -77,7 +77,27 @@ function: CSV import and export
   {
     "key": "importExport.lockedWhileImporting",
     "title": "An operator tries to change the file while an import runs",
-    "expected": "The file picker is disabled and a dropped file is ignored until the import finishes."
+    "expected": "The file picker ignores changes while busy. The mapping stays locked during validation and import and after completion."
+  },
+  {
+    "key": "importExport.largeExport",
+    "title": "An operator exports a filtered list with more than 200 records",
+    "expected": "The CSV includes all matching records up to 5,000. When more records match, the page says only the first 5,000 were exported."
+  },
+  {
+    "key": "importExport.largeImport",
+    "title": "An operator selects a CSV with more than 5,000 data rows",
+    "expected": "The wizard asks the operator to split the file before validation and no records change."
+  },
+  {
+    "key": "importExport.conflictingKeys",
+    "title": "An operator imports a device whose number and serial number identify different devices",
+    "expected": "The row reports a conflict and neither device changes."
+  },
+  {
+    "key": "importExport.partialUpdate",
+    "title": "An operator updates categories from a file with only names and asset types",
+    "expected": "Existing sort positions, serial number requirements, and assignment options stay unchanged."
   }
 ]
 ```

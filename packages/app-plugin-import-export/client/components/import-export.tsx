@@ -110,6 +110,7 @@ export function ImportExport({
   const api = useApiClient();
   const [open, setOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [truncated, setTruncated] = useState(false);
   const [exportError, setExportError] = useState<unknown>();
   if (!canExport && !canImport) return null;
   /** Exports `only` these columns, every field the caller may read, or each document's lines. */
@@ -142,12 +143,14 @@ export function ImportExport({
         ]),
       ),
     );
+    setTruncated(Boolean(data.truncated));
     download(
       toCsv(data.columns, rows, data.columns.map(fieldLabel)),
       `${data.fileName}.csv`,
     );
   };
   const exportWith = (only: readonly string[] | 'lines' | undefined) => {
+    setTruncated(false);
     setExporting(true);
     setExportError(undefined);
     void runExport(only)
@@ -240,6 +243,11 @@ export function ImportExport({
         >
           <Upload />
         </Button>
+      ) : null}
+      {truncated ? (
+        <span role='status' className='text-sm'>
+          {t('truncated')}
+        </span>
       ) : null}
       {exportError ? (
         <span role='alert' className='text-sm text-destructive'>

@@ -53,7 +53,8 @@ export const ImportInput: z.ZodType<{
   csv: z
     .string()
     .min(1)
-    .max(10_000_000).refine(withinRowLimit,'A CSV file can contain up to 5,000 data rows.')
+    .max(10_000_000)
+    .refine(withinRowLimit, 'A CSV file can contain up to 5,000 data rows.')
     .meta({ description: 'The file as text, its first line the header.' }),
   mapping: z.record(z.string(), z.string().optional()).optional().meta({
     description:
@@ -137,7 +138,9 @@ const ProblemSchema: z.ZodType<RecordImportProblem> = z
         'differs',
         'groupFailed',
         'exists',
-        'conflict', 'writeFailed', 'cannotCreate',
+        'conflict',
+        'writeFailed',
+        'cannotCreate',
         'rejected',
       ])
       .meta({

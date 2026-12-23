@@ -33,17 +33,22 @@ const asText = (value: unknown): string | undefined => {
 
 /** A refusal of the application's: a hook's issue or a thrown error. */
 const rejected = (issue: {
-  readonly writeFailed?:boolean;
+  readonly writeFailed?: boolean;
   readonly message: string;
   readonly field?: unknown;
-}): RecordImportProblem => issue.writeFailed ? writeFailed() : ({
-  code: 'rejected',
-  ...(typeof issue.field === 'string' ? { field: issue.field } : {}),
-  message: issue.message,
-});
+}): RecordImportProblem =>
+  issue.writeFailed
+    ? writeFailed()
+    : {
+        code: 'rejected',
+        ...(typeof issue.field === 'string' ? { field: issue.field } : {}),
+        message: issue.message,
+      };
 
 const writeFailed = (): RecordImportProblem => ({
- code:'writeFailed', message:'The database could not save this row. Check the values and try again.'
+  code: 'writeFailed',
+  message:
+    'The database could not save this row. Check the values and try again.',
 });
 
 const problem = (
@@ -507,7 +512,8 @@ async function analyse<Access>(
     for (const field of fields) {
       const column = mapping[field.key];
       // parseCsv already trims ordinary cells. Keep restored leading tabs and line breaks.
-      const cell = column && Object.hasOwn(raw,column) ? (raw[column] ?? '') : '';
+      const cell =
+        column && Object.hasOwn(raw, column) ? (raw[column] ?? '') : '';
       if (!cell) {
         if (
           field.required &&
@@ -535,7 +541,8 @@ async function analyse<Access>(
     for (const key of match ?? []) {
       const value = asText(explicit[key]);
       if (!value) continue;
-      const normalized=normalise(value); if (!normalized) continue;
+      const normalized = normalise(value);
+      if (!normalized) continue;
       const token = `${key}:${normalized}`;
       const duplicateLine = seen.get(token);
       if (duplicateLine)
@@ -549,10 +556,13 @@ async function analyse<Access>(
         );
       seen.set(token, line);
       const found = existing.get(token);
-      if(found && existingId && found!==existingId) problems.push(problem('conflict','The identifiers match different records.',key));
+      if (found && existingId && found !== existingId)
+        problems.push(
+          problem('conflict', 'The identifiers match different records.', key),
+        );
       existingId ??= found;
     }
-    const values = existingId ? explicit : {...defaults,...explicit};
+    const values = existingId ? explicit : { ...defaults, ...explicit };
     // What the collection cannot do is known before anything is written.
     if (existingId && !definition.update)
       problems.push(problem('exists', 'This record already exists'));

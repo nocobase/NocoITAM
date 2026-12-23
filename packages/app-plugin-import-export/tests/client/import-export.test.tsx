@@ -219,6 +219,7 @@ describe('ImportExport', () => {
           return {
             data: {
               fileName: 'products-export',
+              truncated: true,
               columns: ['code', 'kind', 'active', 'vendor'],
               rows: [
                 { code: 'A-1', kind: 'good', active: true, vendor: '联想' },
@@ -235,6 +236,9 @@ describe('ImportExport', () => {
     expect(paths).toEqual([
       `importExport/exports/products?${new URLSearchParams({ q: '笔记本' })}`,
     ]);
+    expect(
+      await screen.findByText('Only the first 5,000 records were exported.'),
+    ).toBeTruthy();
     expect(saved[0]!.name).toBe('products-export.csv');
     const bytes = new Uint8Array(await saved[0]!.blob.arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
@@ -453,6 +457,15 @@ describe('ImportExport', () => {
       vi.unstubAllGlobals();
     });
 
+    it('ignores a pending file reader on close', async () => {
+      vi.stubGlobal('FileReader', HeldReader);
+      const bodies: { path: string; json: unknown }[] = [];
+      const input = await openWizard(fileApi(bodies));
+      choose(input, csvFile('pending.csv', 'SKU'));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await HeldReader.reads[0]!.finish();
+      expect(bodies).toEqual([]);
+    });
     it('keeps the preview, mapping and import with the last file chosen when an earlier one is read later', async () => {
       vi.stubGlobal('FileReader', HeldReader);
       const bodies: { path: string; json: unknown }[] = [];
@@ -537,6 +550,9 @@ describe('ImportExport', () => {
       expect(await screen.findByText('kept.csv · 1 rows')).toBeTruthy();
 
       fireEvent.click(screen.getByRole('button', { name: 'Validate' }));
+      expect(
+        document.getElementById('map-code')?.hasAttribute('disabled'),
+      ).toBe(true);
       const commit = held();
       wait.step = 'commit';
       wait.until = commit.released;
@@ -548,6 +564,9 @@ describe('ImportExport', () => {
       choose(input, csvFile('chosen.csv', 'ChosenSku'));
       commit.release();
       expect(await screen.findByText('Import finished.')).toBeTruthy();
+      expect(
+        document.getElementById('map-code')?.hasAttribute('disabled'),
+      ).toBe(true);
       expect(screen.getByText('kept.csv · 1 rows')).toBeTruthy();
       expect(bodies.map((body) => body.path.split('/').pop())).toEqual([
         'preview',

@@ -1,6 +1,9 @@
 import type { ImportExportResource } from './en-US.js';
 
 const frFR: ImportExportResource = {
+  truncated: 'Seuls les 5 000 premiers enregistrements ont été exportés.',
+  rowLimit:
+    'Limite de 5 000 lignes de données par fichier. Scindez le fichier.',
   export: 'Exporter en CSV',
   exportVisible_one: 'Colonne visible ({{count}})',
   exportVisible_other: 'Colonnes visibles ({{count}})',
@@ -43,6 +46,10 @@ const frFR: ImportExportResource = {
   close: 'Fermer',
   cancel: 'Annuler',
   problems: {
+    conflict:
+      'Les identifiants correspondent à des enregistrements différents.',
+    writeFailed:
+      'La base de données n’a pas pu enregistrer cette ligne. Vérifiez les valeurs.',
     required: '{{field}} est obligatoire',
     notANumber: '{{field}} : « {{value}} » n’est pas un nombre',
     notADate: '{{field}} : « {{value}} » n’est pas une date (YYYY-MM-DD)',

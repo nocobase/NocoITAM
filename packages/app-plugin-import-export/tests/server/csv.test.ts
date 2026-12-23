@@ -72,18 +72,21 @@ describe('CSV', () => {
   });
 });
 
-it('keeps inch marks and the rows after them',()=>{
- expect(parseCsv('name,qty\r\nMonitor 27" IPS,2\r\nPen,1').rows).toEqual([{name:'Monitor 27" IPS',qty:'2'},{name:'Pen',qty:'1'}]);
+it('keeps inch marks and the rows after them', () => {
+  expect(parseCsv('name,qty\r\nMonitor 27" IPS,2\r\nPen,1').rows).toEqual([
+    { name: 'Monitor 27" IPS', qty: '2' },
+    { name: 'Pen', qty: '1' },
+  ]);
 });
-it('escapes and restores formulas after spaces',()=>{
- for(const name of [' =1','\u00a0+1',"'  -2"]){
- const csv=toCsv(['name'],[{name}]);
- expect(csv).toContain("\n'"+name);
- expect(parseCsv(csv).rows).toEqual([{name}]);
- }
+it('escapes and restores formulas after spaces', () => {
+  for (const name of [' =1', '\u00a0+1', "'  -2"]) {
+    const csv = toCsv(['name'], [{ name }]);
+    expect(csv).toContain("\n'" + name);
+    expect(parseCsv(csv).rows).toEqual([{ name }]);
+  }
 });
-it('counts data records rather than physical lines',()=>{
- const csv='name\n'+'"a\nb"\n\n'.repeat(5000);
- expect(parseCsv(csv).rows).toHaveLength(5000);
- expect(()=>parseCsv(csv+'extra')).toThrow(/5,000/);
+it('counts data records rather than physical lines', () => {
+  const csv = 'name\n' + '"a\nb"\n\n'.repeat(5000);
+  expect(parseCsv(csv).rows).toHaveLength(5000);
+  expect(() => parseCsv(csv + 'extra')).toThrow(/5,000/);
 });

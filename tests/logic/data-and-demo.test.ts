@@ -177,7 +177,7 @@ describe('CSV import / export and demo data', () => {
       const result = await listCollection(
         database,
         definition,
-        { page, pageSize: 3, sort: 'website' },
+        { page, pageSize: 3, sort: 'website', filter: { website: 'same' } },
         {
           type: 'database',
           collection: 'manufacturers',
@@ -192,6 +192,41 @@ describe('CSV import / export and demo data', () => {
     expect(ids).toEqual(
       Array.from({ length: 9 }, (_, i) => String(i + 1).padStart(5, '0')),
     );
+  });
+
+  it('keeps existing tree sort and category options when only the required fields are imported', async () => {
+    for (const [collection, csv] of [
+      ['locations', 'name,type\nSample Room,room'],
+      ['departments', 'name\nSample Department'],
+      ['categories', 'name,appliesTo\nSample Category,device'],
+    ] as const) {
+      const commit = async () =>
+        data<Report>(await post('imports/' + collection + '/commit', { csv }));
+      const created = await commit();
+      expect(created.creates).toBe(1);
+      const id = created.rows[0]!.id!;
+      const values =
+        collection === 'categories'
+          ? { sort: 70, requiresSerial: true, assignableToPerson: false }
+          : { sort: 70 };
+      const db = app.db.database.query();
+      await db
+        .updateTable(collection)
+        .set(values)
+        .where('id', '=', id)
+        .execute();
+      expect((await commit()).rows[0]?.status).toBe('updated');
+      const row = await db
+        .selectFrom(collection)
+        .selectAll()
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow<Record<string, unknown>>();
+      expect(row.sort).toBe(70);
+      if (collection === 'categories') {
+        expect(Boolean(row.requiresSerial)).toBe(true);
+        expect(Boolean(row.assignableToPerson)).toBe(false);
+      }
+    }
   });
 
   it('requires vendor types at validation and before writing', async () => {

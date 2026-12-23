@@ -65,7 +65,9 @@ export type RecordImportProblemCode =
   | 'differs'
   | 'groupFailed'
   | 'exists'
-  | 'conflict' | 'writeFailed' | 'cannotCreate'
+  | 'conflict'
+  | 'writeFailed'
+  | 'cannotCreate'
   | 'rejected';
 
 export interface RecordImportProblem {

@@ -31,7 +31,7 @@ import {
   TableRow,
 } from './ui/table.js';
 
-import { toCsv } from '../../shared/csv.js';
+import { withinRowLimit, toCsv } from '../../shared/csv.js';
 import type {
   RecordImportField,
   RecordImportLabels,
@@ -156,10 +156,18 @@ export default function ImportWizard({
     });
   };
 
+  const loading = useRef(0);
+  useEffect(
+    () => () => {
+      loading.current++;
+    },
+    [collection],
+  );
   const run = async <T,>(
     name: 'preview' | 'validate' | 'commit',
     input: { csv: string; mapping?: Record<string, string | undefined> },
   ): Promise<T | undefined> => {
+    const current = loading.current;
     setBusy(true);
     setError(undefined);
     try {
@@ -173,18 +181,17 @@ export default function ImportWizard({
             : {}),
         },
       });
-      return result.data;
+      return current === loading.current ? result.data : undefined;
     } catch (failure) {
-      setError(failure);
+      if (current === loading.current) setError(failure);
       return undefined;
     } finally {
-      setBusy(false);
+      if (current === loading.current) setBusy(false);
     }
   };
 
   // Each file chosen gets the next number; a read or preview that answers
   // after another file was chosen belongs to a file no longer shown.
-  const loading = useRef(0);
   const load = (file: File) => {
     const current = ++loading.current;
     // What was read from the last file goes at once, so nothing validates
@@ -200,6 +207,10 @@ export default function ImportWizard({
     reader.onload = () => {
       if (current !== loading.current) return;
       const content = typeof reader.result === 'string' ? reader.result : '';
+      if (!withinRowLimit(content)) {
+        setError(new Error(t('rowLimit')));
+        return;
+      }
       setCsv(content);
       void run<RecordImportPreview>('preview', { csv: content }).then(
         (result) => {
@@ -332,6 +343,7 @@ export default function ImportWizard({
                       ) : null}
                     </Label>
                     <Select
+                      disabled={busy || committed}
                       items={[
                         { value: NONE, label: t('notMapped') },
                         ...preview.columns.map((column) => ({
@@ -341,6 +353,8 @@ export default function ImportWizard({
                       ]}
                       value={mapping[field.key] ?? NONE}
                       onValueChange={(value) => {
+                        if (busy || committed) return;
+                        loading.current++;
                         setMapping((current) => ({
                           ...current,
                           [field.key]:

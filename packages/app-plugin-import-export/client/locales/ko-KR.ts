@@ -1,6 +1,8 @@
 import type { ImportExportResource } from './en-US.js';
 
 const koKR: ImportExportResource = {
+  truncated: '처음 5,000개 레코드만 내보냈습니다.',
+  rowLimit: '파일당 데이터는 최대 5,000행입니다. 파일을 나누세요.',
   export: 'CSV 내보내기',
   exportVisible_one: '표시된 열({{count}}개)',
   exportVisible_other: '표시된 열({{count}}개)',
@@ -43,6 +45,8 @@ const koKR: ImportExportResource = {
   close: '닫기',
   cancel: '취소',
   problems: {
+    conflict: '식별자가 서로 다른 레코드와 일치합니다.',
+    writeFailed: '데이터베이스에 이 행을 저장할 수 없습니다. 값을 확인하세요.',
     required: '{{field}}은(는) 필수입니다',
     notANumber: '{{field}}: "{{value}}"은(는) 숫자가 아닙니다',
     notADate: '{{field}}: "{{value}}"은(는) 날짜가 아닙니다(YYYY-MM-DD)',

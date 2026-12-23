@@ -1,6 +1,8 @@
 import type { ImportExportResource } from './en-US.js';
 
 const zhCN: ImportExportResource = {
+  truncated: '仅导出了前 5,000 条记录。',
+  rowLimit: '每个文件最多导入 5,000 行数据，请拆分后重试。',
   export: '导出 CSV',
   exportVisible_one: '当前列（{{count}} 列）',
   exportVisible_other: '当前列（{{count}} 列）',
@@ -41,6 +43,8 @@ const zhCN: ImportExportResource = {
   close: '关闭',
   cancel: '取消',
   problems: {
+    conflict: '不同标识匹配到了不同记录。',
+    writeFailed: '数据库无法保存此行，请检查数据后重试。',
     required: '{{field}}必填',
     notANumber: '{{field}}：“{{value}}”不是数字',
     notADate: '{{field}}：“{{value}}”不是日期（YYYY-MM-DD）',

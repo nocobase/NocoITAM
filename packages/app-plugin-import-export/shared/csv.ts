@@ -19,19 +19,21 @@ function readCsvCell(text: string): string {
 
 export const MAX_CSV_ROWS = 5000;
 export class CsvLimitError extends Error {
-  constructor(){super('A CSV file can contain up to 5,000 data rows.');}
+  constructor() {
+    super('A CSV file can contain up to 5,000 data rows.');
+  }
 }
 
-function recordsOf(text:string):string[][] {
+function recordsOf(text: string): string[][] {
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const records: string[][] = [];
   let record: string[] = [];
-  function finish(){
+  function finish() {
     if (record.length > 1 || (record[0] ?? '').trim()) {
-      if(records.length > MAX_CSV_ROWS) throw new CsvLimitError();
+      if (records.length > MAX_CSV_ROWS) throw new CsvLimitError();
       records.push(record);
     }
-    record=[];
+    record = [];
   }
   let field = '';
   let quoted = false;
@@ -64,12 +66,18 @@ function recordsOf(text:string):string[][] {
   return records;
 }
 
-export function withinRowLimit(text:string):boolean {
- try { recordsOf(text); return true; } catch(error){if(error instanceof CsvLimitError) return false; throw error;}
+export function withinRowLimit(text: string): boolean {
+  try {
+    recordsOf(text);
+    return true;
+  } catch (error) {
+    if (error instanceof CsvLimitError) return false;
+    throw error;
+  }
 }
 
-export function parseCsv(text:string):CsvTable {
-  const [header,...body]=recordsOf(text);
+export function parseCsv(text: string): CsvTable {
+  const [header, ...body] = recordsOf(text);
   const columns = (header ?? []).map(readCsvCell);
   return {
     columns,
