@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { approvalRoutes } from '../../server/routes/itam/approvals.js';
@@ -1326,6 +1327,74 @@ describe('repairs, audits and disposals', () => {
     expect(saved.status).toBe(200);
     expect((await data<{ revision: number }>(saved)).revision).toBe(1);
   });
+
+  it.each(['rejected', 'approved', 'shared'] as const)(
+    'releases only devices held exclusively by the deleted disposal (%s)',
+    async (scenario) => {
+      const device = await createDevice();
+      const decide = async (decision: 'rejected' | 'approved') => {
+        const { id } = await data<{ id: string }>(
+          await post('disposals', {
+            recipientName: 'Recycler',
+            method: 'scrap',
+            reason: 'damaged',
+            description: 'No longer fit for use',
+            deviceIds: [device.id],
+            dataWipe: 'wiped',
+            wipeMethod: 'erase',
+          }),
+        );
+        expect(
+          (await post(`disposals/${id}/submit`, { approverId: 'ann' })).status,
+        ).toBe(200);
+        expect(
+          (
+            await post(
+              `disposals/${id}/decide`,
+              { decision, comment: 'Reviewed' },
+              approver,
+            )
+          ).status,
+        ).toBe(200);
+        return id;
+      };
+      const first = await decide(
+        scenario === 'approved' ? 'approved' : 'rejected',
+      );
+      const second =
+        scenario === 'approved' ? undefined : await decide('approved');
+      // Simulate historical data with two approved requests for one device.
+      if (scenario === 'shared')
+        await app.container
+          .resolve(databaseManagerToken)
+          .query()
+          .updateTable('disposals')
+          .set({ status: 'approved' })
+          .where('id', '=', first)
+          .execute();
+      await app.container
+        .resolve(disposalServiceToken)
+        .delete(
+          first,
+          { actorId: manager.user },
+          unrestricted('disposals', 'delete'),
+          { unrestricted: true },
+        );
+      expect((await data(await get(`devices/${device.id}`))).status).toBe(
+        second ? 'pendingDisposal' : 'inStock',
+      );
+      if (second)
+        expect(
+          (
+            await post(`disposals/${second}/execute`, {
+              dataWipe: 'wiped',
+              wipeMethod: 'erase',
+              proceeds: 0,
+            })
+          ).status,
+        ).toBe(200);
+    },
+  );
 
   it('runs a disposal: approval reclaims seats and components, execution disposes', async () => {
     const device = await createDevice();

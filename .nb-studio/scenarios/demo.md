@@ -5,6 +5,18 @@ function: Demo mode
 ```json
 [
   {
+    "key": "demo.sampleAccounts",
+    "title": "An administrator installs sample data outside Demo Mode",
+    "expected": "User management shows all newly created sample accounts as disabled.",
+    "permission": true
+  },
+  {
+    "key": "demo.keepExisting",
+    "title": "A user keeps access when an administrator installs and clears sample data with a matching username",
+    "expected": "The user can still sign in with the original password and has the same roles as before.",
+    "permission": true
+  },
+  {
     "key": "demo.browse",
     "title": "A visitor explores the sample application",
     "expected": "The demo opens its business and settings pages without page errors."
