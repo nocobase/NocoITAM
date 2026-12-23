@@ -14,6 +14,8 @@ import {
   demoAccountsIn,
   demoServiceToken,
 } from '../../server/providers/itam/demo.js';
+import { resetData } from '../../scripts/data-reset.js';
+import { demoAccounts } from '../../server/providers/itam/index.js';
 import { timeLimit } from '../support/test-database.js';
 
 // ITAM's sample data goes through NocoBase's sample data service
@@ -140,7 +142,10 @@ it(
       expect(await assignments()).toEqual(before);
       await signIn(testApp, { username: 'daniel', password });
     };
-    const created = vi.spyOn(users, 'create');
+    const created = vi.spyOn(
+      Object.getPrototypeOf(users) as typeof users,
+      'create',
+    );
     await demo.generate(String(root.id), 'en-US');
     await check();
     const passwords = created.mock.calls.map(([input]) => input.password);
@@ -162,3 +167,79 @@ it(
   },
   timeLimit(300_000),
 );
+
+it(
+  'regenerates the development dataset while retaining legacy sample accounts',
+  async ({ app, connection }) => {
+    const users = app.container.resolve(userAdministrationServiceToken);
+    const legacy = await users.create({
+      username: 'daniel',
+      name: 'Daniel',
+      email: DEMO_STAFF['en-US'][0]!.email,
+      password: crypto.randomUUID(),
+    });
+    await connection.query
+      .insertInto('demoRecords')
+      .values({
+        collection: 'accounts',
+        recordId: legacy.id,
+        createdAt: new Date(),
+      })
+      .execute();
+
+    await resetData(app, true);
+
+    expect(await users.get(legacy.id)).toEqual(legacy);
+    expect(
+      await app.container.resolve(demoServiceToken).status(),
+    ).toMatchObject({
+      generated: true,
+      counts: { devices: expect.any(Number) },
+    });
+    expect(
+      await connection.query
+        .selectFrom('devices')
+        .select('id')
+        .executeTakeFirst(),
+    ).toBeDefined();
+  },
+  timeLimit(300_000),
+);
+
+it('rolls back the sample user and its credentials when disabling fails', async ({
+  app,
+  connection,
+}) => {
+  const users = app.container.resolve(userAdministrationServiceToken);
+  const disable = vi
+    .spyOn(Object.getPrototypeOf(users) as typeof users, 'disable')
+    .mockRejectedValueOnce(new Error('disable failed'));
+  try {
+    await expect(
+      demoAccounts(app.container).create({
+        username: 'daniel',
+        name: 'Daniel',
+        email: 'daniel@example.org',
+        password: crypto.randomUUID(),
+        permissionSet: 'itam-asset-manager',
+      }),
+    ).rejects.toThrow('disable failed');
+    const [id] = disable.mock.calls[0]!;
+    expect(
+      await connection.query
+        .selectFrom('user')
+        .select('id')
+        .where('id', '=', id)
+        .executeTakeFirst(),
+    ).toBeUndefined();
+    expect(
+      await connection.query
+        .selectFrom('account')
+        .select('id')
+        .where('userId', '=', id)
+        .executeTakeFirst(),
+    ).toBeUndefined();
+  } finally {
+    disable.mockRestore();
+  }
+});

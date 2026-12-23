@@ -198,7 +198,7 @@ export {
  * its assignments, which is why clearing the demo calls `remove` rather than
  * deleting the row.
  */
-function demoAccounts(container: ServiceContainer): DemoAccounts {
+export function demoAccounts(container: ServiceContainer): DemoAccounts {
   /**
    * Deletes a demo account's row and everything that still refers to it:
    * its sessions and credentials, the conversations and usage the AI
@@ -263,8 +263,8 @@ function demoAccounts(container: ServiceContainer): DemoAccounts {
       const permissionSets =
         container.resolve(authorizationToken).permissionSets;
       // Even a soft-deleted account still owns its username and email.
-      const collision = await container
-        .resolve(databaseManagerToken)
+      const database = container.resolve(databaseManagerToken);
+      const collision = await database
         .query()
         .selectFrom('user')
         .select('id')
@@ -279,20 +279,23 @@ function demoAccounts(container: ServiceContainer): DemoAccounts {
         ? `sample${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`
         : spec.username;
       // Dedicated Demo Mode creates its own sign-ins through the plugin.
-      // The authentication API has no disabled-on-create option. Disable
-      // before granting any business permission, with no published password.
-      const user = await users.create({
-        name: spec.name,
-        username,
-        email: collision ? `${username}@example.invalid` : spec.email,
-        password: spec.password,
+      // Do not commit a sign-in unless disabling it also succeeds.
+      const userId = await database.transaction(async (connection) => {
+        const accounts = users.withConnection(connection);
+        const user = await accounts.create({
+          name: spec.name,
+          username,
+          email: collision ? `${username}@example.invalid` : spec.email,
+          password: spec.password,
+        });
+        await accounts.disable(user.id);
+        return user.id;
       });
-      await users.disable(user.id);
       await permissionSets.assign({
-        subject: { type: 'user', id: user.id },
+        subject: { type: 'user', id: userId },
         permissionSet: spec.permissionSet,
       });
-      return user.id;
+      return userId;
     },
     async grant(userId, permissionSet) {
       const permissionSets =

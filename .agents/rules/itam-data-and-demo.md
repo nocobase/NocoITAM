@@ -195,6 +195,10 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   email collision, even with a deleted user, it picks a fresh username and
   email. Only IDs recorded under `createdSampleAccounts` in `demoRecords`
   are safe to remove. Legacy `accounts` entries can include real users.
+  Before switching an older sample database to Demo Mode, review legacy
+  users and change both the username and email of any account that
+  conflicts with a Demo Mode sign-in, or use a fresh database. Cleanup
+  preserves these users, so a collision can still block reset with HTTP 409.
   Each sample account is linked through its person's `userId` — the staff have a person record in IT, named as their account
   is in the deployment's language — because the records they answer for
   name the account. 孙强 and 周宇 (Daniel and Ryan) have a laptop each, 吴静 (Emily) a laptop, a

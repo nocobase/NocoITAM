@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { authenticationToken } from '@nocobase/app-plugin-authentication';
@@ -167,6 +168,13 @@ async function main(): Promise<void> {
   // task runner takes the application's plan (paths, contributions and
   // container), the way `pnpm db:apply` assembles it.
   const app = createApp(runtime);
+  await resetData(app, demo);
+}
+
+export async function resetData(
+  app: ReturnType<typeof createApp>,
+  demo: boolean,
+) {
   const config = app.config.get<AppDatabaseConfig>('database');
   if (!config) return fail('No database is configured.');
   const database = createAppDatabaseManager(config, app.paths);
@@ -300,6 +308,12 @@ async function main(): Promise<void> {
     container.instance(authorizationToken, {
       middleware: () => pass,
       guard: () => pass,
+      // With retained users, otherUser looks for an approver before
+      // falling back to any colleague. This container has no roles.
+      permissionSets: {
+        list: async () => [],
+        listAssignments: async () => [],
+      },
       for: () => ({
         identity: { principal: { type: 'user', id: actor.id }, subjects: [] },
         authorize: async () => ({ effect: 'allow', reasons: [] }),
@@ -327,4 +341,4 @@ async function main(): Promise<void> {
   }
 }
 
-await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
