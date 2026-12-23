@@ -403,8 +403,13 @@ async function runReport(
       const purchaseSpend = purchases
         .filter((row) => inPeriod(row.purchaseDate, scope))
         .reduce((sum, row) => sum + num(row.price), 0);
-      const repairSpend = await from('repairs')
-        .where(within('devices', 'deviceId'))
+      // Repairs require a device and block its deletion. Only a restricted
+      // reader needs the device ID subquery to narrow the repair total.
+      let repairs = from('repairs');
+      if (conditions.scope !== true || !device()) {
+        repairs = repairs.where(within('devices', 'deviceId'));
+      }
+      const repairSpend = await repairs
         .select((eb) => [eb.fn.sum('cost').as('total')])
         .where('actualReturnAt', '>=', scope.from)
         .where('actualReturnAt', '<=', scope.to)

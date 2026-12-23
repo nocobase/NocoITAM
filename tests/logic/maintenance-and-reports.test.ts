@@ -1264,7 +1264,7 @@ describe('maintenance, reminders, workbench and reports', () => {
     await app.db.database
       .query()
       .updateTable('repairs')
-      .set({ cost: 731 })
+      .set({ cost: 731, actualReturnAt: today() })
       .where('id', '=', repair.id)
       .execute();
     const report = async (
@@ -1306,6 +1306,15 @@ describe('maintenance, reminders, workbench and reports', () => {
       );
       expect(JSON.stringify(await report(name, 'masked'))).not.toContain(
         'Restricted laptop',
+      );
+    }
+    expect((await report('overview', 'manager')).totals.repairSpend).toBe(731);
+    for (const role of ['outsideAssets', 'outsideRelated'] as const) {
+      expect((await report('overview', role)).totals.repairSpend).toBe(0);
+    }
+    for (const role of ['devicesOnly', 'hiddenRepairCost'] as const) {
+      expect((await report('overview', role)).totals).not.toHaveProperty(
+        'repairSpend',
       );
     }
     expect((await report('repairs', 'hiddenRepairCost')).totals).toEqual({
