@@ -17,7 +17,7 @@ export function readableFields(
   );
 }
 
-/** Resolve a page's references together. A deleted source has no visible details. */
+/** Resolve a page's references together. Only unrestricted scopes can cover deleted sources. */
 export async function relatedFields(
   database: DatabaseManager,
   read: ReadDecision,
@@ -29,6 +29,10 @@ export async function relatedFields(
   const conditions = await read(collection);
   if (!conditions) return visible;
   const fields = readableFields(collection, conditions);
+  if (conditions.scope === true) {
+    for (const id of ids) visible.set(id, fields);
+    return visible;
+  }
   const rows = await database
     .query()
     .selectFrom(collection)

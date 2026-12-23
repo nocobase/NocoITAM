@@ -301,16 +301,38 @@ export function createApprovalService(
 
   const service: ApprovalService = {
     async list(options, conditions, read) {
+      // Membership, counts and ordering must not disclose an amount that
+      // the per-row projection below could hide for either kind of subject.
+      const parents = ['purchaseOrders', 'disposals'];
+      const grants = new Map(
+        await Promise.all(
+          parents.map(async (name) => [name, await read(name)] as const),
+        ),
+      );
+      const queryAmount = parents.every((name) => {
+        const grant = grants.get(name);
+        return (
+          grant?.scope === true &&
+          readableFields(name, grant).has(totalField(name)!)
+        );
+      });
       const page = await listCollection(
         database,
-        definition,
+        queryAmount
+          ? definition
+          : { ...definition, sensitiveFields: ['amount'] },
         options,
         conditions,
         {
           jsonFields: JSON_FIELDS,
         },
       );
-      return { ...page, data: await visibleRows(page.data, conditions, read) };
+      return {
+        ...page,
+        data: await visibleRows(page.data, conditions, async (name) =>
+          grants.get(name),
+        ),
+      };
     },
 
     async visibleForSubject(parent, conditions, subjectType, subjectId) {

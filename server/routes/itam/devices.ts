@@ -292,6 +292,7 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
             await history.timeline(subject, {
               ...context.req.valid('query'),
               fields: readableFields(subject.subjectType, conditions),
+              allFields: conditions.fieldAccess?.output === '*',
               read: (name) => maybeDecide(context, name, 'read'),
             }),
           );

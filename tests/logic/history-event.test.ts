@@ -32,6 +32,8 @@ it('translates counted events in both languages without rewriting comments', asy
       runtime.getFixedT('test'),
       'deviceStatus',
     );
+  expect(describe('statusChange', '', null)).toBe('');
+  expect(describe('statusChange', '', { reason: 'note' })).toBe('');
   // The type label already says 席位增加: the summary is the count alone.
   expect(describe('seatsAdded', 'Seats added: 1', { quantity: 1 })).toBe('1');
   // Received on an order, it names the order (2026-10-28).

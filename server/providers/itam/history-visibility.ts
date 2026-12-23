@@ -10,8 +10,77 @@ import {
 
 export interface HistoryAccess {
   fields: ReadonlySet<string>;
+  allFields?: boolean;
   read: ReadDecision;
 }
+
+// Fields copied under different names by the event writers. A summary may
+// predate its structured payload, so check the field even if its key is gone.
+type Aliases = Record<string, readonly string[]>;
+const assignment = {
+  assigneeId: [
+    'targetId',
+    'targetLabel',
+    'previousTargetId',
+    'previousTargetLabel',
+  ],
+  assigneeType: ['targetType', 'previousTargetType'],
+};
+const reservation = {
+  reservedForId: ['targetLabel'],
+  reservedUntil: ['expired'],
+};
+const totals = {
+  expectedCount: ['expected'],
+  countedCount: ['counted'],
+  differenceCount: ['differences'],
+};
+const seats = { seatCount: ['quantity'] };
+const incoming = { totalQuantity: ['quantity'] };
+const outgoing = { usedQuantity: ['quantity'] };
+const aliases: Record<string, Record<string, Aliases>> = {
+  devices: {
+    assign: assignment,
+    transfer: assignment,
+    loan: { ...assignment, expectedReturnDate: ['expectedReturnDate'] },
+    return: { ...assignment, status: ['nextStatus', 'condition'] },
+    reserve: reservation,
+    unreserve: reservation,
+  },
+  entitlements: {
+    created: seats,
+    seatsAdded: seats,
+    seatsRemoved: seats,
+    renewalAdvanced: { expiryDate: ['from', 'to'] },
+  },
+  purchaseOrders: { statusChange: { cancelReason: ['reason'] } },
+  disposals: {
+    devicesChanged: { deviceCount: ['deviceIds', 'count'] },
+    disposalExecuted: { deviceCount: ['count'] },
+  },
+  auditTasks: {
+    statusChange: { ...totals, cancelReason: ['reason'] },
+    counted: { ...totals, countedCount: ['counted', 'count'] },
+    resolved: { ...totals, differenceCount: ['differences', 'count'] },
+  },
+  stockItems: {
+    created: incoming,
+    stockIn: incoming,
+    stockedIn: incoming,
+    adjust: incoming,
+    issue: outgoing,
+    consume: outgoing,
+    install: outgoing,
+    uninstall: outgoing,
+    return: outgoing,
+  },
+  people: {
+    accountDisabledOnLeaving: { userId: ['targetLabel'] },
+    accountRestoredOnReturning: { userId: ['targetLabel'] },
+    left: { leaveDate: ['automatic'] },
+  },
+  departments: { onboardingKitChanged: { positions: ['position'] } },
+};
 
 function reference(row: HistoryEventRecord | ChangeLogRecord) {
   if ('payload' in row) {
@@ -77,7 +146,7 @@ export async function projectHistory(
   const own = findItamCollection(collection)?.fields ?? [];
   const hiddenSource = { sourceId: null, sourceType: null };
   const visibleChanges = changes
-    .filter((row) => !row.field || fields.has(row.field))
+    .filter((row) => access.allFields || !row.field || fields.has(row.field))
     .map((row) => {
       const ref = reference(row);
       return ref && !sources.get(ref.collection)?.get(ref.id)?.has('id')
@@ -116,7 +185,19 @@ export async function projectHistory(
         )
           omit(key);
       }
-      if (own.includes('status') && !fields.has('status')) {
+      const rules = aliases[collection]?.[event.type];
+      for (const [field, keys] of Object.entries(rules ?? {})) {
+        if (fields.has(field)) continue;
+        summary = '';
+        for (const key of keys) omit(key);
+      }
+      if (collection === 'stockItems' && !fields.has('kind')) omit('stockKind');
+      if (
+        own.includes('status') &&
+        !fields.has('status') &&
+        (event.type === 'statusChange' || event.type === 'created')
+      ) {
+        summary = '';
         omit('from');
         omit('to');
       }
@@ -126,7 +207,10 @@ export async function projectHistory(
         omit('disposalId');
       }
       if (source === 'repairs') {
-        if (!sourceFields.has('result')) omit('disposition');
+        if (!sourceFields.has('result')) {
+          omit('disposition');
+          if (event.type === 'repairCompleted' || related) summary = '';
+        }
         if (
           event.type === 'repairCreated' &&
           (!sourceFields.has('faultDescription') || !sourceFields.has('method'))

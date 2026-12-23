@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { historyServiceToken } from '../../server/providers/index.js';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
@@ -33,6 +34,7 @@ const post = (session: TestSession, path: string, body: unknown) =>
 async function signInReader(
   testApp: TestApp,
   collections: Record<string, string[]>,
+  ownOnly: string[] = [],
 ) {
   const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
   const key = 'list-reader-' + randomUUID();
@@ -48,7 +50,9 @@ async function signInReader(
             policy: {
               type: 'database',
               fields,
-              recordAccess: ['allRecords'],
+              recordAccess: [
+                ownOnly.includes(name) ? 'recordsICreated' : 'allRecords',
+              ],
             },
           },
         ],
@@ -298,4 +302,197 @@ test('search groups and order views keep their scope when kind, status and ID ar
     total: 1,
     data: [{ orderNo: 'PO2' }],
   });
+});
+
+test('history and approval queries respect partial and seeded permission sets', async ({
+  app,
+  testApp,
+  connection,
+}) => {
+  const { admin, reader } = await signInReader(testApp, {
+    devices: ['id', 'status'],
+    entitlements: ['id', 'seatCount'],
+    repairs: ['id', 'method'],
+    purchaseOrders: ['id', 'status'],
+    approvals: ['id', 'subjectId', 'subjectType', 'amount', 'requestedAt'],
+    disposals: ['id', 'bookValueTotal'],
+  });
+  const asRole = async (key: string) => {
+    const email = randomUUID() + '@example.test';
+    const password = randomUUID();
+    expect(
+      (
+        await post(admin, '/users', {
+          name: key,
+          email,
+          password,
+          roleScopes: { app: [key] },
+        })
+      ).status,
+    ).toBe(201);
+    return signIn(testApp, { email, password });
+  };
+  const device = await post(admin, '/itam/devices', {
+    modelId: 'model-macbook-pro-14-m3',
+    locationId: 'loc-hq',
+    serialNo: randomUUID(),
+  });
+  expect(device.status).toBe(201);
+  const deviceId = (await device.json()).data.id as string;
+  const repair = await post(admin, '/itam/repairs', {
+    deviceId,
+    method: 'internal',
+    faultDescription: 'Private screen issue',
+    faultCategory: 'screen',
+    expectedReturnAt: '2030-01-01',
+  });
+  expect(repair.status).toBe(201);
+  const repairId = (await repair.json()).data.id as string;
+  const deleted = await admin.fetch('/itam/repairs/' + repairId, {
+    method: 'DELETE',
+    headers: { origin: 'http://localhost', 'Idempotency-Key': randomUUID() },
+  });
+  expect(deleted.status).toBe(200);
+  const history = app.container.resolve(historyServiceToken);
+  const subject = { subjectId: deviceId, subjectType: 'devices' };
+  await history.log({
+    ...subject,
+    action: 'update',
+    field: 'requiresSignature',
+    oldValue: true,
+    newValue: false,
+  });
+  await history.record({
+    ...subject,
+    type: 'assign',
+    summary: 'Assigned to private holder',
+    payload: {
+      targetId: 'private-id',
+      targetLabel: 'private holder',
+      targetType: 'person',
+    },
+  });
+  await history.record({
+    ...subject,
+    type: 'reserve',
+    summary: 'Reserved for private holder',
+    payload: { reservedForId: 'private-id', targetLabel: 'private holder' },
+  });
+  const { reader: scoped } = await signInReader(
+    testApp,
+    {
+      devices: ['id', 'status'],
+      repairs: ['id', 'method', 'faultDescription'],
+      purchaseOrders: ['id', 'estimatedTotal'],
+      disposals: ['id', 'bookValueTotal'],
+      approvals: ['id', 'subjectId', 'subjectType', 'amount', 'requestedAt'],
+    },
+    ['repairs', 'purchaseOrders'],
+  );
+  await connection.query
+    .insertInto('entitlements')
+    .values({
+      id: 'renewed',
+      name: 'Subscription',
+      kind: 'subscription',
+      currency: 'USD',
+      softwareProductId: 'sp-figma',
+      complianceStatus: 'idle',
+      ownerId: admin.user.id,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .execute();
+  await history.record({
+    subjectType: 'entitlements',
+    subjectId: 'renewed',
+    type: 'renewalAdvanced',
+    summary: 'Renewal date 2031-11-01 → 2032-11-01',
+    payload: { from: '2031-11-01', to: '2032-11-01' },
+  });
+  const orders = [
+    { id: 'first', amount: 29600 },
+    { id: 'second', amount: 500 },
+  ];
+  for (const { id, amount } of orders) {
+    await connection.query
+      .insertInto('purchaseOrders')
+      .values({
+        id,
+        orderNo: id,
+        estimatedTotal: amount,
+        ownerId: admin.user.id,
+        reason: 'other',
+        status: 'draft',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .execute();
+    await connection.query
+      .insertInto('approvals')
+      .values({
+        id,
+        subjectId: id,
+        subjectType: 'purchaseOrder',
+        amount,
+        title: id,
+        requestedAt: new Date(id === 'first' ? '2026-01-01' : '2026-02-01'),
+        requestedById: admin.user.id,
+        status: 'pending',
+        approverIds: [reader.user.id],
+      })
+      .execute();
+  }
+  await history.record({
+    subjectType: 'purchaseOrders',
+    subjectId: 'first',
+    type: 'statusChange',
+    summary: 'Cancelled: private reason',
+    payload: { from: 'draft', to: 'cancelled', reason: 'private reason' },
+  });
+  for (const session of [
+    reader,
+    scoped,
+    await asRole('itam-it-support'),
+    await asRole('itam-asset-manager'),
+  ]) {
+    const full = session !== reader && session !== scoped;
+    const get = async (path: string) => {
+      const response = await session.fetch('/itam/' + path);
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const lines = await get('devices/' + deviceId + '/history');
+    const text = JSON.stringify(lines);
+    for (const value of [
+      'private-id',
+      'private holder',
+      'requiresSignature',
+      'Private screen issue',
+    ])
+      expect(text.includes(value)).toBe(full);
+    expect(text.includes('"method":"internal"')).toBe(session !== scoped);
+    if (session !== scoped) {
+      const cancelled = await get('purchase-orders/first/history');
+      expect(JSON.stringify(cancelled).includes('private reason')).toBe(full);
+      const renewal = JSON.stringify(await get('entitlements/renewed/history'));
+      expect(renewal).toContain('renewalAdvanced');
+      expect(renewal.includes('2031-11-01')).toBe(full);
+      expect(renewal.includes('2032-11-01')).toBe(full);
+    }
+    const list = async (query = '') => get('approvals?' + query);
+    const baseline = await list();
+    expect(baseline.total).toBe(2);
+    expect('amount' in baseline.data[0]).toBe(full);
+    const filtered = await list('filter[amount:gte]=29600');
+    const sorted = await list('sort=amount&order=asc');
+    if (full) {
+      expect(filtered.total).toBe(1);
+      expect(sorted.data[0].id).toBe('second');
+    } else {
+      expect(filtered).toEqual(baseline);
+      expect(await list('filter[amount:gte]=29601')).toEqual(baseline);
+      expect(sorted).toEqual(baseline);
+    }
+  }
 });

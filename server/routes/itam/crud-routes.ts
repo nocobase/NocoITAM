@@ -274,6 +274,7 @@ export function createCrudRoutes(
           await options.history.timeline(subject, {
             ...context.req.valid('query'),
             fields: readableFields(subject.subjectType, conditions),
+            allFields: conditions.fieldAccess?.output === '*',
             read: (name) => maybeDecide(context, name, 'read'),
           }),
         );
