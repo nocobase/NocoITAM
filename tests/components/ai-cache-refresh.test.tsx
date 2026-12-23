@@ -95,6 +95,7 @@ it('refreshes the workbench, the approvals and the order after a review is decid
       comment: '',
     });
   });
-  for (const key of stale)
-    expect(client.getQueryState(key)?.isInvalidated, key.join('/')).toBe(true);
+  expect(
+    stale.filter((key) => !client.getQueryState(key)?.isInvalidated),
+  ).toEqual([]);
 });

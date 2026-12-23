@@ -72,7 +72,7 @@ test('the permission check names the fields an update may carry', async ({
     expiryDate: '2030-01-01',
   });
   const body = await created.json();
-  expect(created.status, JSON.stringify(body)).toBe(201);
+  expect(created.status).toBe(201);
   const { id } = body.data;
 
   const account = async (update?: string[]) => {

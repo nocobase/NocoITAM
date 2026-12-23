@@ -90,6 +90,22 @@ ITAM's own pages load data with the hooks in `client/lib/itam/api.ts` rather tha
   such a field is finished by hand: it shows 保存 / 取消 like a multiselect,
   because a control built from several parts is only an answer once every
   part is given, and saving on the first choice would write half of one.
+  A create form shows the system currency until another is chosen, and
+  sends the currency only when one is (2026-12-23).
+- A record page is keyed by its record's id (`domain-detail.tsx`,
+  `device-detail.tsx`), and a dialog's opener clears what the last one held:
+  the router keeps components from one record to the next, and a product key
+  once showed on another entitlement that way (2026-12-23). What a create
+  form filled in by itself goes in `derive`'s `memory`, never in a module
+  variable, which outlives the form.
+- A dialog with a reference picker or a dropped file passes `values` to
+  `ConfirmDialog`: neither is a native field, so without it "Discard
+  changes?" misses them. With `values`, only they count, so name every
+  input (2026-12-23).
+- An editor shows only where the role may write every field it saves
+  (`useCanWriteFields`, 2026-12-23): `settings/permissions` names them in
+  `meta.updateFields` when asked about `update`, and an update naming one
+  field too many is refused whole.
 - `ConfirmDialog` caps itself at `max-h-[90svh] overflow-y-auto`, the height
   `record-form-dialog.tsx` uses: a dialog that asks for more than a sentence
   (the disposal's create form) otherwise runs off a short window and hides
