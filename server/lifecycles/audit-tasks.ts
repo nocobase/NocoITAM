@@ -8,6 +8,7 @@ import {
 
 import { LIFECYCLE_DEFINITION_FIELD } from './definition-field.js';
 
+import { itamMessages } from '../providers/itam/notification-messages.js';
 import type { ItamNotifier } from '../providers/itam/notifier.js';
 
 /**
@@ -77,14 +78,10 @@ const notifyExecutors = defineEffect<AuditTaskTypes>({
       key: idempotencyKey,
       to: people(input, 'executorIds'),
       actorId: text(input.startedById),
-      title: {
-        key: 'notifications.auditStarted',
-        params: { name: text(record.name) },
-      },
-      body: {
-        key: 'notifications.auditStartedBody',
-        params: { date: text(record.plannedEnd) },
-      },
+      ...itamMessages.auditStarted({
+        name: text(record.name),
+        date: text(record.plannedEnd),
+      }),
       url: `/audits/${text(record.id)}`,
       source: { type: 'auditTask', referenceId: text(record.id) },
     });

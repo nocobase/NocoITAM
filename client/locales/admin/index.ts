@@ -113,6 +113,9 @@ export const adminWording = {
       devices: ['Devices', '设备'],
       people: ['People', '人员'],
       comments: ['Comments', '评论'],
+      purchases: ['Purchases', '采购'],
+      disposals: ['Disposals', '报废'],
+      audits: ['Audits', '盘点'],
     },
     itamLanguage: [
       "In the application's default language, whatever the recipient's interface language; a comment's own words appear as written.",
@@ -192,6 +195,77 @@ export const adminWording = {
             "The comment, shortened, in its author's own words.",
             '评论内容（截短），保留评论人的原话。',
           ],
+        },
+      },
+      approvalRequested: {
+        trigger: ['A request is submitted for approval.', '单据提交审批。'],
+        recipients: [
+          'The approver the submitter chose.',
+          '提交时选择的审批人。',
+        ],
+        rule: ['Once per submission.', '每次提交通知一次。'],
+        variables: {
+          title: [
+            "The request's number and description.",
+            '单据的编号和说明。',
+          ],
+        },
+      },
+      approvalApproved: {
+        trigger: ['The approver approves the request.', '审批人通过了单据。'],
+        recipients: [
+          "The request's owner, unless they decided it themselves.",
+          '单据负责人；由本人审批的不通知。',
+        ],
+        rule: ['Once per decision.', '每次审批通知一次。'],
+        variables: {
+          title: [
+            "The request's number and description.",
+            '单据的编号和说明。',
+          ],
+          comment: [
+            "The approver's comment, in their own words.",
+            '审批意见，保留审批人的原话。',
+          ],
+        },
+      },
+      approvalRejected: {
+        trigger: ['The approver rejects the request.', '审批人驳回了单据。'],
+        recipients: [
+          "The request's owner, unless they decided it themselves.",
+          '单据负责人；由本人审批的不通知。',
+        ],
+        rule: ['Once per decision.', '每次审批通知一次。'],
+        variables: {
+          title: [
+            "The request's number and description.",
+            '单据的编号和说明。',
+          ],
+          comment: [
+            "The approver's comment, in their own words.",
+            '审批意见，保留审批人的原话。',
+          ],
+        },
+      },
+      purchaseRequested: {
+        name: ['Purchase order awaiting approval', '采购待审批'],
+      },
+      purchaseApproved: { name: ['Purchase order approved', '采购已通过'] },
+      purchaseRejected: { name: ['Purchase order rejected', '采购已驳回'] },
+      disposalRequested: { name: ['Disposal awaiting approval', '报废待审批'] },
+      disposalApproved: { name: ['Disposal approved', '报废已通过'] },
+      disposalRejected: { name: ['Disposal rejected', '报废已驳回'] },
+      auditStarted: {
+        name: ['Audit started', '盘点开始'],
+        trigger: ['An audit is started.', '盘点开始。'],
+        recipients: [
+          'The people counting, except whoever started it.',
+          '盘点执行人；开始盘点的人除外。',
+        ],
+        rule: ['Once per audit and person.', '同一盘点，每人只通知一次。'],
+        variables: {
+          name: ["The audit's name.", '盘点名称。'],
+          date: ['The planned end date.', '计划结束日期。'],
         },
       },
     },

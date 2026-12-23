@@ -26,6 +26,7 @@ import {
   type ApproverRangeParameters,
 } from './approver-range.js';
 import type { Row } from '../providers/itam/collection-query.js';
+import { itamMessages } from '../providers/itam/notification-messages.js';
 import type { ItamNotifier } from '../providers/itam/notifier.js';
 
 /**
@@ -110,7 +111,7 @@ const notifyApprover = defineEffect<PurchaseOrderTypes>({
   async run({ record, input, services, idempotencyKey }) {
     await services.notifier.deliver({
       key: idempotencyKey,
-      ...approvalRequest(input, titleOf(record)),
+      ...approvalRequest(input, 'purchase', titleOf(record)),
       url: `/purchases/${text(record.id)}`,
       source: { type: 'purchaseOrder', referenceId: text(record.id) },
     });
@@ -127,15 +128,12 @@ const notifyDecision = defineEffect<PurchaseOrderTypes>({
       key: idempotencyKey,
       to: people(input, 'ownerId'),
       actorId: text(input.decidedById),
-      title: {
-        key:
-          to === 'approved'
-            ? 'notifications.approvalApproved'
-            : 'notifications.approvalRejected',
-        params: { title: titleOf(record) },
-      },
-      // The approver's own sentence, passed through as written.
-      body: { text: text(input.comment) },
+      ...itamMessages.approvalDecided({
+        subject: 'purchase',
+        outcome: to === 'approved' ? 'approved' : 'rejected',
+        title: titleOf(record),
+        comment: text(input.comment),
+      }),
       url: `/purchases/${text(record.id)}`,
       source: { type: 'purchaseOrder', referenceId: text(record.id) },
     });

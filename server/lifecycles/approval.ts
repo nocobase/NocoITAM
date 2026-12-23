@@ -4,6 +4,7 @@ import type {
   LifecycleRecord,
 } from '@nocobase/lifecycle';
 import type { Row } from '../providers/itam/collection-query.js';
+import { itamMessages } from '../providers/itam/notification-messages.js';
 
 interface ApprovalContext {
   readonly actor: { readonly id: string };
@@ -86,16 +87,16 @@ export const people = (input: JsonObject, field: string): string[] => {
   return (Array.isArray(value) ? value : [value]).map(text).filter(Boolean);
 };
 
-export function approvalRequest(input: JsonObject, title: string) {
+export function approvalRequest(
+  input: JsonObject,
+  subject: 'purchase' | 'disposal',
+  title: string,
+) {
   return {
     to: people(input, 'approverIds'),
     actorId: text(input.requestedById),
-    title: {
-      key: 'notifications.approvalRequested',
-      params: { title },
-    },
-    body: { key: 'notifications.approvalBody', params: {} },
-  } as const;
+    ...itamMessages.approvalRequested({ subject, title }),
+  };
 }
 
 // The caller supplies its own ownership verdict and decision notification.

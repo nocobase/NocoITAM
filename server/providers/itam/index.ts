@@ -15,6 +15,7 @@ import type { Application } from '@nocobase/app-server/application';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import {
   describeNotificationTemplateChannel,
+  NotificationIdempotencyConflictError,
   notificationServiceToken,
   notificationTemplateRegistryToken,
   type NotificationConfigInput,
@@ -497,7 +498,16 @@ export default class ItamProvider extends ServiceProvider<Application> {
         async (input) => {
           if (isDemoMode(container) || !container.has(notificationServiceToken))
             return;
-          await container.resolve(notificationServiceToken).send(input);
+          try {
+            await container.resolve(notificationServiceToken).send(input);
+          } catch (error) {
+            // The key says this person was already told, though the plugin
+            // compares the whole request: a send made before sends named
+            // their template (2026-12-23) differs from today's, and the
+            // nightly checks repeat it while a loan stays overdue.
+            if (!(error instanceof NotificationIdempotencyConflictError))
+              throw error;
+          }
         },
         (message, error) => {
           if (container.has(loggingToken))

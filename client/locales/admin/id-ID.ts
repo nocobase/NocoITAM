@@ -89,6 +89,9 @@ const adminIdID: AdminResource = {
       devices: 'Perangkat',
       people: 'Orang',
       comments: 'Komentar',
+      purchases: 'Pembelian',
+      disposals: 'Penghapusan',
+      audits: 'Stock opname',
     },
     itamLanguage:
       'Dalam bahasa bawaan aplikasi, apa pun bahasa antarmuka penerima; teks komentar ditampilkan sebagaimana ditulis.',
@@ -138,6 +141,48 @@ const adminIdID: AdminResource = {
           actor: 'Penulis komentar.',
           title: 'Catatan yang dikomentari.',
           text: 'Komentar, dipersingkat, dengan kata-kata penulisnya sendiri.',
+        },
+      },
+      approvalRequested: {
+        trigger: 'Sebuah permintaan diajukan untuk disetujui.',
+        recipients: 'Penyetuju yang dipilih saat pengajuan.',
+        rule: 'Sekali per pengajuan.',
+        variables: { title: 'Nomor dan deskripsi permintaan.' },
+      },
+      approvalApproved: {
+        trigger: 'Penyetuju menyetujui permintaan.',
+        recipients:
+          'Penanggung jawab permintaan, kecuali jika ia sendiri yang memutuskan.',
+        rule: 'Sekali per keputusan.',
+        variables: {
+          title: 'Nomor dan deskripsi permintaan.',
+          comment: 'Komentar penyetuju sebagaimana ditulis.',
+        },
+      },
+      approvalRejected: {
+        trigger: 'Penyetuju menolak permintaan.',
+        recipients:
+          'Penanggung jawab permintaan, kecuali jika ia sendiri yang memutuskan.',
+        rule: 'Sekali per keputusan.',
+        variables: {
+          title: 'Nomor dan deskripsi permintaan.',
+          comment: 'Komentar penyetuju sebagaimana ditulis.',
+        },
+      },
+      purchaseRequested: { name: 'Pesanan pembelian menunggu persetujuan' },
+      purchaseApproved: { name: 'Pesanan pembelian disetujui' },
+      purchaseRejected: { name: 'Pesanan pembelian ditolak' },
+      disposalRequested: { name: 'Penghapusan menunggu persetujuan' },
+      disposalApproved: { name: 'Penghapusan disetujui' },
+      disposalRejected: { name: 'Penghapusan ditolak' },
+      auditStarted: {
+        name: 'Stock opname dimulai',
+        trigger: 'Stock opname dimulai.',
+        recipients: 'Orang yang menghitung, kecuali yang memulainya.',
+        rule: 'Sekali per stock opname dan orang.',
+        variables: {
+          name: 'Nama stock opname.',
+          date: 'Tanggal selesai yang direncanakan.',
         },
       },
     },

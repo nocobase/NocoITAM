@@ -95,6 +95,9 @@ const adminPtBR: AdminResource = {
       devices: 'Dispositivos',
       people: 'Pessoas',
       comments: 'Comentários',
+      purchases: 'Compras',
+      disposals: 'Baixas',
+      audits: 'Inventários',
     },
     itamLanguage:
       'No idioma padrão do aplicativo, qualquer que seja o idioma da interface do destinatário; o texto de um comentário aparece como foi escrito.',
@@ -143,6 +146,48 @@ const adminPtBR: AdminResource = {
           actor: 'O autor do comentário.',
           title: 'O registro comentado.',
           text: 'O comentário, resumido, nas palavras do próprio autor.',
+        },
+      },
+      approvalRequested: {
+        trigger: 'Uma solicitação é enviada para aprovação.',
+        recipients: 'O aprovador escolhido no envio.',
+        rule: 'Uma vez por envio.',
+        variables: { title: 'O número e a descrição da solicitação.' },
+      },
+      approvalApproved: {
+        trigger: 'O aprovador aprova a solicitação.',
+        recipients:
+          'O responsável pela solicitação, exceto se ele mesmo decidiu.',
+        rule: 'Uma vez por decisão.',
+        variables: {
+          title: 'O número e a descrição da solicitação.',
+          comment: 'O comentário do aprovador, como foi escrito.',
+        },
+      },
+      approvalRejected: {
+        trigger: 'O aprovador rejeita a solicitação.',
+        recipients:
+          'O responsável pela solicitação, exceto se ele mesmo decidiu.',
+        rule: 'Uma vez por decisão.',
+        variables: {
+          title: 'O número e a descrição da solicitação.',
+          comment: 'O comentário do aprovador, como foi escrito.',
+        },
+      },
+      purchaseRequested: { name: 'Pedido de compra aguardando aprovação' },
+      purchaseApproved: { name: 'Pedido de compra aprovado' },
+      purchaseRejected: { name: 'Pedido de compra rejeitado' },
+      disposalRequested: { name: 'Baixa aguardando aprovação' },
+      disposalApproved: { name: 'Baixa aprovada' },
+      disposalRejected: { name: 'Baixa rejeitada' },
+      auditStarted: {
+        name: 'Inventário iniciado',
+        trigger: 'Um inventário é iniciado.',
+        recipients: 'As pessoas que fazem a contagem, exceto quem o iniciou.',
+        rule: 'Uma vez por inventário e pessoa.',
+        variables: {
+          name: 'O nome do inventário.',
+          date: 'A data de término prevista.',
         },
       },
     },

@@ -89,6 +89,9 @@ const adminDeDE: AdminResource = {
       devices: 'Geräte',
       people: 'Personen',
       comments: 'Kommentare',
+      purchases: 'Einkäufe',
+      disposals: 'Aussonderungen',
+      audits: 'Inventuren',
     },
     itamLanguage:
       'In der Standardsprache der Anwendung, unabhängig von der Oberflächensprache des Empfängers; der Text eines Kommentars erscheint so, wie er geschrieben wurde.',
@@ -139,6 +142,49 @@ const adminDeDE: AdminResource = {
           actor: 'Der Verfasser des Kommentars.',
           title: 'Der kommentierte Datensatz.',
           text: 'Der Kommentar, gekürzt, in den eigenen Worten des Verfassers.',
+        },
+      },
+      approvalRequested: {
+        trigger: 'Eine Anfrage wird zur Freigabe eingereicht.',
+        recipients: 'Die beim Einreichen gewählte freigebende Person.',
+        rule: 'Einmal pro Einreichung.',
+        variables: { title: 'Nummer und Beschreibung der Anfrage.' },
+      },
+      approvalApproved: {
+        trigger: 'Die freigebende Person gibt die Anfrage frei.',
+        recipients:
+          'Der Verantwortliche der Anfrage, sofern er nicht selbst entschieden hat.',
+        rule: 'Einmal pro Entscheidung.',
+        variables: {
+          title: 'Nummer und Beschreibung der Anfrage.',
+          comment: 'Der Kommentar der freigebenden Person im Wortlaut.',
+        },
+      },
+      approvalRejected: {
+        trigger: 'Die freigebende Person lehnt die Anfrage ab.',
+        recipients:
+          'Der Verantwortliche der Anfrage, sofern er nicht selbst entschieden hat.',
+        rule: 'Einmal pro Entscheidung.',
+        variables: {
+          title: 'Nummer und Beschreibung der Anfrage.',
+          comment: 'Der Kommentar der freigebenden Person im Wortlaut.',
+        },
+      },
+      purchaseRequested: { name: 'Bestellung wartet auf Freigabe' },
+      purchaseApproved: { name: 'Bestellung freigegeben' },
+      purchaseRejected: { name: 'Bestellung abgelehnt' },
+      disposalRequested: { name: 'Aussonderung wartet auf Freigabe' },
+      disposalApproved: { name: 'Aussonderung freigegeben' },
+      disposalRejected: { name: 'Aussonderung abgelehnt' },
+      auditStarted: {
+        name: 'Inventur gestartet',
+        trigger: 'Eine Inventur wird gestartet.',
+        recipients:
+          'Die zählenden Personen, außer derjenigen, die sie gestartet hat.',
+        rule: 'Einmal pro Inventur und Person.',
+        variables: {
+          name: 'Der Name der Inventur.',
+          date: 'Das geplante Enddatum.',
         },
       },
     },

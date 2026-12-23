@@ -89,6 +89,9 @@ const adminEsES: AdminResource = {
       devices: 'Dispositivos',
       people: 'Personas',
       comments: 'Comentarios',
+      purchases: 'Compras',
+      disposals: 'Bajas',
+      audits: 'Inventarios',
     },
     itamLanguage:
       'En el idioma predeterminado de la aplicación, sea cual sea el idioma de la interfaz del destinatario; el texto de un comentario aparece tal como se escribió.',
@@ -137,6 +140,49 @@ const adminEsES: AdminResource = {
           actor: 'El autor del comentario.',
           title: 'El registro comentado.',
           text: 'El comentario, abreviado, con las palabras de su autor.',
+        },
+      },
+      approvalRequested: {
+        trigger: 'Se envía una solicitud para su aprobación.',
+        recipients: 'El aprobador elegido al enviarla.',
+        rule: 'Una vez por envío.',
+        variables: { title: 'El número y la descripción de la solicitud.' },
+      },
+      approvalApproved: {
+        trigger: 'El aprobador aprueba la solicitud.',
+        recipients:
+          'El responsable de la solicitud, salvo que la haya decidido él mismo.',
+        rule: 'Una vez por decisión.',
+        variables: {
+          title: 'El número y la descripción de la solicitud.',
+          comment: 'El comentario del aprobador, con sus propias palabras.',
+        },
+      },
+      approvalRejected: {
+        trigger: 'El aprobador rechaza la solicitud.',
+        recipients:
+          'El responsable de la solicitud, salvo que la haya decidido él mismo.',
+        rule: 'Una vez por decisión.',
+        variables: {
+          title: 'El número y la descripción de la solicitud.',
+          comment: 'El comentario del aprobador, con sus propias palabras.',
+        },
+      },
+      purchaseRequested: { name: 'Orden de compra pendiente de aprobación' },
+      purchaseApproved: { name: 'Orden de compra aprobada' },
+      purchaseRejected: { name: 'Orden de compra rechazada' },
+      disposalRequested: { name: 'Baja pendiente de aprobación' },
+      disposalApproved: { name: 'Baja aprobada' },
+      disposalRejected: { name: 'Baja rechazada' },
+      auditStarted: {
+        name: 'Inventario iniciado',
+        trigger: 'Se inicia un inventario.',
+        recipients:
+          'Las personas que hacen el recuento, salvo quien lo inició.',
+        rule: 'Una vez por inventario y persona.',
+        variables: {
+          name: 'El nombre del inventario.',
+          date: 'La fecha de fin prevista.',
         },
       },
     },

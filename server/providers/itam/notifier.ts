@@ -3,6 +3,8 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 
+import type { ItamNotificationKind } from './notification-messages.js';
+
 /**
  * In-app notifications for the events ITAM tells people about. The
  * notification plugin does the delivery; this wrapper applies the design
@@ -29,6 +31,8 @@ export type TranslatableText =
   | { readonly text: string };
 
 export interface NotificationInput {
+  /** The template it is sent as (`notification-messages.ts`). */
+  readonly kind: ItamNotificationKind;
   /** Business key; the plugin deduplicates repeated sends of the same key. */
   readonly key: string;
   readonly to: readonly (string | null | undefined)[];
@@ -61,6 +65,7 @@ export const itamNotifierToken: ServiceToken<ItamNotifier> =
  * optional target the notification opens.
  */
 export type NotificationSender = (input: {
+  readonly kind: ItamNotificationKind;
   readonly idempotencyKey: string;
   readonly source?: { readonly type: string; readonly referenceId?: string };
   readonly messages: {
@@ -100,6 +105,7 @@ export function createItamNotifier(
     for (const id of recipients) {
       try {
         await send({
+          kind: input.kind,
           idempotencyKey: `itam:${input.key}:${id}:in-app`,
           source: input.source,
           messages: {

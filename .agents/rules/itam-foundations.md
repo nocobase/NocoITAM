@@ -138,7 +138,12 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   `database.transaction` would deadlock on the single SQLite connection.
 - Notifications go through `itamNotifierToken` after the transaction
   committed; it never notifies the actor, never throws, and needs the
-  `notification.channels` in-app entry in `config.yml` to deliver.
+  `notification.channels` in-app entry in `config.yml` to deliver. Every
+  message is built by `itamMessages` (`notification-messages.ts`) and carries
+  its template's id, `kind`, which the settings page counts sends by; a new
+  one also needs its entry in `notification-templates.ts` and its words in
+  every language (2026-12-23). The approvals plugin's own templates are
+  listed there too, and ITAM never sends them.
 - `pnpm` 11 prints "Already up to date" on stdout before a script runs; a
   script whose stdout another program parses must pass `--silent`.
 - CSV in and out runs on the import-export plugin, `packages/app-plugin-import-export`

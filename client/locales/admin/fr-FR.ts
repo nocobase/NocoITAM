@@ -89,6 +89,9 @@ const adminFrFR: AdminResource = {
       devices: 'Appareils',
       people: 'Personnes',
       comments: 'Commentaires',
+      purchases: 'Achats',
+      disposals: 'Mises au rebut',
+      audits: 'Inventaires',
     },
     itamLanguage:
       'Dans la langue par défaut de l’application, quelle que soit la langue d’interface du destinataire ; le texte d’un commentaire apparaît tel qu’il a été écrit.',
@@ -139,6 +142,48 @@ const adminFrFR: AdminResource = {
           actor: 'L’auteur du commentaire.',
           title: 'L’enregistrement commenté.',
           text: 'Le commentaire, abrégé, dans les mots de son auteur.',
+        },
+      },
+      approvalRequested: {
+        trigger: 'Une demande est soumise pour approbation.',
+        recipients: 'L’approbateur choisi lors de la soumission.',
+        rule: 'Une fois par soumission.',
+        variables: { title: 'Le numéro et la description de la demande.' },
+      },
+      approvalApproved: {
+        trigger: 'L’approbateur approuve la demande.',
+        recipients:
+          'Le responsable de la demande, sauf s’il a décidé lui-même.',
+        rule: 'Une fois par décision.',
+        variables: {
+          title: 'Le numéro et la description de la demande.',
+          comment: 'Le commentaire de l’approbateur, tel qu’il l’a écrit.',
+        },
+      },
+      approvalRejected: {
+        trigger: 'L’approbateur rejette la demande.',
+        recipients:
+          'Le responsable de la demande, sauf s’il a décidé lui-même.',
+        rule: 'Une fois par décision.',
+        variables: {
+          title: 'Le numéro et la description de la demande.',
+          comment: 'Le commentaire de l’approbateur, tel qu’il l’a écrit.',
+        },
+      },
+      purchaseRequested: { name: 'Bon de commande en attente d’approbation' },
+      purchaseApproved: { name: 'Bon de commande approuvé' },
+      purchaseRejected: { name: 'Bon de commande rejeté' },
+      disposalRequested: { name: 'Mise au rebut en attente d’approbation' },
+      disposalApproved: { name: 'Mise au rebut approuvée' },
+      disposalRejected: { name: 'Mise au rebut rejetée' },
+      auditStarted: {
+        name: 'Inventaire commencé',
+        trigger: 'Un inventaire commence.',
+        recipients: 'Les personnes qui comptent, sauf celle qui l’a commencé.',
+        rule: 'Une fois par inventaire et par personne.',
+        variables: {
+          name: 'Le nom de l’inventaire.',
+          date: 'La date de fin prévue.',
         },
       },
     },

@@ -4,7 +4,11 @@ import type {
   NotificationTemplateView,
 } from '@nocobase/app-plugin-notification/server';
 
-import { itamMessages, type ItamMessage } from './notification-messages.js';
+import {
+  itamMessages,
+  type ItamMessage,
+  type ItamNotificationKind,
+} from './notification-messages.js';
 import type { TranslatableText } from './notifier.js';
 
 /**
@@ -20,8 +24,9 @@ import type { TranslatableText } from './notifier.js';
  * language, with the English here as the fallback (template 2.0.0-beta.13,
  * 2026-12-09, as NocoCRM has it); a change here is made there too.
  *
- * The approval and stocktake strings under `notifications` in the server
- * locales have no sender, so they are not listed.
+ * Purchase orders, disposals and stocktakes joined on 2026-12-23. They have
+ * categories of their own rather than the approvals plugin's Approvals, whose
+ * templates ITAM never sends (`noticeResolver` in `approval-plugin.ts`).
  */
 export interface ItamTemplateContext {
   /** Resolves a message in a language, as the notifier does in the deployment's. */
@@ -48,9 +53,12 @@ const itemKey = (id: string): string =>
     .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
 interface Scenario<Input> {
-  readonly id: string;
+  readonly id: ItamNotificationKind;
   /** The directory's group (2026-11-10): what the notification is about. */
-  readonly category: 'Devices' | 'People' | 'Comments';
+  readonly category:
+    'Devices' | 'People' | 'Comments' | 'Purchases' | 'Disposals' | 'Audits';
+  /** The item whose words, all but the name, it shares; its own by default. */
+  readonly words?: string;
   readonly name: string;
   readonly trigger: string;
   readonly recipients: string;
@@ -80,6 +88,69 @@ const scenario = <Input>({
   ...rest,
   message: (example) => build(example === 'sample' ? sample : definition),
 });
+
+const REQUEST_TITLE = {
+  name: 'title',
+  description: 'The request’s number and description.',
+};
+/** The three notifications of one kind of request: asked, approved, rejected. */
+const approvalScenarios = (
+  subject: 'purchase' | 'disposal',
+  category: 'Purchases' | 'Disposals',
+  label: string,
+  sampleTitle: string,
+): readonly ListedScenario[] => [
+  scenario({
+    id: `itam.${subject}-requested`,
+    category,
+    name: `${label} awaiting approval`,
+    words: 'approvalRequested',
+    trigger: 'A request is submitted for approval.',
+    recipients: 'The approver the submitter chose.',
+    businessRule: 'Once per submission.',
+    variables: [REQUEST_TITLE],
+    build: itamMessages.approvalRequested,
+    definition: { subject, title: '{{title}}' },
+    sample: { subject, title: sampleTitle },
+  }),
+  ...(['approved', 'rejected'] as const).map((outcome) =>
+    scenario({
+      id: `itam.${subject}-${outcome}`,
+      category,
+      name: `${label} ${outcome}`,
+      words: outcome === 'approved' ? 'approvalApproved' : 'approvalRejected',
+      trigger:
+        outcome === 'approved'
+          ? 'The approver approves the request.'
+          : 'The approver rejects the request.',
+      recipients: 'The request’s owner, unless they decided it themselves.',
+      businessRule: 'Once per decision.',
+      variables: [
+        REQUEST_TITLE,
+        {
+          name: 'comment',
+          description: 'The approver’s comment, in their own words.',
+        },
+      ],
+      build: itamMessages.approvalDecided,
+      definition: {
+        subject,
+        outcome,
+        title: '{{title}}',
+        comment: '{{comment}}',
+      },
+      sample: {
+        subject,
+        outcome,
+        title: sampleTitle,
+        comment:
+          outcome === 'approved'
+            ? 'Fine, please go ahead.'
+            : 'Please add the reason and submit it again.',
+      },
+    }),
+  ),
+];
 
 const SCENARIOS: readonly ListedScenario[] = [
   scenario({
@@ -167,6 +238,33 @@ const SCENARIOS: readonly ListedScenario[] = [
       text: 'Done, it holds a full charge now.',
     },
   }),
+  ...approvalScenarios(
+    'purchase',
+    'Purchases',
+    'Purchase order',
+    'PO-000123 Laptops for the new office',
+  ),
+  ...approvalScenarios(
+    'disposal',
+    'Disposals',
+    'Disposal',
+    'DP-000123 Worn-out monitors',
+  ),
+  scenario({
+    id: 'itam.audit-started',
+    category: 'Audits',
+    name: 'Audit started',
+    trigger: 'An audit is started.',
+    recipients: 'The people counting, except whoever started it.',
+    businessRule: 'Once per audit and person.',
+    variables: [
+      { name: 'name', description: 'The audit’s name.' },
+      { name: 'date', description: 'The planned end date.' },
+    ],
+    build: itamMessages.auditStarted,
+    definition: { name: '{{name}}', date: '{{date}}' },
+    sample: { name: 'Year-end audit', date: '2026-01-31' },
+  }),
 ];
 
 /** The directory entries; `register` each, keeping what it returns to release. */
@@ -176,7 +274,7 @@ export function itamNotificationTemplates(
   return SCENARIOS.map((item) => {
     const key = itemKey(item.id);
     const word = (field: string, english: string) =>
-      worded(`items.${key}.${field}`, english);
+      worded(`items.${item.words ?? key}.${field}`, english);
     return {
       id: item.id,
       contributor: 'NocoITAM',
@@ -185,7 +283,7 @@ export function itamNotificationTemplates(
         item.category,
       ),
       categoryKey: item.category.toLowerCase(),
-      name: word('name', item.name),
+      name: worded(`items.${key}.name`, item.name),
       trigger: word('trigger', item.trigger),
       recipients: word('recipients', item.recipients),
       businessRule: word('rule', item.businessRule),
