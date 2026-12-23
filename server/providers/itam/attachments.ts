@@ -1,4 +1,4 @@
-import type { DatabaseManager } from '@nocobase/db';
+import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
   createServiceToken,
   type ServiceToken,
@@ -24,6 +24,70 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export function isFileId(id: string): boolean {
   return UUID.test(id);
+}
+
+// The plugin stamps UTC timestamps without the trailing Z. A pending
+// upload can be used for an hour and claimed once, in the owner's transaction.
+export const uploadCutoff = () =>
+  new Date(Date.now() - 3600000).toISOString().slice(0, -1);
+
+export async function claimUploads(
+  connection: DatabaseConnection,
+  actorId: string,
+  ids: readonly string[],
+  commentId: string | null = null,
+) {
+  if (!ids.length) return;
+  if (!actorId || !ids.every(isFileId))
+    throw new ValidationError('File unavailable', 'fileIds');
+  const result = await connection.query
+    .updateTable('itamFiles')
+    // The empty value marks a consumed upload. A replay of the plugin's
+    // creation receipt can only initialize a NULL uploader.
+    .set({ pendingUploaderId: '', commentId })
+    .where('id', 'in', ids)
+    .where('pendingUploaderId', '=', actorId)
+    .where('createdAt', '>=', uploadCutoff())
+    .execute();
+  if (result.updatedCount !== ids.length)
+    throw new ValidationError('File unavailable', 'fileIds');
+}
+
+export async function requireOrderFile(
+  database: DatabaseManager,
+  fileId: string,
+  { uploader, orderId }: { uploader?: string; orderId?: string },
+) {
+  if (isFileId(fileId)) {
+    const links = await database
+      .query()
+      .selectFrom('attachmentLinks')
+      .select(['ownerType', 'ownerId'])
+      .where('fileId', '=', fileId)
+      .execute<{ ownerType: string; ownerId: string }>();
+    if (links.length) {
+      if (
+        orderId &&
+        links.every(
+          (link) =>
+            link.ownerType === 'purchaseOrders' && link.ownerId === orderId,
+        )
+      )
+        return;
+    } else if (
+      uploader &&
+      (await database
+        .query()
+        .selectFrom('itamFiles')
+        .select('id')
+        .where('id', '=', fileId)
+        .where('pendingUploaderId', '=', uploader)
+        .where('createdAt', '>=', uploadCutoff())
+        .executeTakeFirst())
+    )
+      return;
+  }
+  throw new RecordNotFoundError('itamFiles', fileId);
 }
 
 export const ATTACHMENT_OWNER_TYPES = [
@@ -135,12 +199,9 @@ export function createAttachmentService(
       const nameOf = new Map(files.map((file) => [file.id, file.filename]));
       const missing = fileIds.filter((id) => !known.has(id));
       if (missing.length > 0)
-        throw new ValidationError(
-          `Unknown files: ${missing.join(', ')}`,
-          'fileIds',
-        );
+        throw new ValidationError('File unavailable', 'fileIds');
       await database.transaction(async (connection) => {
-        for (const fileId of fileIds) {
+        for (const fileId of new Set(fileIds)) {
           const existing = await connection.query
             .selectFrom('attachmentLinks')
             .select('id')
@@ -149,6 +210,7 @@ export function createAttachmentService(
             .where('ownerId', '=', ownerId)
             .executeTakeFirst();
           if (existing) continue;
+          await claimUploads(connection, context.actorId, [fileId]);
           await connection.query
             .insertInto('attachmentLinks')
             .values({

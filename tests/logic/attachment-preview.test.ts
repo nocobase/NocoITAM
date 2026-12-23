@@ -5,9 +5,25 @@ import {
   serverFileRepositoryManagerToken,
 } from '@nocobase/app-plugin-file/server';
 
-import { attachmentLinkRoutes } from '../../server/routes/itam/attachments.js';
+import {
+  attachmentFileRoutes,
+  attachmentLinkRoutes,
+} from '../../server/routes/itam/attachments.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
 
+async function vendor(app: TestApp, id: string) {
+  await app.db.database
+    .query()
+    .insertInto('vendors')
+    .values({
+      id,
+      name: id,
+      types: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .execute();
+}
 let app: TestApp | undefined;
 afterEach(async () => {
   await app?.destroy();
@@ -28,6 +44,7 @@ it.each(['/main', ''])(
     );
     const id = '00000000-0000-4000-8000-000000000001';
     const query = app.db.database.query();
+    await vendor(app, 'ticket');
     await query
       .insertInto('itamFiles')
       .values({
@@ -47,15 +64,20 @@ it.each(['/main', ''])(
       .values({
         id: 'link',
         fileId: id,
-        ownerType: 'devices',
+        ownerType: 'vendors',
         ownerId: 'ticket',
         uploadedById: 'mia',
         createdAt: new Date(),
       })
       .execute();
+    for (const contribution of attachmentFileRoutes)
+      await app.mount(
+        contribution,
+        contribution.scope === 'api' ? '/api' : '/',
+      );
     await app.mount(attachmentLinkRoutes);
     expect(
-      (await app.request('/api/itam/attachments/devices/ticket')).status,
+      (await app.request('/api/itam/attachments/vendors/ticket')).status,
     ).toBe(401);
     expect(
       (
@@ -65,7 +87,44 @@ it.each(['/main', ''])(
         })
       ).status,
     ).toBe(403);
-    const response = await app.request('/api/itam/attachments/devices/ticket', {
+    const path = '/api/itam/attachments/vendors/ticket';
+    for (const role of ['scoped', 'hiddenFile', 'employee'] as const) {
+      const who = { role, user: 'elsewhere' };
+      for (const denied of [
+        await app.request('/uploads/itam/' + id + '.md', who),
+        await app.request('/api/itamAttachments/findOne', {
+          ...who,
+          ...json({ filter: { id } }),
+        }),
+        await app.request(path, who),
+        await app.request(path, { ...who, ...json({ fileIds: [id] }) }),
+        await app.request(path + '/document-text', {
+          ...who,
+          ...json({ fileId: id }),
+        }),
+        await app.request('/api/itam/attachments/links/link', {
+          ...who,
+          method: 'DELETE',
+        }),
+      ]) {
+        expect(denied.status).toBe(403);
+        expect(await denied.text()).not.toContain('CRM-SPEC');
+      }
+    }
+    expect(
+      (await app.request(path, { role: 'scoped', user: 'ticket' })).status,
+    ).toBe(200);
+    await vendor(app, 'other');
+    expect(
+      (
+        await app.request('/api/itam/attachments/vendors/other', {
+          role: 'manager',
+          user: 'mia',
+          ...json({ fileIds: [id] }),
+        })
+      ).status,
+    ).toBe(400);
+    const response = await app.request('/api/itam/attachments/vendors/ticket', {
       user: 'mia',
       role: 'manager',
     });
@@ -82,22 +141,24 @@ it('writes attaching and removing a file to the timeline as events', async () =>
   app = await createTestApp();
   const id = '00000000-0000-4000-8000-000000000002';
   const query = app.db.database.query();
+  await vendor(app, 'dev-1');
   await query
     .insertInto('itamFiles')
     .values({
       id,
       disk: 'local',
+      pendingUploaderId: 'mia',
       key: 'objects/quote.pdf',
       filename: 'quote.pdf',
       ext: 'pdf',
       mimeType: 'application/pdf',
       size: 10,
-      createdAt: new Date(),
+      createdAt: new Date().toISOString().slice(0, -1),
       updatedAt: new Date(),
     })
     .execute();
   await app.mount(attachmentLinkRoutes);
-  const linked = await app.request('/api/itam/attachments/devices/dev-1', {
+  const linked = await app.request('/api/itam/attachments/vendors/dev-1', {
     ...json({ fileIds: [id] }),
     user: 'mia',
     role: 'manager',
@@ -114,19 +175,30 @@ it('writes attaching and removing a file to the timeline as events', async () =>
     ).status,
   ).toBe(200);
 
+  // Removal does not turn the file back into a pending upload.
+  expect(
+    (
+      await app.request('/api/itam/attachments/vendors/dev-1', {
+        ...json({ fileIds: [id] }),
+        user: 'mia',
+        role: 'manager',
+      })
+    ).status,
+  ).toBe(400);
+
   // Attaching a file is something someone did, so it reads as an event; the
   // change log keeps field changes only.
   const changes = await query
     .selectFrom('changeLogs')
     .select(['action', 'field'])
-    .where('subjectType', '=', 'devices')
+    .where('subjectType', '=', 'vendors')
     .where('subjectId', '=', 'dev-1')
     .execute();
   expect(changes).toEqual([]);
   const events = await query
     .selectFrom('historyEvents')
     .select(['type', 'summary'])
-    .where('subjectType', '=', 'devices')
+    .where('subjectType', '=', 'vendors')
     .where('subjectId', '=', 'dev-1')
     .orderBy('createdAt', 'asc')
     .execute();
@@ -139,17 +211,19 @@ it('writes attaching and removing a file to the timeline as events', async () =>
 it("detaches a file only under update on the record's Collection", async () => {
   app = await createTestApp();
   const query = app.db.database.query();
+  await vendor(app, 'po-1');
   await query
     .insertInto('itamFiles')
     .values({
       id: '00000000-0000-4000-8000-000000000003',
+
       disk: 'local',
       key: 'objects/invoice.pdf',
       filename: 'invoice.pdf',
       ext: 'pdf',
       mimeType: 'application/pdf',
       size: 10,
-      createdAt: new Date(),
+      createdAt: new Date().toISOString().slice(0, -1),
       updatedAt: new Date(),
     })
     .execute();
@@ -158,7 +232,7 @@ it("detaches a file only under update on the record's Collection", async () => {
     .values({
       id: 'link-1',
       fileId: '00000000-0000-4000-8000-000000000003',
-      ownerType: 'purchaseOrders',
+      ownerType: 'vendors',
       ownerId: 'po-1',
       uploadedById: 'mia',
       createdAt: new Date(),

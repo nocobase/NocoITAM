@@ -194,6 +194,7 @@ describe('comments', () => {
     const stamp = new Date().toISOString().slice(0, -1);
     const file = (id: string) => ({
       id: uuidOf(id),
+      pendingUploaderId: 'mia',
       disk: 'local',
       key: id,
       filename: `${id}.pdf`,
@@ -245,6 +246,7 @@ describe('comments', () => {
       .values(
         ['one', 'two'].map((id) => ({
           id: uuidOf(id),
+          pendingUploaderId: 'mia',
           disk: 'local',
           key: id,
           filename: `${id}.pdf`,
@@ -286,6 +288,7 @@ describe('comments', () => {
       .insertInto('itamFiles')
       .values({
         id: uuidOf('three'),
+        pendingUploaderId: 'mia',
         disk: 'local',
         key: 'three',
         filename: 'three.pdf',

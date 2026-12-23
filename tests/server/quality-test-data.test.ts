@@ -874,6 +874,50 @@ test('enforces attachment grants before every file repository action', async ({
     },
   } = (await created.json()) as { data: { record: { id: string } } };
   const byId = { filter: { id } };
+  const download = (cookie: string, fileId = id) =>
+    testApp.fetch(
+      new Request(
+        origin + testApp.publicBasePath + '/uploads/itam/' + fileId + '.txt',
+        { headers: { cookie } },
+      ),
+    );
+  const write = (who: typeof manager, path: string, input: object) =>
+    who.fetch('/itam/' + path, {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+  const capture = (who: typeof manager) =>
+    write(who, 'purchase-orders/capture/document-text', { fileId: id });
+  const orderId = manifest.entities.purchaseOrders[0].id;
+  await testApp.database
+    .query()
+    .updateTable('purchaseOrders')
+    .set({ status: 'ordered' })
+    .where('id', '=', orderId)
+    .execute();
+  const receive = (who: typeof manager) =>
+    write(who, 'purchase-orders/' + orderId + '/receipt-runs', {
+      fileId: id,
+      documentName: 'note.txt',
+    });
+  const denied = async (response: Response, status = 403) => {
+    expect(response.status).toBe(status);
+    const body = await response.text();
+    expect(body).not.toContain(filename);
+    expect(body).not.toContain('evidence');
+  };
+  await denied(await download(member.cookie));
+  await denied(await download(manager.cookie));
+  await denied(await capture(manager), 404);
+  expect(await (await download(support.cookie)).text()).toBe('evidence');
+  expect(await (await capture(support)).json()).toMatchObject({
+    data: { text: 'evidence' },
+  });
+  expect(await (await receive(support)).json()).toMatchObject({
+    data: { documentText: 'evidence' },
+  });
+  await denied(await receive(manager), 404);
   const list = () => post(support.cookie, 'findMany', { filter: { filename } });
 
   for (const [cookie, status] of [
@@ -906,7 +950,43 @@ test('enforces attachment grants before every file repository action', async ({
     files('a.txt', 'b.txt'),
   );
   expect(batch.status).toBe(201);
-  expect(await batch.json()).toMatchObject({ data: { createdCount: 2 } });
+  const {
+    data: { records },
+  } = (await batch.json()) as { data: { records: { id: string }[] } };
+  expect(records).toHaveLength(2);
+  const [comment, picture] = records;
+  const device = manifest.entities.devices[0].id;
+  const commentBody = {
+    subjectType: 'devices',
+    subjectId: device,
+    body: 'note',
+    fileIds: [comment.id],
+  };
+  await denied(await write(manager, 'comments', commentBody), 400);
+  expect((await write(support, 'comments', commentBody)).status).toBe(201);
+  expect(await (await download(manager.cookie, comment.id)).text()).toBe(
+    'evidence',
+  );
+  const model = await testApp.database
+    .query()
+    .selectFrom('models')
+    .select('id')
+    .executeTakeFirstOrThrow<{ id: string }>();
+  const setPicture = (who: typeof manager) =>
+    who.fetch('/itam/master/models/' + model.id, {
+      method: 'PATCH',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageFileId: picture.id }),
+    });
+  await denied(await setPicture(manager), 400);
+  expect((await setPicture(support)).status).toBe(200);
+  expect(await (await download(manager.cookie, picture.id)).text()).toBe(
+    'evidence',
+  );
+  expect(
+    (await post(manager.cookie, 'findOne', { filter: { id: picture.id } }))
+      .status,
+  ).toBe(200);
 
   // File grants alone do not give access to an owner's attachments.
   const sets = app.container.resolve(authorizationToken).permissionSets;
@@ -914,6 +994,19 @@ test('enforces attachment grants before every file repository action', async ({
   await sets.create({
     key,
     grants: [
+      {
+        resource: { type: 'database.collection', id: 'main.models' },
+        actions: [
+          {
+            action: 'read',
+            policy: {
+              type: 'database',
+              fields: ['id', 'name'],
+              recordAccess: ['allRecords'],
+            },
+          },
+        ],
+      },
       {
         resource: { type: 'database.collection', id: 'main.attachmentLinks' },
         actions: ['read', 'delete'].map((action) => ({
@@ -932,8 +1025,17 @@ test('enforces attachment grants before every file repository action', async ({
       subject: { type: 'user', id: member.user.id },
       permissionSet: key,
     });
-    expect((await post(member.cookie, 'findOne', byId)).status).toBe(200);
-    const linked = await manager.fetch(
+    expect((await post(member.cookie, 'findOne', byId)).status).toBe(403);
+    expect(
+      (
+        await write(
+          manager,
+          'attachments/devices/' + manifest.entities.devices[0].id,
+          { fileIds: [id] },
+        )
+      ).status,
+    ).toBe(400);
+    const linked = await support.fetch(
       `/itam/attachments/devices/${manifest.entities.devices[0].id}`,
       {
         method: 'POST',
@@ -942,9 +1044,30 @@ test('enforces attachment grants before every file repository action', async ({
       },
     );
     expect(linked.status).toBe(201);
+    await denied(await download(member.cookie, comment.id));
+    await denied(await download(member.cookie, picture.id));
+    await denied(
+      await write(support, 'attachments/purchaseOrders/' + orderId, {
+        fileIds: [id],
+      }),
+      400,
+    );
+    await denied(await receive(support), 404);
+    await denied(await capture(support), 404);
+    await denied(await download(member.cookie));
+    await denied(await receive(manager), 404);
+    const path = 'attachments/devices/' + device;
+    expect(
+      await (
+        await write(manager, path + '/document-text', { fileId: id })
+      ).json(),
+    ).toMatchObject({ data: { text: 'evidence' } });
+    await denied(await write(member, path + '/document-text', { fileId: id }));
+    await denied(await member.fetch('/itam/' + path));
     expect((await post(member.cookie, 'findOne', byId)).status).toBe(403);
     expect((await post(member.cookie, 'findMany', byId)).status).toBe(403);
     expect((await post(member.cookie, 'findMany', {})).status).toBe(403);
+    expect((await download(support.cookie)).status).toBe(200);
     expect((await post(support.cookie, 'findOne', byId)).status).toBe(200);
     expect((await post(member.cookie, 'deleteOne', byId)).status).toBe(403);
     expect((await post(manager.cookie, 'deleteOne', byId)).status).toBe(200);

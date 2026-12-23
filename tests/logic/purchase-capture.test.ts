@@ -373,6 +373,7 @@ describe('AI 整理 for a new purchase order', () => {
         .insertInto('itamFiles')
         .values({
           id: uuidOf(file.id),
+          pendingUploaderId: 'mia',
           disk: 'local',
           key: `objects/${file.id}.csv`,
           filename: 'quote.csv',

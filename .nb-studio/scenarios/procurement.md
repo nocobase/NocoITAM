@@ -90,7 +90,14 @@ function: Purchase orders
   {
     "key": "procurement.document",
     "title": "A receiver extracts text from an attached order document",
-    "expected": "The extracted text belongs to the selected order's attachment."
+    "expected": "The extracted text belongs to the selected order's attachment and is visible only to an authorized reader.",
+    "permission": true
+  },
+  {
+    "key": "procurement.receive-document",
+    "title": "A receiver reads a delivery document for an order",
+    "expected": "The receiver sees text from the order’s document or their own recent upload. An inaccessible order, a hidden file field or a document from another record yields no text.",
+    "permission": true
   },
   {
     "key": "procurement.draft",

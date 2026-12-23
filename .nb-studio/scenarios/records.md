@@ -35,7 +35,8 @@ function: Record history and files
   {
     "key": "records.attach",
     "title": "A reader attaches an uploaded file to a comment",
-    "expected": "The saved comment lists the selected file."
+    "expected": "The saved comment lists the author's new upload. A file awaiting another person's save remains private.",
+    "permission": true
   },
   {
     "key": "records.detach",
@@ -46,13 +47,13 @@ function: Record history and files
   {
     "key": "records.list-files",
     "title": "An operator finds a file in the attachment library",
-    "expected": "Only signed-in users with full attachment read access can see the matching files.",
+    "expected": "The list only reveals files the reader can open under the owning records’ permissions.",
     "permission": true
   },
   {
     "key": "records.file-details",
     "title": "An operator looks up an attachment by ID",
-    "expected": "Only a signed-in reader with attachment access can see the requested file's details.",
+    "expected": "The file details are visible only with attachment access and access to the owning record. Before save, only the uploader sees a recent upload.",
     "permission": true
   },
   {
@@ -70,13 +71,19 @@ function: Record history and files
   {
     "key": "records.upload",
     "title": "An operator adds supporting evidence to a record",
-    "expected": "The uploaded file appears in the record's attachments. Uploads by guests or users without attachment creation permission leave no file behind.",
+    "expected": "The uploaded file appears in the record's attachments. Guests and operators without creation permission cannot upload. An operator cannot attach another record’s file or change a record outside their update scope.",
+    "permission": true
+  },
+  {
+    "key": "records.open-file",
+    "title": "A reader previews or downloads a record file from a saved link",
+    "expected": "The reader can open permitted attachments, comment files and model pictures. A link outside the reader’s scope or to a hidden file field reveals neither the filename nor the contents.",
     "permission": true
   },
   {
     "key": "records.unlink",
     "title": "An operator detaches a record attachment",
-    "expected": "The selected file disappears from that record's attachments.",
+    "expected": "The selected file disappears only when the operator can update that record.",
     "permission": true
   }
 ]

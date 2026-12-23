@@ -406,6 +406,7 @@ describe('receiving in batch and by delivery document', () => {
       .insertInto('itamFiles')
       .values({
         id: uuidOf('file-note'),
+        pendingUploaderId: 'mia',
         disk: 'local',
         key: 'objects/file-note.csv',
         filename: 'note.csv',
@@ -424,6 +425,18 @@ describe('receiving in batch and by delivery document', () => {
             : new Uint8Array(),
       }),
     } as never);
+    for (const role of ['scoped', 'hiddenFile', 'employee'] as const) {
+      const denied = await post(
+        `purchase-orders/${order.id}/receipt-runs`,
+        { fileId: uuidOf('file-note'), documentName: 'note.csv' },
+        { user: 'mia', role },
+      );
+      expect([403, 404]).toContain(denied.status);
+      expect(await denied.text()).not.toContain('DN-7');
+    }
+    expect(
+      await query().selectFrom('receiptRuns').select('id').execute(),
+    ).toEqual([]);
     const run = await data<{ documentText: string | null }>(
       await post(`purchase-orders/${order.id}/receipt-runs`, {
         fileId: uuidOf('file-note'),
@@ -475,6 +488,14 @@ describe('receiving in batch and by delivery document', () => {
     expect(
       await data<{ text: string | null }>(await read('file-quote')),
     ).toEqual({ text: quote.trim(), truncated: false });
+    const receipt = await post(
+      `purchase-orders/${order.id}/receipt-runs`,
+      { fileId: uuidOf('file-quote'), documentName: 'quote.csv' },
+      support,
+    );
+    expect(await receipt.json()).toMatchObject({
+      data: { documentText: quote.trim() },
+    });
     // A file that is not this order's is not read through it.
     expect((await read('file-elsewhere')).status).toBe(404);
     expect((await read('file-quote', employee)).status).toBe(403);

@@ -38,7 +38,8 @@ import {
   readJsonObject,
   requireGrant,
 } from './http.js';
-import { isFileId } from '../../providers/itam/attachments.js';
+import { requireFiles, requireRecord } from './file-access.js';
+import { requireOrderFile } from '../../providers/itam/attachments.js';
 
 /** `/api/itam/purchase-orders`: lines, the approval steps, ordering and receiving. */
 const id = z.string().min(1).max(64);
@@ -214,9 +215,6 @@ const reasonInput = z
 const docs = itamApi('ITAM purchase orders');
 const read = READ_ACTIONS.purchaseOrders;
 
-/** How long an upload may wait unattached before AI 整理 reads it. */
-const CAPTURE_UPLOAD_WINDOW_MS = 60 * 60 * 1000;
-
 /**
  * A line as the caller may read it. Lines are a collection of their own, so
  * reading the order does not open them: a role without cost access reads
@@ -374,42 +372,17 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
             summary: 'Read the text of a document for a new purchase order',
             operationId: 'readPurchaseOrderCaptureText',
             description:
-              'Only a file uploaded within the hour and attached to nothing; needs the right to create purchase orders.',
+              'Only the caller’s own unattached upload from the last hour; needs the right to create purchase orders.',
             body: fileInput,
           }),
           async (context) => {
             try {
               await decide(context, 'create');
               const { fileId } = fileInput.parse(await readJsonObject(context));
-              if (!isFileId(fileId))
-                throw new RecordNotFoundError('itamFiles', fileId);
-              const fresh = await database
-                .query()
-                .selectFrom('itamFiles')
-                .select('id')
-                .where('id', '=', fileId)
-                // The file plugin stamps its rows in UTC without the `Z`
-                // (`toISOString().slice(0, -1)`), not in the local form
-                // `dbDateTime()` writes, so the window is compared that way.
-                .where(
-                  'createdAt',
-                  '>=',
-                  new Date(Date.now() - CAPTURE_UPLOAD_WINDOW_MS)
-                    .toISOString()
-                    .slice(0, -1),
-                )
-                .executeTakeFirst();
-              // On a record already, asked apart: a link's file id is text and
-              // the file's a UUID, which PostgreSQL does not compare
-              // (2026-10-25).
-              const linked = await database
-                .query()
-                .selectFrom('attachmentLinks')
-                .select('id')
-                .where('fileId', '=', fileId)
-                .executeTakeFirst();
-              if (!fresh || linked)
-                throw new RecordNotFoundError('itamFiles', fileId);
+              await requireFiles(context);
+              await requireOrderFile(database, fileId, {
+                uploader: principalId(context),
+              });
               const document = await readDocument(fileId).catch(
                 () => undefined,
               );
@@ -687,18 +660,18 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
               'Only a file attached to this order, under the grant that edits its lines.',
             body: fileInput,
           },
-          async (_context, orderId, body, conditions) => {
+          async (context, orderId, body, conditions) => {
             await visible(orderId, conditions);
             const { fileId } = fileInput.parse(body);
-            const linked = await database
-              .query()
-              .selectFrom('attachmentLinks')
-              .select('id')
-              .where('ownerType', '=', 'purchaseOrders')
-              .where('ownerId', '=', orderId)
-              .where('fileId', '=', fileId)
-              .executeTakeFirst();
-            if (!linked) throw new RecordNotFoundError('itamFiles', fileId);
+            await requireFiles(context);
+            await requireRecord(
+              database,
+              context,
+              'purchaseOrders',
+              orderId,
+              'read',
+            );
+            await requireOrderFile(database, fileId, { orderId });
             const document = await readDocument(fileId).catch(() => undefined);
             return {
               text: document?.text ?? null,
@@ -719,11 +692,18 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
           },
           async (context, orderId, body, conditions) => {
             await visible(orderId, conditions);
-            return receiptRuns.start(
-              orderId,
-              receiptRunInput.parse(body),
-              operationContext(context),
-            );
+            const input = receiptRunInput.parse(body);
+            if (input.fileId) {
+              await requireFiles(context);
+              await requireRecord(
+                database,
+                context,
+                'purchaseOrders',
+                orderId,
+                'read',
+              );
+            }
+            return receiptRuns.start(orderId, input, operationContext(context));
           },
         );
         routes.post(
