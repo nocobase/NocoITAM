@@ -155,9 +155,15 @@ export function useStartConversation(): (input: {
     status?.model ??
     undefined;
   // The plugin opens its panel to every signed-in person, so ITAM's own status
-  // decides: where nothing can be asked, no page reads the model list.
+  // and the Chat Agents this person may use decide: where nothing can be
+  // asked, no page reads the model list.
   const searchFor = useWebSearchFor(
-    Boolean(panel.available && status?.available && status.assistant !== false),
+    Boolean(
+      panel.available &&
+      status?.available &&
+      status.assistant !== false &&
+      chatAgents?.length,
+    ),
   );
   const { rememberAgent } = panel;
   return useCallback(

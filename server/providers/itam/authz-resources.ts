@@ -148,7 +148,8 @@ export type Authorize = <P>(request: {
   readonly params?: P;
 }) => Promise<DecisionLike>;
 
-const asConditions = (
+/** The conditions a Collection's own decision states, when it states any. */
+export const asConditions = (
   decision: DecisionLike,
 ): DatabaseAuthorizationConditions | undefined =>
   decision.effect === 'conditional' && decision.conditions?.type === 'database'

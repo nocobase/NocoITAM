@@ -9,6 +9,7 @@ import AgentsPage from '../../client/pages/itam/agents/index.js';
 const state = vi.hoisted(() => ({
   available: false,
   status: undefined as { available: boolean; assistant?: boolean } | undefined,
+  chatAgents: undefined as { id: string; mode: string }[] | undefined,
   models: vi.fn(),
   agents: vi.fn(),
 }));
@@ -22,7 +23,7 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', async (original) => ({
   },
   useChatAgents: (enabled?: boolean) => {
     state.agents(enabled);
-    return { data: undefined };
+    return { data: state.chatAgents };
   },
 }));
 vi.mock('@nocobase/i18n/client', () => ({
@@ -56,17 +57,36 @@ it('asks for no models or agents where there is no chat', () => {
   expect(state.agents).toHaveBeenLastCalledWith(false);
 });
 
+const chatAgent = { id: 'chat-1', mode: 'online' };
+const usable = { available: true, assistant: true };
 it.each([
-  ['the status is still loading', undefined, false],
-  ['no model answers', { available: false }, false],
-  ['Asset Steward is off', { available: true, assistant: false }, false],
-  ['it can answer', { available: true, assistant: true }, true],
-])('reads the model list only when usable: %s', (_name, status, asked) => {
-  state.available = true;
-  state.status = status;
-  renderHook(() => useStartConversation());
-  expect(state.models).toHaveBeenLastCalledWith(asked);
-});
+  ['the status is still loading', undefined, [chatAgent], false],
+  ['no model answers', { available: false }, [chatAgent], false],
+  [
+    'Asset Steward is off',
+    { available: true, assistant: false },
+    [chatAgent],
+    false,
+  ],
+  ['the Chat Agents are still loading', usable, undefined, false],
+  ['the reader’s role may use no Chat Agent', usable, [], false],
+  [
+    'only a runner agent is left',
+    usable,
+    [{ id: 'runner-1', mode: 'runner' }],
+    false,
+  ],
+  ['it can answer', usable, [chatAgent], true],
+])(
+  'reads the model list only when usable: %s',
+  (_name, status, chatAgents, asked) => {
+    state.available = true;
+    state.status = status;
+    state.chatAgents = chatAgents;
+    renderHook(() => useStartConversation());
+    expect(state.models).toHaveBeenLastCalledWith(asked);
+  },
+);
 
 it('does not carry one work agent’s error to the next one’s page', () => {
   render(

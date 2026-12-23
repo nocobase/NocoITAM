@@ -6,7 +6,10 @@ import {
 } from '@nocobase/app-server/router';
 import { Hono } from 'hono';
 
-import { resourceIdOf } from '../../providers/itam/authz-resources.js';
+import {
+  asConditions,
+  resourceIdOf,
+} from '../../providers/itam/authz-resources.js';
 import {
   exportAction,
   ITAM_SETTINGS_RESOURCE,
@@ -114,6 +117,9 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
         // field sets), which `can()` reports as false; treat any non-deny as
         // held. A business operation is asked for on its own resource, the way
         // the route that performs it does (`decideFor` in `http.ts`).
+        // A role may update a record and still not write some of its fields:
+        // which ones it may, so a page offers no editor the update refuses.
+        let update: ReturnType<typeof asConditions>;
         const results = await Promise.all(
           actions.map(async (action) => {
             if (action === 'export')
@@ -141,15 +147,10 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
                     action,
                   },
             );
+            if (action === 'update') update = asConditions(decision);
             return decision.effect !== 'deny';
           }),
         );
-        // A role may update a record and still not write some of its fields:
-        // which ones it may, so a page offers no editor the update refuses.
-        const update =
-          actions.includes('update') && results[actions.indexOf('update')]
-            ? await maybeDecide(context, collection, 'update')
-            : undefined;
         return context.json({
           data: Object.fromEntries(
             actions.map((action, index) => [action, results[index] ?? false]),
