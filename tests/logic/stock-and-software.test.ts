@@ -477,6 +477,78 @@ describe('stock and software entitlements', () => {
     expect(holdings).toEqual([]);
   });
 
+  it('applies asset and child grants to holder lists and person holdings', async () => {
+    const item = await data<{ id: string }>(
+      await post('stock', {
+        kind: 'accessory',
+        ownerId: manager.user,
+        name: 'MX Keys',
+        categoryId: fixture.accessoryCategoryId,
+        modelId: fixture.accessoryModelId,
+        locationId: fixture.locationId,
+        totalQuantity: 5,
+      }),
+    );
+    const license = await data<{ id: string }>(
+      await post('entitlements', {
+        kind: 'perpetual',
+        softwareProductId: fixture.productId,
+        ownerId: manager.user,
+        name: 'Figma Pro',
+        licensingModel: 'perUser',
+        seatCount: 2,
+      }),
+    );
+    // Issued and seated while they still worked here.
+    expect(
+      (
+        await post(`stock/${item.id}/issue`, {
+          holderType: 'person',
+          holderId: fixture.personId,
+          quantity: 2,
+        })
+      ).status,
+    ).toBe(200);
+    await post(`entitlements/${license.id}/assign-seats`, {
+      seats: [{ holderId: fixture.personId }],
+    });
+
+    for (const role of [
+      'manager',
+      'devicesOnly',
+      'masked',
+      'outsideAssets',
+      'scoped',
+    ] as const) {
+      const who = {
+        role,
+        user: role === 'scoped' ? fixture.personId : 'viewer',
+      };
+      const read = async (path: string) =>
+        app.request('/api/itam/' + path, who);
+      const person = await read(
+        'master/people/' + fixture.personId + '/holdings',
+      );
+      expect(person.status).toBe(200);
+      const rows = await data<{
+        stock: unknown[];
+        entitlementSeats: unknown[];
+      }>(person);
+      expect(rows.stock).toHaveLength(role === 'manager' ? 1 : 0);
+      expect(rows.entitlementSeats).toHaveLength(role === 'manager' ? 1 : 0);
+      for (const path of [
+        'stock/holdings-of/person/',
+        'entitlements/seats-of/person/',
+      ]) {
+        const response = await read(path + fixture.personId);
+        if (role === 'devicesOnly') {
+          expect(response.status).toBe(403);
+          continue;
+        }
+        expect(await data(response)).toHaveLength(role === 'manager' ? 1 : 0);
+      }
+    }
+  });
   /**
    * Offboarding runs every one of these against somebody who has left, so a
    * rule about handing things *out* must not sit in the lookup that the

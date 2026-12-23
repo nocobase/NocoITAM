@@ -205,6 +205,16 @@ describe('device sync in the device list and on a leaver', () => {
     expect(await online.json()).toMatchObject({
       data: [{ deviceName: 'still-on', deviceId: null, source: 'intune' }],
     });
+    for (const role of ['outsideAssets', 'masked'] as const) {
+      const response = await app.request(
+        apiPath('device-sync/people/' + leaver + '/online'),
+        { user: 'viewer', role },
+      );
+      expect(response.status).toBe(200);
+      const { data } = (await response.json()) as { data: unknown[] };
+      if (role === 'outsideAssets') expect(data).toEqual([]);
+      else expect(data).toMatchObject([{ deviceName: null, serialNo: null }]);
+    }
     // Somebody still here is online, as they should be.
     expect(
       await (await request(`device-sync/people/${stayer}/online`)).json(),

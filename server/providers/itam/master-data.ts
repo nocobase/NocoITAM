@@ -1,3 +1,8 @@
+import {
+  relatedFields,
+  readSet,
+  type ReadDecision,
+} from './read-visibility.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
@@ -267,6 +272,7 @@ export interface MasterDataService {
    */
   listCounts(
     collection: string,
+    read: ReadDecision,
   ): Promise<Record<string, Record<string, number>>>;
   /**
    * Places `id` under `parentId` (null for the root) at `index` among its
@@ -307,6 +313,7 @@ export interface MasterDataService {
   personHoldings(
     id: string,
     connection?: DatabaseConnection,
+    access?: ReadDecision,
   ): Promise<PersonHoldings>;
   /**
    * The records that still name this person as the one who answers for them.
@@ -331,7 +338,11 @@ export interface MasterDataService {
     connection?: DatabaseConnection,
   ): Promise<void>;
   /** What that snapshot holds, or undefined where none was taken. */
-  belongingsSnapshot(id: string): Promise<
+  belongingsSnapshot(
+    id: string,
+    access: ReadDecision,
+    allowed: ReadonlyMap<string, DatabaseAuthorizationConditions>,
+  ): Promise<
     | {
         readonly items: readonly RecoveryItem[];
         readonly owned: readonly OwnedRecord[];
@@ -1302,7 +1313,7 @@ export function createMasterDataService(
       );
     },
 
-    async belongingsSnapshot(id) {
+    async belongingsSnapshot(id, access, allowed) {
       const row = await database
         .query()
         .selectFrom('historyEvents')
@@ -1320,8 +1331,83 @@ export function createMasterDataService(
             owned?: readonly OwnedRecord[];
           }
         | undefined;
-      const items = payload?.items ?? [];
-      const owned = payload?.owned ?? [];
+      const snapshot = payload?.items ?? [];
+      // Check both ends of every historical reference before comparing it
+      // with the current list. Deleted rows require an unrestricted scope.
+      const ids = new Map<string, string[]>();
+      const include = (name: string, key: string) => {
+        if (!ids.has(name)) ids.set(name, []);
+        ids.get(name)!.push(key);
+      };
+      for (const item of snapshot) {
+        if (item.kind === 'device') include('devices', item.id);
+        if (item.kind === 'stock') {
+          include('stockHoldings', item.id);
+          include('stockItems', item.targetId);
+        }
+        if (item.kind === 'seat') {
+          include('entitlementSeats', item.id);
+          include('entitlements', item.targetId);
+        }
+        if (item.waitingOn) include('repairs', item.waitingOn.id);
+        for (const part of item.installed ?? []) {
+          include('stockHoldings', part.id);
+          include('stockItems', part.stockItemId);
+        }
+      }
+      for (const record of payload?.owned ?? []) {
+        if (allowed.has(record.collection))
+          include(record.collection, record.id);
+      }
+      const visible = new Map(
+        await Promise.all(
+          [...ids].map(
+            async ([name, keys]) =>
+              [
+                name,
+                await relatedFields(database, access, name, keys),
+              ] as const,
+          ),
+        ),
+      );
+      const can = (name: string, key: string, ...fields: string[]) => {
+        const output = visible.get(name)?.get(key);
+        return output?.has('id') && fields.every((field) => output.has(field));
+      };
+      const stockVisible = (key: string, target: string) =>
+        can(
+          'stockHoldings',
+          key,
+          'holderType',
+          'holderId',
+          'stockItemId',
+          'quantity',
+        ) && can('stockItems', target, 'name', 'kind');
+      const items = snapshot.filter((item) => {
+        if (item.kind === 'device')
+          return can(
+            'devices',
+            item.id,
+            'assigneeType',
+            'assigneeId',
+            'status',
+          );
+        if (item.kind === 'stock') return stockVisible(item.id, item.targetId);
+        return (
+          can(
+            'entitlementSeats',
+            item.id,
+            'holderType',
+            'holderId',
+            'entitlementId',
+            'releasedAt',
+          ) && can('entitlements', item.targetId)
+        );
+      });
+      const owned = (payload?.owned ?? []).filter(
+        (record) =>
+          allowed.has(record.collection) && can(record.collection, record.id),
+      );
 
       // What the snapshot settles is *which* things were in their name. Every
       // other word about them — the name, who answers for it now, what state
@@ -1331,19 +1417,22 @@ export function createMasterDataService(
       // would quietly show last month's answer beside this month's.
       const byId = <T extends Row>(rows: readonly T[]) =>
         new Map(rows.map((entry) => [String(entry.id), entry]));
-      const read = (
+      const read = async (
         collection: string,
         ids: readonly string[],
         fields: readonly string[],
-      ) =>
-        ids.length === 0
-          ? Promise.resolve([] as Row[])
-          : database
-              .query()
-              .selectFrom(collection)
-              .select(['id', ...fields])
-              .where('id', 'in', [...ids])
-              .execute<Row>();
+      ) => {
+        if (!ids.length) return [];
+        const grant = await access(collection);
+        if (!grant) return [];
+        return database
+          .query()
+          .selectFrom(collection)
+          .select(['id', ...outputFields(fields, grant)])
+          .where('id', 'in', [...ids])
+          .where((eb) => compileAuthzScope(eb, grant.scope))
+          .execute<Row>();
+      };
 
       const devices = byId(
         await read(
@@ -1372,22 +1461,48 @@ export function createMasterDataService(
       );
 
       const refreshed = items.map((item) => {
+        const source =
+          item.kind === 'device'
+            ? 'devices'
+            : item.kind === 'stock'
+              ? 'stockItems'
+              : 'entitlements';
         const live =
           item.kind === 'device'
             ? devices.get(item.id)
             : item.kind === 'stock'
               ? stockItems.get(item.targetId)
               : entitlements.get(item.targetId);
-        // Deleted since: the snapshot's own copy is all there is left of it.
-        if (!live) return item;
+        // A saved device label combines two fields and cannot be split safely.
+        const showLabel =
+          can(source, item.targetId, 'name') &&
+          (item.kind !== 'device' || can(source, item.id, 'deviceNo'));
         return {
           ...item,
-          label:
-            item.kind === 'device'
-              ? `${asText(live.deviceNo) ?? ''} / ${asText(live.name) ?? ''}`.trim()
-              : (asText(live.name) ?? item.label),
-          ownerId: asText(live.ownerId) ?? null,
-          ...(item.kind === 'device'
+          label: !showLabel
+            ? ''
+            : !live
+              ? item.label
+              : item.kind === 'device'
+                ? `${asText(live.deviceNo) ?? ''} / ${asText(live.name) ?? ''}`.trim()
+                : (asText(live.name) ?? item.label),
+          ownerId: !can(source, item.targetId, 'ownerId')
+            ? null
+            : live
+              ? (asText(live.ownerId) ?? null)
+              : item.ownerId,
+          account: can('entitlementSeats', item.id, 'account')
+            ? item.account
+            : undefined,
+          installed: item.installed?.filter((part) =>
+            stockVisible(part.id, part.stockItemId),
+          ),
+          waitingOn:
+            item.waitingOn &&
+            can('repairs', item.waitingOn.id, 'deviceId', 'result', 'repairNo')
+              ? item.waitingOn
+              : undefined,
+          ...(live && item.kind === 'device'
             ? { status: asText(live.status) ?? '' }
             : {}),
         };
@@ -1497,10 +1612,24 @@ export function createMasterDataService(
       return found;
     },
 
-    async personHoldings(id, connection) {
+    async personHoldings(id, connection, access) {
+      // Recovery jobs operate on the full inventory. HTTP callers supply their own decisions.
+      const { within, project, can } = await readSet(
+        access ?? (async (name) => unrestricted(name, 'read')),
+        [
+          'devices',
+          'stockItems',
+          'stockHoldings',
+          'entitlements',
+          'entitlementSeats',
+          'repairs',
+        ],
+      );
+
       const read = connection ? connection.query : database.query();
       const devices = await read
         .selectFrom('devices')
+        .where(within('devices', undefined, 'assigneeType', 'assigneeId'))
         .select([
           'id',
           'deviceNo',
@@ -1514,10 +1643,20 @@ export function createMasterDataService(
         ])
         .where('assigneeType', '=', 'person')
         .where('assigneeId', '=', id)
-        .orderBy('deviceNo', 'asc')
+        .orderBy(can('devices', 'deviceNo') ? 'deviceNo' : 'id', 'asc')
         .execute<Row>();
       const stock = await read
         .selectFrom('stockHoldings')
+        .where(
+          within(
+            'stockHoldings',
+            undefined,
+            'stockItemId',
+            'holderType',
+            'holderId',
+          ),
+        )
+        .where(within('stockItems'))
         .innerJoin('stockItems', 'stockItems.id', 'stockHoldings.stockItemId')
         .select([
           'stockHoldings.id as id',
@@ -1533,6 +1672,17 @@ export function createMasterDataService(
         .execute<Row>();
       const entitlementSeats = await read
         .selectFrom('entitlementSeats')
+        .where(
+          within(
+            'entitlementSeats',
+            undefined,
+            'entitlementId',
+            'holderType',
+            'holderId',
+            'releasedAt',
+          ),
+        )
+        .where(within('entitlements'))
         .innerJoin(
           'entitlements',
           'entitlements.id',
@@ -1561,6 +1711,16 @@ export function createMasterDataService(
           ? []
           : await read
               .selectFrom('stockHoldings')
+              .where(
+                within(
+                  'stockHoldings',
+                  undefined,
+                  'stockItemId',
+                  'holderType',
+                  'holderId',
+                ),
+              )
+              .where(within('stockItems'))
               .innerJoin(
                 'stockItems',
                 'stockItems.id',
@@ -1585,21 +1745,46 @@ export function createMasterDataService(
           ? []
           : await read
               .selectFrom('repairs')
+              .where(within('repairs', undefined, 'deviceId', 'result'))
               .select(['id', 'repairNo', 'deviceId'])
               .where('deviceId', 'in', deviceIds)
               .where('result', '=', 'inProgress')
               .execute<Row>();
-      const decode = (rows: readonly Row[]) =>
-        rows.map((row) => decodeRow(row));
+      const shape = (rows: Row[], sources: Record<string, string[]>) =>
+        rows.map((row) => project(decodeRow(row), sources));
       return {
-        openRepairs: decode(repairs),
-        devices: decode(devices),
-        stock: decode(stock),
-        entitlementSeats: decode(entitlementSeats),
-        installed: decode(installed),
+        openRepairs: shape(repairs, {
+          repairs: ['id', 'deviceId', 'repairNo'],
+        }),
+        devices: shape(devices, {
+          devices: [
+            'id',
+            'deviceNo',
+            'name',
+            'status',
+            'assignedAt',
+            'categoryId',
+            'modelId',
+            'ownerId',
+          ],
+        }),
+        stock: shape(stock, {
+          stockHoldings: ['id', 'stockItemId', 'quantity', 'updatedAt'],
+          stockItems: ['name', 'kind', 'ownerId'],
+        }),
+        entitlementSeats: shape(entitlementSeats, {
+          entitlementSeats: ['id', 'entitlementId', 'account', 'assignedAt'],
+          entitlements: ['name', 'kind', 'ownerId'],
+        }),
+        installed: installed.map((row) => ({
+          ...project(decodeRow(row), {
+            stockHoldings: ['id', 'stockItemId', 'quantity'],
+            stockItems: ['name'],
+          }),
+          deviceId: row.deviceId,
+        })),
       };
     },
-
     async markPersonLeft(id, actorId, conditions) {
       const person = await database
         .query()
@@ -1787,15 +1972,41 @@ export function createMasterDataService(
       });
     },
 
-    async listCounts(collection) {
+    async listCounts(collection, read) {
+      const relations = LIST_COUNTS[collection] ?? [];
+      const { within } = await readSet(read, [
+        collection,
+        ...relations.map((r) => r.collection),
+        ...(collection === 'people' ? ['stockItems', 'entitlements'] : []),
+        ...(collection === 'categories' ? ['entitlements'] : []),
+      ]);
+
       require(collection);
       const result: Record<string, Record<string, number>> = {};
-      for (const related of LIST_COUNTS[collection] ?? []) {
+      for (const related of relations) {
         let query = database
           .query()
           .selectFrom(related.collection)
+          .where(
+            within(
+              related.collection,
+              undefined,
+              related.field,
+              ...(related.where ?? []).map((c) => c.field),
+            ),
+          )
+          .where(within(collection, related.collection + '.' + related.field))
           .select((eb) => [related.field, eb.fn.countAll().as('total')])
           .groupBy(related.field);
+        if (related.collection === 'stockHoldings')
+          query = query
+            .where(within('stockItems', 'stockItemId'))
+            .where(within('stockHoldings', undefined, 'stockItemId'));
+        if (related.collection === 'entitlementSeats')
+          query = query
+            .where(within('entitlements', 'entitlementId'))
+            .where(within('entitlementSeats', undefined, 'entitlementId'));
+
         for (const condition of related.where ?? [])
           query =
             condition.value === null
@@ -1821,6 +2032,8 @@ export function createMasterDataService(
         const rows = await database
           .query()
           .selectFrom('entitlements')
+          .where(within('entitlements', undefined, 'categoryId'))
+          .where(within('categories', 'categoryId'))
           .select((eb) => ['categoryId', eb.fn.countAll().as('total')])
           .where('categoryId', 'is not', null)
           .groupBy('categoryId')

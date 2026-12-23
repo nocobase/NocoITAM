@@ -247,11 +247,12 @@ waive`, people `update`, `people.onboardingWaived`, migration
 - Every row is read from the **live record**, and the snapshot is only the
   denominator (`belongingsSnapshot`, a history event written on every
   transition into `left` — the button, an update whose date derives it, and
-  the nightly `markDueLeavers`). It stores identities, never fields: a
-  returned device is in stock and a stored copy of its status would be a
-  staler second answer, so `belongingsSnapshot(id)` rebuilds each row from
-  the record and falls back to the payload only for one since deleted.
-  Progress is the snapshot's size, which is why the list keeps settled rows
+  the nightly `markDueLeavers`). The payload includes labels and seat accounts.
+  Since 2026-12-23, `projectHistory` hides the entire event, including its
+  summary count, unless all snapshot sources are fully readable. The handover
+  uses `belongingsSnapshot` to check each reference and rebuild visible rows
+  from live records, so a returned device shows its current status.
+  Progress uses the visible snapshot's size, which is why the list keeps settled rows
   instead of shrinking — a count of five that becomes a count of two says
   nothing about which three. Settled means **no longer in their name**,
   which correctly covers a transfer, a scrapping and a device marked lost.

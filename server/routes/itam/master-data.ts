@@ -1,4 +1,7 @@
-import { readableFields } from '../../providers/itam/read-visibility.js';
+import {
+  readableFields,
+  readSet,
+} from '../../providers/itam/read-visibility.js';
 import type {
   AuthorizationEnv,
   DatabaseAuthorizationConditions,
@@ -35,6 +38,9 @@ import {
   recordResponse,
   type RouteParameter,
   errorResponse,
+  requireDeleteTarget,
+  visibleImpact,
+  deleteError,
   parseListOptions,
   principalId,
   readJsonObject,
@@ -229,7 +235,9 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
         try {
           await decideCollection(context, collection, 'read');
           return context.json({
-            data: await masterData.listCounts(collection),
+            data: await masterData.listCounts(collection, (name) =>
+              maybeDecide(context, name, 'read'),
+            ),
           });
         } catch (error) {
           return errorResponse(context, error);
@@ -284,13 +292,12 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
       async (context) => {
         const collection = context.req.param('collection');
         try {
-          await decideCollection(context, collection, 'delete');
-          return context.json({
-            data: await masterData.deleteImpact(
-              collection,
-              context.req.param('id'),
-            ),
-          });
+          const id = context.req.param('id');
+          await requireDeleteTarget(context, collection, id, (grant) =>
+            masterData.get(collection, id, grant),
+          );
+          const impact = await masterData.deleteImpact(collection, id);
+          return context.json({ data: await visibleImpact(context, impact) });
         } catch (error) {
           return errorResponse(context, error);
         }
@@ -391,7 +398,11 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
               404,
             );
           }
-          return context.json({ data: await masterData.personHoldings(id) });
+          return context.json({
+            data: await masterData.personHoldings(id, undefined, (name) =>
+              maybeDecide(context, name, 'read'),
+            ),
+          });
         } catch (error) {
           return errorResponse(context, error);
         }
@@ -635,23 +646,42 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
               404,
             );
           }
+          const access = await readSet(
+            (name) =>
+              name === 'people'
+                ? Promise.resolve(conditions)
+                : maybeDecide(context, name, 'read'),
+            [...OWNED_COLLECTIONS, 'stockHoldings', 'entitlementSeats'],
+          );
+          const read = async (name: string) => access.get(name);
           const items = recoveryPlan(
-            await masterData.personHoldings(id),
+            await masterData.personHoldings(id, undefined, read),
           ).filter((item) => item.handling !== 'none');
-          // What they answer for is read under each collection's own `read`
-          // decision, and a collection this caller cannot read is left out
-          // rather than refusing the whole answer.
+          // Apply the same ownership and open-state predicates to both lists.
           const allowed = new Map<string, DatabaseAuthorizationConditions>();
-          for (const collection of OWNED_COLLECTIONS) {
-            const conditions = await maybeDecide(context, collection, 'read');
-            if (conditions) allowed.set(collection, conditions);
+          if (access.can('people', 'userId')) {
+            for (const entry of OWNED_BY_USER) {
+              const grant = access.get(entry.collection);
+              const fields = ['id', entry.field, entry.label];
+              if (entry.label2) fields.push(entry.label2);
+              if (entry.open) fields.push(entry.open.column);
+              if (entry.since) fields.push(entry.since.column);
+              if (entry.assetType && 'column' in entry.assetType)
+                fields.push(entry.assetType.column);
+              if (grant && access.can(entry.collection, ...fields))
+                allowed.set(entry.collection, grant);
+            }
           }
           // What they had the moment they left, which is what the live list
           // is progress against. Anything in it that is no longer held has
           // been settled — the list stays whole so the reader sees what was
           // done as well as what is left, and a count of five that becomes a
           // count of two says nothing about which three.
-          const snapshot = await masterData.belongingsSnapshot(id);
+          const snapshot = await masterData.belongingsSnapshot(
+            id,
+            read,
+            allowed,
+          );
           const owned = await masterData.personOwnedRecords(id, allowed);
           const outstanding = new Set(
             items.map((item) => `${item.kind}:${item.id}`),
@@ -666,9 +696,7 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
             owned.map((record) => `${record.collection}:${record.id}`),
           );
           const settledOwned = (snapshot?.owned ?? []).filter(
-            (record) =>
-              allowed.has(record.collection) &&
-              !stillOwned.has(`${record.collection}:${record.id}`),
+            (record) => !stillOwned.has(`${record.collection}:${record.id}`),
           );
           const done = settled.length + settledOwned.length;
           const total = done + items.length + owned.length;
@@ -939,7 +967,7 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
           );
           return context.json({ data: { deleted: 1 } });
         } catch (error) {
-          return errorResponse(context, error);
+          return deleteError(context, error);
         }
       },
     );

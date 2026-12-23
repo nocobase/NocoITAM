@@ -5,6 +5,12 @@ function: Software entitlements
 ```json
 [
   {
+    "key": "entitlements.scopedSpend",
+    "title": "An operator checks annual entitlement spending",
+    "expected": "Annual spending reflects only visible receipts and entitlements and is hidden when purchase prices are unavailable.",
+    "permission": true
+  },
+  {
     "key": "entitlements.spendThisYear",
     "title": "A license manager checks spending on software received this year",
     "expected": "The total includes the quantity times the unit price of entitlement receipts from January 1 at local midnight and excludes earlier receipts."

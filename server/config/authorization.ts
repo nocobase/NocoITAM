@@ -8,11 +8,11 @@ import {
 import { type AuthorizationConfig } from '@nocobase/app-plugin-authorization/server';
 
 // Permission sets, database, pages, settings, composites and workspace placement are built in.
-const authorization: AppConfigFactory<AuthorizationConfig> = defineAppConfig(
-  (_runtime) => ({
-    permissionSets: { rootSet: 'root', defaultSet: 'member' },
-    plugins: [defaultAccess(), sharingRules(), restrictionRules()],
-  }),
-);
+export const authorizationConfig = (): AuthorizationConfig => ({
+  permissionSets: { rootSet: 'root', defaultSet: 'member' },
+  plugins: [defaultAccess(), sharingRules(), restrictionRules()],
+});
+const authorization: AppConfigFactory<AuthorizationConfig> =
+  defineAppConfig(authorizationConfig);
 
 export default authorization;
