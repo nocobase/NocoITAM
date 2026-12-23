@@ -2919,7 +2919,7 @@ const deDE: AppResource = {
     ai: {
       assistantDock: 'Eingabefeld unten auf den Seiten',
       assistantDockHint:
-        'Für alle. Ausgeschaltet wird die KI über die ✨-Schaltfläche oben rechts gefragt.',
+        'Für alle. Ausgeschaltet wird die KI über die Chat-Schaltfläche oben rechts gefragt.',
     },
     demo: {
       title: 'Demodaten',
@@ -3838,7 +3838,7 @@ const deDE: AppResource = {
     on: 'An',
     off: 'Aus',
     onlySuggests:
-      'Ausgeführt vom Agenten {{name}}. Er schlägt nur vor: Die verantwortliche Person entscheidet in ihrem Posteingang, ob sie annimmt.',
+      'Ausgeführt vom Agenten {{name}}. Er schlägt nur vor: Die verantwortliche Person entscheidet unter „Zu entscheiden“, ob sie annimmt.',
     model: 'Modell',
     noModel: 'Kein Modell verfügbar',
     skill: 'Skill',
@@ -3908,7 +3908,7 @@ const deDE: AppResource = {
     deviceSync: {
       name: 'Nachverfolgung von MDM-Abweichungen',
       description:
-        'Nach jedem Abruf von einer Geräteplattform arbeitet er die neuen Abweichungen, die eine Einschätzung brauchen, in einen Plan ein: Ein Gerät, dessen Plattform-Nutzer nicht sein Inhaber ist, geht an die für das Gerät verantwortliche Person; ein Plattformdatensatz, der im Register fehlt, geht an die Asset-Manager. Jeweils mit Begründung, unsichere Fälle bleiben einem Menschen überlassen; der Plan wird aus dem Posteingang ausgeführt.',
+        'Nach jedem Abruf von einer Geräteplattform arbeitet er die neuen Abweichungen, die eine Einschätzung brauchen, in einen Plan ein: Ein Gerät, dessen Plattform-Nutzer nicht sein Inhaber ist, geht an die für das Gerät verantwortliche Person; ein Plattformdatensatz, der im Register fehlt, geht an die Asset-Manager. Jeweils mit Begründung, unsichere Fälle bleiben einem Menschen überlassen; der Plan wird unter „Zu entscheiden“ ausgeführt.',
       triggers: {
         synced: {
           title: 'Nach einer MDM-Synchronisierung',
@@ -3916,7 +3916,7 @@ const deDE: AppResource = {
         },
       },
       byHand:
-        'Auch wenn etwas ausgeschaltet ist, kann Asset Steward in der MDM-Prüfung jederzeit gebeten werden, eine Reihe von Geräten zu ordnen.',
+        'Auch wenn etwas ausgeschaltet ist, lässt sich die Nachverfolgung von MDM-Abweichungen in der MDM-Prüfung jederzeit von Hand starten.',
     },
   },
   deviceSyncRun: {

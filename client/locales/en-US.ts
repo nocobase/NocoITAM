@@ -2924,7 +2924,7 @@ const messages = {
     ai: {
       assistantDock: 'Ask box at the bottom of pages',
       assistantDockHint:
-        'For everyone. Off, the AI is asked from the ✨ button at the top right.',
+        'For everyone. Off, the AI is asked from the chat button at the top right.',
     },
     demo: {
       title: 'Demo data',
@@ -3832,7 +3832,7 @@ const messages = {
     on: 'On',
     off: 'Off',
     onlySuggests:
-      'Run by the {{name}} agent. It only suggests: the person responsible decides in their inbox whether to accept.',
+      'Run by the {{name}} agent. It only suggests: the person responsible decides in To decide whether to accept.',
     model: 'Model',
     noModel: 'No model available',
     skill: 'Skill',
@@ -3902,7 +3902,7 @@ const messages = {
     deviceSync: {
       name: 'MDM difference follow-up',
       description:
-        "After each pull from a device platform, works the new differences that need a judgement into a plan: a device whose platform user is not its holder goes to the device's owner; a platform record the register lacks goes to the asset managers. Each with its reason, the uncertain ones left to a person; the plan is carried out from the inbox.",
+        "After each pull from a device platform, works the new differences that need a judgement into a plan: a device whose platform user is not its holder goes to the device's owner; a platform record the register lacks goes to the asset managers. Each with its reason, the uncertain ones left to a person; the plan is carried out from To decide.",
       triggers: {
         synced: {
           title: 'After an MDM sync',
@@ -3910,7 +3910,7 @@ const messages = {
         },
       },
       byHand:
-        'Whatever is switched off, Asset Steward can always be asked on the MDM review to sort a batch of devices.',
+        'Whatever is switched off, MDM difference follow-up can always be run by hand on the MDM review.',
     },
   },
   deviceSyncRun: {

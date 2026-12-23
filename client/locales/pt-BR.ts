@@ -2904,7 +2904,7 @@ const ptBR: AppResource = {
     ai: {
       assistantDock: 'Caixa de perguntas no rodapé das páginas',
       assistantDockHint:
-        'Para todos. Desativada, a IA é acionada pelo botão ✨ no canto superior direito.',
+        'Para todos. Desativada, a IA é acionada pelo botão de conversa no canto superior direito.',
     },
     demo: {
       title: 'Dados de demonstração',
@@ -3817,7 +3817,7 @@ const ptBR: AppResource = {
     on: 'Ativado',
     off: 'Desativado',
     onlySuggests:
-      'Executado pelo agente {{name}}. Ele apenas sugere: o responsável decide na caixa de entrada se aceita.',
+      'Executado pelo agente {{name}}. Ele apenas sugere: o responsável decide em “A decidir” se aceita.',
     model: 'Modelo',
     noModel: 'Nenhum modelo disponível',
     skill: 'Habilidade',
@@ -3887,7 +3887,7 @@ const ptBR: AppResource = {
     deviceSync: {
       name: 'Acompanhamento de diferenças do MDM',
       description:
-        'Após cada coleta de uma plataforma de dispositivos, transforma em um plano as novas diferenças que exigem avaliação: um dispositivo cujo usuário na plataforma não é o detentor vai para o responsável pelo dispositivo; um registro da plataforma que falta no cadastro vai para os gestores de ativos. Cada um com seu motivo, e os incertos ficam para uma pessoa; o plano é executado pela caixa de entrada.',
+        'Após cada coleta de uma plataforma de dispositivos, transforma em um plano as novas diferenças que exigem avaliação: um dispositivo cujo usuário na plataforma não é o detentor vai para o responsável pelo dispositivo; um registro da plataforma que falta no cadastro vai para os gestores de ativos. Cada um com seu motivo, e os incertos ficam para uma pessoa; o plano é executado em “A decidir”.',
       triggers: {
         synced: {
           title: 'Após uma sincronização do MDM',
@@ -3895,7 +3895,7 @@ const ptBR: AppResource = {
         },
       },
       byHand:
-        'Mesmo com tudo desativado, sempre é possível pedir ao Guardião de Ativos, na revisão do MDM, que organize um lote de dispositivos.',
+        'Mesmo com tudo desativado, sempre é possível executar manualmente o Acompanhamento de diferenças do MDM na revisão do MDM.',
     },
   },
   deviceSyncRun: {

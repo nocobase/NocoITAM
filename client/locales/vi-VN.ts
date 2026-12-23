@@ -2861,7 +2861,7 @@ const viVN: AppResource = {
     ai: {
       assistantDock: 'Ô hỏi đáp ở cuối trang',
       assistantDockHint:
-        'Dành cho mọi người. Khi tắt, hãy hỏi AI bằng nút ✨ ở góc trên bên phải.',
+        'Dành cho mọi người. Khi tắt, hãy hỏi AI bằng nút trò chuyện ở góc trên bên phải.',
     },
     demo: {
       title: 'Dữ liệu demo',
@@ -3762,7 +3762,7 @@ const viVN: AppResource = {
     on: 'Bật',
     off: 'Tắt',
     onlySuggests:
-      'Do tác tử {{name}} chạy. Tác tử chỉ gợi ý: người phụ trách quyết định có chấp nhận hay không trong hộp thư đến của họ.',
+      'Do tác tử {{name}} chạy. Tác tử chỉ gợi ý: người phụ trách quyết định có chấp nhận hay không trong Chờ quyết định.',
     model: 'Mô hình',
     noModel: 'Không có mô hình khả dụng',
     skill: 'Kỹ năng',
@@ -3832,7 +3832,7 @@ const viVN: AppResource = {
     deviceSync: {
       name: 'Theo dõi chênh lệch MDM',
       description:
-        'Sau mỗi lần lấy dữ liệu từ nền tảng thiết bị, tác tử biến các chênh lệch mới cần phán đoán thành một kế hoạch: thiết bị có người dùng trên nền tảng khác với người giữ được chuyển cho người phụ trách thiết bị; hồ sơ nền tảng mà sổ đăng ký chưa có được chuyển cho người quản lý tài sản. Mỗi mục kèm lý do, mục chưa chắc chắn để con người xử lý; kế hoạch được thực hiện từ hộp thư đến.',
+        'Sau mỗi lần lấy dữ liệu từ nền tảng thiết bị, tác tử biến các chênh lệch mới cần phán đoán thành một kế hoạch: thiết bị có người dùng trên nền tảng khác với người giữ được chuyển cho người phụ trách thiết bị; hồ sơ nền tảng mà sổ đăng ký chưa có được chuyển cho người quản lý tài sản. Mỗi mục kèm lý do, mục chưa chắc chắn để con người xử lý; kế hoạch được thực hiện từ Chờ quyết định.',
       triggers: {
         synced: {
           title: 'Sau một lần đồng bộ MDM',
@@ -3840,7 +3840,7 @@ const viVN: AppResource = {
         },
       },
       byHand:
-        'Dù tắt mục nào, vẫn luôn có thể nhờ Quản gia Tài sản sắp xếp một loạt thiết bị trên trang Rà soát MDM.',
+        'Dù tắt mục nào, vẫn luôn có thể chạy thủ công Theo dõi chênh lệch MDM trên trang Rà soát MDM.',
     },
   },
   deviceSyncRun: {

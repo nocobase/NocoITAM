@@ -2916,7 +2916,7 @@ const frFR: AppResource = {
     ai: {
       assistantDock: 'Zone de question en bas des pages',
       assistantDockHint:
-        'Pour tout le monde. Désactivée, l’IA s’interroge depuis le bouton ✨ en haut à droite.',
+        'Pour tout le monde. Désactivée, l’IA s’interroge depuis le bouton de discussion en haut à droite.',
     },
     demo: {
       title: 'Données de démonstration',
@@ -3836,7 +3836,7 @@ const frFR: AppResource = {
     on: 'Activé',
     off: 'Désactivé',
     onlySuggests:
-      'Exécuté par l’agent {{name}}. Il ne fait que suggérer : la personne responsable décide dans sa boîte de réception d’accepter ou non.',
+      'Exécuté par l’agent {{name}}. Il ne fait que suggérer : la personne responsable décide dans « À décider » d’accepter ou non.',
     model: 'Modèle',
     noModel: 'Aucun modèle disponible',
     skill: 'Compétence',
@@ -3906,7 +3906,7 @@ const frFR: AppResource = {
     deviceSync: {
       name: 'Suivi des écarts MDM',
       description:
-        'Après chaque récupération depuis une plateforme d’appareils, il transforme en plan les nouveaux écarts qui demandent un jugement : un appareil dont l’utilisateur sur la plateforme n’est pas son détenteur va au responsable de l’appareil ; une fiche de plateforme absente du registre va aux gestionnaires des actifs. Chacun avec son motif, les cas incertains laissés à une personne ; le plan s’exécute depuis la boîte de réception.',
+        'Après chaque récupération depuis une plateforme d’appareils, il transforme en plan les nouveaux écarts qui demandent un jugement : un appareil dont l’utilisateur sur la plateforme n’est pas son détenteur va au responsable de l’appareil ; une fiche de plateforme absente du registre va aux gestionnaires des actifs. Chacun avec son motif, les cas incertains laissés à une personne ; le plan s’exécute depuis « À décider ».',
       triggers: {
         synced: {
           title: 'Après une synchronisation MDM',
@@ -3914,7 +3914,7 @@ const frFR: AppResource = {
         },
       },
       byHand:
-        'Quoi qu’il soit désactivé, on peut toujours demander à l’Intendant des actifs, depuis la revue MDM, de trier un lot d’appareils.',
+        'Quoi qu’il soit désactivé, on peut toujours lancer à la main le suivi des écarts MDM depuis la revue MDM.',
     },
   },
   deviceSyncRun: {

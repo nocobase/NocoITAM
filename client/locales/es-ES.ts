@@ -2922,7 +2922,7 @@ const esES: AppResource = {
     ai: {
       assistantDock: 'Cuadro de preguntas al pie de las páginas',
       assistantDockHint:
-        'Para todos. Desactivado, se pregunta a la IA desde el botón ✨ de arriba a la derecha.',
+        'Para todos. Desactivado, se pregunta a la IA desde el botón de chat de arriba a la derecha.',
     },
     demo: {
       title: 'Datos de demostración',
@@ -3838,7 +3838,7 @@ const esES: AppResource = {
     on: 'Activado',
     off: 'Desactivado',
     onlySuggests:
-      'Lo ejecuta el agente {{name}}. Solo sugiere: la persona responsable decide en su bandeja de entrada si lo acepta.',
+      'Lo ejecuta el agente {{name}}. Solo sugiere: la persona responsable decide en «Por decidir» si lo acepta.',
     model: 'Modelo',
     noModel: 'No hay ningún modelo disponible',
     skill: 'Habilidad',
@@ -3908,7 +3908,7 @@ const esES: AppResource = {
     deviceSync: {
       name: 'Seguimiento de diferencias de MDM',
       description:
-        'Tras cada obtención de datos de una plataforma de dispositivos, convierte en un plan las nuevas diferencias que requieren criterio: un dispositivo cuyo usuario en la plataforma no es su titular va al responsable del dispositivo; un registro de la plataforma que falta en el registro va a los gestores de activos. Cada uno con su motivo, y los dudosos se dejan a una persona; el plan se ejecuta desde la bandeja de entrada.',
+        'Tras cada obtención de datos de una plataforma de dispositivos, convierte en un plan las nuevas diferencias que requieren criterio: un dispositivo cuyo usuario en la plataforma no es su titular va al responsable del dispositivo; un registro de la plataforma que falta en el registro va a los gestores de activos. Cada uno con su motivo, y los dudosos se dejan a una persona; el plan se ejecuta desde «Por decidir».',
       triggers: {
         synced: {
           title: 'Tras una sincronización de MDM',
@@ -3916,7 +3916,7 @@ const esES: AppResource = {
         },
       },
       byHand:
-        'Aunque esté desactivado, siempre se puede pedir a Custodio de Activos en la revisión de MDM que ordene un lote de dispositivos.',
+        'Aunque esté desactivado, el seguimiento de diferencias de MDM siempre se puede ejecutar a mano en la revisión de MDM.',
     },
   },
   deviceSyncRun: {

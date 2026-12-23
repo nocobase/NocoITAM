@@ -2893,7 +2893,7 @@ const idID: AppResource = {
     ai: {
       assistantDock: 'Kotak tanya di bagian bawah halaman',
       assistantDockHint:
-        'Untuk semua orang. Jika dinonaktifkan, AI ditanya melalui tombol ✨ di kanan atas.',
+        'Untuk semua orang. Jika dinonaktifkan, AI ditanya melalui tombol obrolan di kanan atas.',
     },
     demo: {
       title: 'Data demo',
@@ -3800,7 +3800,7 @@ const idID: AppResource = {
     on: 'Aktif',
     off: 'Nonaktif',
     onlySuggests:
-      'Dijalankan oleh agen {{name}}. Agen hanya menyarankan: penanggung jawab memutuskan di kotak masuknya apakah menerima.',
+      'Dijalankan oleh agen {{name}}. Agen hanya menyarankan: penanggung jawab memutuskan di Perlu diputuskan apakah menerima.',
     model: 'Model',
     noModel: 'Tidak ada model yang tersedia',
     skill: 'Keterampilan',
@@ -3870,7 +3870,7 @@ const idID: AppResource = {
     deviceSync: {
       name: 'Tindak lanjut perbedaan MDM',
       description:
-        'Setelah setiap pengambilan data dari platform perangkat, perbedaan baru yang memerlukan pertimbangan diolah menjadi rencana: perangkat yang pengguna platformnya bukan pemegangnya diserahkan kepada penanggung jawab perangkat; catatan platform yang tidak ada di register diserahkan kepada pengelola aset. Masing-masing disertai alasan, yang tidak pasti diserahkan kepada manusia; rencana dijalankan dari kotak masuk.',
+        'Setelah setiap pengambilan data dari platform perangkat, perbedaan baru yang memerlukan pertimbangan diolah menjadi rencana: perangkat yang pengguna platformnya bukan pemegangnya diserahkan kepada penanggung jawab perangkat; catatan platform yang tidak ada di register diserahkan kepada pengelola aset. Masing-masing disertai alasan, yang tidak pasti diserahkan kepada manusia; rencana dijalankan dari Perlu diputuskan.',
       triggers: {
         synced: {
           title: 'Setelah sinkronisasi MDM',
@@ -3878,7 +3878,7 @@ const idID: AppResource = {
         },
       },
       byHand:
-        'Apa pun yang dinonaktifkan, Penjaga Aset selalu dapat diminta di tinjauan MDM untuk memilah sekumpulan perangkat.',
+        'Apa pun yang dinonaktifkan, Tindak lanjut perbedaan MDM selalu dapat dijalankan secara manual di tinjauan MDM.',
     },
   },
   deviceSyncRun: {

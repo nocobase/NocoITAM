@@ -2727,7 +2727,7 @@ const zhCN: AppResource = {
     },
     ai: {
       assistantDock: '页面底部的 AI 对话框',
-      assistantDockHint: '对所有人生效。关闭后，从右上角的 ✨ 按钮使用 AI。',
+      assistantDockHint: '对所有人生效。关闭后，从右上角的对话按钮使用 AI。',
     },
     demo: {
       title: '演示数据',
@@ -3577,7 +3577,7 @@ const zhCN: AppResource = {
     on: '已开启',
     off: '已关闭',
     onlySuggests:
-      '由 {{name}} Agent 运行。它只提建议：由负责的人在收件箱里决定是否采纳。',
+      '由 {{name}} Agent 运行。它只提建议：由负责的人在待决定里决定是否采纳。',
     model: '模型',
     noModel: '没有可用的模型',
     skill: '技能',
@@ -3646,14 +3646,14 @@ const zhCN: AppResource = {
     deviceSync: {
       name: 'MDM 差异跟进',
       description:
-        '每次从 MDM 同步后，把新出现、需要判断的差异整理成处理方案：MDM 上的使用人和台账不一致的设备，交给设备负责人；只在 MDM、台账里没有的记录，交给资产管理员。每项附理由，拿不准的留给人看；方案在收件箱里勾选后执行。',
+        '每次从 MDM 同步后，把新出现、需要判断的差异整理成处理方案：MDM 上的使用人和台账不一致的设备，交给设备负责人；只在 MDM、台账里没有的记录，交给资产管理员。每项附理由，拿不准的留给人看；方案在待决定里勾选后执行。',
       triggers: {
         synced: {
           title: 'MDM 同步后',
           hint: '每晚 01:30 的同步，以及在设置里点「立即同步」后；只看新出现的差异。',
         },
       },
-      byHand: '不论开关如何，都可以在 MDM 核对页让资产管家「整理这批设备」。',
+      byHand: '不论开关如何，都可以在 MDM 核对页点「MDM 差异跟进」手动运行。',
     },
   },
   deviceSyncRun: {

@@ -2697,7 +2697,7 @@ const zhTW: AppResource = {
     },
     ai: {
       assistantDock: '頁面底部的 AI 對話框',
-      assistantDockHint: '對所有人生效。關閉後，請從右上角的 ✨ 按鈕使用 AI。',
+      assistantDockHint: '對所有人生效。關閉後，請從右上角的對話按鈕使用 AI。',
     },
     demo: {
       title: '示範資料',
@@ -3537,7 +3537,7 @@ const zhTW: AppResource = {
     on: '已開啟',
     off: '已關閉',
     onlySuggests:
-      '由 {{name}} Agent 執行。它只提供建議：由負責的人在收件匣中決定是否採納。',
+      '由 {{name}} Agent 執行。它只提供建議：由負責的人在待決定中決定是否採納。',
     model: '模型',
     noModel: '沒有可用的模型',
     skill: '技能',
@@ -3606,14 +3606,14 @@ const zhTW: AppResource = {
     deviceSync: {
       name: 'MDM 差異追蹤',
       description:
-        '每次從 MDM 同步後，將新出現、需要判斷的差異整理成處理方案：MDM 上的使用人與清冊不一致的設備，交給設備負責人；僅在 MDM、清冊中沒有的記錄，交給資產管理員。每項附上理由，無法確定的留給人判斷；方案在收件匣中勾選後執行。',
+        '每次從 MDM 同步後，將新出現、需要判斷的差異整理成處理方案：MDM 上的使用人與清冊不一致的設備，交給設備負責人；僅在 MDM、清冊中沒有的記錄，交給資產管理員。每項附上理由，無法確定的留給人判斷；方案在待決定中勾選後執行。',
       triggers: {
         synced: {
           title: 'MDM 同步後',
           hint: '每晚 01:30 的同步，以及在設定中按「立即同步」後；只看新出現的差異。',
         },
       },
-      byHand: '無論開關如何，都可以在 MDM 核對頁讓資產管家「整理這批設備」。',
+      byHand: '無論開關如何，都可以在 MDM 核對頁按「MDM 差異追蹤」手動執行。',
     },
   },
   deviceSyncRun: {
