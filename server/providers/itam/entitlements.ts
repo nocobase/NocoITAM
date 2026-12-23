@@ -1361,7 +1361,17 @@ export function createEntitlementService(
     },
 
     async seatsOf(holderType, holderId, read) {
-      const access = await readSet(read, ['entitlements', 'entitlementSeats']);
+      const holder =
+        holderType === 'person'
+          ? 'people'
+          : holderType === 'device'
+            ? 'devices'
+            : 'locations';
+      const access = await readSet(read, [
+        'entitlements',
+        'entitlementSeats',
+        holder,
+      ]);
 
       const rows = await database
         .query()
@@ -1372,6 +1382,7 @@ export function createEntitlementService(
           'entitlementSeats.entitlementId',
         )
         .where(access.within('entitlements'))
+        .where(access.within(holder, 'entitlementSeats.holderId'))
         .where(
           access.within(
             'entitlementSeats',

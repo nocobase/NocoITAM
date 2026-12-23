@@ -231,7 +231,7 @@ async function runReport(
     ],
   );
   const { can, within } = access;
-  const device = (...fields: string[]) => can('devices', ...fields);
+  const device = (...fields: string[]) => can('devices', 'id', ...fields);
   const price = canPrice(access);
   const depreciation = device(
     'purchasePrice',
@@ -425,15 +425,17 @@ async function runReport(
           table,
           groups.map((row) => asText(row[field]) ?? ''),
         );
-        return groups.map((row) => {
-          const id = asText(row[field]) ?? '';
-          return {
-            id,
-            name: labels.get(id) ?? '—',
-            count: num(row.count),
-            bookValue: book ? round(num(row.value)) : null,
-          };
-        });
+        return groups
+          .filter((row) => !row[field] || labels.has(asText(row[field]) ?? ''))
+          .map((row) => {
+            const id = asText(row[field]) ?? '';
+            return {
+              id,
+              name: labels.get(id) ?? '—',
+              count: num(row.count),
+              bookValue: book ? round(num(row.value)) : null,
+            };
+          });
       };
       const byDepartment = await distribution('departmentId', 'departments');
       const byLocation = await distribution('locationId', 'locations');
@@ -683,9 +685,13 @@ async function runReport(
         'categories',
         live.map((a) => String(a.categoryId)),
       );
-      const byCategory = [...groupBy(live, (a) => String(a.categoryId))].map(
-        ([id, count]) => ({ id, name: categoryNames.get(id) ?? '—', count }),
-      );
+      const byCategory = [...groupBy(live, (a) => String(a.categoryId))]
+        .filter(([id]) => categoryNames.has(id))
+        .map(([id, count]) => ({
+          id,
+          name: categoryNames.get(id) ?? '—',
+          count,
+        }));
       return {
         sections: [
           ...overview.sections.filter((section) =>
@@ -864,19 +870,21 @@ async function runReport(
       );
       const byDepartment = [
         ...groupBy(perPerson, (p) => asText(p.departmentId) ?? ''),
-      ].map(([id, headcount]) => {
-        const members = perPerson.filter(
-          (p) => (asText(p.departmentId) ?? '') === id,
-        );
-        const total = members.reduce((sum, p) => sum + p.total, 0);
-        return {
-          id,
-          name: departmentNames.get(id) ?? '—',
-          headcount,
-          total: round(total),
-          perHead: round(headcount ? total / headcount : 0),
-        };
-      });
+      ]
+        .filter(([id]) => !id || departmentNames.has(id))
+        .map(([id, headcount]) => {
+          const members = perPerson.filter(
+            (p) => (asText(p.departmentId) ?? '') === id,
+          );
+          const total = members.reduce((sum, p) => sum + p.total, 0);
+          return {
+            id,
+            name: departmentNames.get(id) ?? '—',
+            headcount,
+            total: round(total),
+            perHead: round(headcount ? total / headcount : 0),
+          };
+        });
       const hide = (rows: Row[]) => (canSeeCost ? rows : []);
       return {
         sections: [
@@ -896,7 +904,16 @@ async function runReport(
               'stockCost',
               'total',
             ],
-            rows: hide(perPerson.sort((a, b) => b.total - a.total)),
+            rows: hide(
+              perPerson
+                .sort((a, b) => b.total - a.total)
+                .map((person) => ({
+                  ...person,
+                  departmentId: departmentNames.has(String(person.departmentId))
+                    ? person.departmentId
+                    : null,
+                })),
+            ),
           },
         ],
         totals: {
@@ -1059,9 +1076,7 @@ async function runReport(
         .where(
           'id',
           'in',
-          candidates.length
-            ? candidates.map((r) => String(r.deviceId))
-            : ['__none__'],
+          candidates.map((r) => String(r.deviceId)),
         )
         .execute<Row>();
       const modelOf = new Map(
@@ -1074,21 +1089,22 @@ async function runReport(
       const modelTotals = groupBy(
         await scopedDevices(scope, conditions)
           .select(['modelId'])
-          .where('status', '!=', 'disposed')
           .execute<Row>(),
         (a) => String(a.modelId),
       );
       const byModel = [
         ...groupBy(repairs, (r) => modelOf.get(String(r.deviceId)) ?? ''),
-      ].map(([modelId, count]) => ({
-        id: modelId,
-        name: modelNames.get(modelId) ?? '—',
-        repairs: count,
-        devices: modelTotals.get(modelId) ?? 0,
-        failureRate: modelTotals.get(modelId)
-          ? round(count / (modelTotals.get(modelId) ?? 1))
-          : null,
-      }));
+      ]
+        .filter(([id]) => modelNames.has(id))
+        .map(([modelId, count]) => ({
+          id: modelId,
+          name: modelNames.get(modelId) ?? '—',
+          repairs: count,
+          devices: modelTotals.get(modelId) ?? 0,
+          failureRate: modelTotals.get(modelId)
+            ? round(count / (modelTotals.get(modelId) ?? 1))
+            : null,
+        }));
       const vendorNames = await names(
         'vendors',
         repairs.map((r) => asText(r.vendorId) ?? ''),
@@ -1098,28 +1114,30 @@ async function runReport(
           repairs.filter((r) => r.vendorId),
           (r) => String(r.vendorId),
         ),
-      ].map(([vendorId, count]) => {
-        const rows = repairs.filter((r) => String(r.vendorId) === vendorId);
-        const finished = rows.filter((r) => r.actualReturnAt);
-        const days = finished.reduce(
-          (sum, r) =>
-            sum +
-            (new Date(String(r.actualReturnAt)).getTime() -
-              new Date(String(r.sentAt)).getTime()) /
-              DAY,
-          0,
-        );
-        return {
-          id: vendorId,
-          name: vendorNames.get(vendorId) ?? '—',
-          repairs: count,
-          cost: canSeeCost
-            ? round(rows.reduce((sum, r) => sum + num(r.cost), 0))
-            : null,
-          averageDays: finished.length ? round(days / finished.length) : null,
-          repaired: rows.filter((r) => r.result === 'repaired').length,
-        };
-      });
+      ]
+        .filter(([id]) => vendorNames.has(id))
+        .map(([vendorId, count]) => {
+          const rows = repairs.filter((r) => String(r.vendorId) === vendorId);
+          const finished = rows.filter((r) => r.actualReturnAt);
+          const days = finished.reduce(
+            (sum, r) =>
+              sum +
+              (new Date(String(r.actualReturnAt)).getTime() -
+                new Date(String(r.sentAt)).getTime()) /
+                DAY,
+            0,
+          );
+          return {
+            id: vendorId,
+            name: vendorNames.get(vendorId) ?? '—',
+            repairs: count,
+            cost: canSeeCost
+              ? round(rows.reduce((sum, r) => sum + num(r.cost), 0))
+              : null,
+            averageDays: finished.length ? round(days / finished.length) : null,
+            repaired: rows.filter((r) => r.result === 'repaired').length,
+          };
+        });
       return {
         sections: [
           {
@@ -1161,7 +1179,7 @@ async function runReport(
         .where(
           'auditTaskId',
           'in',
-          tasks.length ? tasks.map((t) => String(t.id)) : ['__none__'],
+          tasks.map((t) => String(t.id)),
         )
         .execute<Row>();
       const rows = tasks.map((task) => {
@@ -1236,7 +1254,7 @@ async function runReport(
         await from('historyEvents')
           .selectAll()
           .where('subjectType', '=', 'devices')
-          .where('subjectId', 'in', deviceIds.length ? deviceIds : ['__none__'])
+          .where('subjectId', 'in', deviceIds)
           .where('createdAt', '>=', fromDate)
           .where('createdAt', '<=', toDate)
           .orderBy('createdAt', 'desc')
@@ -1257,7 +1275,7 @@ async function runReport(
       );
       const deviceLabels = await from('devices')
         .select(['id', 'deviceNo', 'name'])
-        .where('id', 'in', deviceIds.length ? deviceIds : ['__none__'])
+        .where('id', 'in', deviceIds)
         .execute<Row>();
       const labelOf = new Map(
         deviceLabels.map((a) => [
@@ -1266,9 +1284,7 @@ async function runReport(
         ]),
       );
       const disposed = events.filter(
-        (e) =>
-          e.type === 'statusChange' &&
-          (e.payload as Row | null)?.to === 'disposed',
+        (e) => e.type === 'statusChange' && e.payload?.to === 'disposed',
       ).length;
       return {
         sections: [
@@ -1335,7 +1351,12 @@ async function runReport(
     name,
     filters: { ...filters, from: resolved.from, to: resolved.to },
     generatedAt: new Date().toISOString(),
-    canSeeCost: device('purchasePrice'),
+    canSeeCost:
+      name === 'repairs'
+        ? repairCost && can('repairs', 'id', 'sentAt', 'deviceId')
+        : name === 'perPersonCost'
+          ? visible.sections.length > 0
+          : device('purchasePrice') || book || annual || price,
     sections: visible.sections,
     totals: { ...visible.totals, currency: general.currency },
   };
@@ -1351,7 +1372,7 @@ function visibleReport(
   costs: Record<string, boolean>,
 ) {
   const { can, get } = access;
-  const d = (...keys: string[]) => can('devices', ...keys);
+  const d = (...keys: string[]) => can('devices', 'id', ...keys);
   const e = (...keys: string[]) => can('entitlements', 'id', ...keys);
   const r = (...keys: string[]) => can('repairs', 'id', 'deviceId', ...keys);
   const decisions: Record<string, boolean> = {};
@@ -1377,8 +1398,7 @@ function visibleReport(
     };
   };
   const keep = (rules: Record<string, boolean>) => {
-    for (const [key, allowed] of Object.entries(rules))
-      if (!allowed) delete totals[key];
+    for (const key of Object.keys(totals)) if (!rules[key]) delete totals[key];
   };
   const label = (table: string) => can(table, 'id', 'name');
   const book = d('bookValue', 'status');
@@ -1556,19 +1576,18 @@ function visibleReport(
       .filter((s) => decisions[s.key])
       .map((s) => {
         const allowed = (key: string) => columns[s.key]?.[key] !== false;
-        const grouped = [
-          'byDepartment',
-          'byLocation',
-          'byCategory',
-          'byVendor',
-          'byModel',
-        ].includes(s.key);
+        const fields = new Set([
+          ...s.columns,
+          'id',
+          ...Object.keys(columns[s.key] ?? {}),
+        ]);
+        if (s.key === 'events') fields.add('deviceId');
+        if (name === 'expiry' && s.key === 'entitlements') fields.add('kind');
+        const permitted = [...fields].filter(allowed);
         return {
           ...s,
           columns: s.columns.filter(allowed),
-          rows: s.rows
-            .filter((row) => !grouped || !row.id || row.name !== '—')
-            .map((row) => pickFields(row, Object.keys(row).filter(allowed))),
+          rows: s.rows.map((row) => pickFields(row, permitted)),
         };
       }),
   };

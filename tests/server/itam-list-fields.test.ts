@@ -572,3 +572,52 @@ test('conversation records use the current grants inside the message transaction
     (await post(reader, '/assistant/stats', { report: 'ledger' })).status,
   ).toBe(403);
 });
+
+test('both seeded IT roles retain the complete report sections and cost columns', async ({
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const read = async (session: TestSession, report: string) => {
+    const response = await session.fetch('/itam/reports/' + report);
+    expect(response.status).toBe(200);
+    const { data } = (await response.json()) as {
+      data: {
+        sections: { key: string; columns: string[] }[];
+        totals: Record<string, unknown>;
+      };
+    };
+    return { sections: data.sections, totals: data.totals };
+  };
+  const reports = [
+    'ledger',
+    'repairs',
+    'perPersonCost',
+    'overview',
+    'auditResults',
+    'changes',
+  ];
+  const expected = await Promise.all(
+    reports.map((report) => read(admin, report)),
+  );
+  expect(expected[0]?.sections.map((s) => s.key)).toEqual([
+    'devices',
+    'stock',
+    'entitlements',
+  ]);
+  expect(expected[1]?.totals).toHaveProperty('repairCost');
+  for (const role of ['itam-asset-manager', 'itam-it-support']) {
+    const email = role + '@example.test',
+      password = randomUUID();
+    const created = await post(admin, '/users', {
+      name: role,
+      email,
+      password,
+      roleScopes: { app: [role] },
+    });
+    expect(created.status).toBe(201);
+    const session = await signIn(testApp, { email, password });
+    expect(
+      await Promise.all(reports.map((report) => read(session, report))),
+    ).toEqual(expected);
+  }
+});

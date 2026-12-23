@@ -1167,13 +1167,24 @@ export function createStockService(
     },
 
     async holdingsOf(holderType, holderId, read, kind) {
-      const access = await readSet(read, ['stockItems', 'stockHoldings']);
+      const holder =
+        holderType === 'person'
+          ? 'people'
+          : holderType === 'device'
+            ? 'devices'
+            : 'locations';
+      const access = await readSet(read, [
+        'stockItems',
+        'stockHoldings',
+        holder,
+      ]);
 
       let query = database
         .query()
         .selectFrom('stockHoldings')
         .innerJoin('stockItems', 'stockItems.id', 'stockHoldings.stockItemId')
         .where(access.within('stockItems'))
+        .where(access.within(holder, 'stockHoldings.holderId'))
         .where(
           access.within(
             'stockHoldings',

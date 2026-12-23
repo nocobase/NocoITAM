@@ -5,6 +5,12 @@ function: Employee onboarding and offboarding
 ```json
 [
   {
+    "key": "people.visibleAssets",
+    "title": "An operator checks a person’s assets",
+    "expected": "Holdings, assigned seats, installed components, and online device warnings show only permitted records and fields.",
+    "permission": true
+  },
+  {
     "key": "people.markLeftByItRoles",
     "title": "IT staff mark an employee as having left",
     "expected": "IT support marks an employee as left and the person shows the Left tag with their holdings listed for handover. A Member-only person is refused and the employee stays active.",

@@ -8,6 +8,7 @@ import {
   masterDataServiceToken,
 } from '../../server/providers/index.js';
 import { addDays, today } from '../../server/providers/itam/dates.js';
+import { REPORT_NAMES } from '../../server/providers/itam/reports.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
@@ -27,6 +28,7 @@ describe('maintenance, reminders, workbench and reports', () => {
   let categoryId = '';
   let locationId = '';
   let personId = '';
+  let stockId = '';
   const post = (
     path: string,
     body: Record<string, unknown> = {},
@@ -109,15 +111,17 @@ describe('maintenance, reminders, workbench and reports', () => {
       categoryId: accessory.id,
       manufacturerId: manufacturer.id,
     });
-    await create('stock', {
-      kind: 'accessory',
-      name: 'MX Keys',
-      categoryId: accessory.id,
-      modelId: accessoryModel.id,
-      locationId,
-      totalQuantity: 1,
-      minimumQuantity: 3,
-    });
+    stockId = (
+      await create('stock', {
+        kind: 'accessory',
+        name: 'MX Keys',
+        categoryId: accessory.id,
+        modelId: accessoryModel.id,
+        locationId,
+        totalQuantity: 1,
+        minimumQuantity: 3,
+      })
+    ).id;
   });
 
   afterEach(async () => {
@@ -306,6 +310,23 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect(await data(await get('entitlements/stats'))).toMatchObject({
       spendThisYear: 30,
     });
+    for (const role of ['outsideAssets', 'masked', 'devicesOnly'] as const) {
+      const who = { role, user: 'viewer' };
+      const issued = await app.request(
+        '/api/itam/stock/stats?kind=accessory',
+        who,
+      );
+      const spend = await app.request('/api/itam/entitlements/stats', who);
+      if (role === 'devicesOnly') {
+        expect(issued.status).toBe(403);
+        expect(spend.status).toBe(403);
+        continue;
+      }
+      expect(await data(issued)).toMatchObject({ issuedThisMonth: 0 });
+      expect(await data(spend)).toMatchObject({
+        spendThisYear: role === 'masked' ? null : 0,
+      });
+    }
     const orders = await data<{ id: string }[]>(
       await get('purchase-orders?filter[view]=approvedThisMonth'),
     );
@@ -1016,6 +1037,149 @@ describe('maintenance, reminders, workbench and reports', () => {
     expect((await maintenance.runJob('leavers')).recoveriesPrepared).toBe(0);
   });
 
+  it('keeps the same readable report sections in JSON and CSV, including scoped repairs and masked costs', async () => {
+    const device = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'SCOPE',
+      name: 'Restricted laptop',
+      purchasePrice: 2400,
+    });
+    const repair = await create('repairs', {
+      deviceId: device.id,
+      method: 'internal',
+      faultDescription: 'Keyboard',
+      faultCategory: 'keyboard',
+      expectedReturnAt: '2030-01-01',
+    });
+    await app.db.database
+      .query()
+      .updateTable('repairs')
+      .set({ cost: 731 })
+      .where('id', '=', repair.id)
+      .execute();
+    const report = async (
+      name: string,
+      role:
+        | 'manager'
+        | 'support'
+        | 'devicesOnly'
+        | 'outsideAssets'
+        | 'masked'
+        | 'noCost'
+        | 'hiddenRepairCost'
+        | 'outsideRelated'
+        | 'scoped',
+    ) => {
+      const response = await app.request('/api/itam/reports/' + name, {
+        user: 'tester',
+        role,
+      });
+      expect(response.status).toBe(200);
+      return data<{
+        sections: {
+          key: string;
+          rows: Record<string, unknown>[];
+          columns: string[];
+        }[];
+        totals: Record<string, unknown>;
+      }>(response);
+    };
+    for (const name of REPORT_NAMES) {
+      const full = await report(name, 'manager');
+      const support = await report(name, 'support');
+      expect(support.sections).toEqual(full.sections);
+      expect(support.totals).toEqual(full.totals);
+      const limited = await report(name, 'devicesOnly');
+      expect(JSON.stringify(limited)).not.toContain('MX Keys');
+      expect(JSON.stringify(await report(name, 'outsideAssets'))).not.toContain(
+        'Restricted laptop',
+      );
+      expect(JSON.stringify(await report(name, 'masked'))).not.toContain(
+        'Restricted laptop',
+      );
+    }
+    expect((await report('repairs', 'hiddenRepairCost')).totals).toEqual({
+      repairs: 1,
+      currency: expect.any(String),
+    });
+    expect((await report('repairs', 'outsideRelated')).totals.repairs).toBe(0);
+    expect(
+      Number(
+        (await report('ledger', 'hiddenRepairCost')).sections[0]?.rows[0]
+          ?.purchasePrice,
+      ),
+    ).toBe(2400);
+    expect((await report('repairs', 'manager')).totals.repairCost).toBe(731);
+    expect((await report('repairs', 'devicesOnly')).totals).not.toHaveProperty(
+      'repairs',
+    );
+    expect((await report('repairs', 'outsideAssets')).totals.repairs).toBe(0);
+    expect((await report('repairs', 'noCost')).totals).not.toHaveProperty(
+      'repairCost',
+    );
+    expect(
+      (await report('ledger', 'masked')).sections[0]?.columns,
+    ).not.toContain('name');
+    expect((await report('ledger', 'scoped')).totals.stock).toBe(0);
+    const csv = await app.request('/api/itam/reports/ledger?format=csv', {
+      role: 'devicesOnly',
+      user: 'viewer',
+    });
+    expect(await csv.text()).not.toContain('# stock');
+    for (const role of ['devicesOnly', 'outsideAssets', 'masked'] as const) {
+      const details = await app.request(
+        '/api/itam/workbench/reminders/lowAccessories',
+        { role, user: 'tester' },
+      );
+      expect(await data(details)).toEqual([]);
+      const reminders = await app.request('/api/itam/workbench/reminders', {
+        role,
+        user: 'tester',
+      });
+      expect(reminders.status).toBe(200);
+      expect(await reminders.text()).not.toContain('MX Keys');
+    }
+  });
+  it('keeps hidden references blocking deletion and checks the target on each preview route', async () => {
+    const device = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'BLOCKER',
+    });
+    const target = 'master/categories/' + categoryId;
+    for (const path of [target, 'devices/' + device.id, 'stock/' + stockId]) {
+      const preview = '/api/itam/' + path + '/delete-impact';
+      expect((await app.request(preview, manager)).status).toBe(200);
+      expect((await app.request(preview, employee)).status).toBe(403);
+      expect(
+        (await app.request(preview, { role: 'scoped', user: 'other' })).status,
+      ).toBe(404);
+    }
+    const path = '/api/itam/' + target;
+    expect(
+      (
+        await data<{ references: unknown[] }>(
+          await app.request(path + '/delete-impact', manager),
+        )
+      ).references.length,
+    ).toBeGreaterThan(0);
+    for (const role of ['outsideAssets', 'masked'] as const) {
+      const who = { role, user: 'tester' };
+      expect(
+        await data(await app.request(path + '/delete-impact', who)),
+      ).toMatchObject({ level: 'blocked', references: [] });
+      const deleted = await app.request(path, { ...who, method: 'DELETE' });
+      expect(deleted.status).toBe(409);
+      expect(await deleted.json()).toMatchObject({
+        impact: { level: 'blocked', references: [] },
+      });
+      const counts = await data(
+        await app.request('/api/itam/master/categories/counts', who),
+      );
+      expect(counts.models).toEqual({});
+    }
+  });
   it('answers "my work" by role and builds the reports', async () => {
     const device = await create('devices', {
       modelId,

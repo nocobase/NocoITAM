@@ -30,6 +30,10 @@ import { createTestDatabase, type TestDatabase } from './test-database.js';
  * own permission tables.
  */
 type TestRole =
+  | 'devicesOnly'
+  | 'hiddenRepairCost'
+  | 'masked'
+  | 'outsideAssets'
   | 'scoped'
   | 'hiddenFile'
   | 'employee'
@@ -58,6 +62,11 @@ const ROLE_GRANTS: Readonly<
   // It used to grant only `read`, which never matched the seeded role.
   support: (_resource, action) => action !== 'approve' && action !== 'delete',
   manager: () => true,
+  devicesOnly: (resource) =>
+    ['main.devices', 'main.reminders', 'main.people'].includes(resource),
+  hiddenRepairCost: () => true,
+  masked: () => true,
+  outsideAssets: () => true,
   scoped: () => true,
   hiddenFile: () => true,
   // A manager's grants whose reads leave out each collection's cost fields
@@ -76,6 +85,30 @@ const ROLE_GRANTS: Readonly<
 
 /** What a `read` decision lets this role see of a collection. */
 const readOutput = (role: TestRole, resourceId: string): '*' | string[] => {
+  if (role === 'hiddenRepairCost' && resourceId === 'main.repairs')
+    return findItamCollection('repairs')!.fields.filter(
+      (key) => key !== 'cost',
+    );
+  if (role === 'masked') {
+    const definition = findItamCollection(resourceId.replace(/^main\./, ''));
+    const hidden = [
+      'name',
+      'account',
+      'deviceNo',
+      'serialNo',
+      'unitPrice',
+      'cost',
+      'quantity',
+      'deviceId',
+      'stockItemId',
+      'categoryId',
+      'modelId',
+      'departmentId',
+      'assigneeId',
+      'holderId',
+    ];
+    return definition?.fields.filter((key) => !hidden.includes(key)) ?? [];
+  }
   if (role === 'hiddenFile' && resourceId === 'main.attachmentLinks')
     return ['id'];
   if (role !== 'noCost' && role !== 'limitedDetails') return '*';
@@ -195,6 +228,13 @@ export async function createTestApp(
               // scope (`true` or a filter AST) and the readable fields,
               // with the input / output split under `fieldAccess`.
               scope:
+                (role === 'outsideAssets' &&
+                  [
+                    'main.devices',
+                    'main.entitlements',
+                    'main.stockItems',
+                    'main.models',
+                  ].includes(request.resource.id)) ||
                 (role === 'outsideRelated' &&
                   related.has(request.resource.id)) ||
                 (role === 'outsideParent' &&

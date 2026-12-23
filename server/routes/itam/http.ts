@@ -1,3 +1,4 @@
+import { outputFields } from '../../providers/itam/authz-filter.js';
 import {
   authenticationToken,
   type AuthEnv,
@@ -644,8 +645,7 @@ export async function visibleImpact(
       const access = await maybeDecide(context, entry.collection, 'read');
       if (
         access?.scope === true &&
-        (access.fieldAccess?.output === '*' ||
-          access.fieldAccess?.output?.includes(entry.field))
+        outputFields(['id', entry.field], access).length === 2
       )
         result.push(entry);
     }
@@ -672,11 +672,10 @@ export async function requireDeleteTarget(
   get: (grant: DatabaseAuthorizationConditions) => Promise<unknown>,
 ) {
   const grant = await decideFor(context, collection, 'delete');
-  if (!(await get(grant))) throw new RecordNotFoundError(collection, id);
   const read = await decideFor(context, collection, 'read');
   if (
-    (read.fieldAccess?.output !== '*' &&
-      !read.fieldAccess?.output?.includes('id')) ||
+    !outputFields(['id'], read).length ||
+    !(await get(grant)) ||
     (read.scope !== true && !(await get(read)))
   )
     throw new RecordNotFoundError(collection, id);
