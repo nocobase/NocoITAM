@@ -388,6 +388,40 @@ describe('procurement', () => {
       await app.request('/api/itam/approvals/pending', approver),
     );
     expect(queue.map((entry) => entry.subjectId)).toContain(order.id);
+    for (const role of [
+      'manager',
+      'support',
+      'noCost',
+      'limitedDetails',
+      'noRelated',
+      'outsideRelated',
+    ] as const) {
+      const base = '/api/itam/purchase-orders/' + order.id;
+      const trail = await app.request(base + '/approvals', {
+        user: 'ann',
+        role,
+      });
+      const rows = await data<Record<string, unknown>[]>(trail);
+      const history = await (
+        await app.request(base + '/history', { user: 'ann', role })
+      ).text();
+      if (role === 'noRelated' || role === 'outsideRelated') {
+        expect(rows).toEqual([]);
+        expect(history).toContain('approvalRequested');
+        expect(history).not.toContain('approvalId');
+        expect(history).not.toContain('"amount"');
+      } else {
+        const full = role === 'manager' || role === 'support';
+        expect('amount' in rows[0]).toBe(full);
+        expect(history.includes('"amount"')).toBe(full);
+        for (const path of ['approvals', 'approvals/pending']) {
+          const listed = await data<Record<string, unknown>[]>(
+            await app.request('/api/itam/' + path, { user: 'ann', role }),
+          );
+          expect('amount' in listed[0]).toBe(full);
+        }
+      }
+    }
     // Someone else who may approve is not the one being asked.
     const otherQueue = await data<{ subjectId: string }[]>(
       await app.request('/api/itam/approvals/pending', {

@@ -271,7 +271,8 @@ export function createCrudRoutes(
         }
         const subject = { subjectType: options.collection, subjectId: id };
         return context.json(
-          await options.history.timeline(subject, context.req.valid('query'), {
+          await options.history.timeline(subject, {
+            ...context.req.valid('query'),
             fields: readableFields(subject.subjectType, conditions),
             read: (name) => maybeDecide(context, name, 'read'),
           }),

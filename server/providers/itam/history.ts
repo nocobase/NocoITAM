@@ -167,12 +167,11 @@ export interface HistoryService {
    */
   timeline(
     subject: { readonly subjectType: string; readonly subjectId: string },
-    options?: {
+    options: HistoryAccess & {
       readonly limit?: number;
       readonly offset?: number;
       readonly kind?: 'all' | 'events' | 'changes';
     },
-    access?: HistoryAccess,
   ): Promise<HistoryPage<TimelineItem>>;
   changes(
     subject: { readonly subjectType: string; readonly subjectId: string },
@@ -350,7 +349,7 @@ export function createHistoryService(
      * two tables in SQL would either lose rows or need a union view, and the
      * grouping has to happen before a page can be cut anyway.
      */
-    async timeline(subject, options = {}, access) {
+    async timeline(subject, options) {
       const kind = options.kind ?? 'all';
       const cap = 2000;
       const source = derived[subject.subjectType];
@@ -361,16 +360,13 @@ export function createHistoryService(
           ? Promise.resolve({ data: [] as ChangeLogRecord[] })
           : this.changes(subject, { limit: cap }),
       ]);
-      const rawEvents = [...stored.data, ...extra];
-      const visible = access
-        ? await projectHistory(
-            database,
-            subject.subjectType,
-            access,
-            rawEvents,
-            changes.data,
-          )
-        : { events: rawEvents, changes: changes.data };
+      const visible = await projectHistory(
+        database,
+        subject.subjectType,
+        options,
+        [...stored.data, ...extra],
+        changes.data,
+      );
       // A reply is read with the comment it answers, not as a line of its
       // own (comments.ts).
       const replyTo = (event: HistoryEventRecord): string | undefined =>

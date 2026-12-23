@@ -358,7 +358,8 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
           }
           const subject = { subjectType: collection, subjectId: id };
           return context.json(
-            await history.timeline(subject, context.req.valid('query'), {
+            await history.timeline(subject, {
+              ...context.req.valid('query'),
               fields: readableFields(subject.subjectType, conditions),
               read: (name) => maybeDecide(context, name, 'read'),
             }),

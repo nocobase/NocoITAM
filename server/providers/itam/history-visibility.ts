@@ -95,6 +95,11 @@ export async function projectHistory(
       const related = ref && sources.get(ref.collection)?.get(ref.id);
       if (ref && !related)
         return { ...event, ...hiddenSource, summary: '', payload: null };
+      const sourceFields = related ?? fields;
+      const source = ref?.collection ?? collection;
+      const sourceKeys = related
+        ? findItamCollection(source)?.fields
+        : undefined;
       const payload = { ...event.payload };
       let summary = event.summary;
       // Free text in legacy summaries cannot be safely split into individual fields.
@@ -105,28 +110,22 @@ export async function projectHistory(
         }
       };
       for (const key of Object.keys(payload)) {
-        if (own.includes(key) && !fields.has(key)) omit(key);
+        if (
+          (own.includes(key) && !fields.has(key)) ||
+          (sourceKeys?.includes(key) && !sourceFields.has(key))
+        )
+          omit(key);
       }
       if (own.includes('status') && !fields.has('status')) {
         omit('from');
         omit('to');
       }
-      const sourceFields = related ?? fields;
-      const source = ref?.collection ?? collection;
       if (related && !related.has('id')) {
         omit('repairId');
         omit('approvalId');
         omit('disposalId');
       }
       if (source === 'repairs') {
-        for (const key of [
-          'method',
-          'cost',
-          'result',
-          'faultDescription',
-          'currency',
-        ])
-          if (!sourceFields.has(key)) omit(key);
         if (!sourceFields.has('result')) omit('disposition');
         if (
           event.type === 'repairCreated' &&
@@ -136,14 +135,17 @@ export async function projectHistory(
       }
       if (source === 'disposals') {
         if (!sourceFields.has('disposalNo')) omit('targetLabel');
-        for (const key of ['method', 'proceeds', 'currency'])
-          if (!sourceFields.has(key)) omit(key);
+        if (
+          related &&
+          (!sourceFields.has('disposalNo') || !sourceFields.has('method'))
+        )
+          summary = '';
       }
       if (source === 'approvals') {
         const total = totalField(collection);
         if (!sourceFields.has('amount') || !total || !fields.has(total))
           omit('amount');
-        if (!sourceFields.has('comment')) omit('comment');
+
         if (!sourceFields.has('approverIds')) omit('approverId');
         if (
           !sourceFields.has('title') ||

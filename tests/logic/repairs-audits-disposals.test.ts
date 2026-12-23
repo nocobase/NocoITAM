@@ -171,6 +171,183 @@ describe('repairs, audits and disposals', () => {
     await app.destroy();
   });
 
+  it('projects old device changes and repair events for each viewer before paging', async () => {
+    const device = await createDevice({ purchasePrice: 9876 });
+    const url = '/api/itam/devices/' + device.id;
+    expect(
+      (
+        await app.request(url, {
+          ...manager,
+          ...json({ purchasePrice: 8765 }),
+          method: 'PATCH',
+        })
+      ).status,
+    ).toBe(200);
+    const repair = await data<{ id: string }>(
+      await post('repairs', {
+        deviceId: device.id,
+        method: 'internal',
+        expectedReturnAt: '2030-01-01',
+        faultDescription: 'Private fault',
+        faultCategory: 'other',
+      }),
+    );
+    expect(
+      (
+        await post('repairs/' + repair.id + '/complete', {
+          result: 'repaired',
+          cost: 4567,
+        })
+      ).status,
+    ).toBe(200);
+    const history = url + '/history';
+    expect((await app.request(history)).status).toBe(401);
+    expect((await app.request(history, employee)).status).toBe(403);
+    for (const role of [
+      'noRelated',
+      'outsideRelated',
+      'limitedDetails',
+      'noCost',
+      'manager',
+      'support',
+    ] as const) {
+      const response = await app.request(history, { user: 'ann', role });
+      expect(response.status).toBe(200);
+      const lines = await data<
+        {
+          event?: { type: string; summary: string; payload: unknown };
+          changes: { field: string }[];
+        }[]
+      >(response);
+      const created = lines.find(
+        (line) => line.event?.type === 'repairCreated',
+      )?.event;
+      const completed = lines.find(
+        (line) => line.event?.type === 'repairCompleted',
+      )?.event;
+      const denied = role === 'noRelated' || role === 'outsideRelated';
+      expect(created?.summary.includes('Private fault')).toBe(
+        !denied && role !== 'limitedDetails',
+      );
+      if (denied) {
+        expect(created).toMatchObject({
+          summary: '',
+          payload: null,
+          sourceId: null,
+        });
+        expect(completed).toMatchObject({
+          summary: '',
+          payload: null,
+          sourceId: null,
+        });
+        expect(JSON.stringify(lines)).not.toContain(repair.id);
+      } else if (role === 'noCost')
+        expect(completed?.payload).not.toHaveProperty('cost');
+      else expect(completed?.payload).toMatchObject({ cost: 4567 });
+      const changes = lines.flatMap((line) => line.changes);
+      expect(changes.some((change) => change.field === 'purchasePrice')).toBe(
+        role !== 'noCost',
+      );
+      if (role === 'noCost')
+        expect(JSON.stringify(lines)).not.toMatch(
+          /:(?:")?(?:9876|8765|4567)\b/,
+        );
+    }
+  });
+
+  it('checks approval and disposal scopes independently on both histories and approval reads', async () => {
+    const device = await createDevice();
+    const disposal = await data<{ id: string; disposalNo: string }>(
+      await post('disposals', {
+        recipientName: 'Recycler',
+        method: 'scrap',
+        reason: 'damaged',
+        description: 'Private disposal',
+        deviceIds: [device.id],
+        dataWipe: 'notRequired',
+      }),
+    );
+    const path = 'disposals/' + disposal.id;
+    expect((await post(path + '/submit', { approverId: 'ann' })).status).toBe(
+      200,
+    );
+    for (const role of [
+      'manager',
+      'support',
+      'noCost',
+      'limitedDetails',
+      'outsideParent',
+      'outsideRelated',
+      'noRelated',
+    ] as const) {
+      const read = (route: string) =>
+        app.request('/api/itam/' + route, { user: 'ann', role });
+      const full = role === 'manager' || role === 'support';
+      for (const route of [
+        'approvals',
+        'approvals/pending',
+        path + '/approvals',
+      ]) {
+        const response = await read(route);
+        if (
+          role === 'noRelated' ||
+          role === 'outsideRelated' ||
+          (role === 'outsideParent' && route.startsWith(path))
+        ) {
+          if (role === 'outsideRelated' && !route.startsWith(path))
+            expect(await data(response)).toEqual([]);
+          else expect(response.status).toBe(role === 'noRelated' ? 403 : 404);
+          continue;
+        }
+        const rows = await data<Record<string, unknown>[]>(response);
+        expect(rows).toHaveLength(1);
+        expect('amount' in rows[0]).toBe(full);
+        if (role === 'limitedDetails')
+          expect(rows[0]).not.toHaveProperty('approverIds');
+      }
+      if (['manager', 'support', 'limitedDetails', 'noCost'].includes(role)) {
+        const timeline = await (await read(path + '/history')).text();
+        expect(timeline.includes('"amount"')).toBe(full);
+      }
+    }
+    expect(
+      (await post(path + '/decide', { decision: 'approved' }, approver)).status,
+    ).toBe(200);
+    expect(
+      (
+        await post(path + '/execute', {
+          dataWipe: 'notRequired',
+          proceeds: 3456,
+        })
+      ).status,
+    ).toBe(200);
+    for (const role of [
+      'manager',
+      'noCost',
+      'noRelated',
+      'outsideRelated',
+      'limitedDetails',
+    ] as const) {
+      const read = async (route: string) =>
+        (
+          await app.request('/api/itam/' + route + '/history', {
+            user: 'ann',
+            role,
+          })
+        ).text();
+      const deviceHistory = await read('devices/' + device.id);
+      if (role === 'noRelated' || role === 'outsideRelated') {
+        expect(deviceHistory).not.toContain(disposal.disposalNo);
+        expect(deviceHistory).not.toContain(disposal.id);
+      } else {
+        expect(deviceHistory.includes('scrap')).toBe(role !== 'limitedDetails');
+        expect((await read(path)).includes('"proceeds"')).toBe(
+          role !== 'noCost',
+        );
+      }
+    }
+  });
+
   // An internal repair has no vendor (2026-10-23): made internal, the one
   // it had goes.
   it('drops the vendor of a repair made internal', async () => {

@@ -24,7 +24,44 @@ describe('what put a line on the timeline', () => {
   });
 
   const subject = { subjectType: 'devices', subjectId: 'device-1' };
+  const access = {
+    fields: new Set(['ownerId', 'status', 'expiryDate']),
+    read: async () => undefined,
+  };
   const history = () => createHistoryService(db.database);
+
+  it('omits hidden legacy rows and operations before counting and paging', async () => {
+    const service = history();
+    for (const operationId of [undefined, 'private', 'mixed']) {
+      await service.log({
+        ...subject,
+        operationId,
+        action: 'update',
+        field: 'purchasePrice',
+        oldValue: 123,
+        newValue: 456,
+      });
+    }
+    await service.log({
+      ...subject,
+      operationId: 'mixed',
+      action: 'update',
+      field: 'status',
+      oldValue: 'inStock',
+      newValue: 'inUse',
+    });
+    const page = await service.timeline(subject, {
+      ...access,
+      kind: 'changes',
+      limit: 1,
+    });
+    expect(page.total).toBe(1);
+    expect(page.data[0].changes.map((row) => row.field)).toEqual(['status']);
+    expect(
+      (await service.timeline(subject, { ...access, offset: 1 })).data,
+    ).toEqual([]);
+    expect((await service.changes(subject)).total).toBe(4);
+  });
 
   it('is human unless the writer says otherwise', async () => {
     await history().record({
@@ -33,7 +70,7 @@ describe('what put a line on the timeline', () => {
       summary: 'Assigned',
       actorId: 'user-1',
     });
-    const [item] = (await history().timeline(subject)).data;
+    const [item] = (await history().timeline(subject, access)).data;
     expect(item?.origin).toBe('human');
   });
 
@@ -46,7 +83,7 @@ describe('what put a line on the timeline', () => {
       origin: 'agent',
       sourceType: 'aiAction',
     });
-    const [item] = (await history().timeline(subject)).data;
+    const [item] = (await history().timeline(subject, access)).data;
     expect(item?.origin).toBe('agent');
     expect(item?.actorId).toBe('user-1');
   });
@@ -62,7 +99,7 @@ describe('what put a line on the timeline', () => {
       newValue: '390266703839233',
       actorId: 'user-1',
     });
-    const [item] = (await history().timeline(subject)).data;
+    const [item] = (await history().timeline(subject, access)).data;
     expect(item?.changes[0]?.oldValue).toBe(
       'e000c207-1a27-459c-9b84-c15a8e1b23bc',
     );
@@ -79,7 +116,7 @@ describe('what put a line on the timeline', () => {
       actorId: 'user-1',
       origin: 'import',
     });
-    const [item] = (await history().timeline(subject)).data;
+    const [item] = (await history().timeline(subject, access)).data;
     expect(item?.changes[0]?.origin).toBe('import');
   });
 
@@ -101,7 +138,7 @@ describe('what put a line on the timeline', () => {
       newValue: '2028-01-01',
       actorId: 'user-1',
     });
-    const origins = (await history().timeline(subject)).data.map(
+    const origins = (await history().timeline(subject, access)).data.map(
       (item) => item.changes[0]?.origin,
     );
     expect(origins).toContain('schedule');

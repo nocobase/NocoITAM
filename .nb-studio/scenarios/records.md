@@ -5,6 +5,24 @@ function: Record history and files
 ```json
 [
   {
+    "key": "records.historyVisibility",
+    "title": "A reader reviews changes to a record with restricted fields",
+    "expected": "History includes only readable field changes. Earlier edits to hidden fields have no entries or values, and the page count covers visible entries only.",
+    "permission": true
+  },
+  {
+    "key": "records.relatedHistory",
+    "title": "A reader reviews repair and disposal events on a device",
+    "expected": "The device history opens even when a related record is outside the reader's access. Such events show no details. Readers with access see only permitted details, including fault descriptions, repair costs and disposal methods.",
+    "permission": true
+  },
+  {
+    "key": "records.approvalAmounts",
+    "title": "An approver checks a purchase order or disposal amount",
+    "expected": "The approval trail, record history, approval list and pending queue show an amount only when the reader can read both the approval amount and the corresponding total on that order or disposal.",
+    "permission": true
+  },
+  {
     "key": "records.historyPages",
     "title": "A reader pages through a long record history",
     "expected": "The first page shows the newest 30 entries by default. A request for more than 200 entries returns 200, and the next page continues from entry 201."
