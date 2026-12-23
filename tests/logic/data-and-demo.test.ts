@@ -47,6 +47,7 @@ import {
   type TestApp,
   importExportRoutes,
 } from '../support/test-app.js';
+import { allowDemoBuyers } from '../support/demo-buyers.js';
 import { timeLimit } from '../support/test-database.js';
 import { IMPORT_SPECS } from '../../server/providers/itam/imports.js';
 import {
@@ -120,6 +121,7 @@ describe('CSV import / export and demo data', () => {
 
   beforeEach(async () => {
     app = await createTestApp({ seeds: true });
+    allowDemoBuyers(app, manager.user);
     for (const routes of [
       masterDataRoutes,
       deviceRoutes,
@@ -1662,7 +1664,6 @@ describe('CSV import / export and demo data', () => {
     async () => {
       const grants: string[] = [];
       const revoked: string[] = [];
-      let created = 0;
       let held = false;
       const written: { actor: string; mentions: readonly string[] }[] = [];
       const resolve = app.container.resolve.bind(app.container);
@@ -1691,7 +1692,7 @@ describe('CSV import / export and demo data', () => {
           subjectOf: async () => ({ subjectType: '', subjectId: '' }),
         },
         accounts: {
-          create: async () => `staff-${String((created += 1))}`,
+          create: allowDemoBuyers(app, 'admin'),
           remove: async () => undefined,
           describe: async () => ({ name: 'Staff', email: 'staff@example.com' }),
           grant: async (userId, permissionSet) => {

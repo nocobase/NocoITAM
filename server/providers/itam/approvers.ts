@@ -230,6 +230,7 @@ export function createApproverDirectory(
     resource: { type: string; id: string };
     actions: readonly { action: string }[];
   };
+  type PermissionSet = { key: string; grants: readonly Grant[] };
   /** A permission set as a picker names it: its key and its title. */
   type Role = ApproverRole;
   type Holder = ApproverCandidate;
@@ -237,13 +238,13 @@ export function createApproverDirectory(
     grant.resource.type === 'resource' && grant.resource.id.startsWith('itam.');
 
   /**
-   * The accounts assigned a permission set that grants anything matching
+   * The accounts assigned a permission set matching
    * `granted`, each with the titles of those sets. Assignments to a group
    * or a role other than a user are not expanded: this application's sets
    * are assigned to users.
    */
   const assignedTo = async (
-    granted: (grant: Grant) => boolean,
+    granted: (set: PermissionSet) => boolean,
     allRoles?: Map<string, Role[]>,
     options?: Map<string, Role>,
   ): Promise<Map<string, Role[]>> => {
@@ -251,7 +252,7 @@ export function createApproverDirectory(
     if (!container.has(authorizationToken)) return holders;
     const permissionSets = container.resolve(authorizationToken).permissionSets;
     for (const set of await permissionSets.list()) {
-      const matches = set.grants.some(granted);
+      const matches = granted(set);
       const roleList = set.grants.some(isItamGrant) ? allRoles : undefined;
       if (!matches && !roleList) continue;
       // A title is plain text or a translation descriptor; the picker
@@ -282,12 +283,18 @@ export function createApproverDirectory(
     grant.resource.id === resource &&
     grant.actions.some((entry) => entry.action === action);
   // CRUD belongs to the collection. Only business operations such as approve use itam.*.
-  const purchaseUpdate = (grant: Grant) =>
-    grant.resource.type === 'database.collection' &&
-    grant.resource.id === 'main.purchaseOrders' &&
-    grant.actions.some((entry) => entry.action === 'update');
+  const purchaseUpdate = (set: PermissionSet) =>
+    // The configured root set has unrestricted access without explicit grants.
+    set.key === 'root' ||
+    set.grants.some(
+      (grant) =>
+        grant.resource.type === 'database.collection' &&
+        grant.resource.id === 'main.purchaseOrders' &&
+        grant.actions.some((entry) => entry.action === 'update'),
+    );
   const rolesOf = async (forPurchaseOrder = false) => {
-    if (!forPurchaseOrder) return assignedTo(isItamGrant);
+    if (!forPurchaseOrder)
+      return assignedTo((set) => set.grants.some(isItamGrant));
     const roles = new Map<string, Role[]>();
     const buyers = await assignedTo(purchaseUpdate, roles);
     return new Map([...buyers.keys()].map((id) => [id, roles.get(id) ?? []]));
@@ -308,7 +315,11 @@ export function createApproverDirectory(
   ): Promise<Holder[]> => {
     if (!container.has(userAdministrationServiceToken)) return [];
     const roles = new Map<string, Role[]>();
-    const ids = await assignedTo(grants(resource, action), roles, options);
+    const ids = await assignedTo(
+      (set) => set.grants.some(grants(resource, action)),
+      roles,
+      options,
+    );
     if (ids.size === 0) return [];
     const users = container.resolve(userAdministrationServiceToken);
     const page = await users.list({

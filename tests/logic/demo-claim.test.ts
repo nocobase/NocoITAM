@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoServiceToken } from '../../server/providers/itam/demo.js';
 import { settingsServiceToken } from '../../server/providers/itam/settings.js';
 import { createTestApp, type TestApp } from '../support/test-app.js';
+import { allowDemoBuyers } from '../support/demo-buyers.js';
 import { timeLimit } from '../support/test-database.js';
 
 vi.setConfig({ testTimeout: timeLimit(120_000) });
@@ -40,6 +41,7 @@ describe('the demo import’s claim', () => {
 
   beforeEach(async () => {
     app = await createTestApp({ seeds: true });
+    allowDemoBuyers(app, actor);
   });
   afterEach(async () => {
     await app.destroy();

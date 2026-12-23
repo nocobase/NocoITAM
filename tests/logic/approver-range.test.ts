@@ -34,6 +34,8 @@ const USERS = [
   { id: 'mia', name: 'Mia' },
   { id: 'ann', name: 'Ann' },
   { id: 'sam', name: 'Sam' },
+  { id: 'admin', name: 'Root' },
+  { id: 'disabled', name: 'Disabled', disabledAt: '2026-01-01' },
 ];
 
 const approve = {
@@ -45,6 +47,7 @@ const approveOrders = {
   actions: [{ action: 'approve' }],
 };
 const SETS = [
+  { key: 'root', title: 'Root', grants: [] },
   {
     key: 'itam-asset-manager',
     title: 'IT Asset Manager',
@@ -74,6 +77,7 @@ const SETS = [
 const ASSIGNMENTS: Readonly<Record<string, readonly string[]>> = {
   'itam-asset-manager': ['mia'],
   finance: ['ann'],
+  root: ['admin', 'disabled'],
   'itam-it-support': ['sam', 'mia'],
 };
 
@@ -200,7 +204,9 @@ describe('approver range', () => {
         id: 'mia',
         roles: [{ key: 'itam-asset-manager' }, { key: 'itam-it-support' }],
       },
+      { id: 'admin', roles: [] },
     ]);
+    expect(await directory.canOwnPurchaseOrder('disabled')).toBe(false);
     expect(await directory.canOwnPurchaseOrder('mia')).toBe(true);
     expect(await directory.canOwnPurchaseOrder('ann')).toBe(false);
   });

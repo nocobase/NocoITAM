@@ -54,7 +54,12 @@ async function fixture(testApp: TestApp) {
     return found.id;
   };
   const sessions = new Map<string, Awaited<ReturnType<typeof signIn>>>();
-  const post = async (key: string, url: string, body: unknown = {}) => {
+  const post = async (
+    key: string,
+    url: string,
+    body: unknown = {},
+    method = 'POST',
+  ) => {
     const email = manifest.identities.find((entry) => entry.key === key)?.signIn
       .email;
     const session =
@@ -62,7 +67,7 @@ async function fixture(testApp: TestApp) {
       (await signIn(testApp, { email: email ?? '', password }));
     sessions.set(key, session);
     const response = await session.fetch(url, {
-      method: 'POST',
+      method,
       headers: {
         'content-type': 'application/json',
         Origin: origin,
@@ -113,6 +118,30 @@ async function fixture(testApp: TestApp) {
     documentsOf,
   };
 }
+
+test('a root-only administrator can create and take over purchase orders', async ({
+  testApp,
+}) => {
+  const f = await fixture(testApp);
+  const ownerId = f.idOf('administrator');
+  const id = await f.draftOf('purchaseOrders', 'support');
+  const draft = (await f.rows('purchaseOrders')).find((row) => row.id === id)!;
+  const url = '/itam/purchase-orders';
+  expect(
+    await f.post('administrator', url, {
+      reason: 'other',
+      vendorId: draft.vendorId,
+      departmentId: draft.departmentId,
+      ownerId,
+    }),
+  ).toMatchObject({ status: 201, body: { data: { ownerId } } });
+  expect(
+    await f.post('administrator', url + '/' + id, { ownerId }, 'PATCH'),
+  ).toMatchObject({
+    status: 200,
+    body: { data: { ownerId } },
+  });
+}, 60_000);
 
 test('decides a disposal in the approvals plugin and tells each person once', async ({
   testApp,

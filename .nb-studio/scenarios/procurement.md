@@ -59,7 +59,7 @@ function: Purchase orders
   {
     "key": "procurement.handover",
     "title": "A buyer hands an open order to another buyer",
-    "expected": "Anyone with purchase order update access can change the owner on an open order. Only active buyers with update access are offered and accepted as new owners, including when creating an order. A former buyer can remain on an existing order when other fields change.",
+    "expected": "Anyone with purchase order update access can change the owner on an open order. Only active users with update access are offered and accepted as new owners. Administrators with only the root role can select themselves when creating or taking over an order. A former buyer can remain on an existing order when other fields change.",
     "permission": true
   },
   {

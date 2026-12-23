@@ -20,6 +20,7 @@ import {
 } from '../../server/providers/itam/index.js';
 import { planServiceToken } from '../../server/providers/itam/plans.js';
 import { createTestApp, type TestApp } from '../support/test-app.js';
+import { allowDemoBuyers } from '../support/demo-buyers.js';
 import { timeLimit } from '../support/test-database.js';
 
 it('writes a date placeholder in each form the answers use', () => {
@@ -111,7 +112,6 @@ describe('the demo’s Asset Steward conversations', () => {
 
   const demoService = (withAgents: boolean) => {
     const resolve = app.container.resolve.bind(app.container);
-    let created = 0;
     let ids = 0;
     return createDemoService({
       database: resolve(databaseManagerToken),
@@ -134,7 +134,7 @@ describe('the demo’s Asset Steward conversations', () => {
         subjectOf: async () => ({ subjectType: '', subjectId: '' }),
       },
       accounts: {
-        create: async () => `staff-${String((created += 1))}`,
+        create: allowDemoBuyers(app, 'mia'),
         remove: async () => undefined,
         describe: async () => ({ name: 'Staff', email: 'staff@example.com' }),
         grant: async () => null,
