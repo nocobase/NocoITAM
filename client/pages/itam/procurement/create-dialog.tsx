@@ -1,3 +1,4 @@
+import { useToaster } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -99,6 +100,7 @@ export function PurchaseOrderCreateDialog({
   const { t } = useTranslation();
   const api = useApi();
   const queryClient = useQueryClient();
+  const toaster = useToaster();
   // A new order is in the default currency until someone says otherwise.
   const currency = useItamSettings().data?.general.currency ?? null;
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -242,7 +244,12 @@ export function PurchaseOrderCreateDialog({
               method: 'POST',
               json: { fileIds: [capture.fileId] },
             })
-            .catch(() => undefined);
+            .catch(() => {
+              toaster.show({
+                type: 'warning',
+                title: t('procurement.capture.attachFailed'),
+              });
+            });
       }
       const id = text(order.id);
       await api.request({

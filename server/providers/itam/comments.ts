@@ -448,6 +448,20 @@ export function createCommentService(
           added.map((file) => file.id),
           id,
         );
+        const removed = before.files.filter(
+          (file) => !kept.some((keptFile) => keptFile.id === file.id),
+        );
+        if (removed.length)
+          await connection.query
+            .updateTable('itamFiles')
+            .set({ commentId: null })
+            .where('commentId', '=', id)
+            .where(
+              'id',
+              'in',
+              removed.map((file) => file.id),
+            )
+            .execute();
         await connection.query
           .updateTable('historyEvents')
           .set({ payload: { ...payload }, summary: excerpt(body) })
@@ -474,20 +488,28 @@ export function createCommentService(
         );
       const before = payloadOf(row);
       // The line stays, so a thread keeps its start; what it said goes.
-      await query()
-        .updateTable('historyEvents')
-        .set({
-          summary: '',
-          payload: {
-            body: '',
-            mentions: [],
-            files: [],
-            ...(before.replyToId ? { replyToId: before.replyToId } : {}),
-            deletedAt: new Date().toISOString(),
-          },
-        })
-        .where('id', '=', id)
-        .execute();
+      await database.transaction(async (connection) => {
+        if (before.files.length)
+          await connection.query
+            .updateTable('itamFiles')
+            .set({ commentId: null })
+            .where('commentId', '=', id)
+            .execute();
+        await connection.query
+          .updateTable('historyEvents')
+          .set({
+            summary: '',
+            payload: {
+              body: '',
+              mentions: [],
+              files: [],
+              ...(before.replyToId ? { replyToId: before.replyToId } : {}),
+              deletedAt: new Date().toISOString(),
+            },
+          })
+          .where('id', '=', id)
+          .execute();
+      });
     },
 
     async subjectOf(id) {

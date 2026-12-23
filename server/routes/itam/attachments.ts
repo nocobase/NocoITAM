@@ -1,11 +1,13 @@
 import { buildRepositoryPolicy, databaseManagerToken } from '@nocobase/db';
 import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
 import {
+  FILE_COLUMNS,
   defineFileRepositoryApiRoutes,
   serverFileRepositoryManagerToken,
 } from '@nocobase/app-plugin-file/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
+  addRepositoryRequestConstraint,
   defineApiRoutes,
   defineRootRoutes,
   type AppRouteContribution,
@@ -21,9 +23,15 @@ import {
 import {
   ATTACHMENT_OWNER_TYPES,
   isFileId,
+  uploadCutoff,
   type AttachmentOwnerType,
 } from '../../providers/itam/attachments.js';
-import { requireFiles, requireRecord, requireOwners } from './file-access.js';
+import {
+  requireLibrary,
+  requireFiles,
+  requireRecord,
+  requireOwners,
+} from './file-access.js';
 import {
   errorResponse,
   ForbiddenError,
@@ -58,78 +66,71 @@ const FILE_ACTIONS = {
   deleteOne: 'delete',
 } as const;
 
-const fileRecord = z.object({ id: z.string().refine(isFileId) });
-const uploadResult = z.object({
-  data: z.union([
-    z.object({ record: fileRecord }),
-    z.object({ records: z.array(fileRecord) }),
-  ]),
-});
-const lookupResult = z.object({
-  data: z.union([fileRecord, z.array(fileRecord), z.null()]),
+const byId = z.object({
+  filter: z.object({ id: z.string().refine(isFileId) }).strict(),
 });
 
-// The plugin owns the actual filter and upload result. Check the returned
-// ids before sending metadata. Deletion needs a fixed id before the write.
 function repositoryAccess(
   app: Application,
-  grant: 'read' | 'create' | 'delete',
+  action: keyof typeof FILE_ACTIONS,
 ): MiddlewareHandler<AuthorizationEnv> {
   const database = app.container.resolve(databaseManagerToken);
   return async (context, next) => {
     try {
-      await requireFiles(context, grant);
-      if (grant === 'delete') {
-        await requireFiles(context);
-        const body = await context.req.raw
-          .clone()
-          .json()
-          .catch(() => null);
-        const parsed = z
-          .object({
-            filter: z.object({ id: z.string().refine(isFileId) }).strict(),
-          })
-          .safeParse(body);
+      await requireFiles(context, FILE_ACTIONS[action]);
+      if (action === 'findMany') {
+        await requireLibrary(context);
+        const ids = await app.container
+          .resolve(attachmentServiceToken)
+          .libraryFiles();
+        const actorId = principalId(context);
+        addRepositoryRequestConstraint(context, {
+          repository: ATTACHMENT_RESOURCE,
+          collection: 'itamFiles',
+          action,
+          policy: buildRepositoryPolicy((policy) =>
+            policy.read((read) =>
+              read
+                .fields(...FILE_COLUMNS)
+                .scope((f) =>
+                  f.or([
+                    ...(ids.length ? [f.string('id').in(ids)] : []),
+                    f.and([
+                      f.string('pendingUploaderId').eq(actorId),
+                      f.date('createdAt').notBefore(uploadCutoff()),
+                    ]),
+                  ]),
+                ),
+            ),
+          ),
+        });
+      } else if (action === 'deleteOne' || action === 'findOne') {
+        if (action === 'deleteOne') await requireFiles(context);
+        const parsed = byId.safeParse(
+          await context.req.raw
+            .clone()
+            .json()
+            .catch(() => null),
+        );
         if (!parsed.success) throw new ForbiddenError('Not allowed');
         await requireOwners(
           database,
           context,
           [parsed.data.filter.id.toLowerCase()],
-          true,
-        );
-      }
-      await next();
-      if (!context.res.ok || grant === 'delete') return;
-      const payload = await context.res.clone().json();
-      if (grant === 'create') {
-        const { data } = uploadResult.parse(payload);
-        const records = 'record' in data ? [data.record] : data.records;
-        const ids = records.map((file) => file.id);
-        await database
-          .query()
-          .updateTable('itamFiles')
-          .set({ pendingUploaderId: principalId(context) })
-          .where('id', 'in', ids)
-          .where('pendingUploaderId', 'is', null)
-          .execute();
-      } else {
-        const result = lookupResult.safeParse(payload);
-        if (!result.success) throw new ForbiddenError('Not allowed');
-        const { data } = result.data;
-        const rows = Array.isArray(data) ? data : data ? [data] : [];
-        await requireOwners(
-          database,
-          context,
-          rows.map((file) => file.id),
+          action === 'deleteOne',
         );
       }
     } catch (error) {
-      context.res = errorResponse(context, error);
+      return errorResponse(context, error);
     }
+    await next();
   };
 }
 
-const fileContributions = defineFileRepositoryApiRoutes({
+// Let the file repository stamp the uploader in the creation transaction.
+// Its read policy applies before the caller's filter, sort and pagination.
+const fileContributions = defineFileRepositoryApiRoutes<string>({
+  principal: (context) => principalId(context),
   repositories: [
     {
       name: ATTACHMENT_RESOURCE,
@@ -137,7 +138,15 @@ const fileContributions = defineFileRepositoryApiRoutes({
       disk: 'local',
       accessPath: ACCESS_PATH,
       accessMode: 'stream',
-      policy: FILE_POLICY,
+      policy: (actorId) =>
+        buildRepositoryPolicy((policy) =>
+          policy
+            .read((read) => read.fields(...FILE_COLUMNS).scope(true))
+            .create((create) =>
+              create.scope(true).defaults({ pendingUploaderId: actorId }),
+            )
+            .delete(true),
+        ),
       actions: {
         findMany: { maxLimit: 100 },
         findOne: {},
@@ -163,7 +172,7 @@ export const attachmentFileRoutes: readonly AppRouteContribution<Application>[] 
               ...(grant === 'create'
                 ? []
                 : [bodyLimit({ maxSize: 1024 * 1024 })]),
-              repositoryAccess(app, grant),
+              repositoryAccess(app, action as keyof typeof FILE_ACTIONS),
             );
           }
           router.route('/', await contribution.createRouter(app));

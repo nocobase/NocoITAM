@@ -140,7 +140,7 @@ function: Purchase orders
   {
     "key": "procurement.attachments",
     "title": "A buyer checks the original quote",
-    "expected": "The purchase order lists its attached quote."
+    "expected": "The purchase order lists its attached quote. If the upload expires before saving, the order is saved and the buyer sees where to upload the document again."
   },
   {
     "key": "procurement.validate",

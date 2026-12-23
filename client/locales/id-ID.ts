@@ -1790,6 +1790,8 @@ const idID: AppResource = {
         '{{count}} item tidak cocok dengan model atau produk perangkat lunak mana pun: pilih yang ada, atau buat baru, untuk menambahkannya ke baris.',
       unmatched_other:
         '{{count}} item tidak cocok dengan model atau produk perangkat lunak mana pun: pilih yang ada, atau buat baru, untuk menambahkannya ke baris.',
+      attachFailed:
+        'Dokumen tidak terlampir. Unggah lagi di tab Lampiran pada pesanan.',
       stillUnmatched:
         'Catatan itu tidak cocok untuk baris ini. Pilih yang lain.',
       adjust: 'Sesuaikan',

@@ -869,11 +869,15 @@ test('enforces attachment grants before every file repository action', async ({
   const created = await post(support.cookie, 'uploadOne', files(filename));
   expect(created.status).toBe(201);
   const {
-    data: {
-      record: { id },
-    },
+    data: { record },
   } = (await created.json()) as { data: { record: { id: string } } };
+  const { id } = record;
   const byId = { filter: { id } };
+  const publicFile = (record: object) => {
+    expect(record).not.toHaveProperty('pendingUploaderId');
+    expect(record).not.toHaveProperty('commentId');
+  };
+  publicFile(record);
   const download = (cookie: string, fileId = id) =>
     testApp.fetch(
       new Request(
@@ -964,12 +968,21 @@ test('enforces attachment grants before every file repository action', async ({
   }
   // Support can read and upload, but only managers can delete.
   expect((await post(support.cookie, 'deleteOne', byId)).status).toBe(403);
+  const foreign = await post(manager.cookie, 'findMany', {
+    filter: { filename },
+  });
+  expect(foreign.status).toBe(200);
+  expect(await foreign.json()).toEqual({ data: [] });
   const listed = await list();
   expect(listed.status).toBe(200);
-  expect(await listed.json()).toMatchObject({ data: [{ id, filename }] });
+  const library = await listed.json();
+  expect(library).toMatchObject({ data: [{ id, filename }] });
+  publicFile(library.data[0]);
   const one = await post(support.cookie, 'findOne', byId);
   expect(one.status).toBe(200);
-  expect(await one.json()).toMatchObject({ data: { id, filename } });
+  const metadata = await one.json();
+  expect(metadata).toMatchObject({ data: { id, filename } });
+  publicFile(metadata.data);
   const batch = await post(
     support.cookie,
     'uploadMany',
@@ -980,6 +993,7 @@ test('enforces attachment grants before every file repository action', async ({
     data: { records },
   } = (await batch.json()) as { data: { records: { id: string }[] } };
   expect(records).toHaveLength(2);
+  records.forEach(publicFile);
   const [comment, picture] = records;
 
   const commentBody = {
@@ -1062,6 +1076,94 @@ test('enforces attachment grants before every file repository action', async ({
       body: JSON.stringify({ fileIds: [id] }),
     });
     expect(linked.status).toBe(201);
+    publicFile((await linked.json()).data[0]);
+    // A broad lookup must be rejected before the caller's filename
+    // predicate runs. Both the status and the body must be identical.
+    const startsWith = (value: string) => ({
+      filter: {
+        kind: 'filter',
+        version: 1,
+        root: {
+          kind: 'group',
+          logic: 'and',
+          items: [
+            {
+              kind: 'condition',
+              path: ['filename'],
+              operator: '$startsWith',
+              value,
+            },
+          ],
+        },
+      },
+    });
+    const match = await post(
+      support.cookie,
+      'findMany',
+      startsWith('attachment-access'),
+    );
+    expect(await match.json()).toMatchObject({ data: [{ id }] });
+    for (const action of ['findOne', 'findMany']) {
+      const prefix = (value: string) =>
+        post(member.cookie, action, startsWith(value));
+      const hit = await prefix('attachment-access');
+      const miss = await prefix('absent');
+      expect(hit.status).toBe(403);
+      expect(miss.status).toBe(hit.status);
+      expect(await miss.text()).toEqual(await hit.text());
+    }
+    const groups = await manager.fetch('/itam/attachments/devices/' + device);
+    const groupData = (await groups.json()).data;
+    expect(groupData).toHaveLength(2);
+    for (const group of groupData) publicFile(group.files[0]);
+
+    // A detached file and someone else's pending upload must not take
+    // up slots in a page of matching results or deny the entire page.
+    const extra = await post(
+      manager.cookie,
+      'uploadMany',
+      files(filename, filename),
+    );
+    const [detached, pending] = (await extra.json()).data.records;
+    const attach = await write(manager, 'attachments/devices/' + device, {
+      fileIds: [detached.id],
+    });
+    const link = (await attach.json()).data.find(
+      (file: { id: string }) => file.id === detached.id,
+    );
+    const remove = await manager.fetch(
+      '/itam/attachments/links/' + link.linkId,
+      { method: 'DELETE', headers: { Origin: origin } },
+    );
+    expect(remove.status).toBe(200);
+    for (const who of [support, manager]) {
+      const page = await post(who.cookie, 'findMany', {
+        filter: { filename },
+        sort: {
+          kind: 'sort',
+          version: 1,
+          items: [{ kind: 'field', path: ['createdAt'], direction: 'desc' }],
+        },
+        limit: 1,
+      });
+      expect(page.status).toBe(200);
+      expect(await page.json()).toMatchObject({
+        data: [{ id: who === manager ? pending.id : id }],
+      });
+    }
+    expect(await (await list()).json()).toMatchObject({ data: [{ id }] });
+
+    await query
+      .updateTable('itamFiles')
+      .set({
+        createdAt: new Date(Date.now() - 7200000).toISOString().slice(0, -1),
+      })
+      .where('id', '=', pending.id)
+      .execute();
+    const expired = await post(manager.cookie, 'findMany', {
+      filter: { id: pending.id },
+    });
+    expect(await expired.json()).toMatchObject({ data: [] });
     await denied(await download(member.cookie, comment.id));
     await denied(await download(member.cookie, picture.id));
     await denied(
@@ -1088,7 +1190,9 @@ test('enforces attachment grants before every file repository action', async ({
     expect((await download(support.cookie)).status).toBe(200);
     expect((await post(support.cookie, 'findOne', byId)).status).toBe(200);
     expect((await post(member.cookie, 'deleteOne', byId)).status).toBe(403);
-    expect((await post(manager.cookie, 'deleteOne', byId)).status).toBe(200);
+    const deleted = await post(manager.cookie, 'deleteOne', byId);
+    expect(deleted.status).toBe(200);
+    expect(await deleted.text()).not.toMatch(/pendingUploaderId|commentId/);
     expect(await (await list()).json()).toMatchObject({ data: [] });
   } finally {
     await sets.delete(key);

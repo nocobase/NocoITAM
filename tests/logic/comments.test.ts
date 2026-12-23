@@ -325,18 +325,25 @@ describe('comments', () => {
     });
 
     // The attachments tab lists them in a group of their own.
-    const groups = await app.container
-      .resolve(attachmentServiceToken)
-      .grouped('vendors', vendorId);
+    const attachments = app.container.resolve(attachmentServiceToken);
+    const groups = await attachments.grouped('vendors', vendorId);
+    expect(await attachments.libraryFiles()).toEqual([uuidOf('two')]);
     expect(groups.at(-1)).toMatchObject({
       source: 'comments',
       files: [
         expect.objectContaining({
           id: uuidOf('two'),
-          commentId: id,
+          linkId: `comment:${id}:${uuidOf('two')}`,
           uploadedById: 'mia',
         }),
       ],
     });
+    const removed = await app.request(`/api/itam/comments/${id}`, {
+      method: 'DELETE',
+      user: 'mia',
+      role: 'manager',
+    });
+    expect(removed.status).toBe(200);
+    expect(await attachments.libraryFiles()).toEqual([]);
   });
 });

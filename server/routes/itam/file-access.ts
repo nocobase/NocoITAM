@@ -60,8 +60,20 @@ export async function requireRecord(
   if (rows.length !== ids.length) deny();
 }
 
-// Resolve the actual rows returned by the file plugin. Batch each kind of
-// ownership and check the owners by collection, even for a filtered listing.
+// A caller-supplied library filter is safe only for readers who can see
+// every possible owner, including records that only support comments.
+export async function requireLibrary(context: ItamContext) {
+  for (const type of Object.keys(COMMENT_SUBJECTS)) {
+    const grant = await decideFor(context, type, 'read');
+    const fields = type === 'models' ? ['id', 'imageFileId'] : ['id'];
+    if (
+      grant.scope !== true ||
+      outputFields(fields, grant).length !== fields.length
+    )
+      deny();
+  }
+}
+
 export async function requireOwners(
   database: DatabaseManager,
   context: ItamContext,

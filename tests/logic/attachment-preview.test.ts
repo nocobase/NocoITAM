@@ -88,6 +88,19 @@ it.each(['/main', ''])(
       ).status,
     ).toBe(403);
     const path = '/api/itam/attachments/vendors/ticket';
+    for (const action of ['findOne', 'findMany']) {
+      const lookup = (filename: string) =>
+        app!.request('/api/itamAttachments/' + action, {
+          ...json({ filter: { filename } }),
+          role: 'scoped',
+          user: 'elsewhere',
+        });
+      const match = await lookup('CRM-SPEC.md');
+      const miss = await lookup('absent.md');
+      expect(match.status).toBe(403);
+      expect(miss.status).toBe(match.status);
+      expect(await miss.text()).toEqual(await match.text());
+    }
     for (const role of ['scoped', 'hiddenFile', 'employee'] as const) {
       const who = { role, user: 'elsewhere' };
       for (const denied of [
