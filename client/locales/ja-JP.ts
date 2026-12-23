@@ -3016,7 +3016,8 @@ const jaJP: AppResource = {
     counted: '棚卸済み',
     uncounted: '未確認',
     noItems: '明細はありません',
-    noScopeDevices: '現在の範囲にデバイスはありません',
+    noScopeDevices:
+      'プレビューできるデバイスがありません。棚卸範囲にデバイスがないか、明細を表示する権限がない可能性があります。',
     scopeFixed:
       'タスク開始後は棚卸範囲を変更できません。棚卸明細はこの範囲から作成されています',
     previewNotice_one:

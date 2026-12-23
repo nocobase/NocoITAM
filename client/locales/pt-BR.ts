@@ -3054,7 +3054,8 @@ const ptBR: AppResource = {
     counted: 'Contados',
     uncounted: 'Não contados',
     noItems: 'Nenhum item',
-    noScopeDevices: 'Nenhum dispositivo no escopo',
+    noScopeDevices:
+      'Nenhum dispositivo para visualizar. O escopo pode estar vazio ou você pode não ter permissão para ver os itens.',
     scopeFixed:
       'O escopo fica fixo depois que a tarefa começa: os itens foram tirados dele',
     previewNotice_one:

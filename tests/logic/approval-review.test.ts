@@ -6,7 +6,10 @@ import {
   agentRunServiceToken,
   type AgentRun,
 } from '../../server/providers/itam/agent-runs.js';
-import { approvalReviewerToken } from '../../server/providers/itam/approval-review.js';
+import {
+  approvalReviewerToken,
+  reviewPrompt,
+} from '../../server/providers/itam/approval-review.js';
 import { approvalServiceToken } from '../../server/providers/itam/approvals.js';
 import { historyServiceToken } from '../../server/providers/itam/history.js';
 import { agentRoutes } from '../../server/routes/itam/agents.js';
@@ -357,6 +360,24 @@ describe('approval review', () => {
     ).toBe(200);
     expect((await runs().get(run.id))?.status).toBe('dismissed');
     expect((await order()).status).toBe('pendingApproval');
+  });
+
+  it('keeps disposal revision instructions without reusing restricted evidence', () => {
+    const prompt = reviewPrompt({
+      subject: 'disposal',
+      skill: 'Review',
+      material: { limitedAccess: true },
+      currency: 'USD',
+      today: '2026-12-23',
+      language: 'English',
+      revision: {
+        instruction: 'Explain the risks',
+        review: { summary: 'Old private fault' },
+      },
+    });
+    expect(prompt).toContain('Explain the risks');
+    expect(prompt).not.toContain('Old private fault');
+    expect(prompt).not.toContain('The review to revise');
   });
 
   it('is redone in the approver’s words, the earlier one replaced', async () => {

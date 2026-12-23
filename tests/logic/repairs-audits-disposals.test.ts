@@ -1190,6 +1190,27 @@ describe('repairs, audits and disposals', () => {
     const item = (deviceId: string) =>
       items.find((entry) => entry.deviceId === deviceId)?.id;
 
+    const destination = {
+      actualAssigneeId: fixture.otherLocationId,
+      actualAssigneeType: 'location',
+    };
+    expect(
+      (
+        await post(`audits/${task.id}/count`, {
+          items: [{ itemId: item(a2.id), result: 'mismatch', ...destination }],
+        })
+      ).status,
+    ).toBe(200);
+    const locationRow = { id: item(a2.id), ...destination };
+    expect(await data(await get(`audits/${task.id}/items`))).toContainEqual(
+      expect.objectContaining(locationRow),
+    );
+    const reader = readerFor(app.container, manager.user);
+    expect(
+      (await getRecord(reader, 'auditTasks', task.id)).related,
+    ).toMatchObject({
+      items: expect.arrayContaining([expect.objectContaining(locationRow)]),
+    });
     const counted = await post(`audits/${task.id}/count`, {
       items: [
         { itemId: item(a1.id), result: 'matched' },

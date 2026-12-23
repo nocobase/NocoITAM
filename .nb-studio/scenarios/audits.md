@@ -7,13 +7,13 @@ function: Stocktakes
   {
     "key": "audits.visibleItems",
     "title": "A reader checks the devices in a stocktake",
-    "expected": "Both the preview and the started stocktake open without revealing restricted items or device details.",
+    "expected": "Both the preview and the started stocktake open without revealing restricted items or device details. An empty preview explains that access may be limited.",
     "permission": true
   },
   {
     "key": "audits.countByItRoles",
     "title": "IT staff record a stocktake count",
-    "expected": "The item and counted total reflect the count. A Member cannot open the task or change the count.",
+    "expected": "The item and counted total reflect the count. A recorded destination location keeps its name and type when reopened. A Member cannot open the task or change the count.",
     "permission": true
   },
   {

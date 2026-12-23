@@ -13,7 +13,7 @@ function: Asset Steward and AI reviews
   {
     "key": "assistant.disposalEvidence",
     "title": "An approver requests a disposal review",
-    "expected": "The suggestion uses only visible devices and repair details and explains when access limits the evidence.",
+    "expected": "The suggestion uses only visible devices and repair details and explains when access limits the evidence. A revised suggestion follows the new instructions without repeating restricted information from a previous review.",
     "permission": true
   },
   {

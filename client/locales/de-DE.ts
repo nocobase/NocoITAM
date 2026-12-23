@@ -3070,7 +3070,8 @@ const deDE: AppResource = {
     counted: 'Gezählt',
     uncounted: 'Nicht gezählt',
     noItems: 'Keine Positionen',
-    noScopeDevices: 'Keine Geräte im Umfang',
+    noScopeDevices:
+      'Keine Geräte in der Vorschau. Der Bereich ist möglicherweise leer oder Sie haben keine Berechtigung, die Einträge anzuzeigen.',
     scopeFixed:
       'Der Umfang steht fest, sobald die Aufgabe begonnen hat: Ihre Positionen wurden daraus übernommen',
     previewNotice_one:

@@ -3074,7 +3074,8 @@ const messages = {
     counted: 'Counted',
     uncounted: 'Uncounted',
     noItems: 'No items',
-    noScopeDevices: 'No devices in the scope',
+    noScopeDevices:
+      'No devices to preview. The scope may be empty or you may not have permission to view the items.',
     scopeFixed:
       'The scope is fixed once the task starts: its items were taken from it',
     previewNotice_one:

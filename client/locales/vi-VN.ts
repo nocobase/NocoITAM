@@ -3007,7 +3007,8 @@ const viVN: AppResource = {
     counted: 'Đã đếm',
     uncounted: 'Chưa đếm',
     noItems: 'Không có mục nào',
-    noScopeDevices: 'Không có thiết bị trong phạm vi',
+    noScopeDevices:
+      'Không có thiết bị để xem trước. Phạm vi kiểm kê có thể trống hoặc bạn không có quyền xem chi tiết.',
     scopeFixed:
       'Phạm vi được cố định khi đợt kiểm kê bắt đầu: các mục đã được lấy từ phạm vi đó',
     previewNotice_one:

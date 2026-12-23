@@ -3065,7 +3065,8 @@ const frFR: AppResource = {
     counted: 'Comptés',
     uncounted: 'Non comptés',
     noItems: 'Aucun élément',
-    noScopeDevices: 'Aucun appareil dans le périmètre',
+    noScopeDevices:
+      'Aucun appareil à prévisualiser. Le périmètre est peut-être vide ou vous n’avez pas accès aux détails.',
     scopeFixed:
       'Le périmètre est figé une fois la campagne démarrée : ses éléments en ont été tirés',
     previewNotice_one:

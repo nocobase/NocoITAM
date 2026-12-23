@@ -3041,7 +3041,8 @@ const idID: AppResource = {
     counted: 'Terhitung',
     uncounted: 'Belum dihitung',
     noItems: 'Tidak ada item',
-    noScopeDevices: 'Tidak ada perangkat dalam cakupan',
+    noScopeDevices:
+      'Tidak ada perangkat untuk dipratinjau. Cakupan mungkin kosong atau Anda tidak memiliki izin untuk melihat rinciannya.',
     scopeFixed:
       'Cakupan tidak dapat diubah setelah tugas dimulai: itemnya diambil dari cakupan tersebut',
     previewNotice_one:

@@ -674,6 +674,9 @@ export function createAuditService(dependencies: {
           const output: Record<string, unknown> = {
             ...pickFields(row, [...fields]),
           };
+          // The polymorphic ID and its discriminator share one field grant.
+          if ('actualAssigneeId' in output)
+            output.actualAssigneeType = row.actualAssigneeType;
           if (preview) output.preview = true;
           for (const [alias, key] of Object.entries({
             deviceNo: 'deviceNo',
