@@ -14,6 +14,14 @@ vi.mock('@nocobase/app-client', async (original) => ({
   // The files' store, which nothing here uploads to.
   useService: () => ({}),
 }));
+// The picker fetches its own options; choosing one is what matters here.
+vi.mock('../../client/components/itam/reference-select.js', () => ({
+  ReferenceSelect: ({ onChange }: { onChange: (value: string) => void }) => (
+    <button type='button' onClick={() => onChange('loc1')}>
+      pick a place
+    </button>
+  ),
+}));
 vi.mock('../../client/lib/itam/ai-chat.js', () => ({
   useFormAi: () => ({ available: true }),
   useAiReading: () => () => Promise.reject(new Error('not asked here')),
@@ -47,15 +55,36 @@ const pick = async (name: string | RegExp, option: string | RegExp) => {
 };
 const cancel = () =>
   fireEvent.click(screen.getByRole('button', { name: enUS.actions.cancel }));
-const chooseFile = () => {
-  const dialog = screen.getByRole('dialog');
-  fireEvent.keyDown(within(dialog).getAllByRole('textbox')[0]!, { key: 'Tab' });
-  fireEvent.change(dialog.querySelector('input[type=file]')!, {
-    target: { files: [new File(['x'], 'report.pdf')] },
-  });
+/** Dropped on the box, which no native field shows. */
+const dropFile = () => {
+  const box = within(screen.getByRole('dialog')).getAllByRole('textbox')[0]!;
+  const dataTransfer = {
+    types: ['Files'],
+    files: [new File(['x'], 'report.pdf')],
+  };
+  fireEvent.dragEnter(box, { dataTransfer });
+  fireEvent.drop(box, { dataTransfer });
+};
+const pickPlace = () => {
+  const picker = screen.getByRole('button', { name: 'pick a place' });
+  fireEvent.pointerDown(picker);
+  fireEvent.click(picker);
 };
 
 it.each([
+  [
+    'a returned device’s place',
+    (onClose: () => void) => (
+      <DeviceReturnDialog
+        currentLocationId={null}
+        busy={false}
+        error={undefined}
+        onClose={onClose}
+        onConfirm={() => undefined}
+      />
+    ),
+    pickPlace,
+  ],
   [
     'a returned device’s status',
     (onClose: () => void) => (
@@ -85,7 +114,7 @@ it.each([
     (onClose: () => void) => (
       <RepairCompleteDialog repair={repair} onClose={onClose} />
     ),
-    chooseFile,
+    dropFile,
   ],
   [
     'a quote’s currency',
@@ -99,7 +128,7 @@ it.each([
     (onClose: () => void) => (
       <RepairQuoteDialog repair={repair} onClose={onClose} />
     ),
-    chooseFile,
+    dropFile,
   ],
 ])('asks before %s chosen alone is lost', async (_what, dialog, choose) => {
   const onClose = vi.fn();
