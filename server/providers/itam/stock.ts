@@ -1,3 +1,4 @@
+import { readSet, type ReadDecision, type ReadSet } from './read-visibility.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
@@ -120,6 +121,7 @@ export interface StockService {
   stats(
     kind: StockKind,
     conditions: DatabaseAuthorizationConditions,
+    read: ReadDecision,
   ): Promise<StockStats>;
   /** Total quantity on hand, summed per reference field (for list badges). */
   countsBy(
@@ -200,6 +202,7 @@ export interface StockService {
   holdingsOf(
     holderType: HolderType,
     holderId: string,
+    read: ReadDecision,
     kind?: StockKind,
   ): Promise<readonly Row[]>;
   /**
@@ -237,10 +240,13 @@ export interface StockService {
  */
 export async function stockUnitPrices(
   database: DatabaseManager,
+  access: ReadSet,
 ): Promise<ReadonlyMap<string, number>> {
   const rows = await database
     .query()
     .selectFrom('purchaseReceipts')
+    .where(access.within('purchaseReceipts'))
+    .where(access.within('purchaseOrderLines'))
     .innerJoin(
       'purchaseOrderLines',
       'purchaseOrderLines.id',
@@ -770,7 +776,8 @@ export function createStockService(
       );
     },
 
-    async stats(kind, conditions) {
+    async stats(kind, conditions, read) {
+      const access = await readSet(read, ['stockItems', 'stockMovements']);
       const count = (
         filter: ListOptions['filter'],
         extra?: (
@@ -801,6 +808,17 @@ export function createStockService(
         .query()
         .selectFrom('stockMovements')
         .innerJoin('stockItems', 'stockItems.id', 'stockMovements.stockItemId')
+        .where(access.within('stockItems', undefined, 'kind'))
+        .where(
+          access.within(
+            'stockMovements',
+            undefined,
+            'quantity',
+            'type',
+            'createdAt',
+            'stockItemId',
+          ),
+        )
         .select((eb) => [eb.fn.sum('stockMovements.quantity').as('total')])
         .where('stockItems.kind', '=', kind)
         .where('stockMovements.type', 'in', ['issue', 'consume', 'install'])
@@ -1148,11 +1166,34 @@ export function createStockService(
         .then((rows) => rows.map((row) => decodeRow(row)));
     },
 
-    async holdingsOf(holderType, holderId, kind) {
+    async holdingsOf(holderType, holderId, read, kind) {
+      const holder =
+        holderType === 'person'
+          ? 'people'
+          : holderType === 'device'
+            ? 'devices'
+            : 'locations';
+      const access = await readSet(read, [
+        'stockItems',
+        'stockHoldings',
+        holder,
+      ]);
+
       let query = database
         .query()
         .selectFrom('stockHoldings')
         .innerJoin('stockItems', 'stockItems.id', 'stockHoldings.stockItemId')
+        .where(access.within('stockItems'))
+        .where(access.within(holder, 'stockHoldings.holderId'))
+        .where(
+          access.within(
+            'stockHoldings',
+            undefined,
+            'holderType',
+            'holderId',
+            'stockItemId',
+          ),
+        )
         .select([
           'stockHoldings.id as id',
           'stockHoldings.stockItemId as stockItemId',
@@ -1165,9 +1206,22 @@ export function createStockService(
         ])
         .where('stockHoldings.holderType', '=', holderType)
         .where('stockHoldings.holderId', '=', holderId);
+      if (kind && !access.can('stockItems', 'kind')) return [];
       if (kind) query = query.where('stockItems.kind', '=', kind);
-      return (await query.orderBy('stockItems.name', 'asc').execute<Row>()).map(
-        (row) => decodeRow(row),
+      return (
+        await query
+          .orderBy(
+            access.can('stockItems', 'name')
+              ? 'stockItems.name'
+              : 'stockItems.id',
+            'asc',
+          )
+          .execute<Row>()
+      ).map((row) =>
+        access.project(decodeRow(row), {
+          stockItems: ['name', 'kind', 'categoryId', 'modelId'],
+          stockHoldings: ['id', 'stockItemId', 'quantity', 'updatedAt'],
+        }),
       );
     },
 

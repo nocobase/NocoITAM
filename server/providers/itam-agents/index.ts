@@ -5,11 +5,7 @@ import type { Application } from '@nocobase/app-server/application';
 import { jobExecutorServiceToken } from '@nocobase/app-server/jobs';
 import { loggingToken } from '@nocobase/app-server/logging';
 import { databaseManagerToken } from '@nocobase/db';
-import {
-  createServiceToken,
-  ServiceProvider,
-  type ServiceToken,
-} from '@nocobase/service-provider';
+import { ServiceProvider } from '@nocobase/service-provider';
 
 import { AGENT_JOBS, createAgentJob, oncePerRun } from '../itam/agent-jobs.js';
 import { agentRunServiceToken } from '../itam/agent-runs.js';
@@ -22,10 +18,9 @@ import { settingsServiceToken } from '../itam/settings.js';
 import { agentActionOptions } from './actions.js';
 import { registerAssistant } from './assistant.js';
 import {
-  createReadSnapshots,
+  contextRead,
   registerContextKinds,
   registerLinkKinds,
-  type ReadSnapshots,
 } from './context.js';
 import { provisionChatAgents } from './chat-agents.js';
 import { itamActionGate, platformRoutePolicy } from './gate.js';
@@ -35,12 +30,8 @@ import { createPlanAttention, type PlanAttention } from './plan-attention.js';
 import { deliverPlanOutcome } from './plan-news.js';
 import { itamConversationRules } from './rules.js';
 
-/** Which collections each person could read when they last loaded a page. */
 /** How long MDM 跟进 waits for the other platforms' pulls to end. */
 const FOLLOW_UP_SETTLE_MS = 15_000;
-
-export const readSnapshotsToken: ServiceToken<ReadSnapshots> =
-  createServiceToken<ReadSnapshots>('itam/agents-read-snapshots');
 
 /**
  * ITAM on the Agents plugin (template 1.0.0-beta.64, after NocoCRM's): the
@@ -59,12 +50,6 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
   private notes = { businessNotes: '', timeZone: 'Asia/Shanghai' };
   private planAttention?: PlanAttention;
 
-  public override register(): void {
-    this.app.container.singleton(readSnapshotsToken, () =>
-      createReadSnapshots(),
-    );
-  }
-
   public override async boot(): Promise<void> {
     if (!this.app.container.has(agentsToken)) return;
     const agents = this.app.container.resolve(agentsToken);
@@ -82,10 +67,10 @@ export default class ItamAgentsProvider extends ServiceProvider<Application> {
     agents.conversations.rules.provide(itamConversationRules(() => this.notes));
     registerContextKinds(
       agents,
-      this.app.container.resolve(readSnapshotsToken),
+      contextRead(this.app.container),
       this.app.publicBasePath.replace(/\/+$/, ''),
     );
-    registerLinkKinds(agents, this.app.container.resolve(readSnapshotsToken));
+    registerLinkKinds(agents, contextRead(this.app.container));
     // What became of a plan goes back to the conversation that proposed it,
     // and a plan MDM 跟进 proposed settles its suggestion (2026-10-17).
     const planNews = deliverPlanOutcome(agents, () =>

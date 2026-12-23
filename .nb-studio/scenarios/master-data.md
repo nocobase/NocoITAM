@@ -5,6 +5,12 @@ function: Master data
 ```json
 [
   {
+    "key": "masterData.scopedCounts",
+    "title": "An operator compares related counts in a directory",
+    "expected": "The list counts only readable records linked to visible directory entries.",
+    "permission": true
+  },
+  {
     "key": "masterData.overview",
     "title": "An operator finds the available master data lists",
     "expected": "The overview links to the corresponding directories."

@@ -65,7 +65,10 @@ export const entitlementRoutes: AppApiRouteContribution<Application> =
           async (context) => {
             try {
               return context.json({
-                data: await entitlements.stats(await decide(context, 'read')),
+                data: await entitlements.stats(
+                  await decide(context, 'read'),
+                  (name) => maybeDecide(context, name, 'read'),
+                ),
               });
             } catch (error) {
               return errorResponse(context, error);
@@ -98,6 +101,7 @@ export const entitlementRoutes: AppApiRouteContribution<Application> =
                 data: await entitlements.seatsOf(
                   holderType as never,
                   context.req.param('holderId'),
+                  (name) => maybeDecide(context, name, 'read'),
                 ),
               });
             } catch (error) {

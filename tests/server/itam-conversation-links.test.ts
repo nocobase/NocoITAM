@@ -1,19 +1,16 @@
 // @vitest-environment node
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import type { DatabaseConnection } from '@nocobase/db';
 import { describe, expect, it } from 'vitest';
 
-import {
-  createReadSnapshots,
-  registerLinkKinds,
-} from '../../server/providers/itam-agents/context.js';
+import { registerLinkKinds } from '../../server/providers/itam-agents/context.js';
 
 /**
  * What a conversation is tied to (2026-12-11): each of ITAM's record kinds
  * is a link kind of the Agents plugin, resolved for the conversation's
  * owner as its page context is — the record's number apart from its name,
- * its page as the application path, and nothing for someone whose last
- * visit could not read the collection.
+ * its page as the application path, and nothing for someone who cannot read the collection.
  */
 type Resolve = (
   conn: DatabaseConnection,
@@ -33,7 +30,11 @@ function registered(): Map<string, Resolve> {
       },
     },
   } as unknown as Agents;
-  registerLinkKinds(agents, snapshots);
+  registerLinkKinds(agents, async (_, id, name) =>
+    id === 'reader' && ['devices', 'purchaseOrders'].includes(name)
+      ? unrestricted(name, 'read')
+      : undefined,
+  );
   return kinds;
 }
 
@@ -54,9 +55,6 @@ function connection(rows: Record<string, unknown>[]): {
   };
   return { conn: { query } as unknown as DatabaseConnection, tables };
 }
-
-const snapshots = createReadSnapshots();
-snapshots.set('reader', ['devices', 'purchaseOrders']);
 
 describe('conversation link kinds', () => {
   it('registers every record kind a page context names', () => {

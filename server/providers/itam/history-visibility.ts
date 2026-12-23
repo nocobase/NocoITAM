@@ -3,10 +3,12 @@ import type { DatabaseManager } from '@nocobase/db';
 import { findItamCollection } from './collections.js';
 import type { HistoryEventRecord, ChangeLogRecord } from './history.js';
 import {
+  readSet,
   relatedFields,
   totalField,
   type ReadDecision,
 } from './read-visibility.js';
+import { OWNED_BY_USER } from './recovery.js';
 
 export interface HistoryAccess {
   fields: ReadonlySet<string>;
@@ -119,6 +121,23 @@ function reference(row: HistoryEventRecord | ChangeLogRecord) {
   return undefined;
 }
 
+// A departure snapshot stores unrestricted labels, accounts and a combined
+// count. Only the handover view can reconstruct a partial list safely.
+async function canReadSnapshots(read: ReadDecision) {
+  const sources = [
+    ...OWNED_BY_USER.map(({ collection }) => collection),
+    'stockHoldings',
+    'entitlementSeats',
+  ];
+  const access = await readSet(read, sources);
+  return sources.every((name) => {
+    const fields = findItamCollection(name)?.fields;
+    return (
+      fields && access.get(name)?.scope === true && access.can(name, ...fields)
+    );
+  });
+}
+
 /** Project stored and derived events before grouping or counting timeline lines. */
 export async function projectHistory(
   database: DatabaseManager,
@@ -128,6 +147,10 @@ export async function projectHistory(
   changes: readonly ChangeLogRecord[],
 ) {
   const { fields, read } = access;
+  const hideSnapshots =
+    collection === 'people' &&
+    events.some((event) => event.type === 'belongingsSnapshot') &&
+    !(await canReadSnapshots(read));
   const ids = new Map<string, string[]>();
   for (const row of [...events, ...changes]) {
     const ref = reference(row);
@@ -154,6 +177,7 @@ export async function projectHistory(
         : row;
     });
   const visibleEvents = events
+    .filter((event) => !hideSnapshots || event.type !== 'belongingsSnapshot')
     .filter(
       (event) =>
         !['productKey', 'seatKey'].includes(event.type) ||

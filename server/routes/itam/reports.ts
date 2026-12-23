@@ -16,6 +16,7 @@ import {
 import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
 import {
   decideCollection,
+  maybeDecide,
   errorResponse,
   itamAccess,
   itamApi,
@@ -107,7 +108,9 @@ export const reportRoutes: AppApiRouteContribution<Application> =
             Object.fromEntries(new URL(context.req.url).searchParams.entries()),
           );
           const conditions = await decideCollection(context, 'devices', 'read');
-          const report = await reports.run(name, filters, conditions);
+          const report = await reports.run(name, filters, conditions, (name) =>
+            maybeDecide(context, name, 'read'),
+          );
           if (format === 'csv') {
             return context.body(toCsv(report), 200, {
               'content-type': 'text/csv; charset=utf-8',

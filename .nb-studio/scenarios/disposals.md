@@ -50,9 +50,15 @@ function: Disposals
     "permission": true
   },
   {
+    "key": "disposals.deleteHistory",
+    "title": "An administrator removes a rejected disposal after a new request is approved",
+    "expected": "The device remains pending disposal and the owner can complete the approved request.",
+    "permission": true
+  },
+  {
     "key": "disposals.delete",
     "title": "An administrator removes an approved disposal",
-    "expected": "The listed devices return to stock after deletion.",
+    "expected": "Only devices pending disposal exclusively for this request return to stock.",
     "permission": true
   },
   {

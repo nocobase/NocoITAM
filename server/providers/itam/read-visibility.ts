@@ -1,7 +1,8 @@
+import type { Row } from './collection-query.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
-import type { DatabaseManager } from '@nocobase/db';
+import type { DatabaseManager, ExpressionBuilder } from '@nocobase/db';
 
-import { compileAuthzScope, outputFields } from './authz-filter.js';
+import { compileAuthzScope, outputFields, pickFields } from './authz-filter.js';
 import { findItamCollection } from './collections.js';
 
 export type ReadDecision = (
@@ -49,3 +50,57 @@ export function totalField(collection: string) {
   if (collection === 'disposals') return 'bookValueTotal';
   return undefined;
 }
+
+/** One operation's decisions. Keep each joined table's filter in its own
+ * subquery so that unqualified fields (especially id) stay unambiguous. */
+export async function readSet(
+  read: ReadDecision,
+  collections: readonly string[],
+) {
+  const grants = new Map(
+    await Promise.all(
+      [...new Set(collections)].map(
+        async (name) => [name, await read(name)] as const,
+      ),
+    ),
+  );
+  const can = (name: string, ...fields: string[]) => {
+    const grant = grants.get(name);
+    return !!grant && outputFields(fields, grant).length === fields.length;
+  };
+  const within =
+    (name: string, column = name + '.id', ...fields: string[]) =>
+    (eb: ExpressionBuilder) => {
+      const grant = grants.get(name);
+      if (!grant || !can(name, 'id', ...fields)) return eb(column, 'in', []);
+      if (grant.scope === true && column === name + '.id') return eb.and([]);
+      return eb(
+        column,
+        'in',
+        eb
+          .selectFrom(name)
+          .select('id')
+          .where((inner) => compileAuthzScope(inner, grant.scope)),
+      );
+    };
+  const project = (row: Row, sources: Record<string, string[]>) =>
+    pickFields(
+      row,
+      Object.entries(sources).flatMap(([name, fields]) => {
+        const grant = grants.get(name);
+        return grant ? outputFields(fields, grant) : [];
+      }),
+    );
+  return { can, within, project, get: (name: string) => grants.get(name) };
+}
+export type ReadSet = Awaited<ReturnType<typeof readSet>>;
+export const purchaseSources = ['purchaseReceipts', 'purchaseOrderLines'];
+export const canPrice = (access: ReadSet) =>
+  access.can(
+    'purchaseReceipts',
+    'id',
+    'generatedId',
+    'generatedType',
+    'lineId',
+    'quantity',
+  ) && access.can('purchaseOrderLines', 'id', 'unitPrice');

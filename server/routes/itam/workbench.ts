@@ -18,6 +18,7 @@ import {
   itamAccess,
   itamApi,
   decideCollection,
+  maybeDecide,
   errorResponse,
   principalId,
   type ItamContext,
@@ -110,7 +111,11 @@ export const workbenchRoutes: AppApiRouteContribution<Application> =
       async (context) => {
         try {
           await decideCollection(context, 'reminders', 'read');
-          return context.json({ data: await maintenance.reminderCounts() });
+          return context.json({
+            data: await maintenance.reminderCounts(undefined, (name) =>
+              maybeDecide(context, name, 'read'),
+            ),
+          });
         } catch (error) {
           return errorResponse(context, error);
         }
@@ -129,7 +134,11 @@ export const workbenchRoutes: AppApiRouteContribution<Application> =
         try {
           await decideCollection(context, 'reminders', 'read');
           const kind = z.enum(REMINDER_KINDS).parse(context.req.param('kind'));
-          return context.json({ data: await maintenance.reminders(kind) });
+          return context.json({
+            data: await maintenance.reminders(kind, undefined, (name) =>
+              maybeDecide(context, name, 'read'),
+            ),
+          });
         } catch (error) {
           return errorResponse(context, error);
         }

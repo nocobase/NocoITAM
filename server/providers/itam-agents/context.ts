@@ -1,3 +1,13 @@
+import {
+  createAppAuthorization,
+  authorizationToken,
+} from '@nocobase/app-plugin-authorization/server';
+import { databaseManagerToken } from '@nocobase/db';
+import type { ServiceContainer } from '@nocobase/service-provider';
+import { authorizationConfig } from '../../config/authorization.js';
+import { registerItamResources, decideWith } from '../itam/authz-resources.js';
+import { matchRows } from '../itam/matching.js';
+import type { ReadDecision } from '../itam/read-visibility.js';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import type { DatabaseConnection } from '@nocobase/db';
 
@@ -5,15 +15,6 @@ import type { DatabaseConnection } from '@nocobase/db';
  * What a message's page context may name on ITAM (the plugin keeps only ids;
  * each kind's owner says what they are): a record of each collection with a
  * page, by its number or name, linking to that page.
- *
- * The plugin calls these inside the transaction that saves the message, and
- * SQLite holds one connection: every read goes through `conn`, and whether
- * the person may read a collection comes from the snapshot their last
- * visit took (`ReadSnapshots`, filled by `/itam/ai/status`, which the shell
- * asks on every load) rather than from authorization, which would read the
- * database outside it. Without a snapshot nothing resolves, so a context
- * never tells anyone that a record exists. A page registers only what it
- * shows the reader, whose record-level scope it was read under.
  */
 
 interface Kind {
@@ -104,25 +105,39 @@ export const CONTEXT_KINDS: Readonly<Record<string, Kind>> = {
   },
 };
 
-/** Which collections each person could read when they last loaded a page. */
-export interface ReadSnapshots {
-  set(userId: string, collections: readonly string[]): void;
-  get(userId: string): ReadonlySet<string> | undefined;
-}
+type ContextRead = (
+  conn: DatabaseConnection,
+  userId: string,
+  kind: string,
+) => ReturnType<ReadDecision>;
 
-const SNAPSHOT_MS = 12 * 60 * 60 * 1000;
-
-export function createReadSnapshots(): ReadSnapshots {
-  const snapshots = new Map<string, { at: number; set: Set<string> }>();
-  return {
-    set(userId, collections) {
-      snapshots.set(userId, { at: Date.now(), set: new Set(collections) });
-    },
-    get(userId) {
-      const entry = snapshots.get(userId);
-      if (!entry || Date.now() - entry.at > SNAPSHOT_MS) return undefined;
-      return entry.set;
-    },
+// SQLite cannot open a second read while the Agents plugin saves a message.
+// Give the standard authorization engine the same transaction, with fresh
+// plugin instances (their stores bind to a connection during setup).
+export function contextRead(container: ServiceContainer): ContextRead {
+  return async (connection, id, collection) => {
+    const database = container.resolve(databaseManagerToken);
+    const current = container.resolve(authorizationToken);
+    const authz = createAppAuthorization({
+      connection,
+      database,
+      config: authorizationConfig(),
+    });
+    registerItamResources(authz, database);
+    const principal = { type: 'user', id };
+    const user = current.subjects.get('user');
+    if (user) {
+      if (!(await user.filterActive([id], connection)).includes(id)) return;
+      authz.subjects.add('user', user);
+    }
+    const scope = authz.for({
+      principal,
+      subjects: [
+        { type: 'authenticated', id: '*' },
+        ...(await current.subjects.resolveFor(principal)),
+      ],
+    });
+    return decideWith(scope.authorize.bind(scope), collection, 'read');
   };
 }
 
@@ -136,28 +151,25 @@ interface ResolvedRecord {
 }
 
 /** The records of `kind` among `ids` the person may read, as they are named. */
-async function resolveRecords(
+export async function resolveRecords(
   conn: DatabaseConnection,
-  snapshots: ReadSnapshots,
+  read: ContextRead,
   userId: string,
   kind: string,
   ids: readonly string[],
 ): Promise<Map<string, ResolvedRecord>> {
   const resolved = new Map<string, ResolvedRecord>();
   const definition = CONTEXT_KINDS[kind];
-  if (!definition || !snapshots.get(userId)?.has(kind) || !ids.length)
-    return resolved;
-  const columns = [
-    'id',
-    ...definition.title,
-    ...(definition.key ? [definition.key] : []),
-    ...(kind === 'stockItems' ? ['kind'] : []),
-  ];
-  const rows = await conn.query
-    .selectFrom(definition.table)
-    .select([...new Set(columns)])
-    .where('id', 'in', [...ids])
-    .execute<Record<string, unknown>>();
+  if (!definition || !ids.length) return resolved;
+  const rows = await matchRows<Record<string, unknown>>(
+    conn,
+    (collection) => read(conn, userId, collection),
+    definition.table,
+    kind === 'stockItems' ? ['kind'] : [],
+    definition.title,
+    true,
+    ids,
+  );
   for (const row of rows) {
     const join = (columns: readonly string[]) =>
       columns
@@ -183,20 +195,14 @@ async function resolveRecords(
 
 export function registerContextKinds(
   agents: Agents,
-  snapshots: ReadSnapshots,
+  read: ContextRead,
   basePath: string,
 ): (() => void)[] {
   return Object.keys(CONTEXT_KINDS).map((kind) =>
     agents.conversations.contextKinds.register(
       kind,
       async (conn: DatabaseConnection, userId: string, ids) => {
-        const records = await resolveRecords(
-          conn,
-          snapshots,
-          userId,
-          kind,
-          ids,
-        );
+        const records = await resolveRecords(conn, read, userId, kind, ids);
         return new Map(
           [...records].map(([id, record]) => [
             id,
@@ -221,19 +227,13 @@ export function registerContextKinds(
  */
 export function registerLinkKinds(
   agents: Agents,
-  snapshots: ReadSnapshots,
+  read: ContextRead,
 ): (() => void)[] {
   return Object.keys(CONTEXT_KINDS).map((kind) =>
     agents.conversations.links.registerKind({
       key: kind,
       async resolve(conn, userId, ids) {
-        const records = await resolveRecords(
-          conn,
-          snapshots,
-          userId,
-          kind,
-          ids,
-        );
+        const records = await resolveRecords(conn, read, userId, kind, ids);
         return new Map(
           [...records].map(([id, record]) => [
             id,
