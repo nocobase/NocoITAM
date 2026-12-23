@@ -778,21 +778,38 @@ export function createDisposalService(dependencies: {
         const disposal = await records.load(id, conditions, connection);
         if (!options.unrestricted)
           records.requireStatus(disposal, ['draft'], 'delete');
-        // Root deleting an approved disposal not yet carried out (2026-10-30):
-        // its devices, held for it, go back to stock, since nothing else
-        // takes them out of 待处置. A carried-out one leaves them disposed.
-        for (const entry of await listDevices(id, connection))
-          if (entry.status === 'pendingDisposal')
-            await devices.correctStatus(
-              String(entry.deviceId),
-              {
-                status: 'inStock',
-                reason: `${String(disposal.disposalNo)} deleted`,
-              },
-              { ...context, sourceType: 'disposal', sourceId: id },
-              unrestricted('devices', 'update'),
-              connection,
-            );
+        // A rejected request can still list devices held by a later approval.
+        if (disposal.status === 'approved') {
+          const shared = await connection.query
+            .selectFrom('disposalDevices as own')
+            .innerJoin(
+              'disposalDevices as other',
+              'other.deviceId',
+              'own.deviceId',
+            )
+            .innerJoin('disposals', 'disposals.id', 'other.disposalId')
+            .select('own.deviceId as deviceId')
+            .where('own.disposalId', '=', id)
+            .where('other.disposalId', '!=', id)
+            .where('disposals.status', '=', 'approved')
+            .execute<{ deviceId: string }>();
+          const held = new Set(shared.map((row) => row.deviceId));
+          for (const entry of await listDevices(id, connection))
+            if (
+              entry.status === 'pendingDisposal' &&
+              !held.has(String(entry.deviceId))
+            )
+              await devices.correctStatus(
+                String(entry.deviceId),
+                {
+                  status: 'inStock',
+                  reason: `${String(disposal.disposalNo)} deleted`,
+                },
+                { ...context, sourceType: 'disposal', sourceId: id },
+                unrestricted('devices', 'update'),
+                connection,
+              );
+        }
         await engine.forget(connection, [id]);
         await connection.query
           .deleteFrom('approvals')

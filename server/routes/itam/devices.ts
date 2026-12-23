@@ -40,6 +40,9 @@ import {
   pageResponse,
   recordResponse,
   errorResponse,
+  requireDeleteTarget,
+  visibleImpact,
+  deleteError,
   parseListOptions,
   principalId,
   historyQuery,
@@ -351,12 +354,14 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
       }),
       async (context) => {
         try {
-          await decide(context, 'delete');
-          return context.json({
-            data: await devices.deleteImpact(context.req.param('id'), {
-              unrestricted: await isUnrestricted(context),
-            }),
+          const id = context.req.param('id');
+          await requireDeleteTarget(context, 'devices', id, (grant) =>
+            devices.get(id, grant),
+          );
+          const impact = await devices.deleteImpact(id, {
+            unrestricted: await isUnrestricted(context),
           });
+          return context.json({ data: await visibleImpact(context, impact) });
         } catch (error) {
           return errorResponse(context, error);
         }
@@ -522,7 +527,7 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
           );
           return context.json({ data: { deleted: 1 } });
         } catch (error) {
-          return errorResponse(context, error);
+          return deleteError(context, error);
         }
       },
     );

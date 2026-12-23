@@ -5,6 +5,12 @@ function: To-dos
 ```json
 [
   {
+    "key": "workbench.restrictedReminders",
+    "title": "An operator reviews reminders with limited inventory access",
+    "expected": "Counts, previews, and reminder lists exclude inaccessible assets.",
+    "permission": true
+  },
+  {
     "key": "workbench.auditOverdue",
     "title": "An operator identifies devices overdue for a stocktake",
     "expected": "The reminder lists devices past their category or default cycle and those never counted. Recently counted and disposed devices are absent."

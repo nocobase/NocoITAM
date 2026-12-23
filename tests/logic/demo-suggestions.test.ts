@@ -200,6 +200,14 @@ describe('the demo’s AI suggestions', () => {
             : { status: 'failed', failure: 'unavailable' },
         );
       };
+      // An older import left both runs and plans outside the tracking table.
+      expect((await rows('itamPlanSteps')).length).toBeGreaterThan(0);
+      await app.container
+        .resolve(databaseManagerToken)
+        .query()
+        .deleteFrom('demoRecords')
+        .where('collection', 'in', ['itamAgentRuns', 'itamPlans'])
+        .execute();
       await stray('approvalReview', 'po-gone', null);
       await stray('deviceSync', 'owner:mia', {
         items: [
@@ -213,6 +221,7 @@ describe('the demo’s AI suggestions', () => {
       await app.container.resolve(demoServiceToken).clear(manager.user);
       expect(await rows('itamAgentRuns')).toEqual([]);
       expect(await rows('itamPlans')).toEqual([]);
+      expect(await rows('itamPlanSteps')).toEqual([]);
       expect(await rows('onboardingRuns')).toEqual([]);
     },
     timeLimit(120_000),

@@ -554,7 +554,7 @@ async function materialOf(
       const repairs = repairsReadable
         ? await container
             .resolve(repairServiceToken)
-            .forDevice(String(device.deviceId))
+            .forDevice(String(device.deviceId), repairsReadable)
             .catch((): readonly Row[] => [])
         : undefined;
       devices.push({

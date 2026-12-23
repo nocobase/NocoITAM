@@ -5,6 +5,12 @@ function: Employee onboarding and offboarding
 ```json
 [
   {
+    "key": "people.visibleAssets",
+    "title": "An operator checks a person’s assets",
+    "expected": "Holdings, assigned seats, installed components, and online device warnings show only permitted records and fields.",
+    "permission": true
+  },
+  {
     "key": "people.markLeftByItRoles",
     "title": "IT staff mark an employee as having left",
     "expected": "IT support marks an employee as left and the person shows the Left tag with their holdings listed for handover. A Member-only person is refused and the employee stays active.",
@@ -50,12 +56,20 @@ function: Employee onboarding and offboarding
   {
     "key": "people.handover",
     "title": "An operator identifies a departing employee’s open responsibilities",
-    "expected": "The handover lists records the employee still owns."
+    "expected": "The handover lists only records and fields the viewer can read among the employee’s open responsibilities.",
+    "permission": true
+  },
+  {
+    "key": "people.departureHistory",
+    "title": "An operator reviews an employee’s departure history",
+    "expected": "IT support and asset managers see the original departure snapshot. Readers with partial access see neither its details nor its total.",
+    "permission": true
   },
   {
     "key": "people.recover",
     "title": "An operator checks progress after recovering equipment",
-    "expected": "Recovered items count toward the original holdings total."
+    "expected": "Progress counts only visible holdings and responsibilities. Hidden items never appear as recovered.",
+    "permission": true
   },
   {
     "key": "people.order",

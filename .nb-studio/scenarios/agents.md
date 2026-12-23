@@ -5,6 +5,12 @@ function: Agent configuration
 ```json
 [
   {
+    "key": "agents.currentRecordAccess",
+    "title": "A user revisits a linked record after losing read access",
+    "expected": "The conversation link no longer resolves the record name, number, or URL.",
+    "permission": true
+  },
+  {
     "key": "agents.overview",
     "title": "An IT operator reviews agent availability",
     "expected": "The agent list identifies work that needs a model service. A user without access to Agents cannot open the list.",

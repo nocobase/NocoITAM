@@ -109,9 +109,9 @@ import {
   procurementServiceToken,
 } from './procurement.js';
 import { APP_NS } from '@nocobase/i18n';
-import { ITAM_COLLECTIONS, ITAM_SETTINGS_RESOURCE } from './collections.js';
-import { describeQualifiedCollections } from './describe-collections.js';
-import { collectionTitleOf, ITAM_RESOURCES } from './authz-resources.js';
+import { ITAM_SETTINGS_RESOURCE } from './collections.js';
+
+import { registerItamResources } from './authz-resources.js';
 import {
   createEntitlementService,
   entitlementServiceToken,
@@ -198,7 +198,7 @@ export {
  * its assignments, which is why clearing the demo calls `remove` rather than
  * deleting the row.
  */
-function demoAccounts(container: ServiceContainer): DemoAccounts {
+export function demoAccounts(container: ServiceContainer): DemoAccounts {
   /**
    * Deletes a demo account's row and everything that still refers to it:
    * its sessions and credentials, the conversations and usage the AI
@@ -262,53 +262,40 @@ function demoAccounts(container: ServiceContainer): DemoAccounts {
       const users = container.resolve(userAdministrationServiceToken);
       const permissionSets =
         container.resolve(authorizationToken).permissionSets;
-      // An account deleted on the Users page is only marked deleted: its row
-      // keeps the username and e-mail, the listing below no longer finds it,
-      // and creating the account again collides with it ("A user with this
-      // email already exists", found 2026-10-06). A deleted row holding one
-      // of the demo's own identities is the demo's leftover, so it goes.
-      const leftovers = await container
-        .resolve(databaseManagerToken)
+      // Even a soft-deleted account still owns its username and email.
+      const database = container.resolve(databaseManagerToken);
+      const collision = await database
         .query()
         .selectFrom('user')
         .select('id')
-        .where('deletedAt', 'is not', null)
         .where((eb) =>
           eb.or([
             eb('username', '=', spec.username),
             eb('email', '=', spec.email),
           ]),
         )
-        .execute<{ id: string }>();
-      for (const leftover of leftovers) await purge(String(leftover.id));
-      // An account left over from a demo that was wiped another way (a
-      // `pnpm data:reset`, which empties the table the demo tracks them in)
-      // is taken over rather than refused: same name, password and Permission
-      // Set as a fresh one, so generating twice gives the same sign-ins.
-      const existing = (
-        await users.list({ search: spec.username, pageSize: 50 })
-      ).items.find((user) => user.username === spec.username);
-      const user =
-        existing ??
-        (await users.create({
+        .executeTakeFirst();
+      const username = collision
+        ? `sample${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`
+        : spec.username;
+      // Dedicated Demo Mode creates its own sign-ins through the plugin.
+      // Do not commit a sign-in unless disabling it also succeeds.
+      const userId = await database.transaction(async (connection) => {
+        const accounts = users.withConnection(connection);
+        const user = await accounts.create({
           name: spec.name,
-          username: spec.username,
-          email: spec.email,
+          username,
+          email: collision ? `${username}@example.invalid` : spec.email,
           password: spec.password,
-        }));
-      if (existing) await users.resetPassword(user.id, spec.password);
-      const held = (await permissionSets.listAssignments()).some(
-        (assignment) =>
-          assignment.subject.type === 'user' &&
-          String(assignment.subject.id) === user.id &&
-          assignment.permissionSet === spec.permissionSet,
-      );
-      if (!held)
-        await permissionSets.assign({
-          subject: { type: 'user', id: user.id },
-          permissionSet: spec.permissionSet,
         });
-      return user.id;
+        await accounts.disable(user.id);
+        return user.id;
+      });
+      await permissionSets.assign({
+        subject: { type: 'user', id: userId },
+        permissionSet: spec.permissionSet,
+      });
+      return userId;
     },
     async grant(userId, permissionSet) {
       const permissionSets =
@@ -1122,29 +1109,10 @@ export default class ItamProvider extends ServiceProvider<Application> {
         authz.permissionSets,
       );
 
-    // Registration is the opt-in for granting on a collection. Since beta.43
-    // a Collection owns only read / create / update / delete; this
-    // application's own operations (assign, issue, approve…) are
-    // resources of their own, declared in `authz-resources.ts` and registered below.
-    const crud = new Set(['read', 'create', 'update', 'delete']);
-    for (const collection of ITAM_COLLECTIONS) {
-      authz.database.collections.add({
-        // The id a request and a stored grant name: the connection-qualified
-        // form the routes build (`main.devices`). Registering the bare name
-        // leaves every ITAM collection outside the permission model, which
-        // denies each read with COLLECTION_NOT_REGISTERED.
-        name: `main.${collection.name}`,
-        title: collectionTitleOf(collection.name),
-        actions: collection.actions.filter((name) => crud.has(name)),
-      });
-    }
-    describeQualifiedCollections(
-      authz.database,
+    registerItamResources(
+      authz,
       this.app.container.resolve(databaseManagerToken),
     );
-    // The role editor lists every resource defined here: the operations among
-    // the application's, the settings among the settings pages'.
-    for (const resource of ITAM_RESOURCES) authz.resources.define(resource);
     authz.resources.define({
       id: ITAM_SETTINGS_RESOURCE.id,
       surface: 'settings',

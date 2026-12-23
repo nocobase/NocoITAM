@@ -5,6 +5,18 @@ function: Asset Steward and AI reviews
 ```json
 [
   {
+    "key": "assistant.deviceRepairs",
+    "title": "A user asks Asset Steward for a device’s repair history",
+    "expected": "The answer shows only repair records and details the user can read, including in history summaries.",
+    "permission": true
+  },
+  {
+    "key": "assistant.scopedStatistics",
+    "title": "A reader asks Asset Steward for a report",
+    "expected": "The answer includes only records and cost figures available to the reader in Reports.",
+    "permission": true
+  },
+  {
     "key": "assistant.scopedRead",
     "title": "A team member looks up records through the assistant API",
     "expected": "The member can read records granted to their team. A key limited to locations returns matching locations and denies access to devices even when the team can read them.",

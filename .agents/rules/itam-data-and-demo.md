@@ -179,8 +179,7 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   marks them left the way 标记离职 does, so the handover snapshot is whole
   and the sign-in disabled; it was the day itself until 2026-10-22, when the
   laptop that answers to the importer, SH-LT-011, began syncing since, the
-  one 离职后仍在线 on their card); each
-  password is the username and 123. The other demo people are employees and
+  one 离职后仍在线 on their card). Only dedicated Demo Mode uses the published sign-ins. The other demo people are employees and
   have none. Those are the Chinese demo's; the English demo has people of
   its own (2026-10-06, `DEMO_STAFF` and `PERSON_NAMES` by language) —
   Daniel Brooks `daniel` and Emily Carter `emily` (asset managers), Ryan
@@ -189,10 +188,18 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   characters, and the users plugin refused theirs) — rather
   than the Chinese names romanised, and its employees, joiners and vendor
   contacts are English names too. Inside the generator the staff are known
-  by what they do (`approver`, `writer`, `support`), not by a username. They go through `DemoAccounts` (`demoAccounts()` in
-  `server/providers/itam/index.ts`) rather than the `user` table, are tracked
-  in `demoRecords` under `accounts`, and each is written to its person's
-  `userId` — the staff have a person record in IT, named as their account
+  by what they do (`approver`, `writer`, `support`), not by a username.
+  Ordinary sample data (2026-12-23) uses `DemoAccounts` in
+  `server/providers/itam/index.ts`. It creates disabled users with random
+  passwords and assigns approval requests to the importer. On a username or
+  email collision, even with a deleted user, it picks a fresh username and
+  email. Only IDs recorded under `createdSampleAccounts` in `demoRecords`
+  are safe to remove. Legacy `accounts` entries can include real users.
+  Before switching an older sample database to Demo Mode, review legacy
+  users and change both the username and email of any account that
+  conflicts with a Demo Mode sign-in, or use a fresh database. Cleanup
+  preserves these users, so a collision can still block reset with HTTP 409.
+  Each sample account is linked through its person's `userId` — the staff have a person record in IT, named as their account
   is in the deployment's language — because the records they answer for
   name the account. 孙强 and 周宇 (Daniel and Ryan) have a laptop each, 吴静 (Emily) a laptop, a
   monitor and a phone. The account that generated the demo is the system
@@ -228,17 +235,14 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   AI reviews read (`demo-suggestions.ts`: the monitors, the R&D MacBook
   Air, the core switch, the interns' laptops) stay one line, since the
   review reads the first line as the order; the first stock of each item
-  is still an order of its own, on the day the item came in. `demoAccountUsernames()`
-  keeps the retired `manager` / `support`, and the pinyin usernames an English
-  demo had before 2026-10-06, so a reset still removes them.
-  The requests are addressed to 孙强, not to whatever `otherUser` finds.
+  is still an order of its own, on the day the item came in.
   Two traps: the users
   plugin's `remove` refuses without deletion hooks (so the authentication
   plugin's is used, after revoking the assignment), and that one is a soft
   delete which keeps the username and e-mail — the rows are purged
   afterwards, or regenerating collides. `pnpm data:reset --demo` builds a
-  container without those plugins, so it **deletes** the demo accounts by
-  name and creates none; generate from the running application for sign-ins.
+  container without those plugins, so it reads the created IDs before clearing
+  the tracking table and creates no accounts.
   An account that talked to Asset Steward on the AI employee plugin owns
   conversations and usage events that reference the user row — a database
   upgraded from before template 1.0.0-beta.64 still holds them — so those

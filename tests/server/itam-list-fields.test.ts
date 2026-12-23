@@ -1,4 +1,8 @@
 // @vitest-environment node
+import {
+  contextRead,
+  resolveRecords,
+} from '../../server/providers/itam-agents/context.js';
 import { historyServiceToken } from '../../server/providers/index.js';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
@@ -69,7 +73,7 @@ async function signInReader(
   expect(created.status).toBe(201);
   const reader = await signIn(testApp, { email, password });
 
-  return { admin, reader };
+  return { admin, reader, key };
 }
 
 test('entitlement views and counts retain server filters while readers can query only unmasked, readable fields', async ({
@@ -348,6 +352,64 @@ test('history and approval queries respect partial and seeded permission sets', 
   });
   expect(repair.status).toBe(201);
   const repairId = (await repair.json()).data.id as string;
+  const support = await asRole('itam-it-support');
+  const manager = await asRole('itam-asset-manager');
+  await connection.query
+    .insertInto('people')
+    .values({
+      id: 'leaver',
+      name: 'Leaver',
+      departmentId: 'dept-any',
+      employmentStatus: 'left',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .execute();
+  await app.container.resolve(historyServiceToken).record({
+    subjectType: 'people',
+    subjectId: 'leaver',
+    type: 'belongingsSnapshot',
+    summary: 'One device',
+    payload: {
+      items: [
+        {
+          kind: 'device',
+          id: deviceId,
+          targetId: deviceId,
+          label: 'Device',
+          handling: 'return',
+          assetType: 'device',
+          ownerId: admin.user.id,
+        },
+      ],
+    },
+  });
+  const handoverAndRepairs = async (session: TestSession) => {
+    const handover = await session.fetch('/itam/master/people/leaver/recovery');
+    expect(handover.status).toBe(200);
+    const timeline = await session.fetch('/itam/master/people/leaver/history');
+    expect(timeline.status).toBe(200);
+    const record = await session.fetch(
+      '/assistant/records/devices/' + deviceId,
+    );
+    expect(record.status).toBe(200);
+    const { related, history } = (await record.json()).data;
+    return {
+      recovery: (await handover.json()).data,
+      timeline: (await timeline.json()).data,
+      repairs: related.repairs,
+      history,
+    };
+  };
+  const baseline = await handoverAndRepairs(admin);
+  expect(baseline.recovery.settled).toMatchObject([{ id: deviceId }]);
+  expect(JSON.stringify(baseline.timeline)).toContain('One device');
+  expect(baseline.repairs).toMatchObject([
+    { id: repairId, faultDescription: 'Private screen issue' },
+  ]);
+  expect(JSON.stringify(baseline.history)).toContain('Private screen issue');
+  expect(await handoverAndRepairs(manager)).toEqual(baseline);
+  expect(await handoverAndRepairs(support)).toEqual(baseline);
   const deleted = await admin.fetch('/itam/repairs/' + repairId, {
     method: 'DELETE',
     headers: { origin: 'http://localhost', 'Idempotency-Key': randomUUID() },
@@ -450,12 +512,7 @@ test('history and approval queries respect partial and seeded permission sets', 
     summary: 'Cancelled: private reason',
     payload: { from: 'draft', to: 'cancelled', reason: 'private reason' },
   });
-  for (const session of [
-    reader,
-    scoped,
-    await asRole('itam-it-support'),
-    await asRole('itam-asset-manager'),
-  ]) {
+  for (const session of [reader, scoped, support, manager]) {
     const full = session !== reader && session !== scoped;
     const get = async (path: string) => {
       const response = await session.fetch('/itam/' + path);
@@ -494,5 +551,126 @@ test('history and approval queries respect partial and seeded permission sets', 
       expect(await list('filter[amount:gte]=29601')).toEqual(baseline);
       expect(sorted).toEqual(baseline);
     }
+  }
+});
+
+test('conversation records use the current grants inside the message transaction', async ({
+  app,
+  testApp,
+  connection,
+}) => {
+  const { reader, admin, key } = await signInReader(
+    testApp,
+    { devices: ['id', 'name'] },
+    ['devices'],
+  );
+  const read = contextRead(app.container);
+  const ids = ['context-own', 'context-outside'];
+  for (const [id, createdById] of [
+    [ids[0], reader.user.id],
+    [ids[1], admin.user.id],
+  ]) {
+    await connection.query
+      .insertInto('devices')
+      .values({
+        id,
+        createdById,
+        name: 'Visible label',
+        deviceNo: 'Private-' + id,
+        manufacturerId: 'mfr-apple',
+        ownerId: createdById,
+        status: 'inStock',
+        ownership: 'owned',
+        depreciationMethod: 'none',
+        modelId: 'model-macbook-pro-14-m3',
+        categoryId: 'cat-laptop',
+        locationId: 'loc-hq',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .execute();
+  }
+  const resolve = () =>
+    connection.transaction((tx) =>
+      resolveRecords(tx, read, reader.user.id, 'devices', ids),
+    );
+  const stats = await post(reader, '/assistant/stats', { report: 'ledger' });
+  expect(stats.status).toBe(200);
+  expect(await stats.json()).toMatchObject({
+    data: {
+      sections: [
+        {
+          key: 'devices',
+          rows: [{ id: 'context-own', name: 'Visible label' }],
+        },
+      ],
+    },
+  });
+  const csv = await reader.fetch('/itam/reports/ledger?format=csv');
+  expect(await csv.text()).toContain('Visible label');
+  const counts = await post(reader, '/assistant/stats', {
+    devicesBy: 'status',
+  });
+  expect(await counts.json()).toMatchObject({ data: { counts: {} } });
+  const visible = await resolve();
+  expect([...visible.keys()]).toEqual(['context-own']);
+  expect(visible.get('context-own')).toMatchObject({
+    title: 'Visible label',
+    key: null,
+  });
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  await sets.update(key, { key, grants: [] });
+  expect((await resolve()).size).toBe(0);
+  expect(
+    (await post(reader, '/assistant/stats', { report: 'ledger' })).status,
+  ).toBe(403);
+});
+
+test('both seeded IT roles retain the complete report sections and cost columns', async ({
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const read = async (session: TestSession, report: string) => {
+    const response = await session.fetch('/itam/reports/' + report);
+    expect(response.status).toBe(200);
+    const { data } = (await response.json()) as {
+      data: {
+        sections: { key: string; columns: string[] }[];
+        totals: Record<string, unknown>;
+      };
+    };
+    return { sections: data.sections, totals: data.totals };
+  };
+  const reports = [
+    'ledger',
+    'repairs',
+    'perPersonCost',
+    'overview',
+    'auditResults',
+    'changes',
+  ];
+  const expected = await Promise.all(
+    reports.map((report) => read(admin, report)),
+  );
+  expect(expected[0]?.sections.map((s) => s.key)).toEqual([
+    'devices',
+    'stock',
+    'entitlements',
+  ]);
+  expect(expected[1]?.totals).toHaveProperty('repairCost');
+  for (const role of ['itam-asset-manager', 'itam-it-support']) {
+    const email = role + '@example.test',
+      password = randomUUID();
+    const created = await post(admin, '/users', {
+      name: role,
+      email,
+      password,
+      roleScopes: { app: [role] },
+    });
+    expect(created.status).toBe(201);
+    const session = await signIn(testApp, { email, password });
+    expect(
+      await Promise.all(reports.map((report) => read(session, report))),
+    ).toEqual(expected);
   }
 });
