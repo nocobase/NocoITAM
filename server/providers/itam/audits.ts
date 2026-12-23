@@ -1,3 +1,10 @@
+import {
+  readSet,
+  readableFields,
+  relatedFields,
+  type ReadDecision,
+} from './read-visibility.js';
+import { pickFields } from './authz-filter.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import type { JsonObject, LifecycleRuntime } from '@nocobase/lifecycle';
@@ -161,7 +168,11 @@ export interface AuditService {
     conditions: DatabaseAuthorizationConditions,
     options?: DeleteOptions,
   ): Promise<void>;
-  items(id: string, result?: string): Promise<readonly Row[]>;
+  items(
+    id: string,
+    result?: string,
+    read?: ReadDecision,
+  ): Promise<readonly Row[]>;
   /** How many devices the scope currently matches (preview before starting). */
   previewScope(scope: AuditScope): Promise<number>;
   start(
@@ -636,12 +647,62 @@ export function createAuditService(dependencies: {
       });
     },
 
-    async items(id, result) {
+    async items(id, result, read) {
+      const access = read && (await readSet(read, ['auditItems']));
+      const grant = access?.get('auditItems');
+      if (read && !grant) return [];
+      const fields = grant && readableFields('auditItems', grant);
+      if (
+        fields &&
+        (!fields.has('id') ||
+          !fields.has('auditTaskId') ||
+          (result && !fields.has('result')))
+      )
+        return [];
+      const project = async (rows: readonly Row[], preview = false) => {
+        if (!fields || !read) return rows;
+        const devices = await relatedFields(
+          database,
+          read,
+          'devices',
+          rows.filter((row) => row.deviceId).map((row) => String(row.deviceId)),
+        );
+        return rows.flatMap((row) => {
+          const device = devices.get(String(row.deviceId));
+          if (row.deviceId && (!fields.has('deviceId') || !device?.has('id')))
+            return [];
+          const output: Record<string, unknown> = {
+            ...pickFields(row, [...fields]),
+          };
+          if (preview) output.preview = true;
+          for (const [alias, key] of Object.entries({
+            deviceNo: 'deviceNo',
+            deviceName: 'name',
+            modelId: 'modelId',
+            deviceStatus: 'status',
+          })) {
+            if (device?.has(key)) output[alias] = row[alias];
+          }
+          if (row.deviceId)
+            for (const [alias, key] of Object.entries({
+              bookLocationId: 'locationId',
+              bookAssigneeType: 'assigneeType',
+              bookAssigneeId: 'assigneeId',
+              bookStatus: 'status',
+            })) {
+              if (!device?.has(key)) delete output[alias];
+            }
+          return [output];
+        });
+      };
+
       // Before the task starts its items do not exist yet: they are what the
       // scope matches right now, read live so a scope edit shows at once.
       // Starting takes the same reading as the snapshot to count against.
       const task = await records.findRaw(id);
       if (task?.status === 'notStarted') {
+        // A preview has no persisted row on which to evaluate an item filter.
+        if (grant && grant.scope !== true) return [];
         if (result && result !== 'notCounted') return [];
         const deviceIds = await resolveScope(task.scope ?? {});
         const rows: Row[] = [];
@@ -680,8 +741,11 @@ export function createAuditService(dependencies: {
               deviceStatus: device.status,
             });
         }
-        return rows.sort((a, b) =>
-          `${a.deviceNo as string}`.localeCompare(`${b.deviceNo as string}`),
+        return project(
+          rows.sort((a, b) =>
+            String(a.deviceNo).localeCompare(String(b.deviceNo)),
+          ),
+          true,
         );
       }
       let query = database
@@ -716,8 +780,9 @@ export function createAuditService(dependencies: {
         .where('auditItems.auditTaskId', '=', id)
         .orderBy('devices.deviceNo', 'asc')
         .orderBy('auditItems.createdAt', 'asc');
+      if (access) query = query.where(access.within('auditItems'));
       if (result) query = query.where('auditItems.result', '=', result);
-      return (await query.execute<Row>()).map((row) => decodeRow(row));
+      return project((await query.execute<Row>()).map((row) => decodeRow(row)));
     },
 
     previewScope: async (scope) => (await resolveScope(scope)).length,

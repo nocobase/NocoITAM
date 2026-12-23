@@ -1,4 +1,9 @@
-import { readSet, type ReadDecision, type ReadSet } from './read-visibility.js';
+import {
+  visibleHoldings,
+  readSet,
+  type ReadDecision,
+  type ReadSet,
+} from './read-visibility.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
@@ -197,7 +202,7 @@ export interface StockService {
     input: IssueInput,
     context: OperationContext,
   ): Promise<Row>;
-  holdings(id: string): Promise<readonly Row[]>;
+  holdings(id: string, read?: ReadDecision): Promise<readonly Row[]>;
   /** Current holdings of one holder across items, e.g. a person's accessories or a device's components. */
   holdingsOf(
     holderType: HolderType,
@@ -1155,8 +1160,8 @@ export function createStockService(
         connection,
       ),
 
-    async holdings(id) {
-      return database
+    async holdings(id, read) {
+      const rows = await database
         .query()
         .selectFrom('stockHoldings')
         .selectAll()
@@ -1164,6 +1169,9 @@ export function createStockService(
         .orderBy('updatedAt', 'desc')
         .execute<Row>()
         .then((rows) => rows.map((row) => decodeRow(row)));
+      return read
+        ? visibleHoldings(database, read, 'stockHoldings', rows)
+        : rows;
     },
 
     async holdingsOf(holderType, holderId, read, kind) {

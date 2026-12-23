@@ -12,6 +12,11 @@ import { purchaseOrderRoutes } from '../../server/routes/itam/purchase-orders.js
 import { repairRoutes } from '../../server/routes/itam/repairs.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { stockRoutes } from '../../server/routes/itam/stock.js';
+import {
+  readerFor,
+  getRecord,
+} from '../../server/providers/itam-agents/reads.js';
+import { materialOf } from '../../server/providers/itam/approval-review.js';
 import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { disposalServiceToken } from '../../server/providers/itam/disposals.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
@@ -201,6 +206,50 @@ describe('repairs, audits and disposals', () => {
         })
       ).status,
     ).toBe(200);
+    const reader = readerFor(app.container, manager.user);
+    const limited = {
+      ...reader,
+      scope: {
+        ...reader.scope,
+        may: async (name: string) =>
+          name === 'repairs'
+            ? {
+                ...unrestricted(name, 'read'),
+                fieldAccess: {
+                  input: '*' as const,
+                  output: ['id', 'deviceId', 'result'],
+                },
+              }
+            : unrestricted(name, 'read'),
+      },
+    };
+    expect(
+      JSON.stringify(await getRecord(limited, 'devices', device.id)),
+    ).not.toMatch(/Private fault|4567/);
+    const disposal = await data<{ id: string }>(
+      await post('disposals', {
+        recipientName: 'Recycler',
+        method: 'scrap',
+        reason: 'damaged',
+        description: 'Broken',
+        deviceIds: [device.id],
+        dataWipe: 'notRequired',
+      }),
+    );
+    const evidence = await materialOf(
+      app.container,
+      limited,
+      'disposal',
+      disposal.id,
+      {},
+    );
+    expect(evidence.limitedAccess).toBe(true);
+    expect(JSON.stringify(evidence)).not.toMatch(/Private fault|4567/);
+    expect(
+      JSON.stringify(
+        await materialOf(app.container, reader, 'disposal', disposal.id, {}),
+      ),
+    ).toContain('Private fault');
     const history = url + '/history';
     expect((await app.request(history)).status).toBe(401);
     expect((await app.request(history, employee)).status).toBe(403);
@@ -497,6 +546,65 @@ describe('repairs, audits and disposals', () => {
         (item) => item.key === 'pendingDisposalExecution',
       )?.count,
     ).toBe(1);
+  });
+
+  it('limits disposal evidence to visible devices and readable values', async () => {
+    const device = await createDevice();
+    const disposal = await data<{ id: string }>(
+      await post('disposals', {
+        recipientName: 'Recycler',
+        method: 'scrap',
+        reason: 'damaged',
+        description: 'Broken',
+        deviceIds: [device.id],
+        dataWipe: 'notRequired',
+      }),
+    );
+    const reader = readerFor(app.container, manager.user);
+    const evidence = async (mode: 'all' | 'hidden' | 'outside' | 'denied') => {
+      const scoped = {
+        ...reader,
+        scope: {
+          ...reader.scope,
+          may: async (name: string) => {
+            const grant = unrestricted(name, 'read');
+            if (name !== 'devices' || mode === 'all') return grant;
+            if (mode === 'denied') return undefined;
+            if (mode === 'hidden')
+              return {
+                ...grant,
+                fieldAccess: {
+                  input: '*' as const,
+                  output: ['id', 'deviceNo'],
+                },
+              };
+            return {
+              ...grant,
+              scope: {
+                kind: 'filter',
+                version: 1,
+                collection: 'main.devices',
+                root: {
+                  kind: 'condition',
+                  path: ['id'],
+                  operator: '$eq',
+                  value: 'other',
+                },
+              } as const,
+            };
+          },
+        },
+      };
+      return (
+        await materialOf(app.container, scoped, 'disposal', disposal.id, {})
+      ).devices as Record<string, unknown>[];
+    };
+    expect((await evidence('all'))[0]).toHaveProperty('currentBookValue');
+    expect(await evidence('denied')).toEqual([]);
+    expect(await evidence('outside')).toEqual([]);
+    expect((await evidence('hidden'))[0]).not.toHaveProperty(
+      'currentBookValue',
+    );
   });
 
   // Root deletes a disposal in any state (2026-10-30). One approved and
@@ -1056,6 +1164,17 @@ describe('repairs, audits and disposals', () => {
     });
     expect(created.status).toBe(201);
     const task = await data<{ id: string; expectedCount: number }>(created);
+    const restrictedItems = async () => {
+      for (const role of ['parentsOnly', 'outsideAssets', 'scoped'] as const) {
+        const response = await app.request(
+          '/api/itam/audits/' + task.id + '/items',
+          { role, user: task.id },
+        );
+        expect(response.status).toBe(200);
+        expect(await data(response)).toEqual([]);
+      }
+    };
+    await restrictedItems();
     // The scope includes the child location.
     expect(task.expectedCount).toBe(3);
 
@@ -1066,6 +1185,7 @@ describe('repairs, audits and disposals', () => {
     const items = await data<
       { id: string; deviceId: string; result: string }[]
     >(await get(`audits/${task.id}/items`));
+    await restrictedItems();
     expect(items).toHaveLength(3);
     const item = (deviceId: string) =>
       items.find((entry) => entry.deviceId === deviceId)?.id;

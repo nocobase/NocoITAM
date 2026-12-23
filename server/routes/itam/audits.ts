@@ -20,7 +20,13 @@ import {
   cancelInput,
 } from './audits-schemas.js';
 import { createCrudRoutes } from './crud-routes.js';
-import { errorResponse, itamAccess, itamApi, readJsonObject } from './http.js';
+import {
+  maybeDecide,
+  errorResponse,
+  itamAccess,
+  itamApi,
+  readJsonObject,
+} from './http.js';
 
 const docs = itamApi('ITAM stocktakes');
 
@@ -107,6 +113,7 @@ export const auditRoutes: AppApiRouteContribution<Application> =
                     (AUDIT_RESULTS as readonly string[]).includes(result)
                     ? result
                     : undefined,
+                  (name) => maybeDecide(context, name, 'read'),
                 ),
               });
             } catch (error) {

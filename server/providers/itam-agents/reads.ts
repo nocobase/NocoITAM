@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { auditServiceToken } from '../itam/audits.js';
 import { entitlementServiceToken } from '../itam/entitlements.js';
 import { projectHistory } from '../itam/history-visibility.js';
-import { readableFields } from '../itam/read-visibility.js';
+import { readableFields, visibleChildren } from '../itam/read-visibility.js';
 import { historyServiceToken } from '../itam/history.js';
 import { maintenanceServiceToken } from '../itam/maintenance.js';
 import { procurementServiceToken } from '../itam/procurement.js';
@@ -174,15 +174,13 @@ export async function withNames(
   reader: Reader,
   rows: readonly Row[],
 ): Promise<Row[]> {
-  // The bulk lookup reads labels directly, without record or field filters.
+  // Scoped keys never expand references beyond the requested record.
   if (reader.scopedKey) return [...rows];
   const names = await referenceNames(
     reader.container.resolve(databaseManagerToken),
     rows,
     {
-      readable: async (collection) =>
-        collection === 'user' ||
-        Boolean(await reader.scope.may(collection, 'read')),
+      read: (name) => reader.scope.may(name, 'read'),
     },
   );
   return rows.map((row) => {
@@ -314,21 +312,9 @@ export async function getRecord(
   const readable = async (
     related: string,
     rows: () => Promise<readonly Row[]>,
-    costFields: readonly string[] = [],
   ): Promise<Row[] | undefined> => {
-    const conditions = await reader.scope.may(related, 'read');
-    if (!conditions) return undefined;
-    const output = conditions.fieldAccess?.output ?? '*';
-    return withNames(
-      reader,
-      (await rows()).map((row) => {
-        const summary: Record<string, unknown> = { ...summarize(row) };
-        if (output !== '*')
-          for (const field of costFields)
-            if (!output.includes(field)) delete summary[field];
-        return summary;
-      }),
-    );
+    if (!(await read(related))) return undefined;
+    return withNames(reader, (await rows()).map(summarize));
   };
   const stock = container.resolve(stockServiceToken);
   const entitlements = container.resolve(entitlementServiceToken);
@@ -347,16 +333,17 @@ export async function getRecord(
       related.repairs = await withNames(reader, rows.map(summarize));
     }
   } else if (collection === 'people') {
-    related.devices = await readable(
-      'devices',
-      async () =>
-        (
-          await reader.list('devices', {
-            serverFilter: { assigneeType: 'person', assigneeId: id },
-            pageSize: 50,
-          })
-        ).data,
-    );
+    const devices = await read('devices');
+    if (
+      devices &&
+      outputFields(['id', 'assigneeType', 'assigneeId'], devices).length === 3
+    ) {
+      const rows = await reader.list('devices', {
+        serverFilter: { assigneeType: 'person', assigneeId: id },
+        pageSize: 50,
+      });
+      related.devices = await withNames(reader, rows.data.map(summarize));
+    }
     related.stock = await readable('stockItems', () =>
       stock.holdingsOf('person', id, read),
     );
@@ -366,18 +353,20 @@ export async function getRecord(
   } else if (collection === 'entitlements') {
     related.seats = await withNames(
       reader,
-      (await entitlements.seats(id)).map(summarize),
+      (await entitlements.seats(id, read)).map(summarize),
     );
   } else if (collection === 'stockItems') {
     related.holdings = await withNames(
       reader,
-      (await stock.holdings(id)).map(summarize),
+      (await stock.holdings(id, read)).map(summarize),
     );
   } else if (collection === 'auditTasks') {
     // The counted items, differences first: what grouping them by cause
     // and resolving them start from.
     related.items = await readable('auditItems', async () => {
-      const items = await container.resolve(auditServiceToken).items(id);
+      const items = await container
+        .resolve(auditServiceToken)
+        .items(id, undefined, read);
       return [...items]
         .sort(
           (a, b) =>
@@ -388,10 +377,14 @@ export async function getRecord(
     });
   } else if (collection === 'purchaseOrders') {
     // Each line's id is what receiving one names.
-    related.lines = await readable(
-      'purchaseOrderLines',
-      () => container.resolve(procurementServiceToken).lines(id),
-      ['unitPrice'],
+    related.lines = await readable('purchaseOrderLines', async () =>
+      visibleChildren(
+        container.resolve(databaseManagerToken),
+        read,
+        'purchaseOrderLines',
+        await container.resolve(procurementServiceToken).lines(id),
+        'purchaseOrderId',
+      ),
     );
   }
   const [named] = await withNames(reader, [record]);

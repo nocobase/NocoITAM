@@ -104,3 +104,80 @@ export const canPrice = (access: ReadSet) =>
     'lineId',
     'quantity',
   ) && access.can('purchaseOrderLines', 'id', 'unitPrice');
+
+/** A child must expose its link to the parent. Check scoped IDs in one batch. */
+export async function visibleChildren(
+  database: DatabaseManager,
+  read: ReadDecision,
+  collection: string,
+  rows: readonly Row[],
+  ...links: string[]
+) {
+  const visible = await relatedFields(
+    database,
+    read,
+    collection,
+    rows.map((row) => String(row.id)),
+  );
+  return rows.flatMap((row) => {
+    const fields = visible.get(String(row.id));
+    return fields?.has('id') && links.every((key) => fields.has(key))
+      ? [pickFields(row, [...fields]) as Row]
+      : [];
+  });
+}
+
+export async function visibleHoldings(
+  database: DatabaseManager,
+  read: ReadDecision,
+  collection: 'stockHoldings' | 'entitlementSeats',
+  rows: readonly Row[],
+) {
+  const seats = collection === 'entitlementSeats';
+  const children = await visibleChildren(
+    database,
+    read,
+    collection,
+    rows,
+    'holderId',
+    'holderType',
+    ...(seats ? ['entitlementId', 'releasedAt'] : ['stockItemId']),
+  );
+  const result: Row[] = [];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const holders = new Map<string, Map<string, ReadonlySet<string>>>();
+  for (const [type, name] of [
+    ['person', 'people'],
+    ['device', 'devices'],
+    ['location', 'locations'],
+  ]) {
+    const ids = children
+      .filter((row) => row.holderType === type && row.holderId)
+      .map((row) => String(row.holderId));
+    holders.set(type, await relatedFields(database, read, name, ids));
+  }
+  const keys =
+    seats && (await readSet(read, ['entitlements', 'entitlementSeats']));
+  for (const row of children) {
+    const fields = holders
+      .get(String(row.holderType))
+      ?.get(String(row.holderId));
+    if (row.holderId && !fields?.has('id')) continue;
+    const original = byId.get(row.id);
+    result.push({
+      ...row,
+      ...(keys &&
+      keys.can('entitlements', 'productKey') &&
+      keys.get('entitlementSeats')?.fieldAccess?.output === '*'
+        ? {
+            productKey: original?.productKey,
+            hasProductKey: original?.hasProductKey,
+          }
+        : {}),
+      ...(seats && fields?.has('employmentStatus')
+        ? { holderLeft: original?.holderLeft }
+        : {}),
+    });
+  }
+  return result;
+}

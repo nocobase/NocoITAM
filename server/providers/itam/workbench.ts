@@ -1,3 +1,6 @@
+import { snapshotVisibility, type OwnedRecord } from './master-data.js';
+import { readSet } from './read-visibility.js';
+import type { RecoveryItem } from './recovery.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import { addDays, today as todayIso } from './dates.js';
 import type { DatabaseManager } from '@nocobase/db';
@@ -295,9 +298,23 @@ export function createWorkbenchService(dependencies: {
     // not merely read it: a to-do nobody can act on is not a to-do, and
     // reading is the weaker test — a permission set with people and
     // devices but no 归还 would see a card of buttons that refuse.
+
+    const access = await readSet(
+      (name) => decide(name, 'read'),
+      [
+        'devices',
+        'stockHoldings',
+        'stockItems',
+        'entitlementSeats',
+        'entitlements',
+      ],
+    );
     const deviceConditions =
-      (await decide('devices', 'return')) && (await decide('devices', 'read'));
-    if (deviceConditions) {
+      (await decide('devices', 'return')) && access.get('devices');
+    if (
+      deviceConditions &&
+      access.can('devices', 'id', 'assigneeId', 'assigneeType', 'status')
+    ) {
       const devices = readable('devices', deviceConditions)
         .where('assigneeId', 'in', ids)
         .where('assigneeType', '=', 'person')
@@ -329,30 +346,36 @@ export function createWorkbenchService(dependencies: {
         'seat',
       ],
     ] as const) {
-      const conditions =
-        (await decide(parent, action)) && (await decide(parent, 'read'));
+      const conditions = (await decide(parent, action)) && access.get(parent);
       if (!conditions) continue;
+      if (
+        !access.can(
+          parent,
+          'id',
+          ...(kind === 'stock' ? ['kind', 'name'] : []),
+        ) ||
+        !access.can(
+          table,
+          'id',
+          'holderId',
+          'holderType',
+          foreignKey,
+          kind === 'stock' ? 'quantity' : 'releasedAt',
+        )
+      )
+        continue;
       let holdings = database
         .query()
         .selectFrom(table)
         .innerJoin(parent, parent + '.id', table + '.' + foreignKey)
+        .where(access.within(parent))
+        .where(access.within(table))
         .where(table + '.holderType', '=', 'person')
         .where(table + '.holderId', 'in', ids)
         .select([
           table + '.holderId as holderId',
           parent + '.ownerId as ownerId',
         ]);
-      if (conditions.scope !== true)
-        holdings = holdings.where((eb) =>
-          eb(
-            table + '.' + foreignKey,
-            'in',
-            eb
-              .selectFrom(parent)
-              .select('id')
-              .where((inner) => compileAuthzScope(inner, conditions.scope)),
-          ),
-        );
       holdings =
         kind === 'stock'
           ? holdings.where('quantity', '>', 0)
@@ -428,6 +451,7 @@ export function createWorkbenchService(dependencies: {
     people: readonly string[],
     keys: ReadonlyMap<string, ReadonlySet<string>>,
     checked: ReadonlySet<string>,
+    decide: Decider,
   ): Promise<Map<string, { done: number; total: number }>> => {
     const progress = new Map<string, { done: number; total: number }>();
     if (people.length === 0) return progress;
@@ -442,22 +466,29 @@ export function createWorkbenchService(dependencies: {
       // counts: somebody may have left, come back and left again.
       .orderBy('createdAt', 'desc')
       .execute<Row>();
+    type Snapshot = { items?: RecoveryItem[]; owned?: OwnedRecord[] };
+    const snapshots = new Map<string, Snapshot>();
     for (const row of rows) {
       const person = String(row.subjectId);
-      if (progress.has(person)) continue;
-      const payload = decodeRow(row).payload as
-        | {
-            readonly items?: readonly { kind: string; id: string }[];
-            readonly owned?: readonly { collection: string; id: string }[];
-          }
-        | undefined;
+      if (!snapshots.has(person))
+        snapshots.set(person, (decodeRow(row).payload as Snapshot) ?? {});
+    }
+    const latest = [...snapshots.values()];
+    const { visibleItem, visibleOwner } = await snapshotVisibility(
+      database,
+      (name) => decide(name, 'read'),
+      checked,
+      latest.flatMap((row) => row.items ?? []),
+      latest.flatMap((row) => row.owned ?? []),
+    );
+    for (const [person, payload] of snapshots) {
       const outstanding = keys.get(person) ?? new Set<string>();
       const snapshot = [
         ...(payload?.items ?? [])
-          .filter((item) => checked.has(item.kind))
+          .filter((item) => checked.has(item.kind) && visibleItem(item))
           .map((item) => `${item.kind}:${item.id}`),
         ...(payload?.owned ?? [])
-          .filter((record) => checked.has(record.collection))
+          .filter(visibleOwner)
           .map((record) => `${record.collection}:${record.id}`),
       ];
       const done = snapshot.filter((key) => !outstanding.has(key)).length;
@@ -848,6 +879,7 @@ export function createWorkbenchService(dependencies: {
           rows.map((row) => String(row.id)),
           keys,
           checked,
+          decide,
         );
         // Device sync: a leaver whose devices are still online after they
         // left — the card says how many.

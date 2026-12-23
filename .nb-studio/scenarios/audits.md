@@ -5,6 +5,12 @@ function: Stocktakes
 ```json
 [
   {
+    "key": "audits.visibleItems",
+    "title": "A reader checks the devices in a stocktake",
+    "expected": "Both the preview and the started stocktake open without revealing restricted items or device details.",
+    "permission": true
+  },
+  {
     "key": "audits.countByItRoles",
     "title": "IT staff record a stocktake count",
     "expected": "The item and counted total reflect the count. A Member cannot open the task or change the count.",

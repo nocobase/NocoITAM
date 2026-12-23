@@ -13,7 +13,7 @@ function: Agent configuration
   {
     "key": "agents.overview",
     "title": "An IT operator reviews agent availability",
-    "expected": "The agent list identifies work that needs a model service. A user without access to Agents cannot open the list.",
+    "expected": "The agent list identifies work that needs a model service. A user without access to Agents cannot see the list or run statistics and can still check AI availability on ordinary pages.",
     "permission": true
   },
   {

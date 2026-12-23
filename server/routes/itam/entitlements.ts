@@ -128,7 +128,11 @@ export const entitlementRoutes: AppApiRouteContribution<Application> =
                   404,
                 );
               return context.json({
-                data: { seats: await entitlements.seats(entitlementId) },
+                data: {
+                  seats: await entitlements.seats(entitlementId, (name) =>
+                    maybeDecide(context, name, 'read'),
+                  ),
+                },
               });
             } catch (error) {
               return errorResponse(context, error);

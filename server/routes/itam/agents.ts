@@ -152,6 +152,7 @@ export const agentRoutes: AppApiRouteContribution<Application> =
         description:
           'Each work (the work agents and form capture) with the model it asks, the skills its runs follow, its switches, the runs at work now, its runs counted over the last 7 and 30 days and when it last ran; form capture keeps no runs, and the onboarding suggestions count no acceptance.',
       }),
+      requireGrant({ type: 'page', id: 'agent-work' }, 'access'),
       async (context) => {
         try {
           const now = Date.now();

@@ -92,6 +92,19 @@ describe('the Agents page routes', () => {
     await app.destroy();
   });
 
+  it('protects the overview and statistics with page access', async () => {
+    await app.mount(aiRoutes);
+    expect((await call('GET', '', undefined, null)).status).toBe(401);
+    expect((await app.request('/api/itam/ai/status', employee)).status).toBe(
+      200,
+    );
+    expect((await call('GET', '', undefined, employee)).status).toBe(403);
+    expect(
+      (await call('GET', '', undefined, { user: 'sam', role: 'support' }))
+        .status,
+    ).toBe(200);
+  });
+
   it('lets an administrator alone read and set up Asset Steward', async () => {
     expect((await call('GET', 'assistant', undefined, null)).status).toBe(401);
     expect((await call('GET', 'assistant', undefined, employee)).status).toBe(
