@@ -37,6 +37,7 @@ import {
   principalId,
   readJsonObject,
   requireGrant,
+  maybeDecide,
 } from './http.js';
 import { isFileId } from '../../providers/itam/attachments.js';
 
@@ -508,7 +509,9 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
                   404,
                 );
               return context.json({
-                data: await approvals.forSubject(
+                data: await approvals.visibleForSubject(
+                  conditions,
+                  await maybeDecide(context, 'approvals', 'read'),
                   'purchaseOrder',
                   context.req.param('id'),
                 ),

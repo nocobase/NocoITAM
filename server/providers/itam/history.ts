@@ -1,3 +1,4 @@
+import { projectHistory, type HistoryAccess } from './history-visibility.js';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
   createServiceToken,
@@ -104,7 +105,7 @@ export interface HistoryEventRecord {
   readonly createdAt: Date | string;
 }
 
-interface ChangeLogRecord {
+export interface ChangeLogRecord {
   /** Null on rows written before it was recorded; read as `human`. */
   readonly origin: HistoryOrigin | null;
   readonly id: string;
@@ -171,6 +172,7 @@ export interface HistoryService {
       readonly offset?: number;
       readonly kind?: 'all' | 'events' | 'changes';
     },
+    access?: HistoryAccess,
   ): Promise<HistoryPage<TimelineItem>>;
   changes(
     subject: { readonly subjectType: string; readonly subjectId: string },
@@ -348,7 +350,7 @@ export function createHistoryService(
      * two tables in SQL would either lose rows or need a union view, and the
      * grouping has to happen before a page can be cut anyway.
      */
-    async timeline(subject, options = {}) {
+    async timeline(subject, options = {}, access) {
       const kind = options.kind ?? 'all';
       const cap = 2000;
       const source = derived[subject.subjectType];
@@ -359,6 +361,16 @@ export function createHistoryService(
           ? Promise.resolve({ data: [] as ChangeLogRecord[] })
           : this.changes(subject, { limit: cap }),
       ]);
+      const rawEvents = [...stored.data, ...extra];
+      const visible = access
+        ? await projectHistory(
+            database,
+            subject.subjectType,
+            access,
+            rawEvents,
+            changes.data,
+          )
+        : { events: rawEvents, changes: changes.data };
       // A reply is read with the comment it answers, not as a line of its
       // own (comments.ts).
       const replyTo = (event: HistoryEventRecord): string | undefined =>
@@ -366,15 +378,12 @@ export function createHistoryService(
           ? event.payload.replyToId
           : undefined;
       const replies = new Map<string, HistoryEventRecord[]>();
-      for (const event of stored.data) {
+      for (const event of visible.events) {
         const parent = replyTo(event);
         if (parent)
           replies.set(parent, [event, ...(replies.get(parent) ?? [])]);
       }
-      const allEvents = [
-        ...stored.data.filter((event) => !replyTo(event)),
-        ...extra,
-      ];
+      const allEvents = visible.events.filter((event) => !replyTo(event));
       // A key travels as an event because a masked value cannot be compared,
       // but it is a field edit: it reads with the changes, not with what
       // someone did to the record.
@@ -389,7 +398,7 @@ export function createHistoryService(
       };
       const byOperation = new Map<string, ChangeLogRecord[]>();
       const loose: ChangeLogRecord[] = [];
-      for (const change of changes.data) {
+      for (const change of visible.changes) {
         const operation = change.operationId;
         if (!operation) {
           loose.push(change);

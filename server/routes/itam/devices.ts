@@ -1,3 +1,4 @@
+import { readableFields } from '../../providers/itam/read-visibility.js';
 import { createOperation } from './crud-routes.js';
 import type {
   AuthorizationEnv,
@@ -47,6 +48,7 @@ import {
   decideFor,
   type ItamContext,
   isUnrestricted,
+  maybeDecide,
 } from './http.js';
 import { ValidationError } from '../../providers/itam/errors.js';
 import { READ_ACTIONS } from '../../providers/itam-agents/actions.js';
@@ -287,7 +289,10 @@ export const deviceRoutes: AppApiRouteContribution<Application> =
           }
           const subject = { subjectType: 'devices', subjectId: deviceId };
           return context.json(
-            await history.timeline(subject, context.req.valid('query')),
+            await history.timeline(subject, context.req.valid('query'), {
+              fields: readableFields(subject.subjectType, conditions),
+              read: (name) => maybeDecide(context, name, 'read'),
+            }),
           );
         } catch (error) {
           return errorResponse(context, error);
