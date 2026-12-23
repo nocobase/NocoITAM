@@ -341,12 +341,10 @@ describe('the assistant’s commands and plans', () => {
         outcomes.push(outcome.decision);
       };
       // Queue the competing write after the plan read, while void loads the steps.
-      const client = await db
-        .connection()
-        .client<{
-          on(event: string, fn: (q: { sql: string }) => void): void;
-          off(event: string, fn: (q: { sql: string }) => void): void;
-        }>();
+      const client = await db.connection().client<{
+        on(event: string, fn: (q: { sql: string }) => void): void;
+        off(event: string, fn: (q: { sql: string }) => void): void;
+      }>();
       let write: Promise<unknown> | undefined;
       const compete = ({ sql }: { sql: string }) => {
         if (/select.*itam_plan_steps/i.test(sql) && !write) {

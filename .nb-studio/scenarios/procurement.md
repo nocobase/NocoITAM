@@ -24,7 +24,7 @@ function: Purchase orders
   {
     "key": "procurement.cancelInvolvedOnly",
     "title": "An owner, creator, or current approver cancels a pending purchase order",
-    "expected": "The owner, creator, and current approver see Cancel alongside their usual actions. After cancellation, the order shows Cancelled and its history names the person who canceled it. The request leaves pending approvals and its AI recommendation leaves the approver’s inbox. Unrelated users and previous approvers see no Cancel action and cannot cancel it directly. If closing the approval fails, the user sees an error and the order still awaits approval.",
+    "expected": "The owner, creator, and current approver see Cancel order alongside their usual actions. After cancellation, the order shows Cancelled and its history names the person who canceled it. The request leaves pending approvals and its AI recommendation leaves the approver’s inbox. Unrelated users and previous approvers see no Cancel order action and cannot cancel it directly. If closing the approval fails, the user sees an error and the order still awaits approval.",
     "permission": true
   },
   {
@@ -41,7 +41,7 @@ function: Purchase orders
   {
     "key": "procurement.lines",
     "title": "The owner revises a draft order's lines",
-    "expected": "The draft lists the replacement lines with their quantities and prices. A missing, deleted, or unrelated line ID produces an error and leaves all lines, the total, and history unchanged.",
+    "expected": "The draft lists the replacement lines with their quantities and prices. An unknown, deleted, or unrelated line ID produces an error and leaves all lines, the total, and history unchanged.",
     "permission": true
   },
   {
@@ -58,8 +58,8 @@ function: Purchase orders
   },
   {
     "key": "procurement.handover",
-    "title": "A buyer hands an open order to a colleague",
-    "expected": "The named colleague becomes responsible for the order.",
+    "title": "A buyer hands an open order to another buyer",
+    "expected": "Anyone with purchase order update access can change the owner on an open order. Only active buyers with update access are offered and accepted as new owners, including when creating an order. A former buyer can remain on an existing order when other fields change.",
     "permission": true
   },
   {
@@ -119,12 +119,6 @@ function: Purchase orders
     "key": "procurement.legacy",
     "title": "A buyer follows an old procurement link",
     "expected": "The equivalent purchase order page opens at the current address."
-  },
-  {
-    "key": "procurement.handover",
-    "title": "A buyer hands an open order to another buyer",
-    "expected": "Anyone with purchase order update access can change the owner on an open order. Only active buyers with update access are offered and accepted as new owners, including when creating an order. A former buyer can remain on an existing order when other fields change.",
-    "permission": true
   },
   {
     "key": "procurement.edit",

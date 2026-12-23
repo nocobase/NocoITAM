@@ -230,11 +230,11 @@ test('rejects, asks again, withdraws and cancels a purchase order', async ({
   const f = await fixture(testApp);
   const id = await f.draftOf('purchaseOrders', 'support');
   const url = `/itam/purchase-orders/${id}`;
-  const submit = async () =>
+  const submit = async (approver = 'manager') =>
     expect(
       (
         await f.post('support', `${url}/submit`, {
-          approverId: f.idOf('manager'),
+          approverId: f.idOf(approver),
         })
       ).status,
     ).toBe(200);
@@ -266,7 +266,12 @@ test('rejects, asks again, withdraws and cancels a purchase order', async ({
   expect((await f.post('support', `${url}/withdraw`)).status).toBe(200);
   expect(await f.statusOf('purchaseOrders', id)).toBe('draft');
 
-  await submit();
+  await submit('otherManager');
+  // An earlier decision does not make its author the current approver.
+  expect(
+    await f.post('manager', `${url}/cancel`, { reason: 'Not needed' }),
+  ).toMatchObject({ status: 422, body: { rule: 'NOT_INVOLVED' } });
+  expect(await f.statusOf('purchaseOrders', id)).toBe('pendingApproval');
   expect(
     (await f.post('support', `${url}/cancel`, { reason: 'Not needed' })).status,
   ).toBe(200);
