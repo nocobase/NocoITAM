@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFile } from 'node:fs/promises';
-import { expect } from 'vitest';
+import { userAdministrationServiceToken } from '@nocobase/app-plugin-authentication';
+import { expect, vi } from 'vitest';
 import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -9,6 +10,7 @@ import {
 import { sampleDataToken } from '@nocobase/app-server/sample-data';
 import { createStandaloneServer } from '../../server/standalone.js';
 import {
+  DEMO_STAFF,
   demoAccountsIn,
   demoServiceToken,
 } from '../../server/providers/itam/demo.js';
@@ -18,17 +20,21 @@ import { timeLimit } from '../support/test-database.js';
 // (server/providers/itam-sample-data.ts): a start with sample data enabled
 // builds the demo story once, as the initial administrator, with the
 // generator the Demo Mode dataset shares (2026-12-09, as NocoCRM).
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
-  config: {
-    app: { publicOrigin: 'http://localhost', sampleData: true },
-    auth: { secret: 'test-auth-secret-at-least-32-characters' },
-    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
-    secrets: { keys: [{ version: 1, key: 'a'.repeat(64) }] },
-    notification: { channels: { 'in-app': { provider: 'in-app' } } },
-  },
-});
+const installation = (sampleData: boolean) =>
+  createAppTest({
+    createServer: createStandaloneServer,
+    connections: ['main'],
+    config: {
+      app: { publicOrigin: 'http://localhost', sampleData },
+      auth: { secret: 'test-auth-secret-at-least-32-characters' },
+      users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
+      secrets: { keys: [{ version: 1, key: 'a'.repeat(64) }] },
+      notification: { channels: { 'in-app': { provider: 'in-app' } } },
+    },
+  });
+
+const test = installation(true);
+const it = installation(false);
 
 test(
   'builds the demo story once at install, owned by the initial administrator',
@@ -48,6 +54,16 @@ test(
     ).map((user) => String(user.username));
     for (const account of demoAccountsIn('en-US'))
       expect(usernames).toContain(account.username);
+    const staff = await connection.query
+      .selectFrom('user')
+      .select('disabledAt')
+      .where(
+        'username',
+        'in',
+        demoAccountsIn('en-US').map((a) => a.username),
+      )
+      .execute();
+    for (const row of staff) expect(row.disabledAt).toBeTruthy();
     // The administrator imported it: some of the orders are theirs.
     const root = await connection.query
       .selectFrom('user')
@@ -82,6 +98,67 @@ test(
     const result = await app.container.resolve(sampleDataToken).run();
     expect(result.executed).not.toContain('itam/demo');
     expect(result.failed).toEqual([]);
+  },
+  timeLimit(300_000),
+);
+
+it(
+  'keeps existing and legacy accounts intact through sample generation and cleanup',
+  async ({ app, connection, testApp }) => {
+    const demo = app.container.resolve(demoServiceToken);
+    const users = app.container.resolve(userAdministrationServiceToken);
+    const root = await connection.query
+      .selectFrom('user')
+      .select('id')
+      .where('username', '=', DEFAULT_ADMIN_CREDENTIALS.username)
+      .executeTakeFirstOrThrow();
+    const password = crypto.randomUUID();
+    const real = await users.create({
+      username: 'daniel',
+      name: 'Existing',
+      email: 'existing@example.org',
+      password,
+    });
+    const reserved = await users.create({
+      username: 'reserved',
+      name: 'Reserved',
+      email: DEMO_STAFF['en-US'][1]!.email,
+      password: crypto.randomUUID(),
+    });
+    await users.disable(reserved.id);
+    const disabled = await users.get(reserved.id);
+    const assignments = () =>
+      connection.query
+        .selectFrom('authorizationPermissionSetAssignments')
+        .selectAll()
+        .where('subjectId', '=', real.id)
+        .execute();
+    const before = await assignments();
+    const check = async () => {
+      expect(await users.get(reserved.id)).toEqual(disabled);
+      expect(await users.get(real.id)).toEqual(real);
+      expect(await assignments()).toEqual(before);
+      await signIn(testApp, { username: 'daniel', password });
+    };
+    const created = vi.spyOn(users, 'create');
+    await demo.generate(String(root.id), 'en-US');
+    await check();
+    const passwords = created.mock.calls.map(([input]) => input.password);
+    expect(new Set(passwords).size).toBe(4);
+    for (const value of passwords)
+      expect(value.length).toBeGreaterThanOrEqual(32);
+    created.mockRestore();
+    await connection.query
+      .insertInto('demoRecords')
+      .values({
+        collection: 'accounts',
+        recordId: real.id,
+        createdAt: new Date(),
+      })
+      .execute();
+    await demo.clear(String(root.id));
+    await check();
+    expect((await users.list()).total).toBe(3);
   },
   timeLimit(300_000),
 );

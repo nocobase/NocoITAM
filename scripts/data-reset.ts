@@ -25,7 +25,7 @@ import {
   approverDirectoryToken,
   type ApproverDirectory,
 } from '../server/providers/itam/approvers.js';
-import { demoAccountUsernames } from '../server/providers/itam/demo.js';
+import { SAMPLE_ACCOUNTS } from '../server/providers/itam/demo.js';
 import ItamProvider, {
   demoServiceToken,
 } from '../server/providers/itam/index.js';
@@ -173,6 +173,13 @@ async function main(): Promise<void> {
   if (!database) return fail('No database is configured.');
 
   try {
+    // Capture proven ownership before the wipe removes demoRecords.
+    const accounts = await database
+      .query()
+      .selectFrom('demoRecords' as never)
+      .select(['recordId as id' as never])
+      .where('collection' as never, '=', SAMPLE_ACCOUNTS)
+      .execute<{ id: string }>();
     for (const table of ITAM_TABLES)
       await database.query().deleteFrom(table).allowAllRows().execute();
     await database
@@ -201,17 +208,6 @@ async function main(): Promise<void> {
       .deleteFrom('notificationInAppItems' as never)
       .allowAllRows()
       .execute();
-    // The demo's own sign-ins go with it. They are tracked in
-    // `demoRecords`, which the wipe above empties, so they are removed by
-    // the names the demo owns instead — leaving them behind would strand
-    // accounts whose person records no longer exist.
-    const usernames = demoAccountUsernames();
-    const accounts = await database
-      .query()
-      .selectFrom('user' as never)
-      .select(['id' as never])
-      .where('username' as never, 'in', usernames as never)
-      .execute<{ id: string }>();
     for (const table of ['session', 'account'] as const)
       for (const { id } of accounts)
         await database

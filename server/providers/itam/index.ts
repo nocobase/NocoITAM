@@ -262,52 +262,36 @@ function demoAccounts(container: ServiceContainer): DemoAccounts {
       const users = container.resolve(userAdministrationServiceToken);
       const permissionSets =
         container.resolve(authorizationToken).permissionSets;
-      // An account deleted on the Users page is only marked deleted: its row
-      // keeps the username and e-mail, the listing below no longer finds it,
-      // and creating the account again collides with it ("A user with this
-      // email already exists", found 2026-10-06). A deleted row holding one
-      // of the demo's own identities is the demo's leftover, so it goes.
-      const leftovers = await container
+      // Even a soft-deleted account still owns its username and email.
+      const collision = await container
         .resolve(databaseManagerToken)
         .query()
         .selectFrom('user')
         .select('id')
-        .where('deletedAt', 'is not', null)
         .where((eb) =>
           eb.or([
             eb('username', '=', spec.username),
             eb('email', '=', spec.email),
           ]),
         )
-        .execute<{ id: string }>();
-      for (const leftover of leftovers) await purge(String(leftover.id));
-      // An account left over from a demo that was wiped another way (a
-      // `pnpm data:reset`, which empties the table the demo tracks them in)
-      // is taken over rather than refused: same name, password and Permission
-      // Set as a fresh one, so generating twice gives the same sign-ins.
-      const existing = (
-        await users.list({ search: spec.username, pageSize: 50 })
-      ).items.find((user) => user.username === spec.username);
-      const user =
-        existing ??
-        (await users.create({
-          name: spec.name,
-          username: spec.username,
-          email: spec.email,
-          password: spec.password,
-        }));
-      if (existing) await users.resetPassword(user.id, spec.password);
-      const held = (await permissionSets.listAssignments()).some(
-        (assignment) =>
-          assignment.subject.type === 'user' &&
-          String(assignment.subject.id) === user.id &&
-          assignment.permissionSet === spec.permissionSet,
-      );
-      if (!held)
-        await permissionSets.assign({
-          subject: { type: 'user', id: user.id },
-          permissionSet: spec.permissionSet,
-        });
+        .executeTakeFirst();
+      const username = collision
+        ? `sample${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`
+        : spec.username;
+      // Dedicated Demo Mode creates its own sign-ins through the plugin.
+      // The authentication API has no disabled-on-create option. Disable
+      // before granting any business permission, with no published password.
+      const user = await users.create({
+        name: spec.name,
+        username,
+        email: collision ? `${username}@example.invalid` : spec.email,
+        password: spec.password,
+      });
+      await users.disable(user.id);
+      await permissionSets.assign({
+        subject: { type: 'user', id: user.id },
+        permissionSet: spec.permissionSet,
+      });
       return user.id;
     },
     async grant(userId, permissionSet) {
