@@ -5,6 +5,7 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 
+import { claimUploads } from './attachments.js';
 import {
   assertInputFields,
   compileAuthzScope,
@@ -933,6 +934,11 @@ export function createMasterDataService(
       if (PATH_COLLECTIONS.has(collection)) values.path = pathFor(parent, id);
 
       await database.transaction(async (connection) => {
+        if (collection === 'models' && input.imageFileId)
+          await claimUploads(connection, actorId, [
+            asText(input.imageFileId) ?? '',
+          ]);
+
         await connection.query.insertInto(collection).values(values).execute();
         await history.log(
           {
@@ -1107,6 +1113,15 @@ export function createMasterDataService(
       delete values.createdById;
 
       await database.transaction(async (connection) => {
+        if (
+          collection === 'models' &&
+          input.imageFileId &&
+          input.imageFileId !== previous.imageFileId
+        )
+          await claimUploads(connection, actorId, [
+            asText(input.imageFileId) ?? '',
+          ]);
+
         if (
           collection === 'people' &&
           ('position' in input || 'departmentId' in input)

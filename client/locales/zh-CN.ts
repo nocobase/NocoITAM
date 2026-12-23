@@ -1734,6 +1734,7 @@ const zhCN: AppResource = {
         '有 {{count}} 行没有对上型号或软件产品：选一个已有的，或新建后加入明细。',
       unmatched_other:
         '有 {{count}} 行没有对上型号或软件产品：选一个已有的，或新建后加入明细。',
+      attachFailed: '单据未能关联，请在采购单的「附件」页重新上传。',
       stillUnmatched: '选的这一项和这一行对不上，换一个再试。',
       adjust: '调整',
       adjusting: '调整中…',

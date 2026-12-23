@@ -1,4 +1,5 @@
 // @vitest-environment node
+import ownership from '../../database/main/migrations/202612230001_file_ownership.js';
 import addRepairNo from '../../database/main/migrations/202609190002_add_repair_no.js';
 import compositeGrants from '../../database/main/migrations/202609280007_composite_grants.js';
 import unifiedGrants from '../../database/main/migrations/202612210001_unified_resource_grants.js';
@@ -778,13 +779,56 @@ describe('ITAM migrations', () => {
     });
   });
 
+  it('indexes existing comment files without guessing the uploader on upgrade', async () => {
+    db = await createTestDatabase();
+    const connection = db.database.connection();
+    const { query, builder } = connection;
+    const context = { connection, query, builder };
+    await ownership.down!(context);
+    const id = crypto.randomUUID();
+    const now = new Date();
+    await query
+      .insertInto('itamFiles')
+      .values({
+        id,
+        disk: 'local',
+        key: id,
+        filename: 'note.txt',
+        ext: 'txt',
+        mimeType: 'text/plain',
+        size: 5,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .execute();
+    await query
+      .insertInto('historyEvents')
+      .values({
+        id: 'comment',
+        type: 'comment',
+        summary: 'note',
+        subjectType: 'devices',
+        subjectId: 'device',
+        payload: { files: [{ id }] },
+        createdAt: now,
+      })
+      .execute();
+    await ownership.up(context);
+    expect(
+      await query
+        .selectFrom('itamFiles')
+        .select(['commentId', 'pendingUploaderId'])
+        .where('id', '=', id)
+        .executeTakeFirst(),
+    ).toEqual({ commentId: 'comment', pendingUploaderId: null });
+  });
   it('is applied once and rolls back cleanly', async () => {
     db = await createTestDatabase();
     const again = await db.migrator.latest();
     expect(again.executed).toEqual([]);
 
     const rolledBack = await db.migrator.rollback();
-    expect(rolledBack.rolledBack.length).toBe(124);
+    expect(rolledBack.rolledBack.length).toBe(125);
     const client = await schemaClient(db.database);
     const remaining = Object.fromEntries(
       await Promise.all(

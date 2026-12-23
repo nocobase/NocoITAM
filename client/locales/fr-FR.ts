@@ -1799,6 +1799,8 @@ const frFR: AppResource = {
         '{{count}} article ne correspond à aucun modèle ni produit logiciel : choisissez-en un existant, ou créez-le, pour l’ajouter aux lignes.',
       unmatched_other:
         '{{count}} articles ne correspondent à aucun modèle ni produit logiciel : choisissez-en un existant, ou créez-le, pour les ajouter aux lignes.',
+      attachFailed:
+        'Le document n’a pas été joint. Importez-le à nouveau dans l’onglet des pièces jointes de la commande.',
       stillUnmatched:
         'Cette fiche ne convient pas à cette ligne. Choisissez-en une autre.',
       adjust: 'Ajuster',

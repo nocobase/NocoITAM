@@ -1811,6 +1811,8 @@ const deDE: AppResource = {
         '{{count}} Artikel passt zu keinem Modell oder Softwareprodukt: Wählen Sie ein vorhandenes oder legen Sie es an, um es zu den Positionen hinzuzufügen.',
       unmatched_other:
         '{{count}} Artikel passen zu keinem Modell oder Softwareprodukt: Wählen Sie ein vorhandenes oder legen Sie es an, um sie zu den Positionen hinzuzufügen.',
+      attachFailed:
+        'Das Dokument wurde nicht angehängt. Laden Sie es unter „Anhänge“ in der Bestellung erneut hoch.',
       stillUnmatched:
         'Dieser Datensatz passt nicht zu dieser Position. Wählen Sie einen anderen.',
       adjust: 'Anpassen',

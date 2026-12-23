@@ -1,12 +1,13 @@
 import { buildRepositoryPolicy, databaseManagerToken } from '@nocobase/db';
-import { authenticationToken } from '@nocobase/app-plugin-authentication';
 import type { AuthorizationEnv } from '@nocobase/app-plugin-authorization/server';
 import {
+  FILE_COLUMNS,
   defineFileRepositoryApiRoutes,
   serverFileRepositoryManagerToken,
 } from '@nocobase/app-plugin-file/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
+  addRepositoryRequestConstraint,
   defineApiRoutes,
   defineRootRoutes,
   type AppRouteContribution,
@@ -22,11 +23,16 @@ import {
 import {
   ATTACHMENT_OWNER_TYPES,
   isFileId,
+  uploadCutoff,
   type AttachmentOwnerType,
 } from '../../providers/itam/attachments.js';
-import { compileAuthzScope } from '../../providers/itam/authz-filter.js';
 import {
-  decideFor,
+  requireLibrary,
+  requireFiles,
+  requireRecord,
+  requireOwners,
+} from './file-access.js';
+import {
   errorResponse,
   ForbiddenError,
   itamAccess,
@@ -46,8 +52,8 @@ const ATTACHMENT_RESOURCE = 'itamAttachments';
 const ACCESS_PATH = '/uploads/itam';
 
 /**
- * The file repository has no owner column. Access checks belong on the
- * routes, before the plugin reads the request body or touches storage.
+ * The plugin handles storage. The application guards the exposure and
+ * resolves record ownership outside the plugin's repository policy.
  */
 const FILE_POLICY = buildRepositoryPolicy((policy) =>
   policy.read(true).create(true).update(true).delete(true),
@@ -60,85 +66,59 @@ const FILE_ACTIONS = {
   deleteOne: 'delete',
 } as const;
 
-// The repository requests have no owner record. Check the attachment grant
-// itself, and never turn a scoped read into a repository-wide listing.
-function requireAttachmentAccess(
-  action: 'read' | 'create' | 'delete',
-): MiddlewareHandler<AuthorizationEnv> {
-  return async (context, next) => {
-    try {
-      const conditions = await decideFor(context, 'attachmentLinks', action, {
-        fields: action === 'create' ? { input: ['fileId'] } : {},
-      });
-      if (
-        conditions.scope !== true ||
-        (action === 'read' && !conditions.allFields)
-      ) {
-        throw new ForbiddenError('Not allowed');
-      }
-    } catch (error) {
-      return errorResponse(context, error);
-    }
-    await next();
-  };
-}
-
-const fileById = z.object({
+const byId = z.object({
   filter: z.object({ id: z.string().refine(isFileId) }).strict(),
 });
 
-// A file can belong to several records. Without a fixed id in the filter,
-// require the action across all possible owners instead of trusting a
-// caller-supplied owner or authorizing a different file from the plugin.
-function requireOwnerAccess(
+function repositoryAccess(
   app: Application,
-  action: 'read' | 'update',
+  action: keyof typeof FILE_ACTIONS,
 ): MiddlewareHandler<AuthorizationEnv> {
   const database = app.container.resolve(databaseManagerToken);
   return async (context, next) => {
     try {
-      const input = await context.req.raw
-        .clone()
-        .json()
-        .catch(() => null);
-      const parsed = fileById.safeParse(input);
-      const fileId = parsed.success
-        ? parsed.data.filter.id.toLowerCase()
-        : undefined;
-      const types = fileId
-        ? (
-            await database
-              .query()
-              .selectFrom('attachmentLinks')
-              .select('ownerType')
-              .distinct()
-              .where('fileId', '=', fileId)
-              .execute<{ ownerType: string }>()
-          ).map((link) => link.ownerType)
-        : ATTACHMENT_OWNER_TYPES;
-      for (const type of types) {
-        if (!ownerType.safeParse(type).success)
-          throw new ForbiddenError('Not allowed');
-        const { scope } = await decideFor(context, type, action);
-        if (scope === true) continue;
-        if (!fileId) throw new ForbiddenError('Not allowed');
-        const outside = await database
-          .query()
-          .selectFrom('attachmentLinks')
-          .select('id')
-          .where('fileId', '=', fileId)
-          .where('ownerType', '=', type)
-          .where(
-            'ownerId',
-            'not in',
-            database
-              .query()
-              .selectFrom(type)
-              .select('id')
-              .where((eb) => compileAuthzScope(eb, scope)),
-          )
-          .executeTakeFirst();
-        if (outside) throw new ForbiddenError('Not allowed');
+      await requireFiles(context, FILE_ACTIONS[action]);
+      if (action === 'findMany') {
+        await requireLibrary(context);
+        const ids = await app.container
+          .resolve(attachmentServiceToken)
+          .libraryFiles();
+        const actorId = principalId(context);
+        addRepositoryRequestConstraint(context, {
+          repository: ATTACHMENT_RESOURCE,
+          collection: 'itamFiles',
+          action,
+          policy: buildRepositoryPolicy((policy) =>
+            policy.read((read) =>
+              read
+                .fields(...FILE_COLUMNS)
+                .scope((f) =>
+                  f.or([
+                    ...(ids.length ? [f.string('id').in(ids)] : []),
+                    f.and([
+                      f.string('pendingUploaderId').eq(actorId),
+                      f.date('createdAt').notBefore(uploadCutoff()),
+                    ]),
+                  ]),
+                ),
+            ),
+          ),
+        });
+      } else if (action === 'deleteOne' || action === 'findOne') {
+        if (action === 'deleteOne') await requireFiles(context);
+        const parsed = byId.safeParse(
+          await context.req.raw
+            .clone()
+            .json()
+            .catch(() => null),
+        );
+        if (!parsed.success) throw new ForbiddenError('Not allowed');
+        await requireOwners(
+          database,
+          context,
+          [parsed.data.filter.id.toLowerCase()],
+          action === 'deleteOne',
+        );
       }
     } catch (error) {
       return errorResponse(context, error);
@@ -147,7 +127,10 @@ function requireOwnerAccess(
   };
 }
 
-const fileContributions = defineFileRepositoryApiRoutes({
+// Let the file repository stamp the uploader in the creation transaction.
+// Its read policy applies before the caller's filter, sort and pagination.
+const fileContributions = defineFileRepositoryApiRoutes<string>({
+  principal: (context) => principalId(context),
   repositories: [
     {
       name: ATTACHMENT_RESOURCE,
@@ -155,7 +138,15 @@ const fileContributions = defineFileRepositoryApiRoutes({
       disk: 'local',
       accessPath: ACCESS_PATH,
       accessMode: 'stream',
-      policy: FILE_POLICY,
+      policy: (actorId) =>
+        buildRepositoryPolicy((policy) =>
+          policy
+            .read((read) => read.fields(...FILE_COLUMNS).scope(true))
+            .create((create) =>
+              create.scope(true).defaults({ pendingUploaderId: actorId }),
+            )
+            .delete(true),
+        ),
       actions: {
         findMany: { maxLimit: 100 },
         findOne: {},
@@ -178,32 +169,34 @@ export const attachmentFileRoutes: readonly AppRouteContribution<Application>[] 
             router.use(
               `/${ATTACHMENT_RESOURCE}/${action}`,
               ...access,
-              requireAttachmentAccess(grant),
+              ...(grant === 'create'
+                ? []
+                : [bodyLimit({ maxSize: 1024 * 1024 })]),
+              repositoryAccess(app, action as keyof typeof FILE_ACTIONS),
             );
           }
-          // Match the repository's JSON limit before inspecting the filter.
-          const limit = bodyLimit({ maxSize: 1024 * 1024 });
-          for (const action of ['findOne', 'findMany']) {
-            router.use(
-              `/${ATTACHMENT_RESOURCE}/${action}`,
-              limit,
-              requireOwnerAccess(app, 'read'),
-            );
-          }
-          // A delete can also return the selected file.
-          router.use(
-            `/${ATTACHMENT_RESOURCE}/deleteOne`,
-            requireAttachmentAccess('read'),
-            limit,
-            requireOwnerAccess(app, 'update'),
-          );
           router.route('/', await contribution.createRouter(app));
           return router;
         })
       : defineRootRoutes<Application>(async (app) => {
-          const auth = app.container.resolve(authenticationToken);
+          const database = app.container.resolve(databaseManagerToken);
           const router = new Hono();
-          router.use(`${ACCESS_PATH}/*`, auth.required());
+          router.use(
+            `${ACCESS_PATH}/:file`,
+            ...itamAccess(app.container),
+            async (context: ItamContext, next) => {
+              try {
+                await requireFiles(context);
+                await requireOwners(database, context, [
+                  (context.req.param('file') ?? '').split('.')[0],
+                ]);
+              } catch (error) {
+                return errorResponse(context, error);
+              }
+              await next();
+              context.header('Cache-Control', 'private, no-store');
+            },
+          );
           router.route('/', await contribution.createRouter(app));
           return router;
         }),
@@ -232,18 +225,17 @@ export const attachmentLinkRoutes: AppRouteContribution<Application> =
 
     routes.use('*', ...itamAccess(app.container));
 
-    const allowed = async (
+    const database = app.container.resolve(databaseManagerToken);
+    const access = async (
       context: ItamContext,
       type: AttachmentOwnerType,
-      action: 'read' | 'update',
+      id: string,
+      write = false,
     ) => {
-      const decision = await context.get('authz').authorize({
-        resource: { type: 'database.collection', id: `main.${type}` },
-        action,
-      });
-      return decision.effect !== 'deny';
+      await requireFiles(context);
+      await requireRecord(database, context, type, id, 'read');
+      if (write) await requireRecord(database, context, type, id, 'update');
     };
-
     routes.get(
       '/:ownerType/:ownerId',
       docs.closedRead({
@@ -258,11 +250,7 @@ export const attachmentLinkRoutes: AppRouteContribution<Application> =
       async (context) => {
         try {
           const type = ownerType.parse(context.req.param('ownerType'));
-          if (!(await allowed(context, type, 'read')))
-            return context.json(
-              { code: 'FORBIDDEN', message: 'Not allowed' },
-              403,
-            );
+          await access(context, type, context.req.param('ownerId'));
           const groups = await attachments.grouped(
             type,
             context.req.param('ownerId'),
@@ -305,11 +293,8 @@ export const attachmentLinkRoutes: AppRouteContribution<Application> =
       async (context) => {
         try {
           const type = ownerType.parse(context.req.param('ownerType'));
-          if (!(await allowed(context, type, 'update')))
-            return context.json(
-              { code: 'FORBIDDEN', message: 'Not allowed' },
-              403,
-            );
+          await access(context, type, context.req.param('ownerId'), true);
+          await requireFiles(context, 'create');
           const { fileIds } = linkInput.parse(await readJsonObject(context));
           return context.json(
             {
@@ -345,11 +330,7 @@ export const attachmentLinkRoutes: AppRouteContribution<Application> =
       async (context) => {
         try {
           const type = ownerType.parse(context.req.param('ownerType'));
-          if (!(await allowed(context, type, 'read')))
-            return context.json(
-              { code: 'FORBIDDEN', message: 'Not allowed' },
-              403,
-            );
+          await access(context, type, context.req.param('ownerId'));
           const { fileId } = fileInput.parse(await readJsonObject(context));
           const groups = await attachments.grouped(
             type,
@@ -396,11 +377,12 @@ export const attachmentLinkRoutes: AppRouteContribution<Application> =
             context.req.param('linkId'),
           );
           const type = ownerType.safeParse(owner.ownerType);
-          if (!type.success || !(await allowed(context, type.data, 'update')))
+          if (!type.success)
             return context.json(
               { code: 'FORBIDDEN', message: 'Not allowed' },
               403,
             );
+          await access(context, type.data, owner.ownerId, true);
           await attachments.unlink(context.req.param('linkId'), {
             actorId: principalId(context),
           });

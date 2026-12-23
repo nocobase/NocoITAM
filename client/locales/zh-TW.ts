@@ -1713,6 +1713,7 @@ const zhTW: AppResource = {
         '有 {{count}} 列沒有對上型號或軟體產品：選擇一個既有的，或新建後加入明細。',
       unmatched_other:
         '有 {{count}} 列沒有對上型號或軟體產品：選擇一個既有的，或新建後加入明細。',
+      attachFailed: '單據未能關聯，請在採購單的「附件」頁重新上傳。',
       stillUnmatched: '選擇的這一項和這一列對不上，請換一個再試。',
       adjust: '調整',
       adjusting: '調整中…',

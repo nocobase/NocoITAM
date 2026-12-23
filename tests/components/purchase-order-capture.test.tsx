@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { PurchaseOrderCreateDialog } from '../../client/pages/itam/procurement/create-dialog.js';
 
 const state = vi.hoisted(() => ({
+  toast: vi.fn(),
   available: true,
   asked: [] as {
     task: string;
@@ -32,7 +33,12 @@ vi.mock('@nocobase/i18n/client', () => ({
 }));
 vi.mock('@nocobase/app-client', () => ({
   useOverlayBackDismiss: () => ({}),
-  useService: () => ({}),
+  useToaster: () => ({ show: state.toast }),
+  useService: () => ({
+    repository: () => ({
+      uploadOne: async () => ({ record: { id: 'quote' } }),
+    }),
+  }),
   // Unique enough for the row keys and message ids these tests create.
   createUuid: () => Math.random().toString(36).slice(2),
 }));
@@ -43,6 +49,12 @@ vi.mock('../../client/lib/itam/api.js', () => ({
   useApi: () => ({
     request: (input: { path: string; json?: unknown }) => {
       state.requests.push(input);
+      if (input.path.endsWith('/document-text'))
+        return Promise.resolve({ data: { text: 'Testbook quote' } });
+      if (input.path === 'itam/purchase-orders')
+        return Promise.resolve({ data: { id: 'draft' } });
+      if (input.path === 'itam/attachments/purchaseOrders/draft')
+        return Promise.reject(new Error('File unavailable'));
       return Promise.resolve({
         data: input.path.endsWith('capture/match')
           ? {
@@ -149,8 +161,12 @@ vi.mock('@tanstack/react-query', () => ({
   // The unmatched pickers' starting search.
   useQuery: () => ({ data: state.pickerStart }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-  useMutation: () => ({
-    mutate: vi.fn(),
+  useMutation: ({
+    mutationFn,
+  }: {
+    mutationFn: (submit: boolean) => Promise<unknown>;
+  }) => ({
+    mutate: mutationFn,
     reset: vi.fn(),
     isPending: false,
     error: undefined,
@@ -392,4 +408,29 @@ it('takes a document dropped on the material as its upload', () => {
   expect(
     screen.getByRole('button', { name: 'procurement.capture.organise' }),
   ).toBeEnabled();
+});
+
+it('warns the buyer to upload the quote again and keeps the draft lines if linking fails', async () => {
+  const { baseElement } = render(dialog());
+  const file = baseElement.querySelector('input[type=file]')!;
+  fireEvent.change(file, {
+    target: {
+      files: [new File(['quote'], 'quote.txt', { type: 'text/plain' })],
+    },
+  });
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'procurement.capture.organise' }),
+    );
+  });
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'procurement.saveDraft' }),
+    );
+  });
+  expect(state.toast).toHaveBeenCalledWith({
+    type: 'warning',
+    title: 'procurement.capture.attachFailed',
+  });
+  expect(state.requests.at(-1)?.path).toBe('itam/purchase-orders/draft/lines');
 });

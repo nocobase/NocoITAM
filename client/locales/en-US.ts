@@ -1838,6 +1838,8 @@ const messages = {
         '{{count}} item matched no model or software product: pick one that exists, or create it, to add it to the lines.',
       unmatched_other:
         '{{count}} items matched no model or software product: pick one that exists, or create it, to add it to the lines.',
+      attachFailed:
+        'The document was not attached. Upload it again in the order’s Attachments tab.',
       stillUnmatched: 'That record does not fit this line. Pick another.',
       adjust: 'Adjust',
       adjusting: 'Adjusting…',

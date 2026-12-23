@@ -29,7 +29,14 @@ import { createTestDatabase, type TestDatabase } from './test-database.js';
  * role so route tests cover the 401 / 403 / 200 boundary without the plugin's
  * own permission tables.
  */
-type TestRole = 'employee' | 'support' | 'manager' | 'noCost' | 'root';
+type TestRole =
+  | 'scoped'
+  | 'hiddenFile'
+  | 'employee'
+  | 'support'
+  | 'manager'
+  | 'noCost'
+  | 'root';
 
 // Employees hold no collection grants of their own in this double; their
 // pages read through the programmatic scope instead.
@@ -45,6 +52,8 @@ const ROLE_GRANTS: Readonly<
   // It used to grant only `read`, which never matched the seeded role.
   support: (_resource, action) => action !== 'approve' && action !== 'delete',
   manager: () => true,
+  scoped: () => true,
+  hiddenFile: () => true,
   // A manager's grants whose reads leave out each collection's cost fields
   // (`costFields` in `collections.ts`): no seeded role reads that way since
   // IT support was given the costs (2026-10-05), but a permission set an
@@ -57,6 +66,8 @@ const ROLE_GRANTS: Readonly<
 
 /** What a `read` decision lets this role see of a collection. */
 const readOutput = (role: TestRole, resourceId: string): '*' | string[] => {
+  if (role === 'hiddenFile' && resourceId === 'main.attachmentLinks')
+    return ['id'];
   if (role !== 'noCost') return '*';
   const definition = findItamCollection(resourceId.replace(/^main\./, ''));
   if (!definition) return '*';
@@ -170,7 +181,9 @@ export async function createTestApp(
               // scope (`true` or a filter AST) and the readable fields,
               // with the input / output split under `fieldAccess`.
               scope:
-                role === 'employee'
+                role === 'employee' ||
+                (role === 'scoped' &&
+                  request.resource.id !== 'main.attachmentLinks')
                   ? {
                       kind: 'filter',
                       version: 1,
@@ -181,7 +194,9 @@ export async function createTestApp(
                         items: [
                           {
                             kind: 'condition',
-                            path: ['requesterUserId'],
+                            path: [
+                              role === 'scoped' ? 'id' : 'requesterUserId',
+                            ],
                             operator: '$eq',
                             value: user,
                           },

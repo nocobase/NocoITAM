@@ -1803,6 +1803,8 @@ const esES: AppResource = {
         '{{count}} artículo no coincide con ningún modelo ni producto de software: elija uno existente o créelo para añadirlo a las líneas.',
       unmatched_other:
         '{{count}} artículos no coinciden con ningún modelo ni producto de software: elija uno existente o créelo para añadirlos a las líneas.',
+      attachFailed:
+        'No se adjuntó el documento. Vuelva a subirlo en la pestaña de adjuntos del pedido.',
       stillUnmatched: 'Ese registro no encaja con esta línea. Elija otro.',
       adjust: 'Ajustar',
       adjusting: 'Ajustando…',

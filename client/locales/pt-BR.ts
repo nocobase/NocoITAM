@@ -1793,6 +1793,8 @@ const ptBR: AppResource = {
         '{{count}} item não corresponde a nenhum modelo ou produto de software: escolha um existente ou crie-o para adicioná-lo às linhas.',
       unmatched_other:
         '{{count}} itens não correspondem a nenhum modelo ou produto de software: escolha um existente ou crie-o para adicioná-los às linhas.',
+      attachFailed:
+        'O documento não foi anexado. Envie-o novamente na aba de anexos do pedido.',
       stillUnmatched: 'Esse registro não serve para esta linha. Escolha outro.',
       adjust: 'Ajustar',
       adjusting: 'Ajustando…',
