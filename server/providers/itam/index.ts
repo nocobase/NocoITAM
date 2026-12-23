@@ -109,9 +109,9 @@ import {
   procurementServiceToken,
 } from './procurement.js';
 import { APP_NS } from '@nocobase/i18n';
-import { ITAM_COLLECTIONS, ITAM_SETTINGS_RESOURCE } from './collections.js';
-import { describeQualifiedCollections } from './describe-collections.js';
-import { collectionTitleOf, ITAM_RESOURCES } from './authz-resources.js';
+import { ITAM_SETTINGS_RESOURCE } from './collections.js';
+
+import { registerItamResources } from './authz-resources.js';
 import {
   createEntitlementService,
   entitlementServiceToken,
@@ -1122,29 +1122,10 @@ export default class ItamProvider extends ServiceProvider<Application> {
         authz.permissionSets,
       );
 
-    // Registration is the opt-in for granting on a collection. Since beta.43
-    // a Collection owns only read / create / update / delete; this
-    // application's own operations (assign, issue, approve…) are
-    // resources of their own, declared in `authz-resources.ts` and registered below.
-    const crud = new Set(['read', 'create', 'update', 'delete']);
-    for (const collection of ITAM_COLLECTIONS) {
-      authz.database.collections.add({
-        // The id a request and a stored grant name: the connection-qualified
-        // form the routes build (`main.devices`). Registering the bare name
-        // leaves every ITAM collection outside the permission model, which
-        // denies each read with COLLECTION_NOT_REGISTERED.
-        name: `main.${collection.name}`,
-        title: collectionTitleOf(collection.name),
-        actions: collection.actions.filter((name) => crud.has(name)),
-      });
-    }
-    describeQualifiedCollections(
-      authz.database,
+    registerItamResources(
+      authz,
       this.app.container.resolve(databaseManagerToken),
     );
-    // The role editor lists every resource defined here: the operations among
-    // the application's, the settings among the settings pages'.
-    for (const resource of ITAM_RESOURCES) authz.resources.define(resource);
     authz.resources.define({
       id: ITAM_SETTINGS_RESOURCE.id,
       surface: 'settings',

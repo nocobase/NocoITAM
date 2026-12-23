@@ -1,4 +1,8 @@
 // @vitest-environment node
+import {
+  contextRead,
+  resolveRecords,
+} from '../../server/providers/itam-agents/context.js';
 import { historyServiceToken } from '../../server/providers/index.js';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
@@ -69,7 +73,7 @@ async function signInReader(
   expect(created.status).toBe(201);
   const reader = await signIn(testApp, { email, password });
 
-  return { admin, reader };
+  return { admin, reader, key };
 }
 
 test('entitlement views and counts retain server filters while readers can query only unmasked, readable fields', async ({
@@ -495,4 +499,76 @@ test('history and approval queries respect partial and seeded permission sets', 
       expect(sorted).toEqual(baseline);
     }
   }
+});
+
+test('conversation records use the current grants inside the message transaction', async ({
+  app,
+  testApp,
+  connection,
+}) => {
+  const { reader, admin, key } = await signInReader(
+    testApp,
+    { devices: ['id', 'name'] },
+    ['devices'],
+  );
+  const read = contextRead(app.container);
+  const ids = ['context-own', 'context-outside'];
+  for (const [id, createdById] of [
+    [ids[0], reader.user.id],
+    [ids[1], admin.user.id],
+  ]) {
+    await connection.query
+      .insertInto('devices')
+      .values({
+        id,
+        createdById,
+        name: 'Visible label',
+        deviceNo: 'Private-' + id,
+        manufacturerId: 'mfr-apple',
+        ownerId: createdById,
+        status: 'inStock',
+        ownership: 'owned',
+        depreciationMethod: 'none',
+        modelId: 'model-macbook-pro-14-m3',
+        categoryId: 'cat-laptop',
+        locationId: 'loc-hq',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .execute();
+  }
+  const resolve = () =>
+    connection.transaction((tx) =>
+      resolveRecords(tx, read, reader.user.id, 'devices', ids),
+    );
+  const stats = await post(reader, '/assistant/stats', { report: 'ledger' });
+  expect(stats.status).toBe(200);
+  expect(await stats.json()).toMatchObject({
+    data: {
+      sections: [
+        {
+          key: 'devices',
+          rows: [{ id: 'context-own', name: 'Visible label' }],
+        },
+      ],
+    },
+  });
+  const csv = await reader.fetch('/itam/reports/ledger?format=csv');
+  expect(await csv.text()).toContain('Visible label');
+  const counts = await post(reader, '/assistant/stats', {
+    devicesBy: 'status',
+  });
+  expect(await counts.json()).toMatchObject({ data: { counts: {} } });
+  const visible = await resolve();
+  expect([...visible.keys()]).toEqual(['context-own']);
+  expect(visible.get('context-own')).toMatchObject({
+    title: 'Visible label',
+    key: null,
+  });
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  await sets.update(key, { key, grants: [] });
+  expect((await resolve()).size).toBe(0);
+  expect(
+    (await post(reader, '/assistant/stats', { report: 'ledger' })).status,
+  ).toBe(403);
 });
