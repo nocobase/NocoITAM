@@ -3197,7 +3197,7 @@ const ptBR: AppResource = {
       perPersonCost:
         'Depreciação, acessórios, assentos e assinaturas consolidados por pessoa e departamento.',
       expiry:
-        'Vencimentos de garantias e direitos de uso nos próximos doze meses.',
+        'Vencimentos de garantias e direitos de uso nos próximos 12 meses.',
       softwareCompliance:
         'Assentos versus atribuídos, com listas de superalocados e ociosos.',
       repairs:

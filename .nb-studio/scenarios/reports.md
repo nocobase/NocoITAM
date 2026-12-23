@@ -45,7 +45,7 @@ function: Reports
   {
     "key": "reports.expiry",
     "title": "An analyst reviews upcoming expirations",
-    "expected": "The report shows expiring records or an empty result for the period."
+    "expected": "Warranty and entitlement expirations cover the next 12 months. The report states this range and shows no period selector."
   },
   {
     "key": "reports.compliance",

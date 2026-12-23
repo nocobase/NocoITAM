@@ -151,10 +151,7 @@ export interface OnboardingPlan {
   readonly waived: number;
   /** Whether they already hold or have reserved any device at all. */
   readonly hasDevice: boolean;
-  /**
-   * Open 新员工配备 orders for them, and any other order the plan draws
-   * on: what is already being bought, so it is not bought twice.
-   */
+  /** Open orders contributing at least one unit to this plan. */
   readonly orders: readonly PlanOrder[];
   /** Asset Steward's latest background run for them, or null when none ran. */
   readonly advice: PlanAdvice | null;
@@ -246,7 +243,6 @@ interface OrderLine {
   readonly status: string;
   readonly newHire: boolean;
   readonly departmentId: string | null;
-  readonly neededBy: string | null;
   readonly expectedAt: string | null;
   readonly modelId: string | null;
   readonly productId: string | null;
@@ -1110,7 +1106,6 @@ export function createOnboardingService(
           'purchaseOrders.status as status',
           'purchaseOrders.reason as reason',
           'purchaseOrders.departmentId as departmentId',
-          'purchaseOrders.neededBy as neededBy',
           'purchaseOrders.expectedAt as expectedAt',
           'purchaseOrderLines.modelId as modelId',
           'purchaseOrderLines.softwareProductId as productId',
@@ -1127,7 +1122,6 @@ export function createOnboardingService(
         status: String(row.status),
         newHire: asText(row.reason) === 'newHire',
         departmentId: asText(row.departmentId) ?? null,
-        neededBy: asText(row.neededBy)?.slice(0, 10) ?? null,
         expectedAt: asText(row.expectedAt)?.slice(0, 10) ?? null,
         modelId: asText(row.modelId) ?? null,
         productId: asText(row.productId) ?? null,
@@ -1249,28 +1243,12 @@ export function createOnboardingService(
       return !owner || owner === personId;
     };
 
-    // What is bought for them: a 新员工配备 order for their department and
-    // joining day, in any open status — a draft included, so asking again
-    // does not order the same laptop twice. Listed whether or not the plan
-    // draws on it.
-    const ownOrders = new Map<string, PlanOrder>();
-    for (const line of pools.orderLines)
-      if (
-        line.newHire &&
-        hireDate &&
-        line.departmentId === departmentId &&
-        line.neededBy === hireDate
-      )
-        ownOrders.set(line.orderId, {
-          id: line.orderId,
-          orderNo: line.orderNo,
-          status: line.status,
-        });
     const drawnOrders = new Map<string, PlanOrder>();
 
     /**
      * Up to `wanted` of what open orders still have to deliver for an item:
-     * first those bought for them, then any other order placed whose goods
+     * first their department's new-hire orders (even late or draft, regardless
+     * of the requested date), then any other order placed whose goods
      * are expected in time (made ready by `offset` days after arriving). An
      * order not yet placed has no date and is nobody else's to count on.
      */
@@ -1306,7 +1284,13 @@ export function createOnboardingService(
       };
       for (const line of pools.orderLines) {
         if (left <= 0) break;
-        if (line.left <= 0 || !fits(line) || !ownOrders.has(line.orderId))
+        if (
+          line.left <= 0 ||
+          !fits(line) ||
+          !line.newHire ||
+          !departmentId ||
+          line.departmentId !== departmentId
+        )
           continue;
         take(line, line.expectedAt ? addDays(line.expectedAt, offset) : null);
       }
@@ -1352,22 +1336,31 @@ export function createOnboardingService(
      */
     const { seatDevices, seatChoices } = (() => {
       const all = devices.map(({ row }) => row);
-      const first = items.find(
-        (item) => asText(item.modelId) || asText(item.categoryId),
-      );
-      if (!first) return { seatDevices: all, seatChoices: all };
-      const modelId = asText(first.modelId);
-      const categoryId = modelId
-        ? asText(pools.models.get(modelId)?.categoryId)
-        : asText(first.categoryId);
-      return {
-        seatDevices: all.filter((row) =>
-          modelId
-            ? asText(row.modelId) === modelId
-            : asText(row.categoryId) === categoryId,
-        ),
-        seatChoices: all.filter((row) => asText(row.categoryId) === categoryId),
-      };
+      for (const item of items) {
+        const modelId = asText(item.modelId);
+        const categoryId = asText(
+          modelId ? pools.models.get(modelId)?.categoryId : item.categoryId,
+        );
+        if (
+          !categoryId ||
+          !pools.categories.some(
+            (row) =>
+              String(row.id) === categoryId && row.appliesTo === 'device',
+          )
+        )
+          continue;
+        const categories = treeOf(pools.categories, categoryId);
+        const seatChoices = all.filter((row) =>
+          categories.has(String(row.categoryId)),
+        );
+        return {
+          seatDevices: modelId
+            ? seatChoices.filter((row) => asText(row.modelId) === modelId)
+            : seatChoices,
+          seatChoices,
+        };
+      }
+      return { seatDevices: all, seatChoices: all };
     })();
     const deviceChoice = (row: Row) => ({
       id: String(row.id),
@@ -1868,7 +1861,7 @@ export function createOnboardingService(
       ),
       waived: lines.filter((line) => line.waived).length,
       hasDevice: devices.length > 0,
-      orders: [...new Map([...ownOrders, ...drawnOrders]).values()],
+      orders: [...drawnOrders.values()],
       advice,
     };
   };

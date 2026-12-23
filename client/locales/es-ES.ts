@@ -3216,8 +3216,7 @@ const esES: AppResource = {
         'Gasto en compras, valor contable, amortización del período y coste recurrente de suscripciones.',
       perPersonCost:
         'Amortización, accesorios, puestos y suscripciones agregados por personas y departamentos.',
-      expiry:
-        'Caducidades de garantías y licencias en los próximos doce meses.',
+      expiry: 'Caducidades de garantías y licencias en los próximos 12 meses.',
       softwareCompliance:
         'Puestos frente a asignados, con listas de sobreasignadas y sin uso.',
       repairs:

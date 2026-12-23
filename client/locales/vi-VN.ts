@@ -3150,7 +3150,7 @@ const viVN: AppResource = {
         'Chi tiêu mua sắm, giá trị sổ sách, khấu hao trong kỳ và chi phí thuê bao định kỳ.',
       perPersonCost:
         'Khấu hao, phụ kiện, suất sử dụng và thuê bao được tổng hợp theo người và phòng ban.',
-      expiry: 'Hết hạn bảo hành và quyền sử dụng trong mười hai tháng tới.',
+      expiry: 'Hết hạn bảo hành và quyền sử dụng trong 12 tháng tới.',
       softwareCompliance:
         'Số suất so với số đã giao, kèm danh sách cấp vượt và nhàn rỗi.',
       repairs: 'Tỷ lệ hỏng theo mẫu và hiệu quả nhà cung cấp trong kỳ.',

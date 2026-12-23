@@ -202,6 +202,30 @@ describe('onboarding', () => {
     expect(proposal.needsDevice).toBeUndefined();
     expect(proposal.needsAccount).toBeUndefined();
 
+    // Stock before a parent device category must not capture the seat.
+    const updated = await app.request(
+      '/api/itam/master/onboardingKits/kit-rd',
+      {
+        ...json({
+          items: [
+            { modelId: 'model-mx-keys', quantity: 1 },
+            { categoryId: 'cat-mouse', quantity: 1 },
+            { categoryId: 'cat-endpoint', quantity: 1 },
+            { softwareProductId: 'sp-intellij-idea', quantity: 1 },
+          ],
+        }),
+        method: 'PATCH',
+        ...manager,
+      },
+    );
+    expect(updated.status).toBe(200);
+    expect((await ide()).proposals).toMatchObject([
+      {
+        holder: { type: 'device', id: laptop.id },
+        holderChoices: [{ id: laptop.id }],
+      },
+    ]);
+
     // Carried out as the card does: the seat goes to the computer, and
     // counts as theirs.
     const assigned = await post(`entitlements/${licence.id}/assign-seats`, {
@@ -332,15 +356,19 @@ describe('onboarding', () => {
     expect(await macbook()).toMatchObject({ required: 3, fewer: 0 });
   });
 
-  it('counts what an open new-hire order already brings, and seats under their e-mail', async () => {
-    const joiner = await create('master/people', {
-      name: 'Lin Xue',
-      departmentId: 'dept-product',
-      position: 'Designer',
-      email: 'lin.xue@example.com',
-      locationId,
-      hireDate: addDays(today(), 9),
-    });
+  it('shares outstanding new-hire quantities by start date regardless of the requested date', async () => {
+    const later = await person(
+      'Later',
+      'dept-product',
+      'Designer',
+      addDays(today(), 10),
+    );
+    const joiner = await person(
+      'Earlier',
+      'dept-product',
+      'Designer',
+      addDays(today(), 9),
+    );
     const before = await data<{
       lines: {
         target: { id: string };
@@ -394,19 +422,55 @@ describe('onboarding', () => {
         updatedAt: new Date(),
       })
       .execute();
-    const after = await data<{
-      orders: { id: string }[];
-      lines: { target: { id: string }; shortfall: number; onOrder: number }[];
-    }>(
-      await app.request(
-        `/api/itam/master/people/${joiner.id}/onboarding`,
-        manager,
-      ),
-    );
-    expect(after.orders.map((entry) => entry.id)).toEqual([String(order.id)]);
-    expect(
-      after.lines.find((line) => line.target.id === 'model-macbook-pro-14-m3'),
-    ).toMatchObject({ shortfall: 0, onOrder: 1 });
+    const db = app.container.resolve(databaseManagerToken).query();
+    const laptop = async (id: string) => {
+      const result = await data<{
+        orders: { id: string }[];
+        lines: { target: { id: string }; shortfall: number; onOrder: number }[];
+      }>(
+        await app.request(`/api/itam/master/people/${id}/onboarding`, manager),
+      );
+      return {
+        orders: result.orders.map((entry) => entry.id),
+        line: result.lines.find((line) => line.target.id === macbook.target.id),
+      };
+    };
+    const covered = { orders: [order.id], line: { shortfall: 0, onOrder: 1 } };
+    const missing = { orders: [], line: { shortfall: 1, onOrder: 0 } };
+    expect(await laptop(joiner.id)).toMatchObject(covered);
+    for (const days of [8, 11]) {
+      await db
+        .updateTable('purchaseOrders')
+        .set({
+          neededBy: addDays(today(), days),
+          status: 'ordered',
+          expectedAt: addDays(today(), 15),
+        })
+        .where('id', '=', String(order.id))
+        .execute();
+      expect(await laptop(later.id)).toMatchObject(missing);
+      expect(await laptop(joiner.id)).toMatchObject(covered);
+    }
+    await db
+      .updateTable('purchaseOrderLines')
+      .set({ quantity: 2, receivedQuantity: 1 })
+      .where('id', '=', 'line-mac')
+      .execute();
+    await db
+      .updateTable('purchaseOrders')
+      .set({ status: 'partiallyReceived' })
+      .where('id', '=', String(order.id))
+      .execute();
+    expect(await laptop(joiner.id)).toMatchObject(covered);
+    expect(await laptop(later.id)).toMatchObject(missing);
+    for (const status of ['cancelled', 'rejected']) {
+      await db
+        .updateTable('purchaseOrders')
+        .set({ status })
+        .where('id', '=', String(order.id))
+        .execute();
+      expect(await laptop(joiner.id)).toMatchObject(missing);
+    }
   });
 
   it('shares stock, placed orders and what leavers hand back among joiners, earliest first', async () => {

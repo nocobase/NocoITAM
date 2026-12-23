@@ -157,17 +157,7 @@ async function runReport(
     };
   };
 
-  /** Non-disposed devices under the caller's filter and the report scope. */
-  const scopedDevices = (
-    scope: Scope,
-    conditions: DatabaseAuthorizationConditions,
-    includeDisposed = false,
-  ): SelectQuery => {
-    let query = database
-      .query()
-      .selectFrom('devices')
-      .where((eb) => compileAuthzScope(eb, conditions.scope));
-    if (!includeDisposed) query = query.where('status', '!=', 'disposed');
+  function filterOrganization(query: SelectQuery, scope: Scope): SelectQuery {
     if (scope.locationIds)
       query = query.where(
         'locationId',
@@ -180,6 +170,21 @@ async function runReport(
         'in',
         scope.departmentIds.length ? [...scope.departmentIds] : ['__none__'],
       );
+    return query;
+  }
+
+  /** Non-disposed devices under the caller's filter and the report scope. */
+  const scopedDevices = (
+    scope: Scope,
+    conditions: DatabaseAuthorizationConditions,
+    includeDisposed = false,
+  ): SelectQuery => {
+    let query = database
+      .query()
+      .selectFrom('devices')
+      .where((eb) => compileAuthzScope(eb, conditions.scope));
+    if (!includeDisposed) query = query.where('status', '!=', 'disposed');
+    query = filterOrganization(query, scope);
     if (scope.categoryId)
       query = query.where('categoryId', '=', scope.categoryId);
     return query;
@@ -774,7 +779,7 @@ async function runReport(
       const devices = (
         await scopedDevices(scope, conditions).selectAll().execute<Row>()
       ).map((r) => decodeRow(r));
-      const people = await from('people')
+      const people = await filterOrganization(from('people'), scope)
         .select(['id', 'name', 'departmentId'])
         .where('employmentStatus', '!=', 'left')
         .execute<Row>();
@@ -1337,6 +1342,9 @@ async function runReport(
     if (
       id &&
       (!device(field) ||
+        (name === 'perPersonCost' &&
+          table !== 'categories' &&
+          !can('people', field)) ||
         (table !== 'categories' && !can(table, 'path')) ||
         !(await from(table)
           .select('id')

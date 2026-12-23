@@ -157,7 +157,14 @@ const LIST_COUNTS: Readonly<
       field: 'manufacturerId',
     },
   ],
-  locations: [{ key: 'people', collection: 'people', field: 'locationId' }],
+  locations: [
+    {
+      key: 'people',
+      collection: 'people',
+      field: 'locationId',
+      where: [{ field: 'employmentStatus', value: 'left', not: true }],
+    },
+  ],
   vendors: [
     { key: 'purchaseOrders', collection: 'purchaseOrders', field: 'vendorId' },
     { key: 'repairs', collection: 'repairs', field: 'vendorId' },
