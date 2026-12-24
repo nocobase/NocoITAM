@@ -2131,6 +2131,9 @@ const zhTW: AppResource = {
       register: '補登記',
       serialFromPlatform: '來自 MDM，儲存後依序號自動關聯',
       registered: '已登記，並依序號關聯了 MDM：',
+      registeredNotLinked:
+        '{{device}} 已登記到台帳，但未能與 MDM 記錄 {{record}} 關聯。',
+      retryLink: '重試關聯',
       registerNotes: {
         source: '從 {{source}} 補登記',
         user: '主要使用者 {{user}}',
@@ -2944,6 +2947,7 @@ const zhTW: AppResource = {
     ageUnknown: '未知',
     title: '報表',
     exportCsv: '匯出 CSV',
+    exportFailed: 'CSV 匯出失敗：{{reason}}',
     from: '開始',
     to: '結束',
     noRows: '暫無資料',

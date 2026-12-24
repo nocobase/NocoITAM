@@ -2255,6 +2255,9 @@ const ptBR: AppResource = {
       serialFromPlatform:
         'Do MDM; o dispositivo é vinculado por este número de série depois de salvo',
       registered: 'Cadastrado e vinculado ao MDM pelo número de série:',
+      registeredNotLinked:
+        '{{device}} foi cadastrado, mas não pôde ser vinculado ao registro do MDM {{record}}.',
+      retryLink: 'Tentar vincular novamente',
       registerNotes: {
         source: 'Cadastrado a partir do {{source}}',
         user: 'usuário principal {{user}}',
@@ -3174,6 +3177,7 @@ const ptBR: AppResource = {
     ageUnknown: 'Desconhecida',
     title: 'Relatórios',
     exportCsv: 'Exportar CSV',
+    exportFailed: 'Não foi possível exportar o CSV: {{reason}}',
     from: 'De',
     to: 'Até',
     noRows: 'Nenhuma linha',

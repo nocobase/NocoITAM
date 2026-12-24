@@ -3,6 +3,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   BookOpenText,
+  CircleAlert,
   Cloud,
   ExternalLink,
   GitCompareArrows,
@@ -39,6 +40,12 @@ import { ConfirmDialog } from '@/components/itam/confirm-dialog';
 import { HolderLink } from '@/components/itam/holder-link';
 import { OpenFullPageButton } from '@/components/itam/open-full-page';
 import { Page, PageHeader } from '@/components/itam/page-header';
+import {
+  failureText,
+  ListFailure,
+  QueryState,
+} from '@/components/itam/query-state';
+import { PendingButton } from '#components/pending-button';
 import { RecordLink } from '@/components/itam/record-link';
 import { useOpenRecord } from '@/lib/itam/record-drawer';
 import { ReferenceSelect } from '@/components/itam/reference-select';
@@ -96,7 +103,10 @@ import { OpenFullPageContext } from '@/lib/itam/detail-chrome';
 import { DEVICES_PATH } from '@/lib/itam/device-api';
 import { useItamAi } from '@/lib/itam/ai-chat';
 import { formatDate, text } from '@/lib/itam/format';
-import { useCollectionPermissions } from '@/lib/itam/permissions';
+import {
+  useCollectionPermissions,
+  useCollectionPermissionsQuery,
+} from '@/lib/itam/permissions';
 import { useReferenceNames } from '@/lib/itam/references';
 import { cn } from '@/lib/utils';
 
@@ -111,51 +121,17 @@ import { cn } from '@/lib/utils';
  */
 export default function DeviceSyncReviewPage(): ReactElement {
   const { t } = useTranslation();
-  const [params, setParams] = useSearchParams();
-  const ai = useItamAi();
-  const followUp = useAskFollowUp();
   // MDM settings (connections, runs, the rules behind these lists)
   // for whoever may change them, the grant its API asks for.
   const { can: canSettle } = useCan({
     resource: { type: 'resource', id: 'itam.settings' },
     action: 'update',
   });
-  const counts = useReviewCounts();
+  // Everything here is the devices' business, the follow-up included: it is
+  // asked for only for whoever may read them (2026-12-24), as the server
+  // answers it. For anybody else each list was refused, one by one.
+  const access = useCollectionPermissionsQuery('devices', DEVICE_ACTIONS);
   const openFull = useContext(OpenFullPageContext);
-  const requested = params.get('view');
-  // 已忽略 is a section of 只在 MDM: a link to it (the settings page's)
-  // opens that tab and scrolls down to it.
-  // 不需要纳管 is a section of 只在台账 in the same way (2026-10-15).
-  const view: (typeof TABS)[number] =
-    requested === 'ignored'
-      ? 'unregistered'
-      : requested === 'exempted'
-        ? 'unmanaged'
-        : requested === 'dismissed'
-          ? 'checks'
-          : TABS.includes(requested as (typeof TABS)[number])
-            ? (requested as (typeof TABS)[number])
-            : TABS[0];
-  // This tab's follow-up cards, folded ones included: they run again on
-  // their own, so the tab offers to start one only with none (2026-10-22).
-  const [cardsHere, setCardsHere] = useState(0);
-  const ignoredRef = useRef<HTMLElement>(null);
-  const ignoredShown = view === 'unregistered' && (counts.ignored ?? 0) > 0;
-  // What was linked here by hand, under 只在 MDM's rows (2026-10-16).
-  const linkedShown = view === 'unregistered' && (counts.linked ?? 0) > 0;
-  // Records silent too long for the list, under it (2026-10-16).
-  const silentShown = view === 'unregistered' && (counts.silent ?? 0) > 0;
-  const exemptedShown = view === 'unmanaged' && (counts.exempted ?? 0) > 0;
-  // The differences a person ignored, under 信息不一致 (2026-10-16).
-  const dismissedShown = view === 'checks' && (counts.dismissed ?? 0) > 0;
-  useEffect(() => {
-    if (
-      (requested === 'ignored' && ignoredShown) ||
-      (requested === 'exempted' && exemptedShown) ||
-      (requested === 'dismissed' && dismissedShown)
-    )
-      ignoredRef.current?.scrollIntoView({ block: 'start' });
-  }, [requested, ignoredShown, exemptedShown, dismissedShown]);
   return (
     <Page>
       <PageHeader
@@ -179,174 +155,284 @@ export default function DeviceSyncReviewPage(): ReactElement {
           </>
         }
       />
-      {/* Three ways the two lists disagree (2026-10-15): both have the
-          device but say otherwise, only MDM has it, only the register has
-          it — each with its count. What was kept off is not a fourth to-do:
-          it is listed under 只在 MDM, beneath what still waits. Asset
-          Steward's suggestions above sit on a tinted panel of their own
-          (2026-10-21), so the lists need no heading. The tabs and all they
-          hold sit on a card (2026-10-22), as a record's tabs do. */}
-      <Card className='py-0'>
-        <CardContent className='flex flex-col gap-4 p-4'>
-          {/* Each led by its icon, as a record's tabs are (2026-10-22); on a
+      <QueryState query={access}>
+        {!access.data ? (
+          <Skeleton className='h-40 w-full rounded-xl' />
+        ) : access.data.read ? (
+          <ReviewTabs />
+        ) : (
+          <ListFailure state='forbidden' />
+        )}
+      </QueryState>
+    </Page>
+  );
+}
+
+/**
+ * Three ways the two lists disagree (2026-10-15): both have the
+ * device but say otherwise, only MDM has it, only the register has
+ * it — each with its count. What was kept off is not a fourth to-do:
+ * it is listed under 只在 MDM, beneath what still waits. Asset
+ * Steward's suggestions above sit on a tinted panel of their own
+ * (2026-10-21), so the lists need no heading. The tabs and all they
+ * hold sit on a card (2026-10-22), as a record's tabs do.
+ */
+function ReviewTabs(): ReactElement {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const ai = useItamAi();
+  const followUp = useAskFollowUp();
+  const reviews = useReviews();
+  const counts = Object.fromEntries(
+    Object.entries(reviews).map(([key, review]) => [key, review.data?.length]),
+  ) as Partial<Record<ReviewView, number>>;
+  const requested = params.get('view');
+  // 已忽略 is a section of 只在 MDM: a link to it (the settings page's)
+  // opens that tab and scrolls down to it.
+  // 不需要纳管 is a section of 只在台账 in the same way (2026-10-15).
+  const view: (typeof TABS)[number] =
+    requested === 'ignored'
+      ? 'unregistered'
+      : requested === 'exempted'
+        ? 'unmanaged'
+        : requested === 'dismissed'
+          ? 'checks'
+          : TABS.includes(requested as (typeof TABS)[number])
+            ? (requested as (typeof TABS)[number])
+            : TABS[0];
+  // Registered here and not linked yet (2026-12-24). Kept above the lists, so
+  // that leaving the tab loses neither the way to link it nor the mark that
+  // the record's device exists.
+  const [unlinked, setUnlinked] = useState<readonly Unlinked[]>([]);
+  const main = reviews[view];
+  // A list under the tab's own shows only once it has rows, so one that
+  // could not be read is said here rather than left out.
+  const unread = SECTIONS[view]
+    .map((key) => reviews[key])
+    .filter((review) => review.error && !review.data);
+  const retryUnread = () => {
+    for (const review of unread) void review.refetch();
+  };
+  // This tab's follow-up cards, folded ones included: they run again on
+  // their own, so the tab offers to start one only with none (2026-10-22).
+  const [cardsHere, setCardsHere] = useState(0);
+  const ignoredRef = useRef<HTMLElement>(null);
+  const ignoredShown = view === 'unregistered' && (counts.ignored ?? 0) > 0;
+  // What was linked here by hand, under 只在 MDM's rows (2026-10-16).
+  const linkedShown = view === 'unregistered' && (counts.linked ?? 0) > 0;
+  // Records silent too long for the list, under it (2026-10-16).
+  const silentShown = view === 'unregistered' && (counts.silent ?? 0) > 0;
+  const exemptedShown = view === 'unmanaged' && (counts.exempted ?? 0) > 0;
+  // The differences a person ignored, under 信息不一致 (2026-10-16).
+  const dismissedShown = view === 'checks' && (counts.dismissed ?? 0) > 0;
+  useEffect(() => {
+    if (
+      (requested === 'ignored' && ignoredShown) ||
+      (requested === 'exempted' && exemptedShown) ||
+      (requested === 'dismissed' && dismissedShown)
+    )
+      ignoredRef.current?.scrollIntoView({ block: 'start' });
+  }, [requested, ignoredShown, exemptedShown, dismissedShown]);
+  return (
+    <Card className='py-0'>
+      <CardContent className='flex flex-col gap-4 p-4'>
+        {/* Each led by its icon, as a record's tabs are (2026-10-22); on a
               phone no icons, and they scroll sideways on one line rather than
               cutting the last one off (2026-11-04, TabRow). */}
-          <TabRow
-            label={t('deviceSync.review.title')}
-            selected={view}
-            tabCount={TABS.length}
-          >
-            {TABS.map((key) => {
-              const Icon = TAB_ICONS[key];
-              return (
-                // ui-component-exception: the page's underlined view switch, drawn by tabClass() like the other device-sync headers
-                <button
-                  key={key}
-                  type='button'
-                  role='tab'
-                  aria-selected={key === view}
-                  className={tabClass(key === view)}
-                  onClick={() => setParams({ view: key }, { replace: true })}
-                >
-                  <Icon aria-hidden className='size-4 max-md:hidden' />
-                  {t(`deviceSync.review.views.${key}`)}
-                  {counts[key] === undefined ? null : (
-                    <span className='text-xs text-muted-foreground tabular-nums'>
-                      {counts[key]}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </TabRow>
-          {/* Each tab its own follow-ups (2026-10-22): under its hint, the
+        <TabRow
+          label={t('deviceSync.review.title')}
+          selected={view}
+          tabCount={TABS.length}
+        >
+          {TABS.map((key) => {
+            const Icon = TAB_ICONS[key];
+            return (
+              // ui-component-exception: the page's underlined view switch, drawn by tabClass() like the other device-sync headers
+              <button
+                key={key}
+                type='button'
+                role='tab'
+                aria-selected={key === view}
+                className={tabClass(key === view)}
+                onClick={() => setParams({ view: key }, { replace: true })}
+              >
+                <Icon aria-hidden className='size-4 max-md:hidden' />
+                {t(`deviceSync.review.views.${key}`)}
+                {counts[key] === undefined ? null : (
+                  <span className='text-xs text-muted-foreground tabular-nums'>
+                    {counts[key]}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </TabRow>
+        {/* Each tab its own follow-ups (2026-10-22): under its hint, the
           reader's devices' and the asset managers', each run again on its
           card; with none, the hint's line starts this tab's. What they
           suggest also shows on the rows, marked. */}
-          <div className='flex flex-wrap items-center justify-between gap-2'>
-            <p className='text-sm text-muted-foreground'>
-              {t(`deviceSync.review.hints.${view}`)}
-            </p>
-            {ai.available && cardsHere === 0 ? (
-              <AiShortcut
-                disabled={followUp.isPending}
-                onClick={() => followUp.mutate({ tab: view })}
-              >
-                {t('deviceSync.review.followUp')}
-              </AiShortcut>
-            ) : null}
-          </div>
-          <DeviceSyncFollowUpBlock tab={view} onCards={setCardsHere} />
-          {followUp.isSuccess && followUp.data.length === 0 ? (
-            <Alert>
-              <Info aria-hidden />
-              <AlertDescription>
-                {t('deviceSync.review.followUpNothing')}
-              </AlertDescription>
-            </Alert>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <p className='text-sm text-muted-foreground'>
+            {t(`deviceSync.review.hints.${view}`)}
+          </p>
+          {ai.available && cardsHere === 0 ? (
+            <AiShortcut
+              disabled={followUp.isPending}
+              onClick={() => followUp.mutate({ tab: view })}
+            >
+              {t('deviceSync.review.followUp')}
+            </AiShortcut>
           ) : null}
-          {followUp.error ? (
-            <p role='alert' className='text-sm text-destructive'>
-              {followUp.error.message}
-            </p>
-          ) : null}
+        </div>
+        <DeviceSyncFollowUpBlock tab={view} onCards={setCardsHere} />
+        {followUp.isSuccess && followUp.data.length === 0 ? (
+          <Alert>
+            <Info aria-hidden />
+            <AlertDescription>
+              {t('deviceSync.review.followUpNothing')}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {followUp.error ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {followUp.error.message}
+          </p>
+        ) : null}
 
+        <QueryState
+          query={{
+            data: main.data,
+            error: main.error,
+            isFetching: main.isFetching,
+            refetch: () => {
+              void main.refetch();
+              retryUnread();
+            },
+          }}
+        >
           {view === 'checks' ? (
             <ChecksView />
           ) : view === 'unmanaged' ? (
             <UnmanagedView view='unmanaged' />
           ) : (
-            <RecordsView view='unregistered' />
+            <RecordsView
+              view='unregistered'
+              unlinked={unlinked}
+              onUnlinked={setUnlinked}
+            />
           )}
-          {silentShown ? (
-            <section className='mt-4 flex flex-col gap-3'>
-              <div className='space-y-1'>
-                <h2 className='font-medium'>
-                  {t('deviceSync.review.silentHeading', {
-                    count: counts.silent,
-                  })}
-                </h2>
-                <p className='text-sm text-muted-foreground'>
-                  {t('deviceSync.review.silentHint')}
-                </p>
-              </div>
-              <RecordsView view='silent' />
-            </section>
-          ) : null}
-          {linkedShown ? (
-            <section className='mt-4 flex flex-col gap-3'>
-              <div className='space-y-1'>
-                <h2 className='font-medium'>
-                  {t('deviceSync.review.linkedHeading', {
-                    count: counts.linked,
-                  })}
-                </h2>
-                <p className='text-sm text-muted-foreground'>
-                  {t('deviceSync.review.linkedHint')}
-                </p>
-              </div>
+        </QueryState>
+        {unread[0] && !(main.error && !main.data) ? (
+          <QueryState
+            query={{
+              error: unread[0].error,
+              isFetching: unread.some((review) => review.isFetching),
+              refetch: retryUnread,
+            }}
+          />
+        ) : null}
+        {silentShown ? (
+          <section className='mt-4 flex flex-col gap-3'>
+            <div className='space-y-1'>
+              <h2 className='font-medium'>
+                {t('deviceSync.review.silentHeading', {
+                  count: counts.silent,
+                })}
+              </h2>
+              <p className='text-sm text-muted-foreground'>
+                {t('deviceSync.review.silentHint')}
+              </p>
+            </div>
+            <QueryState query={reviews.silent}>
+              <RecordsView
+                view='silent'
+                unlinked={unlinked}
+                onUnlinked={setUnlinked}
+              />
+            </QueryState>
+          </section>
+        ) : null}
+        {linkedShown ? (
+          <section className='mt-4 flex flex-col gap-3'>
+            <div className='space-y-1'>
+              <h2 className='font-medium'>
+                {t('deviceSync.review.linkedHeading', {
+                  count: counts.linked,
+                })}
+              </h2>
+              <p className='text-sm text-muted-foreground'>
+                {t('deviceSync.review.linkedHint')}
+              </p>
+            </div>
+            <QueryState query={reviews.linked}>
               <LinkedView />
-            </section>
-          ) : null}
-          {ignoredShown ? (
-            <section
-              ref={ignoredRef}
-              className='mt-4 flex scroll-mt-4 flex-col gap-3'
-            >
-              <div className='space-y-1'>
-                <h2 className='font-medium'>
-                  {t('deviceSync.review.ignoredHeading', {
-                    count: counts.ignored,
-                  })}
-                </h2>
-                {/* One line (2026-10-22): a personal device's reason says
+            </QueryState>
+          </section>
+        ) : null}
+        {ignoredShown ? (
+          <section
+            ref={ignoredRef}
+            className='mt-4 flex scroll-mt-4 flex-col gap-3'
+          >
+            <div className='space-y-1'>
+              <h2 className='font-medium'>
+                {t('deviceSync.review.ignoredHeading', {
+                  count: counts.ignored,
+                })}
+              </h2>
+              {/* One line (2026-10-22): a personal device's reason says
                     why on its row. */}
-                <p className='text-sm text-muted-foreground'>
-                  {t('deviceSync.review.ignoredHint')}
-                </p>
-              </div>
+              <p className='text-sm text-muted-foreground'>
+                {t('deviceSync.review.ignoredHint')}
+              </p>
+            </div>
+            <QueryState query={reviews.ignored}>
               <RecordsView view='ignored' />
-            </section>
-          ) : null}
-          {dismissedShown ? (
-            <section
-              ref={ignoredRef}
-              className='mt-4 flex scroll-mt-4 flex-col gap-3'
-            >
-              <div className='space-y-1'>
-                <h2 className='font-medium'>
-                  {t('deviceSync.review.dismissedHeading', {
-                    count: counts.dismissed,
-                  })}
-                </h2>
-                <p className='text-sm text-muted-foreground'>
-                  {t('deviceSync.review.dismissedHint')}
-                </p>
-              </div>
+            </QueryState>
+          </section>
+        ) : null}
+        {dismissedShown ? (
+          <section
+            ref={ignoredRef}
+            className='mt-4 flex scroll-mt-4 flex-col gap-3'
+          >
+            <div className='space-y-1'>
+              <h2 className='font-medium'>
+                {t('deviceSync.review.dismissedHeading', {
+                  count: counts.dismissed,
+                })}
+              </h2>
+              <p className='text-sm text-muted-foreground'>
+                {t('deviceSync.review.dismissedHint')}
+              </p>
+            </div>
+            <QueryState query={reviews.dismissed}>
               <DismissedView />
-            </section>
-          ) : null}
-          {exemptedShown ? (
-            <section
-              ref={ignoredRef}
-              className='mt-4 flex scroll-mt-4 flex-col gap-3'
-            >
-              <div className='space-y-1'>
-                <h2 className='font-medium'>
-                  {t('deviceSync.review.exemptedHeading', {
-                    count: counts.exempted,
-                  })}
-                </h2>
-                <p className='text-sm text-muted-foreground'>
-                  {t('deviceSync.review.exemptedHint')}
-                </p>
-              </div>
+            </QueryState>
+          </section>
+        ) : null}
+        {exemptedShown ? (
+          <section
+            ref={ignoredRef}
+            className='mt-4 flex scroll-mt-4 flex-col gap-3'
+          >
+            <div className='space-y-1'>
+              <h2 className='font-medium'>
+                {t('deviceSync.review.exemptedHeading', {
+                  count: counts.exempted,
+                })}
+              </h2>
+              <p className='text-sm text-muted-foreground'>
+                {t('deviceSync.review.exemptedHint')}
+              </p>
+            </div>
+            <QueryState query={reviews.exempted}>
               <UnmanagedView view='exempted' />
-            </section>
-          ) : null}
-        </CardContent>
-      </Card>
-    </Page>
+            </QueryState>
+          </section>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -363,26 +449,51 @@ const TAB_ICONS: Readonly<Record<(typeof TABS)[number], LucideIcon>> = {
   unmanaged: BookOpenText,
 };
 
-/** Each view's count, as its own list reads it (undefined while loading). */
-function useReviewCounts(): Partial<Record<ReviewView, number>> {
-  const checks = useDeviceReview('checks');
-  const unregistered = useDeviceReview('unregistered');
-  const unmanaged = useDeviceReview('unmanaged');
-  const ignored = useDeviceReview('ignored');
-  const exempted = useDeviceReview('exempted');
-  const dismissed = useDeviceReview('dismissed');
-  const linked = useDeviceReview('linked');
-  const silent = useDeviceReview('silent');
-  return {
-    checks: checks.data?.length,
-    unregistered: unregistered.data?.length,
-    unmanaged: unmanaged.data?.length,
-    ignored: ignored.data?.length,
-    exempted: exempted.data?.length,
-    dismissed: dismissed.data?.length,
-    linked: linked.data?.length,
-    silent: silent.data?.length,
+/** What is listed under each tab's own list, once there is something. */
+const SECTIONS: Readonly<Record<(typeof TABS)[number], readonly ReviewView[]>> =
+  {
+    checks: ['dismissed'],
+    unregistered: ['silent', 'linked', 'ignored'],
+    unmanaged: ['exempted'],
   };
+
+/** Every view's list, for its count and for the ones that failed. */
+function useReviews() {
+  return {
+    checks: useDeviceReview('checks'),
+    unregistered: useDeviceReview('unregistered'),
+    unmanaged: useDeviceReview('unmanaged'),
+    ignored: useDeviceReview('ignored'),
+    exempted: useDeviceReview('exempted'),
+    dismissed: useDeviceReview('dismissed'),
+    linked: useDeviceReview('linked'),
+    silent: useDeviceReview('silent'),
+  };
+}
+
+/**
+ * What the page asks of devices, each as its endpoint does: a link, 解除关联,
+ * 忽略 on a difference and 不需要纳管 (and taking either back) take `update`;
+ * keeping a platform record off the register or taking it back, `create`.
+ * 补登记 takes both: the new device is linked to its record at once.
+ */
+const DEVICE_ACTIONS = [
+  'read',
+  'create',
+  'update',
+  'assign',
+  'transfer',
+  'correctStatus',
+] as const;
+const useDevicePermissions = () =>
+  useCollectionPermissions('devices', DEVICE_ACTIONS);
+
+/** A device registered from a platform record, its link still to be made. */
+interface Unlinked {
+  readonly row: UnregisteredDevice;
+  readonly record: ItamRecord;
+  /** Why the link failed; undefined while it is first tried. */
+  readonly error?: unknown;
 }
 
 /** The record lists' own empty state. */
@@ -404,15 +515,17 @@ type RowAction = {
 
 /**
  * A row's actions on one line (2026-10-21): the one that settles it as a
- * button, the rest under "⋮", so the last column stays in view.
+ * button, the rest under "⋮", so the last column stays in view. The first
+ * the reader may carry out leads (`false` for one they may not), and why the
+ * last one failed is said beneath, on the row it was for (2026-12-24).
  */
 function RowActions({
-  main,
-  more = [],
+  actions,
   advice,
+  error,
 }: {
-  readonly main: RowAction;
-  readonly more?: readonly RowAction[];
+  readonly actions: readonly (RowAction | false)[];
+  readonly error?: string;
   /** What MDM 跟进 suggested for the row, marked before its button. */
   readonly advice?: FollowUpAdvice;
 }): ReactElement {
@@ -425,40 +538,75 @@ function RowActions({
     if ('to' in action) openRecord(action.to);
     else action.onSelect();
   };
+  const [main, ...more] = actions.filter((action) => action !== false);
   return (
-    <span className='flex items-center justify-end gap-1'>
-      {advice ? <AdviceMark advice={advice} /> : null}
-      <Button variant='outline' disabled={main.disabled} onClick={select(main)}>
-        {main.label}
-      </Button>
-      {more.length ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant='ghost'
-                size='icon-sm'
-                aria-label={t('common.more')}
-              />
-            }
+    <span className='flex flex-col items-end gap-1'>
+      <span className='flex items-center justify-end gap-1'>
+        {advice ? <AdviceMark advice={advice} /> : null}
+        {main ? (
+          <Button
+            variant='outline'
+            disabled={main.disabled}
+            onClick={select(main)}
           >
-            <EllipsisVertical />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end'>
-            {more.map((item) => (
-              <DropdownMenuItem
-                key={item.label}
-                disabled={item.disabled}
-                onClick={select(item)}
-              >
-                {item.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+            {main.label}
+          </Button>
+        ) : null}
+        {more.length ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant='ghost'
+                  size='icon-sm'
+                  aria-label={t('common.more')}
+                />
+              }
+            >
+              <EllipsisVertical />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='end'>
+              {more.map((item) => (
+                <DropdownMenuItem
+                  key={item.label}
+                  disabled={item.disabled}
+                  onClick={select(item)}
+                >
+                  {item.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </span>
+      {error ? (
+        <span
+          role='alert'
+          className='max-w-64 text-right text-xs wrap-anywhere whitespace-normal text-destructive'
+        >
+          {error}
+        </span>
       ) : null}
     </span>
   );
+}
+
+/**
+ * Why the last decision made on a row failed, for that row alone. `open` is
+ * a dialog still asking about it, which says so itself.
+ */
+function rowFailure(
+  action: ReturnType<typeof useDeviceReviewAction>,
+  id: string,
+  { check, open = false }: { check?: string; open?: boolean } = {},
+): string | undefined {
+  const last = action.variables;
+  if (!last || open) return undefined;
+  if (('managedId' in last ? last.managedId : last.deviceId) !== id)
+    return undefined;
+  if (check !== undefined && 'check' in last && last.check !== check)
+    return undefined;
+  return failureText(action.error);
 }
 
 /**
@@ -601,12 +749,7 @@ function ChecksView(): ReactElement {
   // 忽略 at once (2026-10-16): it is listed under 已忽略 and 恢复 takes
   // it back, so nothing is lost by a wrong click.
   const action = useDeviceReviewAction();
-  const permissions = useCollectionPermissions('devices', [
-    'update',
-    'assign',
-    'transfer',
-    'correctStatus',
-  ]);
+  const permissions = useDevicePermissions();
   const advice = useAdvice();
   const rows = review.data ?? [];
   const people = useReferenceNames([
@@ -682,7 +825,7 @@ function ChecksView(): ReactElement {
                     const suggested = advice.get(
                       adviceKey(row.deviceId, row.kind),
                     );
-                    const dismiss: RowAction = {
+                    const dismiss = Boolean(permissions.update) && {
                       label: t('deviceSync.checks.keepRegister'),
                       disabled: action.isPending,
                       onSelect: () =>
@@ -692,23 +835,27 @@ function ChecksView(): ReactElement {
                           check: row.kind,
                         }),
                     };
-                    // The register is right, as suggested: 忽略 leads.
-                    return suggested?.action === 'keep' ? (
+                    return (
                       <RowActions
                         advice={suggested}
-                        main={dismiss}
-                        more={[
-                          {
-                            label: t('common.view'),
-                            to: `/devices/${row.deviceId}`,
-                          },
-                        ]}
-                      />
-                    ) : (
-                      <RowActions
-                        advice={suggested}
-                        main={checkAction(row, permissions, t, suggested)}
-                        more={[dismiss]}
+                        error={rowFailure(action, row.deviceId, {
+                          check: row.kind,
+                        })}
+                        actions={
+                          // The register is right, as suggested: 忽略 leads.
+                          suggested?.action === 'keep'
+                            ? [
+                                dismiss,
+                                {
+                                  label: t('common.view'),
+                                  to: `/devices/${row.deviceId}`,
+                                },
+                              ]
+                            : [
+                                checkAction(row, permissions, t, suggested),
+                                dismiss,
+                              ]
+                        }
                       />
                     );
                   })()}
@@ -731,6 +878,7 @@ function LinkedView(): ReactElement {
   const { t } = useTranslation();
   const review = useDeviceReview('linked');
   const action = useDeviceReviewAction();
+  const permissions = useDevicePermissions();
   const rows = review.data ?? [];
   const same = (a: string | null, b: string | null) =>
     (a ?? '').replace(/\s+/g, '').toUpperCase() ===
@@ -746,7 +894,11 @@ function LinkedView(): ReactElement {
             <TableHead>{t('fields.serialNo')}</TableHead>
             <TableHead>{t('deviceSync.review.columns.linkedDevice')}</TableHead>
             <TableHead>{t('deviceSync.review.columns.linkedSerial')}</TableHead>
-            <TableHead className='text-right'>{t('common.actions')}</TableHead>
+            {permissions.update ? (
+              <TableHead className='text-right'>
+                {t('common.actions')}
+              </TableHead>
+            ) : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -790,17 +942,21 @@ function LinkedView(): ReactElement {
               >
                 {row.linkedDevice.serialNo ?? '—'}
               </TableCell>
-              <TableCell className='text-right'>
-                <Button
-                  variant='outline'
-                  disabled={action.isPending}
-                  onClick={() =>
-                    action.mutate({ kind: 'unlink', managedId: row.id })
-                  }
-                >
-                  {t('deviceSync.unlink')}
-                </Button>
-              </TableCell>
+              {permissions.update ? (
+                <TableCell>
+                  <RowActions
+                    error={rowFailure(action, row.id)}
+                    actions={[
+                      {
+                        label: t('deviceSync.unlink'),
+                        disabled: action.isPending,
+                        onSelect: () =>
+                          action.mutate({ kind: 'unlink', managedId: row.id }),
+                      },
+                    ]}
+                  />
+                </TableCell>
+              ) : null}
             </TableRow>
           ))}
         </TableBody>
@@ -1063,6 +1219,7 @@ function DismissedView(): ReactElement {
   const { t } = useTranslation();
   const review = useDeviceReview('dismissed');
   const action = useDeviceReviewAction();
+  const permissions = useDevicePermissions();
   const rows = review.data ?? [];
   const people = useReferenceNames([
     {
@@ -1082,7 +1239,11 @@ function DismissedView(): ReactElement {
             <TableHead>{t('deviceSync.review.columns.device')}</TableHead>
             <TableHead>{t('deviceSync.review.columns.difference')}</TableHead>
             <TableHead>{t('deviceSync.review.columns.marked')}</TableHead>
-            <TableHead className='text-right'>{t('common.actions')}</TableHead>
+            {permissions.update ? (
+              <TableHead className='text-right'>
+                {t('common.actions')}
+              </TableHead>
+            ) : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -1113,21 +1274,27 @@ function DismissedView(): ReactElement {
                   )}
                 </CellText>
               </TableCell>
-              <TableCell className='text-right'>
-                <Button
-                  variant='outline'
-                  disabled={action.isPending}
-                  onClick={() =>
-                    action.mutate({
-                      kind: 'undismiss',
-                      deviceId: row.deviceId,
+              {permissions.update ? (
+                <TableCell>
+                  <RowActions
+                    error={rowFailure(action, row.deviceId, {
                       check: row.kind,
-                    })
-                  }
-                >
-                  {t('deviceSync.review.restore')}
-                </Button>
-              </TableCell>
+                    })}
+                    actions={[
+                      {
+                        label: t('deviceSync.review.restore'),
+                        disabled: action.isPending,
+                        onSelect: () =>
+                          action.mutate({
+                            kind: 'undismiss',
+                            deviceId: row.deviceId,
+                            check: row.kind,
+                          }),
+                      },
+                    ]}
+                  />
+                </TableCell>
+              ) : null}
             </TableRow>
           ))}
         </TableBody>
@@ -1149,6 +1316,7 @@ function UnmanagedView({
   const { t } = useTranslation();
   const review = useDeviceReview(view);
   const action = useDeviceReviewAction();
+  const permissions = useDevicePermissions();
   const [exempting, setExempting] = useState<UnmanagedDevice>();
   const [reason, setReason] = useState('');
   const advice = useAdvice();
@@ -1193,9 +1361,11 @@ function UnmanagedView({
                   <TableHead>{t('deviceSync.review.columns.marked')}</TableHead>
                 </>
               ) : null}
-              <TableHead className='text-right'>
-                {t('common.actions')}
-              </TableHead>
+              {permissions.update ? (
+                <TableHead className='text-right'>
+                  {t('common.actions')}
+                </TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1257,40 +1427,49 @@ function UnmanagedView({
                     </TableCell>
                   </>
                 ) : null}
-                <TableCell>
-                  <span className='flex justify-end'>
-                    {view === 'exempted' ? (
-                      <Button
-                        variant='outline'
-                        disabled={action.isPending}
-                        onClick={() =>
-                          action.mutate({ kind: 'unexempt', deviceId: row.id })
-                        }
-                      >
-                        {t('deviceSync.review.restore')}
-                      </Button>
-                    ) : (
-                      // The reason MDM 跟进 gave, when it suggested this.
-                      <RowActions
-                        advice={advice.get(adviceKey(row.id, 'unmanaged'))}
-                        main={{
-                          label: t('deviceSync.review.exempt'),
-                          onSelect: () => {
-                            const suggested = advice.get(
-                              adviceKey(row.id, 'unmanaged'),
-                            );
-                            setReason(
-                              suggested?.action === 'exempt'
-                                ? (suggested.reason ?? '')
-                                : '',
-                            );
-                            setExempting(row);
-                          },
-                        }}
-                      />
-                    )}
-                  </span>
-                </TableCell>
+                {permissions.update ? (
+                  <TableCell>
+                    <RowActions
+                      advice={
+                        view === 'unmanaged'
+                          ? advice.get(adviceKey(row.id, 'unmanaged'))
+                          : undefined
+                      }
+                      error={rowFailure(action, row.id, {
+                        open: Boolean(exempting),
+                      })}
+                      actions={[
+                        view === 'exempted'
+                          ? {
+                              label: t('deviceSync.review.restore'),
+                              disabled: action.isPending,
+                              onSelect: () =>
+                                action.mutate({
+                                  kind: 'unexempt',
+                                  deviceId: row.id,
+                                }),
+                            }
+                          : {
+                              label: t('deviceSync.review.exempt'),
+                              onSelect: () => {
+                                // The reason MDM 跟进 gave, when it
+                                // suggested this.
+                                const suggested = advice.get(
+                                  adviceKey(row.id, 'unmanaged'),
+                                );
+                                setReason(
+                                  suggested?.action === 'exempt'
+                                    ? (suggested.reason ?? '')
+                                    : '',
+                                );
+                                action.reset();
+                                setExempting(row);
+                              },
+                            },
+                      ]}
+                    />
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>
@@ -1349,14 +1528,26 @@ function platformModel(
   return `${manufacturer} ${model}`;
 }
 
+const NONE_UNLINKED: readonly Unlinked[] = [];
+
 function RecordsView({
   view,
+  unlinked = NONE_UNLINKED,
+  onUnlinked,
 }: {
   readonly view: 'unregistered' | 'silent' | 'ignored';
+  /** Registered from a record and not linked to it yet, on either list. */
+  readonly unlinked?: readonly Unlinked[];
+  readonly onUnlinked?: (
+    change: (current: readonly Unlinked[]) => readonly Unlinked[],
+  ) => void;
 }): ReactElement {
   const { t } = useTranslation();
   const review = useDeviceReview(view);
   const action = useDeviceReviewAction();
+  // The link that completes 补登记, apart from the rows' own decisions.
+  const registeredLink = useDeviceReviewAction();
+  const permissions = useDevicePermissions();
   const [linking, setLinking] = useState<UnregisteredDevice>();
   const [target, setTarget] = useState<string | null>(null);
   // Read once, for how long ago the platform last heard from a record.
@@ -1426,6 +1617,32 @@ function RecordsView({
       }).filter(([, value]) => Boolean(value)),
     );
   };
+  /**
+   * Links a device just registered to the record it came from. Only then is
+   * it done (2026-12-24): one that fails says so, and is tried again on the
+   * device already made rather than by registering another.
+   */
+  const linkRegistered = async (
+    row: UnregisteredDevice,
+    record: ItamRecord,
+  ) => {
+    const others = (current: readonly Unlinked[]) =>
+      current.filter((entry) => entry.row.id !== row.id);
+    try {
+      await registeredLink.mutateAsync({
+        kind: 'link',
+        managedId: row.id,
+        deviceId: String(record.id),
+      });
+      onUnlinked?.(others);
+      setDone({ kind: 'registered', record });
+    } catch (error) {
+      onUnlinked?.((current) => [...others(current), { row, record, error }]);
+      await queryClient.invalidateQueries({
+        queryKey: ['itam', DEVICE_SYNC_PATH],
+      });
+    }
+  };
   if (review.isLoading) return <Skeleton className='h-40 w-full rounded-xl' />;
   const registerDialog = (
     <DeviceCreateDialog
@@ -1439,45 +1656,79 @@ function RecordsView({
           ? { serialNo: 'deviceSync.review.serialFromPlatform' }
           : undefined
       }
+      // The record it was registered from is linked to it at once
+      // (2026-10-16): matching by serial leaves a record a person once
+      // unlinked alone, and this one is the new device's own.
       onCreated={async (created) => {
-        setDone({ kind: 'registered', record: created });
-        // The record it was registered from is linked to it at once
-        // (2026-10-16): matching by serial leaves a record a person once
-        // unlinked alone, and this one is the new device's own.
-        if (registering)
-          action.mutate({
-            kind: 'link',
-            managedId: registering.id,
-            deviceId: String(created.id),
-          });
-        await queryClient.invalidateQueries({
-          queryKey: ['itam', DEVICE_SYNC_PATH],
-        });
+        if (!registering) return;
+        onUnlinked?.((current) => [
+          ...current,
+          { row: registering, record: created },
+        ]);
+        await linkRegistered(registering, created);
       }}
     />
   );
+  // Under the tab's own list alone: the two lists that register share them.
+  const failedLinks =
+    view === 'unregistered'
+      ? unlinked.filter((entry) => entry.error !== undefined)
+      : [];
   // What was just registered, with the way to it: the row itself is gone.
-  const notice = done ? (
-    <p className='text-sm'>
-      {t(
-        done.kind === 'registered'
-          ? 'deviceSync.review.registered'
-          : 'deviceSync.review.linked',
-      )}{' '}
-      <RecordLink to={`/devices/${String(done.record.id)}`}>
-        {[done.record.deviceNo, done.record.name]
-          .filter(Boolean)
-          .map(String)
-          .join(' / ')}
-      </RecordLink>
-      {done.differs ? (
-        <span className='text-warning-foreground'>
-          {' '}
-          {t('deviceSync.review.linkedDiffers')}
-        </span>
+  const notice = (
+    <>
+      {failedLinks.map(({ row, record, error }) => (
+        <Alert key={row.id} variant='destructive'>
+          <CircleAlert aria-hidden />
+          <AlertDescription className='space-y-2'>
+            <p>
+              {t('deviceSync.review.registeredNotLinked', {
+                device: [record.deviceNo, record.name]
+                  .filter(Boolean)
+                  .map(String)
+                  .join(' / '),
+                record: row.deviceName ?? row.externalId,
+              })}{' '}
+              {failureText(error)}
+            </p>
+            <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+              <PendingButton
+                variant='outline'
+                busy={registeredLink.isPending}
+                onClick={() => void linkRegistered(row, record)}
+              >
+                {t('deviceSync.review.retryLink')}
+              </PendingButton>
+              <RecordLink to={`/devices/${String(record.id)}`}>
+                {t('common.view')}
+              </RecordLink>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ))}
+      {done ? (
+        <p className='text-sm'>
+          {t(
+            done.kind === 'registered'
+              ? 'deviceSync.review.registered'
+              : 'deviceSync.review.linked',
+          )}{' '}
+          <RecordLink to={`/devices/${String(done.record.id)}`}>
+            {[done.record.deviceNo, done.record.name]
+              .filter(Boolean)
+              .map(String)
+              .join(' / ')}
+          </RecordLink>
+          {done.differs ? (
+            <span className='text-warning-foreground'>
+              {' '}
+              {t('deviceSync.review.linkedDiffers')}
+            </span>
+          ) : null}
+        </p>
       ) : null}
-    </p>
-  ) : null;
+    </>
+  );
   const conflicts =
     linking && picked.data && target
       ? linkConflicts(
@@ -1488,6 +1739,80 @@ function RecordsView({
           pickedRecords.data?.data ?? [],
         )
       : [];
+  const suggestedFor = (row: UnregisteredDevice) =>
+    view === 'unregistered'
+      ? advice.get(adviceKey(row.id, 'unregistered'))
+      : undefined;
+  // 补登记 leads when it can be done, 关联 otherwise; the rest under "···"
+  // (2026-10-21). Each as the reader may carry it out.
+  const actionsFor = (
+    row: UnregisteredDevice,
+  ): readonly (RowAction | false)[] => {
+    if (view === 'ignored')
+      return [
+        // The rule brings a personal device back, not a row.
+        Boolean(permissions.create) &&
+          !row.ignoredByRule && {
+            label: t('deviceSync.review.restore'),
+            disabled: action.isPending,
+            onSelect: () =>
+              action.mutate({ kind: 'restore', managedId: row.id }),
+          },
+      ];
+    // What MDM 跟进 suggested picks the button, and fills in the device or
+    // the reason it gave.
+    const suggested = suggestedFor(row);
+    // Registered already, its link still to be made: that device is offered
+    // to link, and another is not made.
+    const made = unlinked.find((entry) => entry.row.id === row.id)?.record;
+    // A serial already on the register would be refused as a duplicate: that
+    // record is linked, not registered (2026-10-16).
+    const register = Boolean(
+      permissions.create &&
+      permissions.update &&
+      !made &&
+      row.matchState === 'unlinked' &&
+      row.candidates.length === 0,
+    ) && {
+      label: t('deviceSync.review.register'),
+      onSelect: () => {
+        setDone(undefined);
+        setRegistering(row);
+      },
+    };
+    const link = Boolean(permissions.update) && {
+      label: t('deviceSync.review.link'),
+      onSelect: () => {
+        setTarget(
+          (made ? String(made.id) : null) ??
+            (suggested?.action === 'link' ? suggested.target : null) ??
+            row.candidates[0]?.id ??
+            null,
+        );
+        action.reset();
+        setLinking(row);
+      },
+    };
+    const ignore = Boolean(permissions.create) && {
+      label: t('deviceSync.review.ignore'),
+      onSelect: () => {
+        setReason(
+          suggested?.action === 'ignore' ? (suggested.reason ?? '') : '',
+        );
+        action.reset();
+        setIgnoring(row);
+      },
+    };
+    return suggested?.action === 'ignore'
+      ? [ignore, register, link]
+      : suggested?.action === 'link'
+        ? [link, register, ignore]
+        : [register, link, ignore];
+  };
+  // Whoever may do nothing here has no column of nothing (2026-12-24).
+  const acts = Boolean(
+    permissions.create || (view !== 'ignored' && permissions.update),
+  );
   if (rows.length === 0)
     return (
       <>
@@ -1518,9 +1843,11 @@ function RecordsView({
               ) : (
                 <TableHead>{t('deviceSync.fields.lastSync')}</TableHead>
               )}
-              <TableHead className='text-right'>
-                {t('common.actions')}
-              </TableHead>
+              {acts ? (
+                <TableHead className='text-right'>
+                  {t('common.actions')}
+                </TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1612,94 +1939,17 @@ function RecordsView({
                     {formatDate(row.lastSyncAt, true)}
                   </TableCell>
                 )}
-                <TableCell>
-                  <span className='flex justify-end gap-1'>
-                    {/* The rule brings a personal device back, not a row. */}
-                    {view === 'ignored' && row.ignoredByRule ? null : view ===
-                      'ignored' ? (
-                      <Button
-                        variant='outline'
-                        disabled={action.isPending}
-                        onClick={() =>
-                          action.mutate({ kind: 'restore', managedId: row.id })
-                        }
-                      >
-                        {t('deviceSync.review.restore')}
-                      </Button>
-                    ) : (
-                      // 补登记 leads when it can be done, 关联 otherwise;
-                      // the rest under "···" (2026-10-21).
-                      (() => {
-                        const register: RowAction = {
-                          label: t('deviceSync.review.register'),
-                          onSelect: () => {
-                            setDone(undefined);
-                            setRegistering(row);
-                          },
-                        };
-                        // What MDM 跟进 suggested picks the button, and
-                        // fills in the device or the reason it gave.
-                        const suggested =
-                          view === 'unregistered'
-                            ? advice.get(adviceKey(row.id, 'unregistered'))
-                            : undefined;
-                        const link: RowAction = {
-                          label: t('deviceSync.review.link'),
-                          onSelect: () => {
-                            setTarget(
-                              (suggested?.action === 'link'
-                                ? suggested.target
-                                : null) ??
-                                row.candidates[0]?.id ??
-                                null,
-                            );
-                            setLinking(row);
-                          },
-                        };
-                        const ignore: RowAction = {
-                          label: t('deviceSync.review.ignore'),
-                          onSelect: () => {
-                            setReason(
-                              suggested?.action === 'ignore'
-                                ? (suggested.reason ?? '')
-                                : '',
-                            );
-                            setIgnoring(row);
-                          },
-                        };
-                        // A serial already on the register would be refused
-                        // as a duplicate: that record is linked, not
-                        // registered (2026-10-16).
-                        const registrable =
-                          row.matchState === 'unlinked' &&
-                          row.candidates.length === 0;
-                        if (suggested?.action === 'ignore')
-                          return (
-                            <RowActions
-                              advice={suggested}
-                              main={ignore}
-                              more={registrable ? [register, link] : [link]}
-                            />
-                          );
-                        if (suggested?.action === 'link' || !registrable)
-                          return (
-                            <RowActions
-                              advice={suggested}
-                              main={link}
-                              more={registrable ? [register, ignore] : [ignore]}
-                            />
-                          );
-                        return (
-                          <RowActions
-                            advice={suggested}
-                            main={register}
-                            more={[link, ignore]}
-                          />
-                        );
-                      })()
-                    )}
-                  </span>
-                </TableCell>
+                {acts ? (
+                  <TableCell>
+                    <RowActions
+                      advice={suggestedFor(row)}
+                      error={rowFailure(action, row.id, {
+                        open: Boolean(linking ?? ignoring),
+                      })}
+                      actions={actionsFor(row)}
+                    />
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>
@@ -1730,6 +1980,9 @@ function RecordsView({
             {
               onSuccess: () => {
                 setLinking(undefined);
+                onUnlinked?.((current) =>
+                  current.filter((entry) => entry.row.id !== linking.id),
+                );
                 if (record) setDone({ kind: 'linked', record, differs });
               },
             },

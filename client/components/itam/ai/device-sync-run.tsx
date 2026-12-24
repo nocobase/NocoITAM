@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactElement,
 } from 'react';
@@ -44,6 +45,7 @@ import { PLANS_PATH, type Plan } from '@/lib/itam/plans';
 
 import { AiShortcut } from './ai-shortcut.js';
 import { PlanCard, PlanDecision } from './plan-card.js';
+import { failureText } from '@/components/itam/query-state';
 import { TEXT_BUTTON } from '@/lib/itam/text-button';
 
 /**
@@ -258,8 +260,13 @@ function FollowUpReviewCard({
   const waiting = run.status === 'pending';
   const settles =
     allItemsHandled && (!run.result?.planId || pendingPlan !== null);
+  // By the run's id, not its object (2026-12-24): the inbox reads it again
+  // while anything works, and each read sent the refused close once more.
+  const settledRun = useRef<string>(undefined);
   useEffect(() => {
-    if (settles && waiting) settleOnce(run);
+    if (!settles || !waiting || settledRun.current === run.id) return;
+    settledRun.current = run.id;
+    settleOnce(run);
   }, [settles, waiting, settleOnce, run]);
   const closing = settles && !settle.isError;
   if (run.status === 'running' || run.status === 'failed')
@@ -429,11 +436,35 @@ function FollowUpReviewCard({
           </section>
         ) : null}
       </CollapsibleContent>
-      {(dismiss.error ?? resume.error ?? settle.error) ? (
-        <p className='px-4 pb-3 text-sm text-destructive'>
-          {(dismiss.error ?? resume.error ?? settle.error)?.message}
-        </p>
+      {waiting && settle.error ? (
+        <div className='flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-3 text-sm'>
+          <p role='alert' className='text-destructive'>
+            {failureText(settle.error)}
+          </p>
+          {/* Tried by itself once; again only when asked. */}
+          {settles ? (
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => settle.mutate(run)}
+            >
+              <RefreshCw data-icon='inline-start' />
+              {t('listFeedback.retry')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
+      {[dismiss.error, resume.error, ask.error].map((error, at) =>
+        failureText(error) ? (
+          <p
+            key={['dismiss', 'resume', 'ask'][at]}
+            role='alert'
+            className='px-4 pb-3 text-sm text-destructive'
+          >
+            {failureText(error)}
+          </p>
+        ) : null,
+      )}
     </Collapsible>
   );
 }

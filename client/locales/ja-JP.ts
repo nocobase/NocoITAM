@@ -2232,6 +2232,9 @@ const jaJP: AppResource = {
       serialFromPlatform:
         'MDM から取得。保存後、このシリアル番号で自動的に紐付けられます',
       registered: '台帳に登録し、シリアル番号で MDM に紐付けました：',
+      registeredNotLinked:
+        '{{device}} は台帳に登録されましたが、MDM レコード {{record}} に紐付けできませんでした。',
+      retryLink: '紐付けを再試行',
       registerNotes: {
         source: '{{source}} から登録',
         user: '主ユーザー {{user}}',
@@ -3135,6 +3138,7 @@ const jaJP: AppResource = {
     ageUnknown: '不明',
     title: 'レポート',
     exportCsv: 'CSV をエクスポート',
+    exportFailed: 'CSV をエクスポートできませんでした：{{reason}}',
     from: '開始',
     to: '終了',
     noRows: 'データはありません',

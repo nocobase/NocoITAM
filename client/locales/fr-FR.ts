@@ -2260,6 +2260,9 @@ const frFR: AppResource = {
       serialFromPlatform:
         'Issu du MDM ; l’appareil est relié par ce numéro de série une fois enregistré',
       registered: 'Enregistré et relié au MDM par son numéro de série :',
+      registeredNotLinked:
+        '{{device}} figure au registre, mais n’a pas pu être relié à son enregistrement MDM {{record}}.',
+      retryLink: 'Réessayer de relier',
       registerNotes: {
         source: 'Enregistré depuis {{source}}',
         user: 'utilisateur principal {{user}}',
@@ -3187,6 +3190,7 @@ const frFR: AppResource = {
     ageUnknown: 'Inconnu',
     title: 'Rapports',
     exportCsv: 'Exporter en CSV',
+    exportFailed: 'Impossible d’exporter le fichier CSV : {{reason}}',
     from: 'Du',
     to: 'Au',
     noRows: 'Aucune ligne',

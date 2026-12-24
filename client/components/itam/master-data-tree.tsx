@@ -19,6 +19,7 @@ import { useCollectionPermissions } from '@/lib/itam/permissions';
 import { groupedMove } from '@/lib/itam/tree-move';
 
 import { EmptyState } from './empty-state.js';
+import { QueryState } from './query-state.js';
 import { TreeView } from './tree-view.js';
 
 /** The five asset types, in the order the application lists them. */
@@ -291,54 +292,56 @@ export function MasterDataTree({
   // so every tree falls in exactly one group, and a node can only be
   // dragged within its own (the service refuses another type's parent).
   const grouped = isCategories && compact;
-  if (list.data && list.data.total === 0)
+  if (!list.error && list.data?.total === 0)
     return <EmptyState title={t(`${collection.i18n}.empty`)} />;
-  if (list.data && filtering && visibleRows.length === 0)
+  if (!list.error && list.data && filtering && visibleRows.length === 0)
     return <EmptyState title={t('common.noResults')} />;
   return (
-    <div className='space-y-2'>
-      {grouped ? (
-        <div className='space-y-3 rounded-lg border border-border bg-card p-2'>
-          {APPLIES_TO.map((kind) => {
-            const kindNodes = nodes.filter(
-              (node) => text(byId.get(node.id)?.appliesTo) === kind,
-            );
-            if (filtering && kindNodes.length === 0) return null;
-            return (
-              <section key={kind} className='space-y-1'>
-                <h3 className='px-1 pt-1'>
-                  <AssetTypeBadge value={kind} />
-                </h3>
-                {kindNodes.length > 0 ? (
-                  tree(kindNodes, kind)
-                ) : (
-                  <p className='px-2 py-1 text-xs text-muted-foreground'>
-                    {t('categories.noneOfKind')}
-                  </p>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      ) : (
-        tree(nodes)
-      )}
-      {move.error ? (
-        <p className='text-sm text-destructive'>
-          {apiErrorBody(move.error)?.message ?? errorMessage(move.error)}
-        </p>
-      ) : null}
-      {permissions.update ? (
-        <p className='text-xs text-muted-foreground'>{t('tree.dragHint')}</p>
-      ) : null}
-      {list.data && list.data.total > allRows.length ? (
-        <p className='text-xs text-muted-foreground'>
-          {t('tree.truncated', {
-            shown: allRows.length,
-            total: list.data.total,
-          })}
-        </p>
-      ) : null}
-    </div>
+    <QueryState query={list}>
+      <div className='space-y-2'>
+        {grouped ? (
+          <div className='space-y-3 rounded-lg border border-border bg-card p-2'>
+            {APPLIES_TO.map((kind) => {
+              const kindNodes = nodes.filter(
+                (node) => text(byId.get(node.id)?.appliesTo) === kind,
+              );
+              if (filtering && kindNodes.length === 0) return null;
+              return (
+                <section key={kind} className='space-y-1'>
+                  <h3 className='px-1 pt-1'>
+                    <AssetTypeBadge value={kind} />
+                  </h3>
+                  {kindNodes.length > 0 ? (
+                    tree(kindNodes, kind)
+                  ) : (
+                    <p className='px-2 py-1 text-xs text-muted-foreground'>
+                      {t('categories.noneOfKind')}
+                    </p>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          tree(nodes)
+        )}
+        {move.error ? (
+          <p className='text-sm text-destructive'>
+            {apiErrorBody(move.error)?.message ?? errorMessage(move.error)}
+          </p>
+        ) : null}
+        {permissions.update ? (
+          <p className='text-xs text-muted-foreground'>{t('tree.dragHint')}</p>
+        ) : null}
+        {list.data && list.data.total > allRows.length ? (
+          <p className='text-xs text-muted-foreground'>
+            {t('tree.truncated', {
+              shown: allRows.length,
+              total: list.data.total,
+            })}
+          </p>
+        ) : null}
+      </div>
+    </QueryState>
   );
 }

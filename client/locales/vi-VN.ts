@@ -2233,6 +2233,9 @@ const viVN: AppResource = {
       serialFromPlatform:
         'Lấy từ MDM; sau khi lưu, thiết bị được liên kết theo số sê-ri này',
       registered: 'Đã đăng ký và liên kết với MDM theo số sê-ri:',
+      registeredNotLinked:
+        '{{device}} đã được đăng ký nhưng không thể liên kết với bản ghi MDM {{record}}.',
+      retryLink: 'Thử liên kết lại',
       registerNotes: {
         source: 'Đăng ký từ {{source}}',
         user: 'người dùng chính {{user}}',
@@ -3128,6 +3131,7 @@ const viVN: AppResource = {
     ageUnknown: 'Không rõ',
     title: 'Báo cáo',
     exportCsv: 'Xuất CSV',
+    exportFailed: 'Không thể xuất CSV: {{reason}}',
     from: 'Từ',
     to: 'Đến',
     noRows: 'Không có dòng nào',

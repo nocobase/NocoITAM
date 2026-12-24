@@ -2157,6 +2157,9 @@ const zhCN: AppResource = {
       register: '补登记',
       serialFromPlatform: '来自 MDM，保存后按序列号自动关联',
       registered: '已登记，并按序列号关联了 MDM：',
+      registeredNotLinked:
+        '{{device}} 已登记到台账，但未能与 MDM 记录 {{record}} 关联。',
+      retryLink: '重试关联',
       registerNotes: {
         source: '从 {{source}} 补登记',
         user: '主用户 {{user}}',
@@ -2979,6 +2982,7 @@ const zhCN: AppResource = {
     ageUnknown: '未知',
     title: '报表',
     exportCsv: '导出 CSV',
+    exportFailed: 'CSV 导出失败：{{reason}}',
     from: '开始',
     to: '结束',
     noRows: '暂无数据',

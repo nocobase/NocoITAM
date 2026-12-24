@@ -2394,6 +2394,9 @@ const ruRU: AppResource = {
       serialFromPlatform:
         'Из MDM; после сохранения устройство будет связано по этому серийному номеру',
       registered: 'Внесено в реестр и связано с MDM по серийному номеру:',
+      registeredNotLinked:
+        '{{device}} внесено в реестр, но связать его с записью MDM {{record}} не удалось.',
+      retryLink: 'Повторить связывание',
       registerNotes: {
         source: 'Внесено из {{source}}',
         user: 'основной пользователь {{user}}',
@@ -3326,6 +3329,7 @@ const ruRU: AppResource = {
     ageUnknown: 'Неизвестно',
     title: 'Отчёты',
     exportCsv: 'Экспорт в CSV',
+    exportFailed: 'Не удалось экспортировать CSV: {{reason}}',
     from: 'С',
     to: 'По',
     noRows: 'Нет строк',

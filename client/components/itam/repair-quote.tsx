@@ -371,7 +371,8 @@ export function QuoteAdvice({
   readonly repair: ItamRecord;
   /** The person may finish this repair: its 负责人 or a supervisor. */
   readonly canDecide: boolean;
-  readonly onReplace: () => void;
+  /** Left out for whoever may not write the disposal it leads to. */
+  readonly onReplace?: () => void;
 }): ReactElement {
   const { t } = useTranslation();
   const api = useApi();
@@ -467,14 +468,16 @@ export function QuoteAdvice({
           >
             {t('repairs.quote.keepRepairing')}
           </Button>
-          <Button
-            variant='outline'
-            size='sm'
-            disabled={decide.isPending}
-            onClick={onReplace}
-          >
-            {t('repairs.quote.replace')}
-          </Button>
+          {onReplace ? (
+            <Button
+              variant='outline'
+              size='sm'
+              disabled={decide.isPending}
+              onClick={onReplace}
+            >
+              {t('repairs.quote.replace')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>

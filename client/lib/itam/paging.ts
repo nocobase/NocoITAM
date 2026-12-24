@@ -27,17 +27,28 @@ export function usePagedRows<T>(
 
 /**
  * Page state for a server-paged list: the page to ask for, and the control's
- * props once the response says how many rows there are.
+ * props once the response says how many rows there are. `of` names what is
+ * listed — the record, the view, the filters: another starts at the first
+ * page again, before anything is asked of it (2026-12-24). Kept, the page
+ * could lie past the end of the new list, which then read as empty.
  */
-export function useServerPage(pageSize = 20): {
+export function useServerPage(
+  of = '',
+  pageSize = 20,
+): {
   page: number;
   pageSize: number;
+  setPage: (page: number) => void;
   pagination: (total: number | undefined) => PaginationProps | undefined;
 } {
-  const [page, setPage] = useState(1);
+  const [state, setState] = useState({ of, page: 1 });
+  if (state.of !== of) setState({ of, page: 1 });
+  const page = state.of === of ? state.page : 1;
+  const setPage = (next: number) => setState({ of, page: next });
   return {
     page,
     pageSize,
+    setPage,
     pagination: (total) =>
       (total ?? 0) > pageSize
         ? { page, pageSize, total: total ?? 0, onPageChange: setPage }

@@ -2253,6 +2253,9 @@ const idID: AppResource = {
       serialFromPlatform:
         'Dari MDM; perangkat ditautkan berdasarkan nomor seri ini setelah disimpan',
       registered: 'Didaftarkan dan ditautkan ke MDM berdasarkan nomor serinya:',
+      registeredNotLinked:
+        '{{device}} sudah didaftarkan, tetapi tidak dapat ditautkan ke catatan MDM {{record}}.',
+      retryLink: 'Coba tautkan lagi',
       registerNotes: {
         source: 'Didaftarkan dari {{source}}',
         user: 'pengguna utama {{user}}',
@@ -3160,6 +3163,7 @@ const idID: AppResource = {
     ageUnknown: 'Tidak diketahui',
     title: 'Laporan',
     exportCsv: 'Ekspor CSV',
+    exportFailed: 'CSV tidak dapat diekspor: {{reason}}',
     from: 'Dari',
     to: 'Sampai',
     noRows: 'Tidak ada baris',

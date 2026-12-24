@@ -1,6 +1,7 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { useState, type ReactElement } from 'react';
 
+import { QueryState } from '@/components/itam/query-state';
 import { Button } from '@/components/ui/button';
 import {
   Combobox,
@@ -74,7 +75,7 @@ export function WorkSetupForm({
   const setup = query.data;
   if (!setup)
     return query.error ? (
-      <p className='text-sm text-destructive'>{query.error.message}</p>
+      <QueryState query={query} />
     ) : (
       <Skeleton className='h-64 w-full rounded-lg' />
     );

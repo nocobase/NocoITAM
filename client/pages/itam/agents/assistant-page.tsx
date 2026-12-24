@@ -2,6 +2,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useState, type ReactElement } from 'react';
 
 import { Page, PageHeader } from '@/components/itam/page-header';
+import { QueryState } from '@/components/itam/query-state';
 import { DiscardScope } from '#components/discard-guard';
 import { FeedbackForm } from '#components/feedback-form';
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,17 @@ export function AssistantPage(): ReactElement {
   const models = useAssistantModels(manages);
   const settings = useItamSettings();
   const [error, setError] = useState<Error | null>(null);
+  const ready = settings.data && (models.data || !manages);
+  // The form is filled from both; either failing is said, and asked again.
+  const read = {
+    data: ready ? true : undefined,
+    error: settings.error ?? models.error,
+    isFetching: settings.isFetching || models.isFetching,
+    refetch: () => {
+      if (settings.error) void settings.refetch();
+      if (models.error) void models.refetch();
+    },
+  };
   return (
     <Page>
       <PageHeader
@@ -75,17 +87,17 @@ export function AssistantPage(): ReactElement {
         <p className='text-sm text-destructive'>{error.message}</p>
       ) : null}
       {admin ? (
-        models.error ? (
-          <p className='text-sm text-destructive'>{models.error.message}</p>
-        ) : settings.data && (models.data || !manages) ? (
-          <AssistantSettings
-            ai={settings.data.ai}
-            models={models.data}
-            saveModels={models.save}
-          />
-        ) : (
-          <Skeleton className='h-64 w-full rounded-xl' />
-        )
+        <QueryState query={read}>
+          {settings.data && ready ? (
+            <AssistantSettings
+              ai={settings.data.ai}
+              models={models.data}
+              saveModels={models.save}
+            />
+          ) : (
+            <Skeleton className='h-64 w-full rounded-xl' />
+          )}
+        </QueryState>
       ) : null}
     </Page>
   );

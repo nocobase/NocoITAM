@@ -5,6 +5,8 @@ import { Fragment, type ReactElement, type ReactNode } from 'react';
 
 import { ListFeedback, ListFeedbackActions } from '#components/list-feedback';
 
+import { ListFailure } from './query-state.js';
+
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -114,15 +116,12 @@ export function DataTable<T extends { readonly id: string }>({
     return <>{empty ?? <EmptyState title={t('common.empty')} />}</>;
   if (state !== 'ready' && state !== 'loading' && state !== 'refresh-failed')
     return (
-      <div className='flex flex-col items-center rounded-lg border border-dashed border-border pb-4'>
-        <ListFeedback state={state} />
-        <ListFeedbackActions
-          state={state}
-          onClear={onClearFilters}
-          onRetry={onRetry}
-          busy={loading}
-        />
-      </div>
+      <ListFailure
+        state={state}
+        onClear={onClearFilters}
+        onRetry={onRetry}
+        busy={loading}
+      />
     );
 
   const table = (

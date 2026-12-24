@@ -62,7 +62,10 @@ import {
   type OnboardingPlanLine,
   type PlanThing,
 } from '@/lib/itam/onboarding';
-import { useCurrentUserId } from '@/lib/itam/permissions';
+import {
+  useCollectionPermissions,
+  useCurrentUserId,
+} from '@/lib/itam/permissions';
 import { STOCK_PATH, STOCK_ROUTES, type StockKind } from '@/lib/itam/stock';
 
 import { ItemOwners } from './item-owners.js';
@@ -192,6 +195,26 @@ export function OnboardingPlanCard({
       quantity: line.required,
     })),
   );
+  // Each button under the grant its own operation asks for (2026-12-24): the
+  // plan shows to whoever may read the person, who may hold none of them.
+  const started = !data?.hireDate || data.hireDate <= todayIso();
+  const devicePermissions = useCollectionPermissions('devices', [
+    'read',
+    'assign',
+    'reserve',
+  ]);
+  const stockPermissions = useCollectionPermissions('stockItems', ['issue']);
+  const seatPermissions = useCollectionPermissions('entitlements', [
+    'assignSeat',
+  ]);
+  const peoplePermissions = useCollectionPermissions('people', ['update']);
+  const mayRun: Readonly<Record<PlanThing['type'], boolean>> = {
+    device: Boolean(
+      started ? devicePermissions.assign : devicePermissions.reserve,
+    ),
+    stock: Boolean(stockPermissions.issue),
+    seat: Boolean(seatPermissions.assignSeat),
+  };
   // What the register notes of each proposed device (2026-12-22): a dead
   // pixel is to be seen before it is reserved, whoever proposed it. Read as
   // the reader's own list of devices, so it shows only to who may read them.
@@ -202,7 +225,9 @@ export function OnboardingPlanCard({
   const devices = useItamList(
     DEVICES_PATH,
     { ids: proposedDevices, pageSize: 100 },
-    { enabled: proposedDevices.length > 0 },
+    {
+      enabled: proposedDevices.length > 0 && Boolean(devicePermissions.read),
+    },
   );
   const notesOf = (thing: PlanThing): string =>
     thing.type === 'device'
@@ -226,7 +251,6 @@ export function OnboardingPlanCard({
     data.hireDate < addDays(todayIso(), -30)
   )
     return null;
-  const started = !data.hireDate || data.hireDate <= todayIso();
 
   /** Marks an item 不需要 for this person, or takes the mark back. */
   const waive = async (
@@ -338,7 +362,8 @@ export function OnboardingPlanCard({
     if (failed.length > 0) setError(failed.join('\n'));
     if (done > 0) await announce(title(done), []);
   };
-  const runnable = (thing: PlanThing) => waitingFor(thing) === undefined;
+  const runnable = (thing: PlanThing) =>
+    mayRun[thing.type] && waitingFor(thing) === undefined;
   const proposals = data.lines
     .flatMap((line) => line.proposals)
     .map(effective)
@@ -462,6 +487,8 @@ export function OnboardingPlanCard({
                   })}
                   busy={busy}
                   started={started}
+                  mayRun={mayRun}
+                  mayWaive={Boolean(peoplePermissions.update)}
                   effective={effective}
                   notesOf={notesOf}
                   onChoose={(original, replacement) =>
@@ -502,6 +529,8 @@ function PlanLine({
   detail,
   busy,
   started,
+  mayRun,
+  mayWaive,
   effective,
   notesOf,
   onChoose,
@@ -514,6 +543,10 @@ function PlanLine({
   readonly detail: readonly ItemOwner[];
   readonly busy: boolean;
   readonly started: boolean;
+  /** What of each kind the reader may hand over. */
+  readonly mayRun: Readonly<Record<PlanThing['type'], boolean>>;
+  /** Whether they may mark an item 不需要, or take the mark back. */
+  readonly mayWaive: boolean;
   /** The proposal as it stands: the one chosen instead, if any. */
   readonly effective: (thing: PlanThing) => PlanThing;
   /** What the register notes of a proposed device, or ''. */
@@ -609,14 +642,16 @@ function PlanLine({
           <span className='shrink-0 tabular-nums'>×{line.required}</span>
         </span>
         <Badge variant='secondary'>{t('onboarding.waived')}</Badge>
-        <Button
-          variant='ghost'
-          className={`-mx-2.5 ${TEXT_BUTTON}`}
-          disabled={busy}
-          onClick={() => onWaive(false)}
-        >
-          {t('onboarding.restore')}
-        </Button>
+        {mayWaive ? (
+          <Button
+            variant='ghost'
+            className={`-mx-2.5 ${TEXT_BUTTON}`}
+            disabled={busy}
+            onClick={() => onWaive(false)}
+          >
+            {t('onboarding.restore')}
+          </Button>
+        ) : null}
       </li>
     );
   return (
@@ -656,14 +691,16 @@ function PlanLine({
               {line.fewer > 0 ? (
                 <span className='inline-flex shrink-0 items-center gap-3 text-muted-foreground'>
                   {t('onboarding.fewer', { count: line.fewer })}
-                  <Button
-                    variant='ghost'
-                    className={`-mx-2.5 ${TEXT_BUTTON}`}
-                    disabled={busy}
-                    onClick={() => onWaiveSome(0)}
-                  >
-                    {t('onboarding.restore')}
-                  </Button>
+                  {mayWaive ? (
+                    <Button
+                      variant='ghost'
+                      className={`-mx-2.5 ${TEXT_BUTTON}`}
+                      disabled={busy}
+                      onClick={() => onWaiveSome(0)}
+                    >
+                      {t('onboarding.restore')}
+                    </Button>
+                  ) : null}
                 </span>
               ) : null}
             </span>
@@ -711,6 +748,14 @@ function PlanLine({
             ))}
             {line.proposals.map((original, index) => {
               const thing = effective(original);
+              // Another device to hand over, or to put the seat on.
+              const mayChange =
+                mayRun[thing.type] &&
+                (thing.type === 'device' ||
+                  (thing.type === 'seat' &&
+                    (original.holderChoices ?? []).some(
+                      (choice) => choice.id !== thing.holder?.id,
+                    )));
               if (changing === proposalKey(original))
                 return (
                   // 更换: any device of this model (or category) that is in
@@ -758,6 +803,7 @@ function PlanLine({
                     (2026-10-28); with another device of theirs to choose,
                     the name itself opens the choice. */}
                   {thing.holder &&
+                  mayRun.seat &&
                   (original.holderChoices ?? []).some(
                     (choice) => choice.id !== thing.holder?.id,
                   ) ? (
@@ -804,71 +850,74 @@ function PlanLine({
                   {/* Words like 更换 and 不需要 beside it (2026-10-22), the
                     action in the brand colour so it still leads; the
                     padding taken back like theirs. */}
-                  <WhyDisabled reason={translated(waitingFor(thing))}>
-                    <Button
-                      variant='ghost'
-                      className={`-mx-2.5 text-primary hover:text-primary ${TEXT_BUTTON}`}
-                      disabled={busy || waitingFor(thing) !== undefined}
-                      onClick={() => onRun(thing)}
-                    >
-                      {thing.type === 'device'
-                        ? t(
-                            started
-                              ? 'onboarding.assign'
-                              : 'onboarding.reserve',
-                          )
-                        : thing.type === 'stock'
-                          ? // ×N only when more than one.
-                            (thing.quantity ?? 1) > 1
-                            ? t('onboarding.issueMany', {
-                                count: thing.quantity,
-                              })
-                            : t('onboarding.issue')
-                          : t('onboarding.seat')}
-                    </Button>
-                  </WhyDisabled>
+                  {mayRun[thing.type] ? (
+                    <WhyDisabled reason={translated(waitingFor(thing))}>
+                      <Button
+                        variant='ghost'
+                        className={`-mx-2.5 text-primary hover:text-primary ${TEXT_BUTTON}`}
+                        disabled={busy || waitingFor(thing) !== undefined}
+                        onClick={() => onRun(thing)}
+                      >
+                        {thing.type === 'device'
+                          ? t(
+                              started
+                                ? 'onboarding.assign'
+                                : 'onboarding.reserve',
+                            )
+                          : thing.type === 'stock'
+                            ? // ×N only when more than one.
+                              (thing.quantity ?? 1) > 1
+                              ? t('onboarding.issueMany', {
+                                  count: thing.quantity,
+                                })
+                              : t('onboarding.issue')
+                            : t('onboarding.seat')}
+                      </Button>
+                    </WhyDisabled>
+                  ) : null}
                   {/* 更换 and 不需要 in a menu (2026-10-28): the action
                       that carries the item out stays in sight, the rest
                       keep the row short. */}
-                  <MoreMenu disabled={busy}>
-                    {thing.type === 'device' ? (
-                      <DropdownMenuItem
-                        onClick={() => setChanging(proposalKey(original))}
-                      >
-                        {t('onboarding.change')}
-                      </DropdownMenuItem>
-                    ) : null}
-                    {/* 更换 for a per-device seat: another device of
-                        theirs, when there is one to choose. */}
-                    {thing.type === 'seat' &&
-                    (original.holderChoices ?? []).some(
-                      (choice) => choice.id !== thing.holder?.id,
-                    ) ? (
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>
+                  {mayWaive || mayChange ? (
+                    <MoreMenu disabled={busy}>
+                      {thing.type === 'device' && mayChange ? (
+                        <DropdownMenuItem
+                          onClick={() => setChanging(proposalKey(original))}
+                        >
                           {t('onboarding.change')}
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className='w-auto min-w-40'>
-                          {(original.holderChoices ?? []).map((choice) => (
-                            <DropdownMenuItem
-                              key={choice.id}
-                              disabled={choice.id === thing.holder?.id}
-                              onClick={() => chooseHolder(original, choice)}
-                            >
-                              {choice.label}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                    ) : null}
-                    <DropdownMenuItem
-                      onClick={() =>
-                        several ? waiveOne(index) : onWaive(true)
-                      }
-                    >
-                      {t('onboarding.waive')}
-                    </DropdownMenuItem>
-                  </MoreMenu>
+                        </DropdownMenuItem>
+                      ) : null}
+                      {/* 更换 for a per-device seat: another device of
+                        theirs, when there is one to choose. */}
+                      {thing.type === 'seat' && mayChange ? (
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger>
+                            {t('onboarding.change')}
+                          </DropdownMenuSubTrigger>
+                          <DropdownMenuSubContent className='w-auto min-w-40'>
+                            {(original.holderChoices ?? []).map((choice) => (
+                              <DropdownMenuItem
+                                key={choice.id}
+                                disabled={choice.id === thing.holder?.id}
+                                onClick={() => chooseHolder(original, choice)}
+                              >
+                                {choice.label}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                      ) : null}
+                      {mayWaive ? (
+                        <DropdownMenuItem
+                          onClick={() =>
+                            several ? waiveOne(index) : onWaive(true)
+                          }
+                        >
+                          {t('onboarding.waive')}
+                        </DropdownMenuItem>
+                      ) : null}
+                    </MoreMenu>
+                  ) : null}
                 </span>
               );
             })}
@@ -880,7 +929,9 @@ function PlanLine({
               laptop — is marked rather than left outstanding for ever. */}
           {/* Each proposal has its own 不需要 in its menu; the item's own
               shows only while nothing is proposed for it. */}
-          {line.preparedCount < line.required && line.proposals.length === 0 ? (
+          {mayWaive &&
+          line.preparedCount < line.required &&
+          line.proposals.length === 0 ? (
             <MoreMenu disabled={busy}>
               <DropdownMenuItem onClick={() => onWaive(true)}>
                 {t('onboarding.waive')}

@@ -1,5 +1,5 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
 import type { DataTableColumn } from './data-table.js';
 
@@ -7,6 +7,7 @@ import { useItamList, type ItamRecord } from '@/lib/itam/api';
 import { DEVICES_PATH } from '@/lib/itam/device-api';
 import { holderCollection } from '@/lib/itam/devices';
 import { deviceLabel, formatDate, text } from '@/lib/itam/format';
+import { useServerPage } from '@/lib/itam/paging';
 import { useOpenRecord } from '@/lib/itam/record-drawer';
 import { useReferenceNames } from '@/lib/itam/references';
 
@@ -45,10 +46,10 @@ export function DeviceListEmbed({
 }): ReactElement {
   const { t } = useTranslation();
   const openRecord = useOpenRecord();
-  const [page, setPage] = useState(1);
+  const paging = useServerPage(JSON.stringify(filter));
   const list = useItamList<ItamRecord>(DEVICES_PATH, {
-    page,
-    pageSize: 20,
+    page: paging.page,
+    pageSize: paging.pageSize,
     sort: 'deviceNo',
     filter,
   });
@@ -218,13 +219,14 @@ export function DeviceListEmbed({
       rows={list.data?.data}
       loading={list.isFetching}
       error={list.error}
+      onRetry={() => void list.refetch()}
       onRowClick={(row) => openRecord(`/devices/${row.id}`)}
       empty={<EmptyState title={t(emptyKey)} />}
       pagination={{
-        page,
-        pageSize: 20,
+        page: paging.page,
+        pageSize: paging.pageSize,
         total: list.data?.total ?? 0,
-        onPageChange: setPage,
+        onPageChange: paging.setPage,
       }}
     />
   );

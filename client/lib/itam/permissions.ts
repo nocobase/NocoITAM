@@ -1,6 +1,6 @@
 import type { ApiClient } from '@nocobase/app-client';
 import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useApi } from './api.js';
@@ -105,14 +105,25 @@ export function useCollectionPermissions(
   collection: string,
   actions: readonly string[],
 ): Readonly<Record<string, boolean>> {
+  return useCollectionPermissionsQuery(collection, actions).data ?? {};
+}
+
+/**
+ * The same check as a query, for a page that is itself the reader's to see
+ * or not: it has to tell "not held" from "not known yet" and "could not be
+ * asked" (2026-12-24).
+ */
+export function useCollectionPermissionsQuery(
+  collection: string,
+  actions: readonly string[],
+): UseQueryResult<Readonly<Record<string, boolean>>> {
   const api = useApi();
-  const query = useQuery({
+  return useQuery({
     queryKey: ['itam', 'permissions', collection, actions],
     queryFn: async () =>
       (await checkPermissions(api, collection, actions)).held,
     staleTime: 60_000,
   });
-  return query.data ?? {};
 }
 
 /**

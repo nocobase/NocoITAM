@@ -74,7 +74,7 @@ export function StockHoldingsList({
       ids: rows.map((row) => text(row.modelId)).filter(Boolean),
     },
   ]);
-  if (holdings.data && rows.length === 0)
+  if (holdings.data && !holdings.error && rows.length === 0)
     return (
       <EmptyState
         title={t(
@@ -145,9 +145,11 @@ export function StockHoldingsList({
             render: (row) => formatDate(row.updatedAt),
           },
         ]}
-        rows={paged.rows}
+        rows={holdings.data && paged.rows}
         pagination={paged.pagination}
         loading={holdings.isLoading}
+        error={holdings.error}
+        onRetry={() => void holdings.refetch()}
         onRowClick={(row) => openRecord(itemRoute(row))}
         rowActions={
           withTakeBack && permissions.issue
@@ -237,7 +239,7 @@ export function EntitlementSeatsList({
       ids: rows.map((row) => text(row.categoryId)).filter(Boolean),
     },
   ]);
-  if (seats.data && rows.length === 0)
+  if (seats.data && !seats.error && rows.length === 0)
     return <EmptyState title={t('entitlements.noneHeld')} />;
   const device = holderType === 'device';
   // A device holds perpetual seats only: name, product, category, kind and
@@ -313,9 +315,11 @@ export function EntitlementSeatsList({
             render: (row: ItamRecord) => formatDate(row.assignedAt),
           },
         ]}
-        rows={paged.rows}
+        rows={seats.data && paged.rows}
         pagination={paged.pagination}
         loading={seats.isLoading}
+        error={seats.error}
+        onRetry={() => void seats.refetch()}
         onRowClick={(row) =>
           openRecord(`/entitlements/${text(row.entitlementId)}`)
         }
