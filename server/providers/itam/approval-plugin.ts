@@ -207,7 +207,7 @@ export function pluginApprovals(
     try {
       await runningMove.run(running, operation);
     } catch (error) {
-      throw running.refusal ?? asRule(error);
+      throw running.refusal ?? asRule(error, move.action);
     }
   };
 
@@ -632,7 +632,7 @@ const changedMeanwhile = () =>
   );
 
 /** What the plugin refuses, in the shape ITAM's routes and pages know. */
-function asRule(error: unknown): unknown {
+function asRule(error: unknown, action: ApprovalMove['action']): unknown {
   if (!(error instanceof ApprovalFlowsError)) return error;
   switch (error.code) {
     case 'APPROVAL_DISABLED':
@@ -650,7 +650,9 @@ function asRule(error: unknown): unknown {
     case 'TASK_NOT_PENDING':
     case 'INVALID_DOCUMENT_STATE':
     case 'APPROVAL_BUSY':
-      return changedMeanwhile();
+      return action === 'submit'
+        ? changedMeanwhile()
+        : new BusinessRuleError('No pending approval', 'NOT_PENDING');
     default:
       return error;
   }

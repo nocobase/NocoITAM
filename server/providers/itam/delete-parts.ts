@@ -1,4 +1,4 @@
-import type { DatabaseManager } from '@nocobase/db';
+import type { DatabaseConnection } from '@nocobase/db';
 
 import type { DeleteImpact, DeleteReference } from './errors.js';
 
@@ -7,12 +7,11 @@ import type { DeleteImpact, DeleteReference } from './errors.js';
  * (an empty list matches nothing).
  */
 export async function countRows(
-  database: DatabaseManager,
+  query: DatabaseConnection['query'],
   table: string,
   where: Readonly<Record<string, string | readonly string[] | null>>,
 ): Promise<number> {
-  let builder = database
-    .query()
+  let builder = query
     .selectFrom(table)
     .select((eb) => [eb.fn.countAll().as('total')]);
   for (const [field, value] of Object.entries(where)) {

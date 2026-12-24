@@ -1,3 +1,4 @@
+import { lockRows } from './locks.js';
 import {
   visibleHoldings,
   readSet,
@@ -144,7 +145,11 @@ export interface StockService {
     context: OperationContext,
     conditions: DatabaseAuthorizationConditions,
   ): Promise<Row>;
-  deleteImpact(id: string, options?: DeleteOptions): Promise<DeleteImpact>;
+  deleteImpact(
+    id: string,
+    options?: DeleteOptions,
+    connection?: DatabaseConnection,
+  ): Promise<DeleteImpact>;
   delete(
     id: string,
     context: OperationContext,
@@ -298,6 +303,7 @@ export function createStockService(
     conditions: DatabaseAuthorizationConditions,
     connection?: DatabaseConnection,
   ): Promise<Row> => {
+    if (connection) await lockRows(connection, 'stockItems', [id]);
     const row = await (connection ? connection.query : database.query())
       .selectFrom('stockItems')
       .selectAll()
@@ -848,6 +854,7 @@ export function createStockService(
     },
 
     async stockInWithin(connection, id, input, context) {
+      await lockRows(connection, 'stockItems', [id]);
       const item = await connection.query
         .selectFrom('stockItems')
         .selectAll()
@@ -912,7 +919,8 @@ export function createStockService(
       });
     },
 
-    async deleteImpact(id, options = {}) {
+    async deleteImpact(id, options = {}, connection) {
+      const querySource = connection?.query ?? database.query();
       // Root (2026-10-30): what is held and every movement are the item's
       // own record, and go with it.
       if (options.unrestricted)
@@ -922,23 +930,25 @@ export function createStockService(
             ...reference(
               'stockHoldings',
               'stockItemId',
-              await countRows(database, 'stockHoldings', { stockItemId: id }),
+              await countRows(querySource, 'stockHoldings', {
+                stockItemId: id,
+              }),
             ),
             ...reference(
               'stockMovements',
               'stockItemId',
-              await countRows(database, 'stockMovements', { stockItemId: id }),
+              await countRows(querySource, 'stockMovements', {
+                stockItemId: id,
+              }),
             ),
           ],
         );
-      const holdings = await database
-        .query()
+      const holdings = await querySource
         .selectFrom('stockHoldings')
         .select((eb) => [eb.fn.countAll().as('total')])
         .where('stockItemId', '=', id)
         .executeTakeFirst<{ total: number | string }>();
-      const movements = await database
-        .query()
+      const movements = await querySource
         .selectFrom('stockMovements')
         .select((eb) => [eb.fn.countAll().as('total')])
         .where('stockItemId', '=', id)
@@ -974,12 +984,10 @@ export function createStockService(
     },
 
     async delete(id, context, conditions, options = {}) {
-      // The impact check runs outside the transaction: SQLite holds one
-      // connection, so a manager-level query inside would wait forever.
-      const impact = await this.deleteImpact(id, options);
-      if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
       await database.transaction(async (connection) => {
         await load(id, conditions, connection);
+        const impact = await this.deleteImpact(id, options, connection);
+        if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
         await connection.query
           .deleteFrom('stockMovements')
           .where('stockItemId', '=', id)

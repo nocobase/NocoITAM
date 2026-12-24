@@ -147,6 +147,83 @@ describe('stock and software entitlements', () => {
     await app.destroy();
   });
 
+  const singleItem = async () =>
+    (
+      await data<{ id: string }>(
+        await post('stock', {
+          kind: 'accessory',
+          name: 'Mouse',
+          modelId: fixture.accessoryModelId,
+          locationId: fixture.locationId,
+          totalQuantity: 1,
+        }),
+      )
+    ).id;
+  const issueOne = (id: string) =>
+    post(`stock/${id}/issue`, {
+      holderType: 'person',
+      holderId: fixture.personId,
+      quantity: 1,
+    });
+
+  it('allows only one concurrent issue of the last unit', async () => {
+    const id = await singleItem();
+    const responses = await Promise.all([issueOne(id), issueOne(id)]);
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 422]);
+    expect(
+      await app.db.database
+        .query()
+        .selectFrom('stockHoldings')
+        .select('quantity')
+        .where('stockItemId', '=', id)
+        .execute(),
+    ).toEqual([{ quantity: 1 }]);
+  });
+
+  it('keeps an issued item when deletion is concurrent', async () => {
+    const id = await singleItem();
+    const results = await Promise.all([
+      issueOne(id),
+      app.request(`/api/itam/stock/${id}`, { method: 'DELETE', ...manager }),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.every((r) => r.status < 500)).toBe(true);
+    const found = await app.db.database
+      .query()
+      .selectFrom('stockItems')
+      .select('id')
+      .where('id', '=', id)
+      .executeTakeFirst();
+    expect(Boolean(found)).toBe(results[0].ok);
+  });
+
+  it('assigns the last seat only once under concurrent requests', async () => {
+    const { id } = await data<{ id: string }>(
+      await post('entitlements', {
+        kind: 'perpetual',
+        softwareProductId: fixture.productId,
+        name: 'Figma',
+        licensingModel: 'perUser',
+        seatCount: 1,
+      }),
+    );
+    const assign = () =>
+      post(`entitlements/${id}/assign-seats`, {
+        seats: [{ holderId: fixture.personId }],
+      });
+    const results = await Promise.all([assign(), assign()]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.every((r) => r.status < 500)).toBe(true);
+    expect(
+      await app.db.database
+        .query()
+        .selectFrom('entitlementSeats')
+        .select('id')
+        .where('entitlementId', '=', id)
+        .execute(),
+    ).toHaveLength(1);
+  });
+
   it('bounds movement and history pages and offsets the next page by the capped size', async () => {
     const item = await data<{ id: string }>(
       await post('stock', {

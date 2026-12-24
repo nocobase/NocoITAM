@@ -271,7 +271,7 @@ test('decides a disposal in the approvals plugin and tells each person once', as
   expect(notified).not.toHaveBeenCalled();
 }, 60_000);
 
-test('tells the owner of an order approved without a comment', async ({
+test('tells the owner once for concurrent approvals without a comment', async ({
   testApp,
 }) => {
   const f = await fixture(testApp);
@@ -284,9 +284,13 @@ test('tells the owner of an order approved without a comment', async ({
       })
     ).status,
   ).toBe(200);
-  expect(
-    (await f.post('manager', `${url}/decide`, { decision: 'approved' })).status,
-  ).toBe(200);
+  const approve = () =>
+    f.post('manager', `${url}/decide`, { decision: 'approved' });
+  const results = await Promise.all([approve(), approve()]);
+  expect(results.sort((a, b) => a.status - b.status)).toMatchObject([
+    { status: 200 },
+    { status: 422, body: { rule: 'NOT_PENDING' } },
+  ]);
   expect(await f.statusOf('purchaseOrders', id)).toBe('approved');
 
   // In the inbox itself: the channel refuses a message without a body.

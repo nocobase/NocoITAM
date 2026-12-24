@@ -1,3 +1,4 @@
+import { lockRows } from './locks.js';
 import {
   visibleHoldings,
   readSet,
@@ -165,7 +166,11 @@ export interface EntitlementService {
     context: OperationContext,
     conditions: DatabaseAuthorizationConditions,
   ): Promise<Row>;
-  deleteImpact(id: string, options?: DeleteOptions): Promise<DeleteImpact>;
+  deleteImpact(
+    id: string,
+    options?: DeleteOptions,
+    connection?: DatabaseConnection,
+  ): Promise<DeleteImpact>;
   delete(
     id: string,
     context: OperationContext,
@@ -355,6 +360,7 @@ export function createEntitlementService(
     conditions: DatabaseAuthorizationConditions,
     connection?: DatabaseConnection,
   ): Promise<Row> => {
+    if (connection) await lockRows(connection, 'entitlements', [id]);
     const row = await (connection ? connection.query : database.query())
       .selectFrom('entitlements')
       .selectAll()
@@ -1031,13 +1037,13 @@ export function createEntitlementService(
       });
     },
 
-    async deleteImpact(id, options = {}) {
+    async deleteImpact(id, options = {}, connection) {
+      const querySource = connection?.query ?? database.query();
       const count = async (table: string, extra: ExtraWhere) =>
         Number(
           (
             await extra(
-              database
-                .query()
+              querySource
                 .selectFrom(table)
                 .select((eb) => [eb.fn.countAll().as('total')]),
             ).executeTakeFirst<{ total: number | string }>()
@@ -1099,12 +1105,10 @@ export function createEntitlementService(
     },
 
     async delete(id, context, conditions, options = {}) {
-      // The impact check runs outside the transaction: SQLite holds one
-      // connection, so a manager-level query inside would wait forever.
-      const impact = await this.deleteImpact(id, options);
-      if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
       await database.transaction(async (connection) => {
         await load(id, conditions, connection);
+        const impact = await this.deleteImpact(id, options, connection);
+        if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
         await connection.query
           .deleteFrom('entitlementSeats')
           .where('entitlementId', '=', id)

@@ -1,9 +1,11 @@
 // @vitest-environment node
+import { approvalServiceToken } from '../../server/providers/itam/approvals.js';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   maintenanceServiceToken,
+  numberingServiceToken,
   procurementServiceToken,
 } from '../../server/providers/index.js';
 import { purchaseHistory } from '../../server/providers/itam/purchase-history.js';
@@ -119,6 +121,137 @@ describe('procurement', () => {
 
   afterEach(async () => {
     await app.destroy();
+  });
+
+  it('allocates distinct numbers on concurrent first use', async () => {
+    const numbers = app.container.resolve(numberingServiceToken);
+    const values = await Promise.all(
+      Array.from({ length: 6 }, () => numbers.next('purchaseOrder')),
+    );
+    expect(new Set(values).size).toBe(6);
+  });
+
+  const pendingOrder = async () => {
+    const { id } = await data<{ id: string }>(
+      await post('purchase-orders', {
+        reason: 'newHire',
+        vendorId: fixture.vendorId,
+        departmentId: fixture.departmentId,
+      }),
+    );
+    const path = `purchase-orders/${id}`;
+    const line = {
+      itemType: 'accessory',
+      modelId: fixture.accessoryModelId,
+      quantity: 4,
+      unitPrice: 10,
+    };
+    const replace = (lines: unknown[]) =>
+      app.request(`/api/itam/${path}/lines`, {
+        ...json({ lines }),
+        method: 'PUT',
+        ...manager,
+      });
+    expect((await replace([line, { ...line, quantity: 1 }])).status).toBe(200);
+    expect((await post(path + '/submit', { approverId: 'ann' })).status).toBe(
+      200,
+    );
+    return { id, path, line, replace };
+  };
+
+  it('commits a concurrent approval decision only once', async () => {
+    const { id } = await pendingOrder();
+    const approvals = app.container.resolve(approvalServiceToken);
+    const [pending] = await approvals.forSubject('purchaseOrder', id);
+    const decide = () =>
+      app.db.database.transaction((tx) =>
+        approvals.decide(
+          String(pending!.id),
+          'approved',
+          undefined,
+          { actorId: 'ann' },
+          tx,
+        ),
+      );
+    const results = await Promise.allSettled([decide(), decide()]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((r) => r.status === 'rejected')).toMatchObject({
+      reason: { rule: 'NOT_PENDING' },
+    });
+  });
+
+  const ordered = async () => {
+    const order = await pendingOrder();
+    const { path } = order;
+    expect(
+      (
+        await post(
+          path + '/decide',
+          { decision: 'approved', comment: 'ok' },
+          approver,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await post(path + '/order', {
+          orderedAt: '2026-09-13',
+          expectedAt: '2026-09-20',
+        })
+      ).status,
+    ).toBe(200);
+    const lines = async () =>
+      data<{ id: string; quantity: number; receivedQuantity: number }[]>(
+        await app.request('/api/itam/' + path + '/lines', manager),
+      );
+    const [first, last] = await lines();
+    const receipt = (lineId: string, quantity: number) => ({
+      lineId,
+      quantity,
+      locationId: fixture.locationId,
+    });
+    const receive = (quantity: number) =>
+      post(path + '/receive', receipt(first!.id, quantity));
+    expect((await receive(1)).status).toBe(200);
+    return {
+      ...order,
+      lines,
+      first: first!,
+      last: last!,
+      receive,
+      batch: (id: string, qty: number) =>
+        post(path + '/receive-batch', { receipts: [receipt(id, qty)] }),
+    };
+  };
+
+  it('rejects concurrent over-receipt by hand and by batch', async () => {
+    const { first, lines, receive, batch } = await ordered();
+    const responses = await Promise.all([receive(2), batch(first.id, 2)]);
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 422]);
+    expect((await lines())[0]?.receivedQuantity).toBe(3);
+    expect(
+      await app.db.database
+        .query()
+        .selectFrom('stockItems')
+        .select('id')
+        .execute(),
+    ).toHaveLength(2);
+  });
+
+  it('settles concurrent final lines and rejects concurrent edits to ordered lines', async () => {
+    const { first, last, line, replace, receive, batch, lines, path } =
+      await ordered();
+    const results = await Promise.all([
+      receive(3),
+      batch(last.id, 1),
+      replace([{ ...line, id: first.id, quantity: 1 }]),
+    ]);
+    expect(results.map((r) => r.status)).toEqual([200, 200, 422]);
+    for (const item of await lines())
+      expect(item.receivedQuantity).toBe(item.quantity);
+    expect(
+      await data(await app.request('/api/itam/' + path, manager)),
+    ).toMatchObject({ status: 'completed' });
   });
 
   it('shows the approver range to readers and lets only the settings change it', async () => {

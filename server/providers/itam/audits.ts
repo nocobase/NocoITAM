@@ -600,7 +600,9 @@ export function createAuditService(dependencies: {
           reference(
             'auditItems',
             'auditTaskId',
-            await countRows(database, 'auditItems', { auditTaskId: id }),
+            await countRows(database.query(), 'auditItems', {
+              auditTaskId: id,
+            }),
           ),
         );
       return {

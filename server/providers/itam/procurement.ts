@@ -1,3 +1,4 @@
+import { lockRows } from './locks.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import type { JsonObject, LifecycleRuntime } from '@nocobase/lifecycle';
@@ -138,7 +139,11 @@ export interface ProcurementService {
     context: OperationContext,
     conditions: DatabaseAuthorizationConditions,
   ): Promise<Row>;
-  deleteImpact(id: string, options?: DeleteOptions): Promise<DeleteImpact>;
+  deleteImpact(
+    id: string,
+    options?: DeleteOptions,
+    connection?: DatabaseConnection,
+  ): Promise<DeleteImpact>;
   delete(
     id: string,
     context: OperationContext,
@@ -232,7 +237,10 @@ export interface ProcurementService {
   ): Promise<Row>;
   receipts(id: string): Promise<readonly Row[]>;
   /** Records this order generated (devices, stock items, entitlements). */
-  generated(id: string): Promise<readonly Row[]>;
+  generated(
+    id: string,
+    connection?: DatabaseConnection,
+  ): Promise<readonly Row[]>;
 }
 
 export const procurementServiceToken: ServiceToken<ProcurementService> =
@@ -358,6 +366,7 @@ export function createProcurementService(deps: {
     conditions: DatabaseAuthorizationConditions,
     connection?: DatabaseConnection,
   ): Promise<Row> => {
+    if (connection) await lockRows(connection, 'purchaseOrders', [id]);
     const row = await (connection ? connection.query : database.query())
       .selectFrom('purchaseOrders')
       .selectAll()
@@ -762,8 +771,12 @@ export function createProcurementService(deps: {
       past: context.sourceType === 'demo',
       subjectType: 'purchaseOrder',
       subjectId: id,
-      apply: async (connection) =>
-        write(connection, await load(id, conditions, connection)),
+      apply: async (connection) => {
+        const order = await load(id, conditions, connection);
+        if (asked.action !== 'submit' && order.status !== 'pendingApproval')
+          throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
+        await write(connection, order);
+      },
     });
     return shape((await findRaw(id)) ?? {}, conditions);
   };
@@ -1278,15 +1291,15 @@ export function createProcurementService(deps: {
       });
     },
 
-    async deleteImpact(id, options = {}) {
-      const order = await findRaw(id);
+    async deleteImpact(id, options = {}, connection) {
+      const querySource = connection?.query ?? database.query();
+      const order = await findRaw(id, connection);
       if (!order) return { level: 'plain', references: [] };
       // Root, whatever the order's state (2026-10-30): only what it brought
       // in that is still on the books stops it; its lines, approvals and
       // receipts go with it.
       if (options.unrestricted) {
-        const received = await database
-          .query()
+        const received = await querySource
           .selectFrom('purchaseReceipts')
           .select(['generatedType', 'generatedId'])
           .where('purchaseOrderId', '=', id)
@@ -1296,8 +1309,7 @@ export function createProcurementService(deps: {
           received
             .filter((row) => row.generatedType === type)
             .map((row) => row.generatedId);
-        const devices = await database
-          .query()
+        const devices = await querySource
           .selectFrom('devices')
           .select('id')
           .where((eb) =>
@@ -1315,14 +1327,14 @@ export function createProcurementService(deps: {
             ...reference(
               'stockItems',
               'purchaseOrderId',
-              await countRows(database, 'stockItems', {
+              await countRows(querySource, 'stockItems', {
                 id: idsOf('stockItem'),
               }),
             ),
             ...reference(
               'entitlements',
               'purchaseOrderId',
-              await countRows(database, 'entitlements', {
+              await countRows(querySource, 'entitlements', {
                 id: idsOf('entitlement'),
               }),
             ),
@@ -1331,21 +1343,21 @@ export function createProcurementService(deps: {
             ...reference(
               'purchaseOrderLines',
               'purchaseOrderId',
-              await countRows(database, 'purchaseOrderLines', {
+              await countRows(querySource, 'purchaseOrderLines', {
                 purchaseOrderId: id,
               }),
             ),
             ...reference(
               'purchaseReceipts',
               'purchaseOrderId',
-              await countRows(database, 'purchaseReceipts', {
+              await countRows(querySource, 'purchaseReceipts', {
                 purchaseOrderId: id,
               }),
             ),
             ...reference(
               'approvals',
               'subjectId',
-              await countRows(database, 'approvals', {
+              await countRows(querySource, 'approvals', {
                 subjectType: 'purchaseOrder',
                 subjectId: id,
               }),
@@ -1353,7 +1365,7 @@ export function createProcurementService(deps: {
           ],
         );
       }
-      const generated = await this.generated(id);
+      const generated = await this.generated(id, connection);
       if (generated.length > 0) {
         return {
           level: 'blocked',
@@ -1378,10 +1390,10 @@ export function createProcurementService(deps: {
     },
 
     async delete(id, context, conditions, options = {}) {
-      const impact = await this.deleteImpact(id, options);
-      if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
       await database.transaction(async (connection) => {
         await load(id, conditions, connection);
+        const impact = await this.deleteImpact(id, options, connection);
+        if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
         await connection.query
           .deleteFrom('purchaseOrderLines')
           .where('purchaseOrderId', '=', id)
@@ -1536,6 +1548,7 @@ export function createProcurementService(deps: {
       ),
 
     async terminateApproval(connection, id, context) {
+      await lockRows(connection, 'purchaseOrders', [id]);
       const order = await findRaw(id, connection);
       if (!order) throw new RecordNotFoundError('purchaseOrders', id);
       // The transition is its owner's; the log says who ended the approval.
@@ -1617,6 +1630,19 @@ export function createProcurementService(deps: {
         requireStatus(order, ['ordered', 'partiallyReceived'], 'receive');
         if (input.receipts.length === 0)
           throw new ValidationError('Nothing to receive', 'receipts');
+        // Match disposal's order across assets, independent of document order.
+        await lockRows(
+          connection,
+          'entitlements',
+          input.receipts.flatMap((r) =>
+            r.entitlementId ? [r.entitlementId] : [],
+          ),
+        );
+        await lockRows(
+          connection,
+          'stockItems',
+          input.receipts.flatMap((r) => (r.stockItemId ? [r.stockItemId] : [])),
+        );
         const batch = input.receipts.map((receipt) => ({
           lineId: receipt.lineId,
           quantity: receipt.quantity,
@@ -1732,9 +1758,9 @@ export function createProcurementService(deps: {
       ).map((row) => decodeRow(row));
     },
 
-    async generated(id) {
-      const receipts = await database
-        .query()
+    async generated(id, connection) {
+      const query = connection?.query ?? database.query();
+      const receipts = await query
         .selectFrom('purchaseReceipts')
         .select(['generatedType', 'generatedId'])
         .where('purchaseOrderId', '=', id)
@@ -1757,8 +1783,7 @@ export function createProcurementService(deps: {
       const products = new Map<string, string>();
       const stockIds = idsOf('stockItem');
       if (stockIds.length > 0)
-        for (const item of await database
-          .query()
+        for (const item of await query
           .selectFrom('stockItems')
           .select(['id', 'kind', 'modelId'])
           .where('id', 'in', stockIds)
@@ -1768,8 +1793,7 @@ export function createProcurementService(deps: {
         }
       const deviceIds = idsOf('device');
       if (deviceIds.length > 0)
-        for (const device of await database
-          .query()
+        for (const device of await query
           .selectFrom('devices')
           .select(['id', 'modelId'])
           .where('id', 'in', deviceIds)
@@ -1777,8 +1801,7 @@ export function createProcurementService(deps: {
           if (device.modelId) models.set(device.id, device.modelId);
       const entitlementIds = idsOf('entitlement');
       if (entitlementIds.length > 0)
-        for (const entitlement of await database
-          .query()
+        for (const entitlement of await query
           .selectFrom('entitlements')
           .select(['id', 'kind', 'softwareProductId'])
           .where('id', 'in', entitlementIds)

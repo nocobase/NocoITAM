@@ -1,3 +1,4 @@
+import { lockRows } from './locks.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import type { JsonObject, LifecycleRuntime } from '@nocobase/lifecycle';
@@ -313,7 +314,22 @@ export function createDisposalService(dependencies: {
       past: context.sourceType === 'demo',
       subjectType: 'disposal',
       subjectId: id,
-      apply: (connection) => records.mutate(id, conditions, write, connection),
+      apply: async (connection) => {
+        await lockRows(connection, 'disposals', [id]);
+        return records.mutate(
+          id,
+          conditions,
+          async (tx, disposal) => {
+            if (
+              asked.action !== 'submit' &&
+              disposal.status !== 'pendingApproval'
+            )
+              throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
+            await write(tx, disposal);
+          },
+          connection,
+        );
+      },
     });
     return records.shape((await records.findRaw(id)) ?? {}, conditions);
   };
@@ -754,12 +770,14 @@ export function createDisposalService(dependencies: {
             ...reference(
               'disposalDevices',
               'disposalId',
-              await countRows(database, 'disposalDevices', { disposalId: id }),
+              await countRows(database.query(), 'disposalDevices', {
+                disposalId: id,
+              }),
             ),
             ...reference(
               'approvals',
               'subjectId',
-              await countRows(database, 'approvals', {
+              await countRows(database.query(), 'approvals', {
                 subjectType: 'disposal',
                 subjectId: id,
               }),
@@ -960,6 +978,7 @@ export function createDisposalService(dependencies: {
       ),
 
     async terminateApproval(connection, id, context) {
+      await lockRows(connection, 'disposals', [id]);
       const disposal = await records.findRaw(id, connection);
       if (!disposal) throw new RecordNotFoundError('disposals', id);
       // The transition is its owner's; the log says who ended the approval.

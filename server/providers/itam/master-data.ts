@@ -1,3 +1,4 @@
+import { lockRows } from './locks.js';
 import {
   relatedFields,
   readSet,
@@ -258,7 +259,11 @@ export interface MasterDataService {
     /** How it reached the record, e.g. `ai` for 完善 (2026-10-20). */
     origin?: HistoryOrigin,
   ): Promise<Row>;
-  deleteImpact(collection: string, id: string): Promise<DeleteImpact>;
+  deleteImpact(
+    collection: string,
+    id: string,
+    connection?: DatabaseConnection,
+  ): Promise<DeleteImpact>;
   /** Counts shown at the top of a detail page, plus the ancestors of a tree node. */
   stats(collection: string, id: string): Promise<MasterDataStats>;
   /**
@@ -2266,12 +2271,12 @@ export function createMasterDataService(
       return { counts, devicesByStatus, ancestors, attributeUsage };
     },
 
-    async deleteImpact(collection, id) {
+    async deleteImpact(collection, id, connection) {
+      const querySource = connection?.query ?? database.query();
       require(collection);
       const references: DeleteReference[] = [];
       for (const reference of REFERENCES[collection] ?? []) {
-        let query = database
-          .query()
+        let query = querySource
           .selectFrom(reference.collection)
           .select((eb) => [eb.fn.countAll().as('total')])
           .where(reference.field, '=', id);
@@ -2294,18 +2299,18 @@ export function createMasterDataService(
 
     async delete(collection, id, actorId, conditions) {
       require(collection);
-      const existing = await database
-        .query()
-        .selectFrom(collection)
-        .selectAll()
-        .where('id', '=', id)
-        .where((eb) => compileAuthzScope(eb, conditions.scope))
-        .executeTakeFirst();
-      if (!existing) throw new RecordNotFoundError(collection, id);
-      const impact = await this.deleteImpact(collection, id);
-      if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
-
       await database.transaction(async (connection) => {
+        await lockRows(connection, collection, [id]);
+        const existing = await connection.query
+          .selectFrom(collection)
+          .selectAll()
+          .where('id', '=', id)
+          .where((eb) => compileAuthzScope(eb, conditions.scope))
+          .executeTakeFirst();
+        if (!existing) throw new RecordNotFoundError(collection, id);
+        const impact = await this.deleteImpact(collection, id, connection);
+        if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
+
         await connection.query
           .deleteFrom(collection)
           .where('id', '=', id)
