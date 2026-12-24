@@ -203,12 +203,15 @@ export function pluginApprovals(
   const ask = async (
     move: ApprovalMove,
     operation: () => Promise<unknown>,
+    documentId?: string,
   ): Promise<void> => {
     const running: { move: ApprovalMove; refusal?: unknown } = { move };
     try {
       await runningMove.run(running, operation);
     } catch (error) {
-      throw running.refusal ?? (await asRule(error, move, connection));
+      throw (
+        running.refusal ?? (await asRule(error, move, connection, documentId))
+      );
     }
   };
 
@@ -227,8 +230,10 @@ export function pluginApprovals(
   ): Promise<void> => {
     const actor = { id: move.actorId };
     if (!returned)
-      await ask(move, () =>
-        engine().withdraw({ documentId, actor, requestId: randomUUID() }),
+      await ask(
+        move,
+        () => engine().withdraw({ documentId, actor, requestId: randomUUID() }),
+        documentId,
       );
     await ask(move, () =>
       engine().cancel({ documentId, actor, requestId: randomUUID() }),
@@ -590,14 +595,17 @@ export function pluginApprovals(
             }),
           );
         default: {
-          if (!taskId) return refuse(direct, move);
+          if (!taskId) return refuse(direct, move, documentId);
           const action = move.action === 'approved' ? 'approve' : 'reject';
-          return ask(move, () =>
-            engine().act(taskId, action, actor, {
-              requestId,
-              revision,
-              ...(move.comment ? { comment: move.comment } : {}),
-            }),
+          return ask(
+            move,
+            () =>
+              engine().act(taskId, action, actor, {
+                requestId,
+                revision,
+                ...(move.comment ? { comment: move.comment } : {}),
+              }),
+            documentId,
           );
         }
       }
@@ -682,11 +690,28 @@ const changedMeanwhile = () =>
     'CONFLICT',
   );
 
+// Withdrawal returns the document before cancellation moves the business
+// record back to draft. Check the original document even if it was resubmitted.
+async function documentRefusal(
+  connection: DatabaseConnection,
+  documentId: string,
+) {
+  const document = await connection.query
+    .selectFrom('approvalFlowDocuments')
+    .select('status')
+    .where('id', '=', documentId)
+    .executeTakeFirst<{ status: string }>();
+  return document?.status === 'running'
+    ? changedMeanwhile()
+    : new BusinessRuleError('No pending approval', 'NOT_PENDING');
+}
+
 /** What the plugin refuses, in the shape ITAM's routes and pages know. */
 async function asRule(
   error: unknown,
   move: ApprovalMove,
   connection: () => DatabaseConnection,
+  documentId?: string,
 ): Promise<unknown> {
   if (!(error instanceof ApprovalFlowsError)) return error;
   switch (error.code) {
@@ -709,6 +734,7 @@ async function asRule(
       // The plugin may refuse before the hook runs. After rollback, check
       // whether the open approval actually ended or was only revised.
       if (move.action === 'submit') return changedMeanwhile();
+      if (documentId) return documentRefusal(connection(), documentId);
       const current = await connection()
         .query.selectFrom(NUMBERED[move.subjectType].table)
         .select('status')
@@ -736,11 +762,13 @@ const isNotSubmitter = (error: unknown): boolean =>
 async function refuse(
   direct: ApprovalEnginePort,
   move: ApprovalMove,
+  documentId?: string,
 ): Promise<void> {
   await direct.run({
     ...move,
     apply: async (connection) => {
       await move.apply(connection);
+      if (documentId) throw await documentRefusal(connection, documentId);
       throw changedMeanwhile();
     },
   });

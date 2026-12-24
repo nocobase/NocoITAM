@@ -5,6 +5,11 @@ function: Disposals
 ```json
 [
   {
+    "key": "disposals.concurrentWithdrawal",
+    "title": "The owner withdraws a disposal while another request tries to approve or withdraw it",
+    "expected": "When withdrawal wins, the disposal returns to draft and the other request reports that the approval is no longer pending."
+  },
+  {
     "key": "disposals.concurrentApprovalDelete",
     "title": "An administrator deletes a pending disposal while an approver approves it",
     "permission": true,

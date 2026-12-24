@@ -5,6 +5,11 @@ function: Purchase orders
 ```json
 [
   {
+    "key": "procurement.concurrentWithdrawal",
+    "title": "The owner withdraws a purchase order while another request tries to approve or withdraw it",
+    "expected": "When withdrawal wins, the purchase order returns to draft and the other request reports that the approval is no longer pending."
+  },
+  {
     "key": "procurement.concurrentApprovalDelete",
     "title": "An administrator deletes a pending purchase order while an approver approves it",
     "permission": true,

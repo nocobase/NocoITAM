@@ -609,73 +609,146 @@ for (const [table, path, physical] of [
   ['purchaseOrders', 'purchase-orders', 'purchase_orders'],
   ['disposals', 'disposals', 'disposals'],
 ] as const) {
+  async function submitted(f: Awaited<ReturnType<typeof fixture>>) {
+    const sample = (await f.rows('devices')).find(
+      (r) => r.modelId && r.locationId,
+    )!;
+    let id: string;
+    if (table === 'purchaseOrders') {
+      const order = (await f.rows(table)).find(
+        (r) => r.departmentId && r.vendorId,
+      )!;
+
+      const created = await f.post('support', '/itam/purchase-orders', {
+        reason: 'newHire',
+        vendorId: order.vendorId,
+        departmentId: order.departmentId,
+      });
+      expect(created.status).toBe(201);
+      id = String(created.body.data!.id);
+      expect(
+        (
+          await f.post(
+            'support',
+            '/itam/purchase-orders/' + id + '/lines',
+            {
+              lines: [
+                {
+                  itemType: 'device',
+                  modelId: sample.modelId,
+                  quantity: 1,
+                  unitPrice: 10,
+                },
+              ],
+            },
+            'PUT',
+          )
+        ).status,
+      ).toBe(200);
+    } else {
+      const device = await f.post('support', '/itam/devices', {
+        modelId: sample.modelId,
+        locationId: sample.locationId,
+        serialNo: randomUUID(),
+      });
+      expect(device.status).toBe(201);
+      const created = await f.post('support', '/itam/disposals', {
+        method: 'scrap',
+        reason: 'damaged',
+        description: 'Broken',
+        deviceIds: [device.body.data!.id],
+        recipientName: 'Recycler',
+        dataWipe: 'notRequired',
+      });
+      expect(created.status).toBe(201);
+      id = String(created.body.data!.id);
+    }
+    const url = '/itam/' + path + '/' + id;
+    expect(
+      (
+        await f.post('support', url + '/submit', {
+          approverId: f.idOf('manager'),
+        })
+      ).status,
+    ).toBe(200);
+    return { id, url };
+  }
+
+  for (const action of ['withdraw', 'approve'] as const) {
+    test(`refuses a concurrent ${action} between the two withdrawal steps for ${table}`, async ({
+      testApp,
+    }) => {
+      const f = await fixture(testApp);
+      const { id, url } = await submitted(f);
+      const engine = testApp.application.container.resolve(approvalEngineToken);
+      // Pause the competing request once it has found the running document.
+      // Let it finish after the real return commits but before cancellation.
+      const ready = Promise.withResolvers<void>();
+      const returned = Promise.withResolvers<void>();
+      const withdraw = engine.withdraw.bind(engine);
+      const act = engine.act.bind(engine);
+      const pause = () => {
+        ready.resolve();
+        return returned.promise;
+      };
+      const gate =
+        action === 'withdraw'
+          ? vi
+              .spyOn(engine, 'withdraw')
+              .mockImplementationOnce(async (input) => {
+                await pause();
+                return withdraw(input);
+              })
+          : vi.spyOn(engine, 'act').mockImplementationOnce(async (...args) => {
+              await pause();
+              return act(...args);
+            });
+      const takeBack = () => f.post('support', url + '/withdraw');
+      const other =
+        action === 'withdraw'
+          ? takeBack()
+          : f.post('manager', url + '/decide', { decision: 'approved' });
+      const cancel = engine.cancel.bind(engine);
+      const finish = vi
+        .spyOn(engine, 'cancel')
+        .mockImplementationOnce(async (input) => {
+          expect(await f.documentsOf(id)).toEqual(['returned']);
+          expect(await f.statusOf(table, id)).toBe('pendingApproval');
+          returned.resolve();
+          await other;
+          return cancel(input);
+        });
+      try {
+        await Promise.race([
+          ready.promise,
+          other.then(() => {
+            throw new Error(
+              'The competing request did not reach the approval engine',
+            );
+          }),
+        ]);
+        const winner = await takeBack();
+        expect(winner.status).toBe(200);
+        expect(await other).toMatchObject({
+          status: 422,
+          body: { rule: 'NOT_PENDING' },
+        });
+        expect(await f.statusOf(table, id)).toBe('draft');
+        expect(await f.documentsOf(id)).toEqual(['withdrawn']);
+      } finally {
+        returned.resolve();
+        gate.mockRestore();
+        finish.mockRestore();
+      }
+    }, 60_000);
+  }
   test(`keeps ${table} consistent during concurrent approval and deletion`, async ({
     testApp,
   }) => {
     const f = await fixture(testApp);
     const postgres = f.connection.dialect === 'postgres';
     for (const deleteFirst of postgres ? [true, false] : [true]) {
-      const sample = (await f.rows('devices')).find(
-        (r) => r.modelId && r.locationId,
-      )!;
-      let id: string;
-      if (table === 'purchaseOrders') {
-        const order = (await f.rows(table)).find(
-          (r) => r.departmentId && r.vendorId,
-        )!;
-
-        const created = await f.post('support', '/itam/purchase-orders', {
-          reason: 'newHire',
-          vendorId: order.vendorId,
-          departmentId: order.departmentId,
-        });
-        expect(created.status).toBe(201);
-        id = String(created.body.data!.id);
-        expect(
-          (
-            await f.post(
-              'support',
-              '/itam/purchase-orders/' + id + '/lines',
-              {
-                lines: [
-                  {
-                    itemType: 'device',
-                    modelId: sample.modelId,
-                    quantity: 1,
-                    unitPrice: 10,
-                  },
-                ],
-              },
-              'PUT',
-            )
-          ).status,
-        ).toBe(200);
-      } else {
-        const device = await f.post('support', '/itam/devices', {
-          modelId: sample.modelId,
-          locationId: sample.locationId,
-          serialNo: randomUUID(),
-        });
-        expect(device.status).toBe(201);
-        const created = await f.post('support', '/itam/disposals', {
-          method: 'scrap',
-          reason: 'damaged',
-          description: 'Broken',
-          deviceIds: [device.body.data!.id],
-          recipientName: 'Recycler',
-          dataWipe: 'notRequired',
-        });
-        expect(created.status).toBe(201);
-        id = String(created.body.data!.id);
-      }
-      const url = '/itam/' + path + '/' + id;
-      expect(
-        (
-          await f.post('support', url + '/submit', {
-            approverId: f.idOf('manager'),
-          })
-        ).status,
-      ).toBe(200);
+      const { id, url } = await submitted(f);
       const number = await f.numberOf(id);
       const document = (await f.rows('approvalFlowDocuments')).find(
         (r) => r.refKey === number && r.status === 'running',
