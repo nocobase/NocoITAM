@@ -63,11 +63,21 @@ import {
 } from './identities.js';
 
 import {
+  DEFAULT_ACCESS_KEY,
+  ensureAccess,
+  INVITEE,
+  PERSONAL_KEY,
+  SYSTEM_KEY,
+  type QualityAccess,
+} from './access.js';
+import {
   AIR,
   KEYBOARD,
   KIT,
+  MEMORY,
   PRODUCT,
   approvalDeliveries,
+  createComponent,
   createReaderRole,
   createSubscription,
   createSupplement,
@@ -115,6 +125,7 @@ interface QualityState {
   supplement?: Awaited<ReturnType<typeof createSupplement>> & {
     deliveries: Delivery[];
   };
+  access?: QualityAccess;
   identities: Record<string, string>;
   disposable: { operation: string; id: string; targetId?: string }[];
   vendorId: string;
@@ -276,6 +287,7 @@ async function assertSeeded(database: DatabaseManager): Promise<void> {
   for (const [table, id] of [
     ['models', AIR],
     ['models', KEYBOARD],
+    ['models', MEMORY],
     ['categories', 'cat-keyboard'],
     ['departments', PRODUCT],
     ['models', SEEDED.laptopModel],
@@ -602,6 +614,39 @@ async function generate(
   return state;
 }
 
+/**
+ * The component and the plugins' records (access.ts), made on the first
+ * start and again after a test removed them. Says whether any was made.
+ */
+async function addPluginRecords(
+  app: Application,
+  database: DatabaseManager,
+  state: QualityState,
+): Promise<boolean> {
+  const { support } = state.records;
+  const before = JSON.stringify([support.component, state.access]);
+  const component =
+    support.component &&
+    (await database
+      .query()
+      .selectFrom('stockItems')
+      .select('id')
+      .where('id', '=', support.component)
+      .executeTakeFirst());
+  if (!component)
+    support.component = await createComponent(app, state.identities.support);
+  state.access = await ensureAccess(
+    app,
+    state.identities,
+    support.component!,
+    state.access,
+  );
+  if (JSON.stringify([support.component, state.access]) === before)
+    return false;
+  await saveState(database, state);
+  return true;
+}
+
 async function saveState(database: DatabaseManager, state: QualityState) {
   await database
     .query()
@@ -777,6 +822,104 @@ function operationLists(
   }
 }
 
+/**
+ * The plugins' records: who reads and changes each. Only the administrator
+ * holds the default access, system key and invitation settings; a personal
+ * key is its owner's, and the administrator reviews and revokes it as a
+ * member's key.
+ */
+function addAccess(
+  entities: QualityManifest['entities'],
+  protectedRecords: ProtectedRecord[],
+  access: QualityAccess,
+  state: QualityState,
+) {
+  const administrator = ['administrator'];
+  const administered = (
+    entity: string,
+    id: string,
+    marker: string,
+    readBack: string,
+  ) =>
+    protectedRecords.push({
+      entity,
+      id,
+      markers: [marker],
+      read: administrator,
+      write: administrator,
+      readBack,
+      boundary: 'record-action',
+    });
+  const { support, manager } = state.identities;
+  entities.defaultAccess = [
+    {
+      id: DEFAULT_ACCESS_KEY,
+      kind: 'defaultAccessRule',
+      resourceId: 'itam.stockItems',
+      stockItemId: state.records.support.component!,
+    },
+  ];
+  administered(
+    'defaultAccess',
+    DEFAULT_ACCESS_KEY,
+    DEFAULT_ACCESS_KEY,
+    '/api/authorization/defaultAccess',
+  );
+  entities.systemApiKeys = [
+    {
+      id: access.systemIdentityId,
+      kind: 'systemApiKey',
+      keyId: access.systemKeyId,
+      ownerId: manager,
+    },
+  ];
+  administered(
+    'systemApiKeys',
+    access.systemIdentityId,
+    SYSTEM_KEY,
+    `/api/systemApiKeys/${access.systemIdentityId}`,
+  );
+  entities.userInvitations = [
+    {
+      id: access.invitationId,
+      kind: 'pendingInvitation',
+      invitedById: state.identities.administrator,
+      // No token is kept: this answers with a new link to `/invite/:token`.
+      linkFrom: 'POST /api/users/invitations/{invitationId}/resend',
+    },
+  ];
+  administered(
+    'userInvitations',
+    access.invitationId,
+    INVITEE,
+    '/api/users/invitations',
+  );
+  entities.personalApiKeys = [
+    { id: access.personalKeyId, kind: 'personalApiKey', ownerId: support },
+  ];
+  const personal = {
+    entity: 'personalApiKeys',
+    id: access.personalKeyId,
+    markers: [PERSONAL_KEY],
+  };
+  protectedRecords.push(
+    {
+      ...personal,
+      read: ['support'],
+      write: ['support'],
+      readBack: `/api/apiKeys/${access.personalKeyId}`,
+      boundary: 'personal',
+    },
+    {
+      ...personal,
+      read: administrator,
+      write: administrator,
+      boundary: 'record-action',
+      on: ['GET /api/apiKeys/members', 'DELETE /api/apiKeys/members/{keyId}'],
+    },
+  );
+}
+
 async function manifestOf(
   app: Application,
   state: QualityState,
@@ -858,6 +1001,14 @@ async function manifestOf(
             totalQuantity: entity === 'accessory' ? 7 : 3,
             purchaseOrderIds:
               entity === 'accessory' ? [] : [records.completedOrder!],
+          }
+        : {}),
+      ...(entity === 'component'
+        ? {
+            modelId: MEMORY,
+            categoryId: 'cat-memory',
+            locationId: SEEDED.location,
+            totalQuantity: 4,
           }
         : {}),
       ...(orderNumbers[id]
@@ -957,6 +1108,8 @@ async function manifestOf(
     '/api/importExport/exports/{collection}': { collection: 'devices' },
     '/api/itam/stock/{id}/purchases': { id: support.receivedAccessory! },
     '/api/itam/entitlements/{id}/reveal-key': { id: support.subscription! },
+    // `key` is otherwise the default access rule's.
+    '/api/itam/settings/{key}': { key: 'general' },
   });
   for (const {
     id,
@@ -1016,6 +1169,8 @@ async function manifestOf(
       boundary: 'personal',
     });
   }
+  const access = state.access!;
+  addAccess(entities, protectedRecords, access, state);
   // Bind the decision sent back to the requester of the selected order.
   const decision = deliveries.find(
     (row) =>
@@ -1042,6 +1197,10 @@ async function manifestOf(
         deliveryId: decision.id,
         logId: decision.notificationId,
         messageId: decision.messageId,
+        key: DEFAULT_ACCESS_KEY,
+        keyId: access.personalKeyId,
+        identityId: access.systemIdentityId,
+        invitationId: access.invitationId,
       },
       paths,
     },
@@ -1104,6 +1263,8 @@ export async function seedQualityData(
       reused = false;
     }
   }
+  // Added on 2026-12-24, so an earlier dataset gets them here too.
+  if (await addPluginRecords(app, database, state)) reused = false;
   const manifest = await manifestOf(app, state);
   const counts: Record<string, number> = {
     identities: manifest.identities.length,

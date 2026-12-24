@@ -12,20 +12,12 @@ import {
 } from '@nocobase/app-server/database';
 import { resolveStandaloneAppRuntime } from '@nocobase/app-server/node';
 import { databaseManagerToken } from '@nocobase/db';
-import {
-  ServiceContainer,
-  type ServiceFactory,
-  type ServiceToken,
-} from '@nocobase/service-provider';
+import { ServiceContainer } from '@nocobase/service-provider';
 
 // The application first (2026-10-28): entered through the demo module, the
 // providers' index was reached while ItamProvider was still initializing.
 import { createApp } from '../server/app.js';
 import appRuntime from '../server/runtime.js';
-import {
-  approverDirectoryToken,
-  type ApproverDirectory,
-} from '../server/providers/itam/approvers.js';
 import { SAMPLE_ACCOUNTS } from '../server/providers/itam/demo.js';
 import ItamProvider, {
   demoServiceToken,
@@ -36,8 +28,9 @@ import ItamProvider, {
  *
  * Deletes every ITAM table, every conversation with an agent, every inbox
  * notice and the ITAM seed history, then runs the seeds again so edited seed
- * files take effect. The AI setup stays. Users, sessions and permission sets
- * stay. `--demo` generates the demo data afterwards as the first user.
+ * files take effect. The AI setup, the MDM connections (`KEPT_TABLES`), users,
+ * sessions and permission sets stay. `--demo` generates the demo data
+ * afterwards as the first user.
  *
  *   pnpm --silent data:reset [--demo]
  *
@@ -51,7 +44,23 @@ import ItamProvider, {
  * permission sets and the other plugins' tables are not touched, so the
  * developer stays signed in with the same roles.
  */
-const ITAM_TABLES = [
+export const ITAM_TABLES = [
+  // What the record lifecycles kept of each record: their log, the effects
+  // they ran and the parameters each record was created under.
+  'lifecycleEffectRuns',
+  'lifecycleTransitions',
+  'lifecycleParameterUsages',
+  'lifecycleParameterSnapshots',
+  // The approver ranges, which may name a sample account deleted below. The
+  // next start saves the default range again (`startApproverRange`), under a
+  // request id of its own: these four go together, or it finds the old
+  // request and saves nothing.
+  'lifecycleParameterRequests',
+  'lifecycleParameterSelections',
+  'lifecycleParameterVersions',
+  'lifecycleParameterHeads',
+  // Answers kept for retried submissions; they name records wiped here.
+  'mutationReceipts',
   // Work agents' runs and the plans Asset Steward and they proposed (2026-10-17).
   'itamAgentRuns',
   'itamPlanSteps',
@@ -85,6 +94,8 @@ const ITAM_TABLES = [
   'stockHoldings',
   'stockItems',
   'devices',
+  // Seeded with the departments and models they name, and edited since.
+  'onboardingKits',
   'people',
   'departments',
   'locations',
@@ -94,6 +105,22 @@ const ITAM_TABLES = [
   'vendors',
   'categories',
   'numberSequences',
+] as const;
+
+/**
+ * ITAM's tables a reset leaves alone, which a new table must join when it is
+ * not wiped above (tests/logic/data-reset.test.ts): what an administrator or
+ * the installation set up, not business data.
+ */
+export const KEPT_TABLES = [
+  // Wiped but for the rows below.
+  'itamSettings',
+  // 设置 → MDM's connections, with a client secret nobody can read back.
+  'deviceSyncConnections',
+  // Command-line sign-ins, which belong to the users kept.
+  'deviceCode',
+  // How an upgrade rewrote the stored grants, for its `down`.
+  'itamResourceGrantJournal',
 ] as const;
 
 /** The Agents plugin's conversations and what hangs on them, children first. */
@@ -126,30 +153,6 @@ const KEPT_SETTINGS = [
   'ai-work-agents',
   'agent-switches',
 ] as const;
-
-/**
- * The demo's container: the provider's own services, except that anyone may
- * be asked to approve. The authorization double below allows everything,
- * but the approver range stored in the database still names the IT Asset
- * Manager set, and without the accounts plugins nobody holds it — so the
- * demo's stand-in approver was refused on submit (`APPROVER_NOT_IN_RANGE`,
- * since purchase orders got a range on 2026-10-19). The range agrees with
- * the authorization double instead; the running application checks it as
- * written.
- */
-class DemoContainer extends ServiceContainer {
-  override singleton<T>(token: ServiceToken<T>, factory: ServiceFactory<T>) {
-    if (token !== (approverDirectoryToken as ServiceToken<unknown>))
-      return super.singleton(token, factory);
-    super.singleton(token, (resolver) => {
-      const directory = factory(resolver) as ApproverDirectory;
-      return {
-        ...directory,
-        mayApprove: async () => true,
-      } satisfies ApproverDirectory as T;
-    });
-  }
-}
 
 function fail(message: string): never {
   console.error(message);
@@ -256,7 +259,7 @@ export async function resetData(
       .where('key' as never, 'in', sets as never)
       .execute();
     console.log(
-      `Wiped ${ITAM_TABLES.length} ITAM tables, every conversation and notice, the settings but the AI setup, the seed history, ${accounts.length} demo accounts and ${sets.length} permission sets.`,
+      `Wiped ${ITAM_TABLES.length} ITAM tables, every conversation and notice, the settings but the AI and MDM setup, the seed history, ${accounts.length} demo accounts and ${sets.length} permission sets.`,
     );
   } finally {
     await database.destroy();
@@ -289,7 +292,7 @@ export async function resetData(
       .orderBy('createdAt' as never)
       .executeTakeFirst<{ id: string }>();
     if (!actor) return fail('Sign up a user first; the demo needs an actor.');
-    const container = new DemoContainer();
+    const container = new ServiceContainer();
     container.instance(databaseManagerToken, demoDatabase);
     container.instance(notificationServiceToken, {
       send: async (input: { idempotencyKey: string }) => ({

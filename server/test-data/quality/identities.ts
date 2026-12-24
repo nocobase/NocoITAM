@@ -109,6 +109,7 @@ export const QUALITY_ENTITIES = [
   'availableDevice',
   'subscription',
   'accessory',
+  'component',
   'receivedAccessory',
   'completedOrder',
   'joiner',
@@ -138,6 +139,7 @@ export const ENTITY_ROUTES: Readonly<
     markerField: 'name',
   },
   accessory: { table: 'stockItems', path: 'stock', markerField: 'name' },
+  component: { table: 'stockItems', path: 'stock', markerField: 'name' },
   receivedAccessory: {
     table: 'stockItems',
     path: 'stock',
