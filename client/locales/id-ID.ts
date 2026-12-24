@@ -3185,7 +3185,7 @@ const idID: AppResource = {
         'Belanja pembelian, nilai buku, penyusutan periode, dan biaya langganan berulang.',
       perPersonCost:
         'Penyusutan, aksesori, kursi, dan langganan yang dijumlahkan per orang dan departemen.',
-      expiry: 'Berakhirnya garansi dan lisensi dalam dua belas bulan ke depan.',
+      expiry: 'Berakhirnya garansi dan lisensi dalam 12 bulan ke depan.',
       softwareCompliance:
         'Kursi dibandingkan yang diberikan, dengan daftar melebihi alokasi dan menganggur.',
       repairs: 'Tingkat kerusakan per model dan kinerja vendor selama periode.',

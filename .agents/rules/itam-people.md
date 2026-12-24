@@ -97,12 +97,11 @@ departments/:id/positions/rename`): its holders and its kit move to the
   up the kit's first device item (the computer; never a monitor reserved
   before it), its `holder`, one seat per device when the kit asks for
   more (`slot`), 更换 offering their other devices in that item's category
-  (`holderChoices`); until they have one it waits, `needsDevice`, rather
-  than
-  counting as a shortfall, 2026-10-28; seats on their devices count as
+  or its descendants (`holderChoices`, 2026-12-23). Until they have one it
+  waits, `needsDevice`, rather than counting as a shortfall, 2026-10-28; seats on their devices count as
   theirs) —
-  and what an **open 新员工配备 order** for their department and joining
-  day still has to deliver counts as `onOrder` (the plan lists those
+  and what an **open 新员工配备 order** for their department
+  still has to deliver counts as `onOrder` (the plan lists those
   `orders`), so asking again never orders the same laptop twice; what is
   left is the shortfall. **Every joiner is worked out together**
   (2026-10-06, `allocate`; `plan(id)` is one joiner's slice of it,
@@ -141,9 +140,9 @@ departments/:id/positions/rename`): its holders and its kit move to the
   供需分析 page of every item's supply and demand, and that page was
   removed the same day as too involved: a daily, rule-counted list of what
   to buy, pushed to the asset managers, is the direction under discussion.
-  An order counts for a joiner once placed and expected in time; only one
-  raised as theirs (department and needed-by date, `ownOrders`) counts
-  while still a draft.
+  Department new-hire orders count even in draft or arriving late, regardless
+  of the requested date (2026-12-23). Only the orders a plan draws on are
+  listed. Other orders must be placed and expected in time.
   The workbench's 入职准备 (`pendingOnboarding`, right after 离职交接) lists
   **joiners** — people entered in the register no more than 30 days before
   their first day (`isJoiner`; staff entered long after they started, such

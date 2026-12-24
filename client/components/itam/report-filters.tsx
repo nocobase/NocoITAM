@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { periodRange, type ReportPeriod } from '@/lib/itam/report-charts';
-import type { ReportFilters } from '@/lib/itam/workbench';
+import type { ReportFilters, ReportName } from '@/lib/itam/workbench';
 import { DateField } from './date-field.js';
 
 const PERIODS: readonly ReportPeriod[] = ['month', 'quarter', 'year', 'custom'];
@@ -27,13 +27,15 @@ function periodOf(value: ReportFilters): ReportPeriod {
 }
 
 /**
- * The filters every report shares: a period — this month, quarter or year,
+ * Every report except the fixed expiry forecast offers a period — this month, quarter or year,
  * or dates of one's own — and location, department and category.
  */
 export function ReportFilterBar({
+  report,
   value,
   onChange,
 }: {
+  readonly report: ReportName;
   readonly value: ReportFilters;
   readonly onChange: (next: ReportFilters) => void;
 }): ReactElement {
@@ -48,30 +50,32 @@ export function ReportFilterBar({
   }));
   return (
     <div className='flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-3'>
-      <div className='grid gap-1.5'>
-        <Label htmlFor='report-period'>{t('reports.period')}</Label>
-        <Select
-          items={items}
-          value={period}
-          onValueChange={(next) => {
-            const chosen = String(next) as ReportPeriod;
-            setPeriod(chosen);
-            if (chosen !== 'custom') set(periodRange(chosen));
-          }}
-        >
-          <SelectTrigger id='report-period' className='w-32'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      {period === 'custom' ? (
+      {report !== 'expiry' ? (
+        <div className='grid gap-1.5'>
+          <Label htmlFor='report-period'>{t('reports.period')}</Label>
+          <Select
+            items={items}
+            value={period}
+            onValueChange={(next) => {
+              const chosen = String(next) as ReportPeriod;
+              setPeriod(chosen);
+              if (chosen !== 'custom') set(periodRange(chosen));
+            }}
+          >
+            <SelectTrigger id='report-period' className='w-32'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+      {report !== 'expiry' && period === 'custom' ? (
         <>
           <div className='grid gap-1.5'>
             <Label htmlFor='report-from'>{t('reports.from')}</Label>

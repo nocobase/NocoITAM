@@ -132,6 +132,47 @@ describe('maintenance, reminders, workbench and reports', () => {
     await app.destroy();
   });
 
+  it('filters cost rows and CSV by both organizational subtrees', async () => {
+    const parent = await create('master/departments', { name: 'Operations' });
+    const team = await create('master/departments', {
+      name: 'Team',
+      parentId: parent.id,
+    });
+    const floor = await create('master/locations', {
+      name: 'Floor',
+      type: 'floor',
+      parentId: locationId,
+    });
+    await create('master/people', {
+      name: 'Inside',
+      departmentId: team.id,
+      locationId: floor.id,
+    });
+    await create('master/people', {
+      name: 'Other site',
+      departmentId: team.id,
+    });
+    await create('master/people', {
+      name: 'Other team',
+      departmentId: 'dept-product',
+      locationId: floor.id,
+    });
+    const path = `reports/perPersonCost?departmentId=${parent.id}&locationId=${locationId}`;
+    const report = await data<{
+      totals: { headcount: number };
+      sections: { key: string; rows: { name: string }[] }[];
+    }>(await get(path));
+    expect(report.totals.headcount).toBe(1);
+    expect(
+      report.sections
+        .find((s) => s.key === 'byPerson')
+        ?.rows.map((row) => row.name),
+    ).toEqual(['Inside']);
+    const csv = await (await get(path + '&format=csv')).text();
+    expect(csv).toContain('Inside');
+    expect(csv).not.toMatch(/Other site|Other team|Li Na/);
+  });
+
   it('limits device views and changes to local dates and flags only overdue audits', async () => {
     vi.stubEnv('TZ', 'Asia/Shanghai');
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2027, 2, 31) });

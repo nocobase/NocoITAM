@@ -650,6 +650,7 @@ test('both seeded IT roles retain the complete report sections and cost columns'
     'ledger',
     'repairs',
     'perPersonCost',
+    'perPersonCost?departmentId=dept-rd&locationId=loc-hq',
     'overview',
     'auditResults',
     'changes',

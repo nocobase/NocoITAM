@@ -3217,7 +3217,7 @@ const deDE: AppResource = {
       perPersonCost:
         'Abschreibung, Zubehör, Plätze und Abonnements, zusammengefasst nach Personen und Abteilungen.',
       expiry:
-        'Ablauf von Garantien und Nutzungsrechten in den nächsten zwölf Monaten.',
+        'Ablauf von Garantien und Nutzungsrechten in den nächsten 12 Monaten.',
       softwareCompliance:
         'Plätze gegenüber Zuweisungen, mit Listen überbelegter und ungenutzter.',
       repairs:

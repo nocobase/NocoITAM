@@ -183,7 +183,11 @@ export default function ReportsPage(): ReactElement {
             </div>
           </div>
 
-          <ReportFilterBar value={filters} onChange={setFilters} />
+          <ReportFilterBar
+            report={name}
+            value={filters}
+            onChange={setFilters}
+          />
 
           {report.isLoading ? (
             <div className='space-y-3'>

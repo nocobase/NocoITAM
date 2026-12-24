@@ -74,7 +74,7 @@ function: Employee onboarding and offboarding
   {
     "key": "people.order",
     "title": "An operator requests equipment missing from a kit",
-    "expected": "The new purchase request identifies the joiner and outstanding items."
+    "expected": "Open new-hire orders cover outstanding items in the same department, earliest start date first, even when requested before or after the start date. Each unit counts once. Late deliveries appear as incoming, with no prompt to reorder covered items."
   },
   {
     "key": "people.transfer",

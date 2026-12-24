@@ -785,6 +785,10 @@ describe('master data routes', () => {
     ).json()) as { data: { counts: Record<string, number> } };
     expect(place.data.counts.people).toBe(1);
     expect(place.data.counts.children).toBe(1);
+    const counts = (await (
+      await app.request('/api/itam/master/locations/counts', manager)
+    ).json()) as { data: { people: Record<string, number> } };
+    expect(counts.data.people[floor.id]).toBe(1);
 
     const list = (await (
       await app.request(

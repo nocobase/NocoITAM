@@ -3213,7 +3213,7 @@ const frFR: AppResource = {
       perPersonCost:
         'Amortissements, accessoires, sièges et abonnements ventilés par personne et par service.',
       expiry:
-        'Échéances de garanties et de droits d’utilisation sur les douze prochains mois.',
+        'Échéances de garanties et de droits d’utilisation sur les 12 prochains mois.',
       softwareCompliance:
         'Sièges face aux attributions, avec les listes de surattribués et d’inutilisés.',
       repairs:

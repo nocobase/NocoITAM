@@ -3220,7 +3220,7 @@ const messages = {
         'Purchase spend, book value, period depreciation and recurring subscription cost.',
       perPersonCost:
         'Depreciation, accessories, seats and subscriptions rolled up to people and departments.',
-      expiry: 'Warranty and entitlement expiries over the next twelve months.',
+      expiry: 'Warranty and entitlement expiries over the next 12 months.',
       softwareCompliance:
         'Seats versus assigned, with over-allocated and idle lists.',
       repairs: 'Failure rate by model and vendor performance over the period.',
