@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { approvalEngineToken } from '@nocobase/app-plugin-approvals/server/tokens';
 import { userAdministrationServiceToken } from '@nocobase/app-plugin-authentication';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import {
@@ -102,9 +103,12 @@ async function fixture(testApp: TestApp) {
     ].find((row) => row.id === id);
     return String(found?.orderNo ?? found?.disposalNo);
   };
+  // In the order they were made: a query without one has none on PostgreSQL.
+  const inOrder = async (table: string) =>
+    (await rows(table)).sort((a, b) => Number(a.id) - Number(b.id));
   const documentsOf = async (id: string) => {
     const number = await numberOf(id);
-    return (await rows('approvalFlowDocuments'))
+    return (await inOrder('approvalFlowDocuments'))
       .filter((row) => row.refKey === number)
       .map((row) => row.status);
   };
@@ -113,6 +117,7 @@ async function fixture(testApp: TestApp) {
     idOf,
     post,
     rows,
+    inOrder,
     draftOf,
     statusOf,
     numberOf,
@@ -336,6 +341,35 @@ test('rejects, asks again, withdraws and cancels a purchase order', async ({
     status: 422,
     body: { rule: 'NOT_OWNER' },
   });
+  // On the plugin's own page a withdrawal would leave the order waiting.
+  const number = await f.numberOf(id);
+  const running = (await f.rows('approvalFlowDocuments')).find(
+    (row) => row.refKey === number && row.status === 'running',
+  );
+  expect(
+    await f.post(
+      'support',
+      `/approvalFlows/documents/${String(running?.id)}/withdraw`,
+      { requestId: randomUUID() },
+    ),
+  ).toMatchObject({ status: 400 });
+  expect(await f.documentsOf(id)).toEqual(['rejected', 'running']);
+  expect((await f.post('support', `${url}/withdraw`)).status).toBe(200);
+  expect(await f.statusOf('purchaseOrders', id)).toBe('draft');
+  expect(await f.documentsOf(id)).toEqual(['rejected', 'withdrawn']);
+
+  // Taken back in the plugin but not ended, as when stopped halfway: the
+  // order still waits, and withdrawing it again ends both.
+  await submit();
+  const halfway = (await f.rows('approvalFlowDocuments')).find(
+    (row) => row.refKey === number && row.status === 'running',
+  );
+  await testApp.application.container.resolve(approvalEngineToken).withdraw({
+    documentId: String(halfway?.id),
+    actor: { id: f.idOf('support') },
+    requestId: randomUUID(),
+  });
+  expect(await f.statusOf('purchaseOrders', id)).toBe('pendingApproval');
   expect((await f.post('support', `${url}/withdraw`)).status).toBe(200);
   expect(await f.statusOf('purchaseOrders', id)).toBe('draft');
 
@@ -352,6 +386,7 @@ test('rejects, asks again, withdraws and cancels a purchase order', async ({
   expect(await f.documentsOf(id)).toEqual([
     'rejected',
     'withdrawn',
+    'withdrawn',
     'terminated',
   ]);
   expect(
@@ -359,7 +394,7 @@ test('rejects, asks again, withdraws and cancels a purchase order', async ({
       .filter((row) => row.subjectId === id)
       .map((row) => row.status)
       .sort(),
-  ).toEqual(['rejected', 'withdrawn', 'withdrawn']);
+  ).toEqual(['rejected', 'withdrawn', 'withdrawn', 'withdrawn']);
 }, 60_000);
 
 test('decides a request asked before the plugin, and returns one an administrator ends', async ({
@@ -513,7 +548,7 @@ test('brings past approvals into the plugin as they were', async ({
   ]);
   expect(await f.statusOf('disposals', subjectId)).toBe(record);
 
-  const documents = (await f.rows('approvalFlowDocuments')).filter((row) =>
+  const documents = (await f.inOrder('approvalFlowDocuments')).filter((row) =>
     String(row.title).startsWith('Past '),
   );
   const same = (value: unknown, date: Date) =>
@@ -527,7 +562,7 @@ test('brings past approvals into the plugin as they were', async ({
     same(document?.createdAt, values.requestedAt);
     same(run?.startedAt, values.requestedAt);
     same(run?.endedAt, values.decidedAt);
-    const events = (await f.rows('approvalFlowEvents')).filter(
+    const events = (await f.inOrder('approvalFlowEvents')).filter(
       (row) => row.runId === run?.id,
     );
     same(events[0]?.at, values.requestedAt);

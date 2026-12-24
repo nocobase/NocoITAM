@@ -189,6 +189,11 @@ export function parameters(
         'ITAM exposes operation resources but no selectable collection in the rule record picker.';
       continue;
     }
+    if (path === '/api/agents/skills/{skillId}/shippedUpdate') {
+      missing[path] =
+        'ITAM keeps its method skills up to date itself, so the Agents plugin knows none of them as shipped.';
+      continue;
+    }
     if (path.startsWith('/api/approvalFlows')) {
       missing[path] =
         'The baseline writes its requests as history, with no approval document, and measures none of the approval editor.';

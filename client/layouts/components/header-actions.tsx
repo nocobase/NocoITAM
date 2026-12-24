@@ -66,11 +66,10 @@ const OPTIONAL_SYSTEM_SETTINGS_HEADER_ACTION: AppClientRegisteredHeaderAction =
 const PHONE_INLINE_ACTIONS = 2;
 
 /**
- * Application change (ITAM, 2026-12-23, as NocoCRM's; the template is to take it, NocoBase Studio PM-3625): on a phone
- * the ordinary actions in the bar are drawn as bare icons, without the border and ground their buttons have on a wider
- * screen; the size to tap stays. An open button keeps its tint, the current page's its border too. Set here, around
- * the button, so that every plugin's action follows; actions placed `beforeAccount` and those inside More keep their
- * own look. A bare icon carries its count on its own corner, the button's corner being out of sight.
+ * On a phone the ordinary actions in the bar are drawn as bare icons, without the border and ground their buttons have
+ * on a wider screen; the size to tap stays. An open button keeps its tint, the current page's its border too. Set here,
+ * around the button, so that every plugin's action follows; actions placed `beforeAccount` and those inside More keep
+ * their own look. A bare icon carries its count on its own corner, the button's corner being out of sight.
  */
 const PHONE_BARE_BADGE =
   'max-md:[&_[data-slot=header-action-badge]]:top-0 max-md:[&_[data-slot=header-action-badge]]:right-auto max-md:[&_[data-slot=header-action-badge]]:left-5.5';

@@ -3554,7 +3554,6 @@ const koKR: AppResource = {
     resetSent: '계정이 있으면 재설정 링크를 보냈습니다.',
     rememberPassword: '비밀번호가 기억나셨습니까?',
     methods: '로그인 방법',
-    continueWith: '또는 다음으로 계속',
     about: '이 애플리케이션 정보',
     marketingDescription:
       'AI에게는 유연한 프런트엔드 프레임워크로 각 경험을 만들게 하고, 그 아래의 데이터, 권한, 워크플로, 거버넌스는 NocoBase가 지킵니다.',

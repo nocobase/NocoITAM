@@ -311,6 +311,7 @@ const systemViVN: SystemResource = {
   'routeOverlay.keepEditing': 'Tiếp tục chỉnh sửa',
   'routeOverlay.discard': 'Hủy thay đổi',
   'status.deniedDescription': 'Bạn không có quyền truy cập {{label}}.',
+  'status.deniedPage': 'Bạn không có quyền truy cập trang này.',
   'status.routeFailedDescription':
     'Không thể tải route {{label}} từ {{packageName}}.',
   shell: {

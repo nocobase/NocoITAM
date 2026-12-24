@@ -3581,7 +3581,6 @@ const jaJP: AppResource = {
     resetSent: 'アカウントが存在する場合は、リセット用のリンクを送信しました。',
     rememberPassword: 'パスワードを思い出しましたか？',
     methods: 'サインイン方法',
-    continueWith: 'または次の方法で続行',
     about: 'このアプリケーションについて',
     marketingDescription:
       'AI には柔軟なフロントエンドフレームワークで体験を形づくらせ、その土台となるデータ、権限、ワークフロー、ガバナンスは NocoBase が守ります。',

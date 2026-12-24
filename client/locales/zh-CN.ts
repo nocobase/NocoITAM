@@ -3415,7 +3415,6 @@ const zhCN: AppResource = {
     resetSent: '如果账户存在，重置链接已发送。',
     rememberPassword: '记得密码？',
     methods: '登录方式',
-    continueWith: '或使用以下方式继续',
     about: '关于此应用',
     marketingDescription:
       '让 AI 在灵活的前端框架上构建体验，由 NocoBase 保障底层数据、权限、工作流与治理。',

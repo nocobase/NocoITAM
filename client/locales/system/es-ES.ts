@@ -315,6 +315,7 @@ const systemEsES: SystemResource = {
   'routeOverlay.keepEditing': 'Seguir editando',
   'routeOverlay.discard': 'Descartar',
   'status.deniedDescription': 'No tiene permiso para acceder a {{label}}.',
+  'status.deniedPage': 'No tiene permiso para acceder a esta página.',
   'status.routeFailedDescription':
     'No se ha podido cargar la ruta {{label}} de {{packageName}}.',
   shell: {

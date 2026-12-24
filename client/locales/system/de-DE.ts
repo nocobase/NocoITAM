@@ -318,6 +318,8 @@ const systemDeDE: SystemResource = {
   'routeOverlay.discard': 'Verwerfen',
   'status.deniedDescription':
     'Sie haben keine Berechtigung für den Zugriff auf {{label}}.',
+  'status.deniedPage':
+    'Sie haben keine Berechtigung, auf diese Seite zuzugreifen.',
   'status.routeFailedDescription':
     'Die Route {{label}} aus {{packageName}} konnte nicht geladen werden.',
   shell: {

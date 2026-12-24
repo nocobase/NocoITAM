@@ -210,7 +210,11 @@ lifecycles (`server/lifecycles/`).
   the lifecycles' guards and 审批助手 read it, not the plugin's tables.
 - A decision or a withdrawal made on the plugin's own pages or API is refused
   (`USE_RECORD_PAGE`), as they check none of ITAM's rules; the plugin's center
-  is hidden from the menu (`client/config/app-menu.ts`). An administrator
+  is hidden from the menu (`client/config/app-menu.ts`). Since Approvals
+  3.0.0-beta.3 (2026-12-24) the plugin's withdrawal only returns a document to
+  its applicant (`returned`) and runs no hook, so ITAM withdraws and then
+  cancels it (`takeBack`), the record moving with the second, and
+  `keepWithdrawalOnRecord` refuses the plugin's own withdrawal route. An administrator
   ending a document there returns the record to 草稿.
 - ITAM sends the notifications (the lifecycles' effects), so
   `registerItamApprovals` turns the plugin's off through `noticeResolver`.

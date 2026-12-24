@@ -121,12 +121,12 @@
   },
   "peerDependencies": {
     "@base-ui/react": "^1.6.0",
-    "@nocobase/app-client": "4.0.0-beta.27",
-    "@nocobase/app-plugin-agents": "3.0.0-beta.3",
-    "@nocobase/app-plugin-authentication": "3.0.0-beta.3",
-    "@nocobase/app-plugin-authorization": "3.0.0-beta.3",
-    "@nocobase/app-server": "5.0.0-beta.26",
-    "@nocobase/i18n": "3.0.0-beta.1",
+    "@nocobase/app-client": "4.0.0-beta.28",
+    "@nocobase/app-plugin-agents": "3.0.0-beta.4",
+    "@nocobase/app-plugin-authentication": "3.0.0-beta.4",
+    "@nocobase/app-plugin-authorization": "3.0.0-beta.4",
+    "@nocobase/app-server": "5.0.0-beta.27",
+    "@nocobase/i18n": "3.0.0-beta.2",
     "@nocobase/service-provider": "3.0.0-beta.1",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
@@ -140,7 +140,7 @@
     }
   },
   "devDependencies": {
-    "@nocobase/app-plugin-agents": "3.0.0-beta.3",
+    "@nocobase/app-plugin-agents": "3.0.0-beta.4",
     "@nocobase/app-testing": "3.0.0-beta.1",
     "@nocobase/dev-config": "3.0.0-beta.2",
     "@testing-library/jest-dom": "7.0.1",

@@ -3578,7 +3578,6 @@ const viVN: AppResource = {
     resetSent: 'Nếu tài khoản tồn tại, liên kết đặt lại đã được gửi.',
     rememberPassword: 'Bạn nhớ mật khẩu?',
     methods: 'Phương thức xác thực',
-    continueWith: 'Hoặc tiếp tục với',
     about: 'Giới thiệu ứng dụng',
     marketingDescription:
       'Trao cho AI một framework giao diện linh hoạt để định hình từng trải nghiệm, trong khi NocoBase bảo đảm dữ liệu, phân quyền, quy trình và quản trị bên dưới.',

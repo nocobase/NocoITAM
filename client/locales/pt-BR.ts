@@ -3632,7 +3632,6 @@ const ptBR: AppResource = {
     resetSent: 'Se a conta existir, um link de redefinição foi enviado.',
     rememberPassword: 'Lembrou sua senha?',
     methods: 'Métodos de autenticação',
-    continueWith: 'Ou continue com',
     about: 'Sobre este aplicativo',
     marketingDescription:
       'Dê à IA um framework de frontend flexível para moldar cada experiência, enquanto o NocoBase protege os dados, as permissões, os fluxos de trabalho e a governança por baixo.',

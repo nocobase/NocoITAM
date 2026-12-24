@@ -3653,7 +3653,6 @@ const esES: AppResource = {
       'Si la cuenta existe, se ha enviado un enlace de restablecimiento.',
     rememberPassword: '¿Recuerda su contraseña?',
     methods: 'Métodos de autenticación',
-    continueWith: 'O continúe con',
     about: 'Acerca de esta aplicación',
     marketingDescription:
       'Dé a la IA un framework de frontend flexible para dar forma a cada experiencia, mientras NocoBase protege los datos, los permisos, los flujos de trabajo y la gobernanza que hay debajo.',

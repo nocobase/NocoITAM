@@ -315,6 +315,7 @@ const systemPtBR: SystemResource = {
   'routeOverlay.keepEditing': 'Continuar editando',
   'routeOverlay.discard': 'Descartar',
   'status.deniedDescription': 'Você não tem permissão para acessar {{label}}.',
+  'status.deniedPage': 'Você não tem permissão para acessar esta página.',
   'status.routeFailedDescription':
     'Não foi possível carregar a rota {{label}} de {{packageName}}.',
   shell: {

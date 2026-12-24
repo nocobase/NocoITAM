@@ -314,6 +314,7 @@ const systemIdID: SystemResource = {
   'routeOverlay.discard': 'Buang',
   'status.deniedDescription':
     'Anda tidak memiliki izin untuk mengakses {{label}}.',
+  'status.deniedPage': 'Anda tidak memiliki izin untuk mengakses halaman ini.',
   'status.routeFailedDescription':
     'Rute {{label}} dari {{packageName}} tidak dapat dimuat.',
   shell: {
