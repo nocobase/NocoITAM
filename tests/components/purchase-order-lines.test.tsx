@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   saved: [] as { lines: unknown[]; reason?: string }[],
   rows: undefined as unknown[] | undefined,
   aiAvailable: false,
+  /** 表单整理 reads delivery documents, whatever the chat does. */
+  deliveryAi: false,
   // What 解析单据 was given, and the hook's callbacks to play its reading.
   organised: [] as string[],
   capture: {} as {
@@ -104,6 +106,9 @@ vi.mock('../../client/lib/itam/ai-chat.js', () => ({
     available: state.aiAvailable,
     ask: () => undefined,
   }),
+  useFormAi: (task: string) => ({
+    available: task === 'deliveryDocument' && state.deliveryAi,
+  }),
 }));
 // The reference pickers fetch their own options; the line's own behaviour is
 // what this covers.
@@ -143,6 +148,7 @@ beforeEach(() => {
   state.saved = [];
   state.rows = undefined;
   state.aiAvailable = false;
+  state.deliveryAi = false;
   state.organised = [];
   state.capture = {};
 });
@@ -325,3 +331,27 @@ it('reads a document into the lines the way AI 整理 does, without pressing 编
   fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
   expect(state.saved[0]?.lines).toHaveLength(4);
 });
+
+it.each([
+  [true, false],
+  [false, true],
+])(
+  'offers receiving by delivery document where one can be read (reading=%s, chat=%s)',
+  (reading, chat) => {
+    state.deliveryAi = reading;
+    state.aiAvailable = chat;
+    render(
+      <PurchaseOrderLinesCard
+        record={{ id: 'po1', status: 'ordered', ownerId: 'mia' }}
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'procurement.receive' }),
+    ).toBeVisible();
+    const byDocument = screen.queryByRole('button', {
+      name: 'receipt.fromDocument',
+    });
+    if (reading) expect(byDocument).toBeEnabled();
+    else expect(byDocument).toBeNull();
+  },
+);

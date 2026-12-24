@@ -6,7 +6,10 @@ import {
 } from '@nocobase/app-server/router';
 import { Hono } from 'hono';
 
-import { resourceIdOf } from '../../providers/itam/authz-resources.js';
+import {
+  asConditions,
+  resourceIdOf,
+} from '../../providers/itam/authz-resources.js';
 import {
   exportAction,
   ITAM_SETTINGS_RESOURCE,
@@ -72,7 +75,7 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
         summary: 'Check which actions the reader holds on a Collection',
         operationId: 'checkItamPermissions',
         description:
-          'For the pages to decide what to show; every request is still authorized on its own.',
+          'For the pages to decide what to show; every request is still authorized on its own. Asked about `update`, `meta.updateFields` names the fields an update may carry, or `*`.',
         parameters: [
           {
             name: 'collection',
@@ -114,6 +117,9 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
         // field sets), which `can()` reports as false; treat any non-deny as
         // held. A business operation is asked for on its own resource, the way
         // the route that performs it does (`decideFor` in `http.ts`).
+        // A role may update a record and still not write some of its fields:
+        // which ones it may, so a page offers no editor the update refuses.
+        let update: ReturnType<typeof asConditions>;
         const results = await Promise.all(
           actions.map(async (action) => {
             if (action === 'export')
@@ -141,6 +147,7 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
                     action,
                   },
             );
+            if (action === 'update') update = asConditions(decision);
             return decision.effect !== 'deny';
           }),
         );
@@ -148,6 +155,9 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
           data: Object.fromEntries(
             actions.map((action, index) => [action, results[index] ?? false]),
           ),
+          ...(update
+            ? { meta: { updateFields: update.fieldAccess?.input ?? '*' } }
+            : {}),
         });
       },
     );

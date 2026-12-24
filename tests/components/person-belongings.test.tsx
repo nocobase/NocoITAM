@@ -399,3 +399,54 @@ it('hands every ticked record to one new owner', async () => {
     }),
   ]);
 });
+
+const askedToDiscard = async () => {
+  const question = await screen.findByRole('alertdialog');
+  expect(question).toHaveTextContent('routeOverlay.discardTitle');
+  fireEvent.click(
+    within(question).getByRole('button', { name: 'routeOverlay.discard' }),
+  );
+};
+/** A pointer first, as a reader's click has. */
+const press = (element: HTMLElement) => {
+  fireEvent.pointerDown(element);
+  fireEvent.click(element);
+};
+const held = (id: string) => ({
+  collection: 'repairs',
+  id,
+  label: `RP-${id}`,
+  field: 'ownerId',
+  ownerId: 'chen',
+});
+
+it('asks before a new owner chosen for one record is lost', async () => {
+  state.recovery = recovery({ owned: [held('r1')] });
+  show();
+  press(screen.getByRole('button', { name: 'people.recovery.changeOwner' }));
+  const dialog = await screen.findByRole('dialog');
+  press(within(dialog).getByRole('button', { name: 'pick' }));
+  press(within(dialog).getByRole('button', { name: 'actions.cancel' }));
+  await askedToDiscard();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('asks before a new owner chosen for a batch is lost, and forgets it once it is', async () => {
+  state.recovery = recovery({ owned: [held('r1'), held('r2')] });
+  show();
+  press(
+    screen.getByRole('checkbox', { name: 'people.recovery.batch.selectAll' }),
+  );
+  const open = async () => {
+    press(
+      screen.getByRole('button', { name: /people\.recovery\.batch\.handOver/ }),
+    );
+    return screen.findByRole('dialog');
+  };
+  let dialog = await open();
+  press(within(dialog).getByRole('button', { name: 'pick' }));
+  press(within(dialog).getByRole('button', { name: 'actions.cancel' }));
+  await askedToDiscard();
+  dialog = await open();
+  expect(within(dialog).getByRole('button', { name: 'pick' })).toBeVisible();
+});

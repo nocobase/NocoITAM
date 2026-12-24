@@ -100,6 +100,11 @@ function: Purchase orders
     "permission": true
   },
   {
+    "key": "procurement.receive-document-switch",
+    "title": "A receiver opens an order while AI features are switched on or off",
+    "expected": "The button that receives by delivery document shows whenever delivery documents can be read, with chat on or off, and is hidden when they cannot be read. A document already picked is kept while reading is unavailable and is read once it is available again."
+  },
+  {
     "key": "procurement.draft",
     "title": "A receiver saves a proposed delivery for review",
     "expected": "The receipt history retains the proposed delivery and the receiver's selections."

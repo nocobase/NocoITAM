@@ -20,6 +20,9 @@ const state = vi.hoisted(() => ({
   // Stock already on the books, and what the live check finds.
   stock: [] as Record<string, unknown>[],
   issues: [] as Record<string, unknown>[],
+  uploaded: [] as string[],
+  /** A model is there to read a delivery document. */
+  reading: false,
 }));
 
 vi.mock('@nocobase/i18n/client', () => ({
@@ -31,7 +34,14 @@ vi.mock('@nocobase/i18n/client', () => ({
 }));
 vi.mock('@nocobase/app-client', () => ({
   useOverlayBackDismiss: () => ({}),
-  useService: () => ({}),
+  useService: () => ({
+    repository: () => ({
+      uploadOne: ({ file }: { file: File }) => {
+        state.uploaded.push(file.name);
+        return new Promise(() => undefined);
+      },
+    }),
+  }),
   // Unique enough for the row keys and message ids these tests create.
   createUuid: () => Math.random().toString(36).slice(2),
 }));
@@ -76,9 +86,12 @@ vi.mock('../../client/lib/itam/references.js', () => ({
 }));
 // No model configured: the form is the batch form alone, with no document
 // strip — receiving in batch never depends on the assistant.
+vi.mock('../../client/lib/itam/ai.js', () => ({
+  useAiStatus: () => ({ isPending: false }),
+}));
 vi.mock('../../client/lib/itam/ai-chat.js', () => ({
   useItamAi: () => ({ available: false }),
-  useFormAi: () => ({ available: false }),
+  useFormAi: () => ({ available: state.reading }),
   useAiReading: () => () => Promise.reject(new Error('not available')),
 }));
 vi.mock('../../client/components/itam/reference-select.js', () => ({
@@ -136,6 +149,8 @@ beforeEach(() => {
   state.owners = ['mia'];
   state.stock = [];
   state.issues = [];
+  state.reading = false;
+  state.uploaded = [];
 });
 
 it('turns a pasted column of serials into one device each and receives every line at once', () => {
@@ -374,4 +389,57 @@ it('says a serial number is missing only once a row is left empty', () => {
   fireEvent.blur(serial);
   expect(screen.getByText('receipt.issues.serialRequired')).toBeVisible();
   expect(serial).toHaveAttribute('aria-invalid', 'true');
+});
+
+const note = new File(['x'], 'delivery.pdf', { type: 'application/pdf' });
+const dialog = (initialFile?: File, onClose = vi.fn()) => (
+  <ReceiptDialog
+    orderId='po1'
+    order={{ id: 'po1', orderNo: 'PO-1' }}
+    lines={lines}
+    initialFile={initialFile}
+    onClose={onClose}
+  />
+);
+
+it('keeps the picked file while reading is not available, and reads it once it is', () => {
+  const { rerender } = render(dialog(note));
+  expect(screen.getByText('receipt.document.failed')).toBeVisible();
+  expect(state.uploaded).toEqual([]);
+  state.reading = true;
+  rerender(dialog(note));
+  expect(state.uploaded).toEqual(['delivery.pdf']);
+  expect(screen.queryByText('receipt.document.failed')).toBeNull();
+});
+
+it('keeps what was pasted and chosen when reading goes away for a while', () => {
+  state.reading = true;
+  const { rerender, container } = render(dialog());
+  fireEvent.change(
+    screen.getByRole('textbox', { name: 'documentReading.material' }),
+    { target: { value: 'SN-1' } },
+  );
+  fireEvent.change(container.ownerDocument.querySelector('input[type=file]')!, {
+    target: { files: [note] },
+  });
+  expect(screen.getByText('delivery.pdf')).toBeVisible();
+  state.reading = false;
+  rerender(dialog());
+  state.reading = true;
+  rerender(dialog());
+  expect(screen.getByText('delivery.pdf')).toBeVisible();
+  expect(
+    screen.getByRole('textbox', { name: 'documentReading.material' }),
+  ).toHaveValue('SN-1');
+});
+
+it('asks before a place chosen for a line is lost', async () => {
+  const onClose = vi.fn();
+  render(dialog(undefined, onClose));
+  const place = screen.getByTestId('batch-location-l1');
+  fireEvent.pointerDown(place);
+  fireEvent.click(place);
+  fireEvent.click(screen.getByRole('button', { name: 'actions.cancel' }));
+  expect(await screen.findByRole('alertdialog')).toBeVisible();
+  expect(onClose).not.toHaveBeenCalled();
 });

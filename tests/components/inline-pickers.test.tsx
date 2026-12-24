@@ -184,3 +184,61 @@ it('cancels adding a position without submitting a form', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'actions.cancel' }));
   expect(onSubmit).not.toHaveBeenCalled();
 });
+
+it('saves a picked value once when Enter follows while it is being saved', async () => {
+  let finish = (): void => undefined;
+  const onSave = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  render(
+    <InlineField
+      field={{ key: 'currency', label: 'fields.currency', type: 'currency' }}
+      value='CNY'
+      display='CNY'
+      onSave={onSave}
+    />,
+  );
+  edit();
+  await pick('USD');
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+  fireEvent.keyDown(screen.getByRole('combobox', { hidden: true }), {
+    key: 'Enter',
+  });
+  await act(async () => undefined);
+  expect(onSave).toHaveBeenCalledTimes(1);
+  await act(async () => finish());
+  expect(screen.getByTitle('common.doubleClickToEdit')).toBeVisible();
+});
+
+it('leaves Enter on the buttons of an amount with its currency to them', async () => {
+  const onSave = vi.fn(() => Promise.resolve());
+  render(
+    <InlineField
+      field={{
+        key: 'purchasePrice',
+        label: 'fields.purchasePrice',
+        type: 'money',
+        currencyField: 'currency',
+      }}
+      value={{ amount: 100, currency: 'CNY' }}
+      display='100'
+      onSave={onSave}
+    />,
+  );
+  edit();
+  const amount = screen.getByRole('spinbutton');
+  fireEvent.change(amount, { target: { value: '120' } });
+  fireEvent.keyDown(screen.getByRole('button', { name: 'actions.cancel' }), {
+    key: 'Enter',
+  });
+  expect(onSave).not.toHaveBeenCalled();
+  // From the amount itself it still saves.
+  fireEvent.keyDown(amount, { key: 'Enter' });
+  await waitFor(() =>
+    expect(onSave).toHaveBeenCalledWith({ amount: 120, currency: 'CNY' }),
+  );
+  expect(onSave).toHaveBeenCalledTimes(1);
+});

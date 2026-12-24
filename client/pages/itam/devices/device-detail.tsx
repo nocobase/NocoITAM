@@ -156,9 +156,14 @@ const LINKED_DIALOGS = [
   'correctStatus',
 ] as const;
 
+/** One page a device: a dialog left open, or its error, is not the next's. */
 export default function DeviceDetailPage(): ReactElement {
-  const { t } = useTranslation();
   const { id = '' } = useParams();
+  return <DeviceDetail key={id} id={id} />;
+}
+
+function DeviceDetail({ id }: { readonly id: string }): ReactElement {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const device = useItamRecord<ItamRecord>(DEVICES_PATH, id);
   const attachments = useAttachmentGroups('devices', id);
@@ -327,6 +332,11 @@ export default function DeviceDetailPage(): ReactElement {
   const status = text(data.status);
   const disposed = status === 'disposed';
   const editable = !disposed && Boolean(permissions.update);
+  /** Closes the open dialog with what it was told: the next starts clean. */
+  const closeDialog = () => {
+    setDialog(undefined);
+    operation.reset();
+  };
   const run = async (op: DeviceOperation, body?: Record<string, unknown>) => {
     // Who held it, read before the return clears it: if they have left, the
     // toast says how much of their handover is left.
@@ -798,7 +808,7 @@ export default function DeviceDetailPage(): ReactElement {
         }}
         onOpenChange={(open) => {
           if (open) return;
-          setDialog(undefined);
+          closeDialog();
           setSuggested(undefined);
         }}
         submitting={operation.isPending}
@@ -846,7 +856,7 @@ export default function DeviceDetailPage(): ReactElement {
           currentLocationId={text(data.locationId) || null}
           busy={operation.isPending}
           error={operation.error}
-          onClose={() => setDialog(undefined)}
+          onClose={closeDialog}
           onConfirm={(body) => void run('return', body)}
         />
       ) : null}
@@ -855,14 +865,14 @@ export default function DeviceDetailPage(): ReactElement {
           excludeDeviceId={id}
           busy={operation.isPending}
           error={operation.error}
-          onClose={() => setDialog(undefined)}
+          onClose={closeDialog}
           onConfirm={(body) => void run('reserve', body)}
         />
       ) : null}
       {dialog === 'unreserve' ? (
         <ConfirmDialog
           open
-          onOpenChange={(open) => !open && setDialog(undefined)}
+          onOpenChange={(open) => !open && closeDialog()}
           title={t('deviceActions.unreserve.title')}
           description={t('deviceActions.unreserve.description', {
             name:
@@ -885,7 +895,7 @@ export default function DeviceDetailPage(): ReactElement {
         // Plain state changes: confirm, no explanation needed.
         <ConfirmDialog
           open
-          onOpenChange={(open) => !open && setDialog(undefined)}
+          onOpenChange={(open) => !open && closeDialog()}
           title={t(`deviceActions.${dialog}.title`)}
           description={t(`deviceActions.${dialog}.description`)}
           busy={operation.isPending}
@@ -939,7 +949,7 @@ export default function DeviceDetailPage(): ReactElement {
         <NotesDialog
           busy={operation.isPending}
           error={operation.error}
-          onClose={() => setDialog(undefined)}
+          onClose={closeDialog}
           onConfirm={(notes) => void run('mark-lost', { notes })}
         />
       ) : null}
@@ -948,7 +958,7 @@ export default function DeviceDetailPage(): ReactElement {
           current={status}
           busy={operation.isPending}
           error={operation.error}
-          onClose={() => setDialog(undefined)}
+          onClose={closeDialog}
           onConfirm={(body) => void run('correct-status', body)}
         />
       ) : null}

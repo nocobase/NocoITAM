@@ -28,16 +28,19 @@ function listedConversations(
  */
 export function useDemoConversationFallback(): void {
   const panel = useChatPanel();
-  const list = useConversationList({});
   const demo = useDemoMode();
+  const { available, open, conversationId, openChat } = panel;
+  // The shell calls this on every page: the list is read only where the
+  // answer is used, never for a reader the assistant is closed to.
+  const checking = demo && available && open && conversationId !== null;
+  const list = useConversationList({}, checking);
   const listed = listedConversations(list.data?.pages);
   const latest = listed[0]?.id ?? null;
-  const { open, conversationId, openChat } = panel;
   const gone =
-    demo &&
-    open &&
-    conversationId !== null &&
+    checking &&
     list.isSuccess &&
+    // A list read before this conversation began does not have it yet.
+    !list.isFetching &&
     !listed.some((conversation) => conversation.id === conversationId);
   useEffect(() => {
     if (gone && latest) openChat({ conversationId: latest, view: 'chat' });

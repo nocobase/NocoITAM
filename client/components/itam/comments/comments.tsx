@@ -454,6 +454,11 @@ function Message({
   // deletes the comment.
   const lastContent =
     bodyOf(event).trim() === '' && filesOf(event).length === 1;
+  // What the edit may be saved with, by Enter as by its button.
+  const ready =
+    !busy &&
+    !additions.uploading &&
+    (draft.trim() !== '' || keptIds.length > 0 || additions.files.length > 0);
   const write = async (
     method: 'PATCH' | 'DELETE',
     // Taking one file off: the comment keeps its text and the rest.
@@ -616,7 +621,7 @@ function Message({
               onKeyDown={(keys) => {
                 if (sendsOnEnter(keys)) {
                   keys.preventDefault();
-                  void write('PATCH');
+                  if (ready) void write('PATCH');
                 }
                 if (keys.key === 'Escape') setEditing(false);
               }}
@@ -669,14 +674,7 @@ function Message({
               <Button variant='ghost' onClick={() => setEditing(false)}>
                 {t('actions.cancel')}
               </Button>
-              <Button
-                disabled={
-                  busy ||
-                  additions.uploading ||
-                  (!draft.trim() && !keptIds.length && !additions.files.length)
-                }
-                onClick={() => void write('PATCH')}
-              >
+              <Button disabled={!ready} onClick={() => void write('PATCH')}>
                 {t('actions.save')}
               </Button>
             </div>

@@ -1,11 +1,21 @@
 import { ApiClientError } from '@nocobase/app-client';
-import { renderWithApp } from '@nocobase/app-testing/client';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { answerApi, renderWithApp } from '@nocobase/app-testing/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { useState, type ReactElement } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { ConfirmDialog } from '../../client/components/itam/confirm-dialog.js';
-import { RecordFormDialog } from '../../client/components/itam/record-form-dialog.js';
+import {
+  RecordFormDialog,
+  type RecordFormDialogProps,
+} from '../../client/components/itam/record-form-dialog.js';
 import type { FieldDefinition } from '../../client/lib/itam/fields.js';
 import enUS from '../../client/locales/en-US.js';
 
@@ -237,4 +247,152 @@ it('asks after a value filled in without a key or a pointer (autofill)', async (
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(await screen.findByRole('alertdialog')).toBeVisible();
   expect(onClose).not.toHaveBeenCalled();
+});
+
+const priced: readonly FieldDefinition[] = [
+  { key: 'name', label: 'fields.name', type: 'text', required: true },
+  {
+    key: 'unitPrice',
+    label: 'fields.unitPrice',
+    type: 'money',
+    currencyField: 'currency',
+  },
+];
+const settingsIn = (currency: string) =>
+  answerApi(({ path }) =>
+    path === 'itam/settings'
+      ? { data: { general: { currency } } }
+      : new Response(null, { status: 404 }),
+  );
+
+it.each(['USD', 'EUR'])(
+  'shows the system currency (%s) on a new record until another is chosen, and sends the chosen one',
+  async (system) => {
+    const onSubmit = vi.fn();
+    await renderWithApp(
+      <QueryClientProvider client={new QueryClient()}>
+        <RecordFormDialog
+          open
+          onOpenChange={() => undefined}
+          title='New entitlement'
+          fields={priced}
+          onSubmit={onSubmit}
+        />
+      </QueryClientProvider>,
+      {
+        namespace: 'itam',
+        namespaces: { itam: enUS },
+        fetch: settingsIn(system),
+      },
+    );
+    const currency = screen.getByRole('combobox', {
+      name: enUS.fields.currency,
+    });
+    await waitFor(() => expect(currency).toHaveTextContent(system));
+    type(nameField(), 'Figma');
+    type(screen.getByRole('spinbutton'), '12');
+    const create = screen.getByRole('button', { name: enUS.actions.create });
+    // Left alone, the server saves it in the system's.
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenLastCalledWith(
+        { name: 'Figma', unitPrice: 12 },
+        [],
+      ),
+    );
+    fireEvent.click(currency);
+    const option = await screen.findByRole('option', { name: 'GBP' });
+    fireEvent.pointerDown(option, { pointerType: 'mouse' });
+    fireEvent.click(option);
+    await waitFor(() => expect(currency).toHaveTextContent('GBP'));
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenLastCalledWith(
+        { name: 'Figma', unitPrice: 12, currency: 'GBP' },
+        [],
+      ),
+    );
+  },
+);
+
+it('creates once when Enter is pressed twice', async () => {
+  let finish = (): void => undefined;
+  const onSubmit = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  await render(
+    <RecordFormDialog
+      open
+      onOpenChange={() => undefined}
+      title='New device'
+      fields={fields}
+      onSubmit={onSubmit}
+    />,
+  );
+  type(nameField(), 'MacBook');
+  const form = nameField().closest('form')!;
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  // Refused or saved, the next one goes.
+  await act(async () => finish());
+  fireEvent.submit(form);
+  expect(onSubmit).toHaveBeenCalledTimes(2);
+});
+
+it('forgets what an earlier session filled in', async () => {
+  const named: readonly FieldDefinition[] = [
+    {
+      key: 'model',
+      label: 'fields.model',
+      type: 'select',
+      options: ['inStock', 'inUse'].map((value) => ({
+        value,
+        label: `enums.deviceStatus.${value}`,
+      })),
+    },
+    { key: 'name', label: 'fields.name', type: 'text' },
+  ];
+  const derive: RecordFormDialogProps['derive'] = (change, values, memory) => {
+    if (change.key !== 'model') return undefined;
+    if (values.name && values.name !== memory.name) return undefined;
+    memory.name = change.value;
+    return { name: change.value };
+  };
+  const dialog = (session: string) => (
+    <RecordFormDialog
+      key={session}
+      open
+      onOpenChange={() => undefined}
+      title='New stock item'
+      fields={named}
+      derive={derive}
+      onSubmit={() => undefined}
+    />
+  );
+  const choose = async (name: string) => {
+    fireEvent.click(screen.getByRole('combobox'));
+    const option = await screen.findByRole('option', { name });
+    fireEvent.pointerDown(option, { pointerType: 'mouse' });
+    fireEvent.click(option);
+  };
+  const { rerender } = await render(dialog('first'));
+  await choose(enUS.enums.deviceStatus.inStock);
+  await waitFor(() => expect(nameField()).toHaveValue('inStock'));
+  await choose(enUS.enums.deviceStatus.inUse);
+  await waitFor(() => expect(nameField()).toHaveValue('inUse'));
+  // Typed by hand this time, to what was filled in before: it is kept.
+  rerender(dialog('second'));
+  expect(nameField()).toHaveValue('');
+  type(nameField(), 'inUse');
+  await choose(enUS.enums.deviceStatus.inStock);
+  await waitFor(() =>
+    expect(screen.getByRole('combobox')).toHaveTextContent(
+      enUS.enums.deviceStatus.inStock,
+    ),
+  );
+  expect(nameField()).toHaveValue('inUse');
 });

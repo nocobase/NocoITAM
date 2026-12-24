@@ -42,6 +42,7 @@ vi.mock('../../client/lib/itam/ai-chat.js', () => ({
 }));
 vi.mock('../../client/lib/itam/permissions.js', () => ({
   useCollectionPermissions: () => ({}),
+  useCanWriteFields: () => () => false,
   useCurrentUserId: () => 'u1',
 }));
 vi.mock('@tanstack/react-query', async (importOriginal) => ({

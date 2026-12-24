@@ -28,6 +28,11 @@ function: Software entitlements
     "permission": true
   },
   {
+    "key": "entitlements.productKeyPerRecord",
+    "title": "IT support moves between entitlements after revealing a key",
+    "expected": "Opening another entitlement or seat shows its key masked, even when both were open before or the first key is still loading. Revealing the key again asks the server again, and the application log names the person and the entitlement each time."
+  },
+  {
     "key": "entitlements.listByGrant",
     "title": "A reader filters and sorts software entitlements",
     "expected": "The list reflects filters and sorting on readable fields. Adding a masked product key or a cost field the reader cannot see leaves the same records, total, and order, even when used to break ties.",
@@ -53,7 +58,7 @@ function: Software entitlements
   {
     "key": "entitlements.subscription",
     "title": "A license manager records a subscription",
-    "expected": "The subscription shows the chosen billing terms and its seat limit."
+    "expected": "The subscription shows the chosen billing terms and its seat limit. Until a currency is chosen beside the unit price, the form shows the system currency, and the subscription is saved in it. A chosen currency is saved instead. After the system currency changes, a new subscription starts in the new one."
   },
   {
     "key": "entitlements.edit",
@@ -117,7 +122,7 @@ function: Software entitlements
   {
     "key": "entitlements.inlinePrice",
     "title": "An asset manager changes a subscription's unit price and currency in place",
-    "expected": "After Save, the unit price shows the new amount in the new currency. A user without write access to the unit price cannot change it.",
+    "expected": "After Save, the unit price shows the new amount in the new currency. A user without write access to the unit price or its currency sees no edit control beside it, and still edits the fields they may write.",
     "permission": true
   }
 ]

@@ -48,7 +48,8 @@ export default function AgentsPage(): ReactElement {
   const slug = /\/agents\/([^/]+)/u.exec(pathname)?.[1];
   if (slug === SLUGS.assistant) return <AssistantPage />;
   const work = slug ? workOfSlug(slug) : undefined;
-  if (work) return <WorkPage work={work} />;
+  // Keyed: one work's error and choices are not the next one's.
+  if (work) return <WorkPage key={work} work={work} />;
   return <Overview />;
 }
 

@@ -55,11 +55,14 @@ export interface RecordFormDialogProps {
   /**
    * Called after a field changes; whatever it returns is merged into the
    * values (a model choice filling in the name, for example). `record` is
-   * the chosen record when the field is a reference.
+   * the chosen record when the field is a reference. `memory` is empty each
+   * time the dialog opens and kept while it is: what was last filled in, so
+   * the next choice replaces it and never what the reader typed.
    */
   readonly derive?: (
     change: { key: string; value: unknown; record?: ItamRecord },
     values: Readonly<Record<string, unknown>>,
+    memory: Record<string, unknown>,
   ) => Record<string, unknown> | undefined;
   /**
    * The values, when the caller holds them — AI 整理 fills the form from
@@ -182,6 +185,10 @@ export function RecordFormDialog({
   const values: Record<string, unknown> = heldValues
     ? { ...heldValues }
     : ownValues;
+  const memoryRef = useRef<Record<string, unknown>>({});
+  // Set in the same moment a save starts: a second Enter arrives before the
+  // button is drawn disabled, and would create the record twice.
+  const submittingRef = useRef(false);
   const setValues = (
     key: string,
     update: (current: Record<string, unknown>) => Record<string, unknown>,
@@ -251,7 +258,7 @@ export function RecordFormDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (missing || replacement) return;
+    if (missing || replacement || submittingRef.current) return;
     const payload: Record<string, unknown> = {};
     // Editing (a recordId is set) sends only what changed; creating sends
     // every value, including presets passed through `initial`.
@@ -259,6 +266,17 @@ export function RecordFormDialog({
     for (const field of editable) {
       // A hidden dependent field sends nothing.
       if (field.visibleWhen && !field.visibleWhen(values)) continue;
+      // The currency chosen beside an amount goes with it: it has no field
+      // of its own here, and left out the server would take the system's.
+      if (field.currencyField) {
+        const currency = values[field.currencyField] ?? null;
+        if (
+          editingRecord
+            ? currency !== (initial?.[field.currencyField] ?? null)
+            : currency !== null
+        )
+          payload[field.currencyField] = currency;
+      }
       const value = values[field.key];
       if (
         editingRecord &&
@@ -269,6 +287,7 @@ export function RecordFormDialog({
       if (value === null && !editingRecord) continue;
       payload[field.key] = value;
     }
+    submittingRef.current = true;
     try {
       await onSubmit(payload, files);
     } catch (caught) {
@@ -277,6 +296,8 @@ export function RecordFormDialog({
       // refusal; consume both at the DOM event boundary so they do not also
       // become an unhandled rejection. Anything else is a defect and surfaces.
       if (!apiErrorBody(caught) && !isDemoReadOnlyError(caught)) throw caught;
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -366,15 +387,20 @@ export function RecordFormDialog({
           id={id}
           field={field}
           value={values[field.key]}
-          onChange={(value, record) =>
-            setValues(field.key, (current) => {
-              const next = changeFormField(field, value, current);
-              return {
-                ...next,
-                ...derive?.({ key: field.key, value, record }, next),
-              };
-            })
-          }
+          onChange={(value, record) => {
+            const next = changeFormField(field, value, values);
+            // Outside the state update, which React may run twice: `memory`
+            // must change once a choice.
+            const derived = derive?.(
+              { key: field.key, value, record },
+              next,
+              memoryRef.current,
+            );
+            setValues(field.key, (current) => ({
+              ...changeFormField(field, value, current),
+              ...derived,
+            }));
+          }}
           disabled={submitting || Boolean(field.readonlyWhen?.(values))}
           excludeId={recordId}
           autoFocus={field.key === autoFocusField}

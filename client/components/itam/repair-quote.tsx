@@ -4,7 +4,10 @@ import { Sparkles, TriangleAlert } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { AiShortcut } from '@/components/itam/ai/ai-shortcut';
-import { DocumentReading } from '@/components/itam/ai/document-reading';
+import {
+  DocumentReading,
+  type DocumentMaterial,
+} from '@/components/itam/ai/document-reading';
 import { ConfirmDialog } from '@/components/itam/confirm-dialog';
 import { FieldInput } from '@/components/itam/field-input';
 import { LongTextPreview } from '#components/long-text';
@@ -122,6 +125,8 @@ export function RepairQuoteDialog({
     currency: repair.currency ?? settings.data?.general.currency ?? null,
   }));
   const [work, setWork] = useState(() => text(repair.quoteNotes));
+  // What the document's box holds, which closing would lose too.
+  const [material, setMaterial] = useState<DocumentMaterial>();
   const [advice, setAdvice] = useState<Advice>();
   const [review, setReview] = useState<ReadonlySet<string>>(() => new Set());
   const [judging, setJudging] = useState(false);
@@ -252,6 +257,7 @@ export function RepairQuoteDialog({
       size='form'
       busy={save.isPending}
       error={save.error}
+      values={{ amount, work, material }}
       disabled={typeof amount.amount !== 'number'}
       confirmLabel={t('actions.save')}
       onConfirm={() => save.mutate()}
@@ -266,6 +272,7 @@ export function RepairQuoteDialog({
         context={{ repairId: id }}
         placeholder={t('repairs.quote.placeholder')}
         onRead={applyQuote}
+        onMaterialChange={setMaterial}
       />
       <div className='grid gap-1.5'>
         <Label htmlFor='quote-amount'>

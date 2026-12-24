@@ -44,6 +44,7 @@ export function LongTextField({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState<string>();
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const blank = !value.trim();
@@ -54,10 +55,14 @@ export function LongTextField({
   };
   // Whether the text now stands as written (saved, or unchanged).
   const save = async (): Promise<boolean> => {
+    // A press outside while it is being saved closes nothing and saves
+    // nothing again: the save under way closes it.
+    if (savingRef.current) return false;
     if (draft === value) {
       setEditing(false);
       return true;
     }
+    savingRef.current = true;
     setSaving(true);
     setError(undefined);
     try {
@@ -74,6 +79,7 @@ export function LongTextField({
       setError(errorMessage(caught));
       return false;
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };

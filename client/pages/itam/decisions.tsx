@@ -7,7 +7,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
-import { lazy, useState, type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { ApprovalReviewCard } from '@/components/itam/ai/approval-review';
@@ -30,6 +30,7 @@ import {
   followUpTitle,
 } from '@/lib/itam/device-sync-followup';
 import { relativeTime } from '@/lib/itam/format';
+import { lazyChunk } from '@/lib/chunk-reload';
 import { cn } from '@/lib/utils';
 
 /**
@@ -49,7 +50,7 @@ const ENTRY_PARAM = 'entry';
 const HANDLED_DAYS = 30;
 
 // MDM 核对, shown beside an MDM 跟进: loaded when one is opened.
-const DeviceSyncReviewPage = lazy(() => import('./device-sync.js'));
+const DeviceSyncReviewPage = lazyChunk(() => import('./device-sync.js'));
 
 /**
  * The runs the page lists. An MDM 跟进 run again is listed among the

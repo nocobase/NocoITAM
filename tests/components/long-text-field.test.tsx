@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 import { LongTextField } from '../../client/components/itam/long-text-field.js';
@@ -79,4 +85,39 @@ it('offers no 编辑 to a reader who may not edit, only 复制', async () => {
 
 it('gives each field icon a 24 px target', () => {
   expect(FIELD_ACTION_ICON).toContain('size-[24px]');
+});
+
+it('saves once when the reader clicks outside while it is being saved', async () => {
+  let finish = (): void => undefined;
+  const onSave = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  render(
+    <LongTextField
+      value='Screen flickers'
+      label='Fault description'
+      editable
+      onSave={onSave}
+    />,
+  );
+  open();
+  const popupEdit = await screen.findAllByRole('button', {
+    name: 'actions.edit',
+  });
+  fireEvent.click(popupEdit.at(-1)!);
+  const editor = await screen.findByRole('textbox', {
+    name: 'Fault description',
+  });
+  fireEvent.change(editor, { target: { value: 'Screen stays black' } });
+  fireEvent.keyDown(editor, { key: 'Enter', ctrlKey: true });
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+  // The trigger closes the pop-up as a press outside does.
+  open();
+  await act(async () => undefined);
+  expect(onSave).toHaveBeenCalledTimes(1);
+  await act(async () => finish());
+  await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
 });

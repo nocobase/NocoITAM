@@ -507,9 +507,20 @@ function AuditActions({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['itam'] });
       setDialog(undefined);
-      setReason('');
     },
   });
+  /** Opens one of them empty: nothing of the last one, saved or not. */
+  const openDialog = (next: 'finish' | 'cancel' | 'unregistered') => {
+    run.reset();
+    setLabel('');
+    setReason('');
+    setDialog(next);
+  };
+  /** Closes it with what it was told, which is not the page's to keep. */
+  const closeDialog = () => {
+    setDialog(undefined);
+    run.reset();
+  };
   const confirm = useConfirm();
   const status = text(record.status);
   const buttons: ReactElement[] = [];
@@ -517,14 +528,15 @@ function AuditActions({
     buttons.push(
       <Button
         key='start'
-        onClick={() =>
+        onClick={() => {
+          run.reset();
           confirm.ask({
             title: t('audits.start'),
             description: t('confirmations.startAudit'),
             confirmLabel: t('audits.start'),
             action: () => run.mutateAsync({ operation: 'start' }),
-          })
-        }
+          });
+        }}
       >
         <Play data-icon='inline-start' />
         {t('audits.start')}
@@ -543,11 +555,7 @@ function AuditActions({
       <Button
         key='unregistered'
         variant='outline'
-        onClick={() => {
-          run.reset();
-          setLabel('');
-          setDialog('unregistered');
-        }}
+        onClick={() => openDialog('unregistered')}
       >
         <FilePlus2 data-icon='inline-start' />
         {t('audits.addUnregistered')}
@@ -556,13 +564,7 @@ function AuditActions({
   }
   if (permissions.finish && status === 'inProgress' && uncounted <= 0) {
     buttons.push(
-      <Button
-        key='finish'
-        onClick={() => {
-          run.reset();
-          setDialog('finish');
-        }}
-      >
+      <Button key='finish' onClick={() => openDialog('finish')}>
         <Flag data-icon='inline-start' />
         {t('audits.finish')}
       </Button>,
@@ -576,10 +578,7 @@ function AuditActions({
       <Button
         key='cancel'
         variant='outline'
-        onClick={() => {
-          run.reset();
-          setDialog('cancel');
-        }}
+        onClick={() => openDialog('cancel')}
       >
         <X data-icon='inline-start' />
         {t('audits.cancel')}
@@ -590,6 +589,8 @@ function AuditActions({
     <>
       {confirm.dialog}
       {buttons}
+      {/* A refused start stays said beside its button once its confirmation
+          is closed, until starting is asked for again. */}
       {run.error && !dialog && !isDemoReadOnlyError(run.error) ? (
         <span className='text-sm text-destructive'>
           {apiErrorBody(run.error)?.message ?? errorMessage(run.error)}
@@ -597,7 +598,7 @@ function AuditActions({
       ) : null}
       <ConfirmDialog
         open={dialog === 'finish'}
-        onOpenChange={(open) => !open && setDialog(undefined)}
+        onOpenChange={(open) => !open && closeDialog()}
         title={t('audits.finish')}
         // Everything has been counted by the time this can be pressed, so
         // what it decides is what happens next: what was found goes to be
@@ -619,7 +620,7 @@ function AuditActions({
       />
       <ConfirmDialog
         open={dialog === 'unregistered'}
-        onOpenChange={(open) => !open && setDialog(undefined)}
+        onOpenChange={(open) => !open && closeDialog()}
         title={t('audits.addUnregistered')}
         description={t('audits.addUnregisteredDescription')}
         busy={run.isPending}
@@ -627,12 +628,10 @@ function AuditActions({
         disabled={!label.trim()}
         confirmLabel={t('actions.add')}
         onConfirm={() =>
-          void run
-            .mutateAsync({
-              operation: 'add-unregistered',
-              body: { label: label.trim() },
-            })
-            .then(() => setLabel(''))
+          run.mutate({
+            operation: 'add-unregistered',
+            body: { label: label.trim() },
+          })
         }
       >
         <div className='grid gap-1.5'>
@@ -646,7 +645,7 @@ function AuditActions({
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === 'cancel'}
-        onOpenChange={(open) => !open && setDialog(undefined)}
+        onOpenChange={(open) => !open && closeDialog()}
         title={t('audits.cancel')}
         busy={run.isPending}
         error={run.error}

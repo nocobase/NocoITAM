@@ -1,5 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
+import { useState } from 'react';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import type { ItamRecord } from '../../client/lib/itam/api.js';
@@ -7,12 +14,15 @@ import type { DomainConfig } from '../../client/lib/itam/domain.js';
 import { DomainDetailPage } from '../../client/pages/itam/domain-detail.js';
 import { purchaseOrderDomain } from '../../client/pages/itam/procurement/po-domain.js';
 import { disposalDomain } from '../../client/pages/itam/disposals/disposal-domain.js';
+import { entitlementDomain } from '../../client/pages/itam/entitlements/entitlement-domain.js';
 import { auditDomain } from '../../client/pages/itam/audits/audit-domain.js';
 import { DISPOSAL_FIELDS } from '../../client/lib/itam/operations.js';
 
 const state = vi.hoisted(() => ({
   record: { id: 'record' } as ItamRecord,
   allowed: true,
+  /** Fields the reader's role may not write, though it updates the record. */
+  refused: [] as string[],
   save: vi.fn(),
 }));
 // Not root: a record's own deletable rule decides (2026-10-30).
@@ -20,7 +30,10 @@ vi.mock('@nocobase/app-plugin-authorization/client', () => ({
   useCan: () => ({ can: false, isPending: false }),
 }));
 vi.mock('@nocobase/i18n/client', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: { language: 'en-US' },
+  }),
 }));
 vi.mock('../../client/lib/itam/api.js', () => ({
   // The purchase order's strip asks who was asked to approve.
@@ -44,6 +57,8 @@ vi.mock('../../client/lib/itam/ai-chat.js', () => ({
 }));
 vi.mock('../../client/lib/itam/permissions.js', () => ({
   useCollectionPermissions: () => ({ update: state.allowed, delete: false }),
+  useCanWriteFields: () => (keys: readonly string[]) =>
+    state.allowed && keys.every((key) => !state.refused.includes(key)),
   // A purchase order is edited by the side that raised it, so the page has
   // to know who is reading; these records name 'u1' as their 负责人.
   useCurrentUserId: () => 'u1',
@@ -102,6 +117,7 @@ function section(label: string) {
 }
 beforeEach(() => {
   state.allowed = true;
+  state.refused = [];
   state.save.mockReset();
 });
 
@@ -271,4 +287,67 @@ it('keeps an order someone else raised read-only, all but its 负责人', () => 
   const editable = screen.queryAllByTitle('common.doubleClickToEdit');
   expect(editable).toHaveLength(1);
   expect(editable[0]?.textContent).not.toContain('Someone else asked for this');
+});
+
+// The key's own control asks the server; it has tests of its own.
+const entitlement = { ...entitlementDomain, fieldDisplay: undefined };
+
+/** Whether the field's row offers its editor. */
+const offersEdit = (field: string): boolean =>
+  within(screen.getByText(field).closest('dt')!.parentElement!).queryAllByRole(
+    'button',
+    { name: 'actions.edit' },
+  ).length > 0;
+
+it('offers no editor for a field the role may not write, and leaves the others', () => {
+  state.record = {
+    id: 'record',
+    kind: 'subscription',
+    name: 'Acme Suite',
+    ownerId: 'u1',
+    licensingModel: 'perUser',
+    unitPrice: '154',
+    currency: 'USD',
+  };
+  show(entitlement);
+  expect(offersEdit('fields.unitPrice')).toBe(true);
+  expect(offersEdit('fields.owner')).toBe(true);
+  cleanup();
+  state.refused = ['unitPrice'];
+  show(entitlement);
+  expect(offersEdit('fields.unitPrice')).toBe(false);
+  expect(offersEdit('fields.owner')).toBe(true);
+  cleanup();
+  // The price is saved with its currency: refused one, refused both.
+  state.refused = ['currency'];
+  show(entitlement);
+  expect(offersEdit('fields.unitPrice')).toBe(false);
+});
+
+it('starts the page afresh for the next record', () => {
+  const Actions = () => {
+    const [open, setOpen] = useState(false);
+    return (
+      <button type='button' onClick={() => setOpen(true)}>
+        {open ? 'dialog open' : 'dialog closed'}
+      </button>
+    );
+  };
+  const domain = { ...entitlement, Actions };
+  state.record = { id: 'e1', kind: 'subscription', name: 'Acme Suite' };
+  render(
+    <MemoryRouter initialEntries={['/records/e1']}>
+      <Link to='/records/e2'>Next</Link>
+      <Routes>
+        <Route
+          path='/records/:id'
+          element={<DomainDetailPage domain={domain} />}
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'dialog closed' }));
+  expect(screen.getByRole('button', { name: 'dialog open' })).toBeVisible();
+  fireEvent.click(screen.getByRole('link', { name: 'Next' }));
+  expect(screen.getByRole('button', { name: 'dialog closed' })).toBeVisible();
 });

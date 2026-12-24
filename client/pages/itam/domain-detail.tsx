@@ -50,6 +50,7 @@ import type { DomainConfig } from '@/lib/itam/domain';
 import { resolveFormField, type FieldDefinition } from '@/lib/itam/fields';
 import { errorMessage, formatDate, text } from '@/lib/itam/format';
 import {
+  useCanWriteFields,
   useCollectionPermissions,
   useCurrentUserId,
 } from '@/lib/itam/permissions';
@@ -66,14 +67,33 @@ import { STOCK_ROUTES, type StockKind } from '@/lib/itam/stock';
  */
 const OWNER_FIRST = -1000;
 
+/** The record's fields an inline editor saves: its own and what it pairs. */
+const savedKeys = (field: FieldDefinition): string[] =>
+  [
+    field.key,
+    field.currencyField ?? field.alternateField ?? field.dependent?.key,
+  ].filter((key) => key !== undefined);
+
 export function DomainDetailPage({
   domain,
 }: {
   readonly domain: DomainConfig;
 }): ReactElement {
+  const { id = '' } = useParams();
+  // One page a record: a dialog, a draft or an error left on one is not the
+  // next one's.
+  return <DomainDetail key={id} domain={domain} id={id} />;
+}
+
+function DomainDetail({
+  domain,
+  id,
+}: {
+  readonly domain: DomainConfig;
+  readonly id: string;
+}): ReactElement {
   const { t } = useTranslation();
   const hideBreadcrumb = useContext(HideBreadcrumbContext);
-  const { id = '' } = useParams();
   const navigate = useNavigate();
   const record = useItamRecord<ItamRecord>(domain.path, id);
   const mutations = useItamMutations<ItamRecord>(domain.path);
@@ -81,6 +101,7 @@ export function DomainDetailPage({
     'update',
     'delete',
   ]);
+  const canWrite = useCanWriteFields(domain.name);
   // Above the early returns: a record whose edits belong to the person who
   // raised it needs to know who is reading (`editable` takes it).
   const currentUserId = useCurrentUserId();
@@ -270,15 +291,18 @@ export function DomainDetailPage({
               : data[field.key]
       }
       editable={
+        // Every field the editor saves, the currency beside a price too:
+        // one the reader may not write has the whole update refused.
+        canWrite(savedKeys(field)) &&
         // The 负责人 of an open request is anybody's to
         // hand over, ahead of the record's own rule.
-        (Boolean(permissions.update) &&
+        ((Boolean(permissions.update) &&
           domain.handover?.field === field.key &&
           domain.handover.open(data)) ||
-        (editable &&
-          (field.form !== false ||
-            Boolean(domain.fieldEditor?.(field, data))) &&
-          !field.readonlyWhen?.(data))
+          (editable &&
+            (field.form !== false ||
+              Boolean(domain.fieldEditor?.(field, data))) &&
+            !field.readonlyWhen?.(data)))
       }
       renderInput={domain.fieldEditor?.(field, data)}
       recordId={id}
@@ -374,6 +398,7 @@ export function DomainDetailPage({
           prefix: titlePrefix ? `${titlePrefix} /` : undefined,
           editable:
             editable &&
+            canWrite([domain.nameField]) &&
             domain.fields.find((field) => field.key === domain.nameField)
               ?.form !== false &&
             !domain.fields
@@ -460,7 +485,7 @@ export function DomainDetailPage({
                 fileId={text(data.imageFileId) || null}
                 alt={text(data[domain.nameField])}
                 credit={text(data.imageCredit) || null}
-                editable={editable}
+                editable={editable && canWrite(['imageFileId', 'imageCredit'])}
                 onChange={async (file) => {
                   try {
                     await mutations.update.mutateAsync({
@@ -521,7 +546,7 @@ export function DomainDetailPage({
                     : groupIndex === 0) && domain.extendedFields !== false ? (
                     <ExtendedFields
                       record={data}
-                      editable={editable}
+                      editable={editable && canWrite(['attributes'])}
                       onSave={async (attributes: Record<string, unknown>) => {
                         await mutations.update.mutateAsync({
                           id,

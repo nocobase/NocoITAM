@@ -7,6 +7,7 @@ import { HistoryTimeline } from '../../client/components/itam/history-timeline.j
 const state = vi.hoisted(() => ({
   request: vi.fn((_input: unknown) => Promise.resolve({ data: {} })),
   items: [] as unknown[],
+  upload: vi.fn((_input: unknown) => new Promise(() => undefined)),
 }));
 // The signed-in account, which the writer's avatar falls back to when
 // they are not among the colleagues.
@@ -15,7 +16,9 @@ vi.mock('@nocobase/app-plugin-authentication/client', () => ({
 }));
 vi.mock('@nocobase/app-client', () => ({
   useOverlayBackDismiss: () => ({}),
-  useService: () => ({ repository: () => ({}) }),
+  useService: () => ({
+    repository: () => ({ uploadOne: state.upload }),
+  }),
   resolveAppUrl: (path: string) => `/main${path}`,
 }));
 vi.mock('@nocobase/i18n/client', () => ({
@@ -269,4 +272,56 @@ it('shows a one-field update as the field and its new value', () => {
   expect(
     screen.queryByText('2U, dual Xeon Silver 4410Y, 256 GB memory'),
   ).toBeNull();
+});
+
+/** Opens the reader's own reply for editing and returns its box. */
+const editOwn = async (): Promise<HTMLElement> => {
+  fireEvent.click(screen.getByRole('button', { name: 'common.more' }));
+  fireEvent.click(
+    await screen.findByRole('menuitem', { name: 'actions.edit' }),
+  );
+  return screen.findByDisplayValue('Filed yesterday');
+};
+
+it('does not save an emptied comment on Enter, as its button does not', async () => {
+  const plain = {
+    ...comment,
+    replies: [
+      {
+        ...comment.replies[0],
+        payload: { ...comment.replies[0].payload, files: [] },
+      },
+    ],
+  };
+  state.items = [plain];
+  renderTimeline();
+  const box = await editOwn();
+  fireEvent.change(box, { target: { value: '   ' } });
+  expect(screen.getByRole('button', { name: 'actions.save' })).toBeDisabled();
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(state.request).not.toHaveBeenCalled();
+});
+
+it('does not save an edited comment on Enter while a file is uploading', async () => {
+  renderTimeline();
+  const box = await editOwn();
+  fireEvent.change(box, { target: { value: 'Filed today' } });
+  fireEvent.paste(box, {
+    clipboardData: {
+      files: [new File(['x'], 'photo.png', { type: 'image/png' })],
+    },
+  });
+  await waitFor(() => expect(state.upload).toHaveBeenCalled());
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(state.request).not.toHaveBeenCalled();
+});
+
+it('saves an edited comment once when Enter is pressed again', async () => {
+  state.request.mockImplementationOnce(() => new Promise(() => undefined));
+  renderTimeline();
+  const box = await editOwn();
+  fireEvent.change(box, { target: { value: 'Filed today' } });
+  fireEvent.keyDown(box, { key: 'Enter' });
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(state.request).toHaveBeenCalledTimes(1);
 });

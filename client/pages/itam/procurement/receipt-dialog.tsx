@@ -29,6 +29,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useAiStatus } from '@/lib/itam/ai';
 import { useAiReading, useFormAi } from '@/lib/itam/ai-chat';
 import {
   useApi,
@@ -238,7 +239,7 @@ export function ReceiptDialog({
   // The order's currency, or the deployment's for an order without one.
   const settings = useItamSettings();
   const currency =
-    text(order.currency) || settings.data?.general.currency || 'CNY';
+    text(order.currency) || settings.data?.general.currency || null;
   // Whoever receives answers for what arrives — when they may answer for
   // records at all. The platform administrator holds no permission set of
   // this application's and is offered as nobody's 负责人, so receiving as
@@ -574,6 +575,7 @@ export function ReceiptDialog({
 
   const {
     available: canRead,
+    pending: readingPending,
     busy: reading,
     session,
     read,
@@ -589,12 +591,18 @@ export function ReceiptDialog({
 
   // 按送货单入库 picks the file before the dialog opens (a file picker
   // opens only from the click itself), and reading starts with the dialog.
+  // While reading is not available the file waits, and is read once it is.
   const startedRef = useRef(false);
   useEffect(() => {
-    if (startedRef.current || !initialFile) return;
+    if (startedRef.current || !initialFile || !canRead) return;
     startedRef.current = true;
     read({ file: initialFile });
   });
+  // The box's own material, held here so that it outlives the box, which
+  // goes while reading is not available.
+  const [material, setMaterial] = useState<DeliveryMaterial>({ pasted: '' });
+  // The file the reader picked and nothing has read yet.
+  const waiting = material.file ?? (session ? undefined : initialFile);
 
   const [saved, setSaved] = useState(false);
   const receive = useMutation({
@@ -665,6 +673,7 @@ export function ReceiptDialog({
       description={t('receipt.description')}
       busy={receive.isPending}
       error={receive.error}
+      values={{ devices, stocks, seats, material }}
       disabled={
         count === 0 || incomplete || blocking || check.isFetching || reading
       }
@@ -672,7 +681,17 @@ export function ReceiptDialog({
       onConfirm={() => receive.mutate()}
     >
       {canRead ? (
-        <DocumentStrip session={session} busy={reading} read={read} />
+        <DocumentStrip
+          session={session}
+          busy={reading}
+          read={read}
+          material={material}
+          onMaterialChange={setMaterial}
+        />
+      ) : waiting && !readingPending ? (
+        <p role='status' className='text-xs text-destructive'>
+          {t('receipt.document.failed', { file: waiting.name })}
+        </p>
       ) : null}
       {plan && documentIssues.length > 0 ? (
         <div className='grid gap-1 rounded-md border border-warning/60 bg-warning/10 p-3 text-sm'>
@@ -1467,16 +1486,20 @@ function DocumentStrip({
   session,
   busy,
   read,
+  material: { pasted, file },
+  onMaterialChange,
 }: {
   readonly session: DocumentSession | undefined;
   readonly busy: boolean;
   readonly read: DeliveryDocument['read'];
+  readonly material: DeliveryMaterial;
+  readonly onMaterialChange: (material: DeliveryMaterial) => void;
 }): ReactElement {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [pasted, setPasted] = useState('');
-  const [file, setFile] = useState<File>();
+  const setFile = (next: File | undefined) =>
+    onMaterialChange({ pasted, file: next });
   const ready = Boolean(pasted.trim() || file);
   const name = session?.name ?? '';
   const go = () => {
@@ -1522,7 +1545,9 @@ function DocumentStrip({
         className='max-h-[30svh] min-h-20 bg-background focus-visible:ring-inset'
         placeholder={t('receipt.document.prompt')}
         aria-label={t('documentReading.material')}
-        onChange={(event) => setPasted(event.target.value)}
+        onChange={(event) =>
+          onMaterialChange({ pasted: event.target.value, file })
+        }
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
@@ -1624,6 +1649,12 @@ function DocumentStrip({
   );
 }
 
+/** What the receiver pasted and the file chosen, before they are read. */
+interface DeliveryMaterial {
+  readonly pasted: string;
+  readonly file?: File | undefined;
+}
+
 function DocumentHeader({
   plan,
 }: {
@@ -1644,6 +1675,8 @@ function DocumentHeader({
 interface DeliveryDocument {
   /** A model is there to ask. */
   readonly available: boolean;
+  /** Whether one is there is not known yet. */
+  readonly pending: boolean;
   readonly busy: boolean;
   readonly session: DocumentSession | undefined;
   readonly read: (input: {
@@ -1680,6 +1713,7 @@ function useDeliveryDocument({
   const { t } = useTranslation();
   const api = useApi();
   const ai = useFormAi('deliveryDocument');
+  const status = useAiStatus();
   const readAi = useAiReading();
   const files = useService(clientFileRepositoryManagerToken);
   const [session, setSession] = useState<DocumentSession>();
@@ -1841,6 +1875,7 @@ function useDeliveryDocument({
 
   return {
     available: ai.available,
+    pending: status.isPending,
     busy: session?.phase === 'uploading' || session?.phase === 'reading',
     session,
     read,
