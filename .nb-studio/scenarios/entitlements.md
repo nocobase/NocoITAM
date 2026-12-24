@@ -5,6 +5,12 @@ function: Software entitlements
 ```json
 [
   {
+    "key": "entitlements.visibleSeats",
+    "title": "A reader checks assigned seats on a license",
+    "expected": "The license opens and shows only readable seats and holders. Hidden accounts are omitted.",
+    "permission": true
+  },
+  {
     "key": "entitlements.scopedSpend",
     "title": "An operator checks annual entitlement spending",
     "expected": "Annual spending reflects only visible receipts and entitlements and is hidden when purchase prices are unavailable.",

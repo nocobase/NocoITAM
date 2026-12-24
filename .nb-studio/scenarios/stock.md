@@ -5,6 +5,12 @@ function: Stock and holdings
 ```json
 [
   {
+    "key": "stock.visibleHolders",
+    "title": "A reader checks who holds a stock item",
+    "expected": "The item opens and lists only readable holdings for visible holders. Hidden quantities are omitted.",
+    "permission": true
+  },
+  {
     "key": "stock.scopedIssues",
     "title": "An operator checks monthly issues",
     "expected": "The monthly quantity reflects visible movements of readable stock items only.",

@@ -33,6 +33,8 @@ type TestRole =
   | 'peopleAndReminders'
   | 'devicesOnly'
   | 'hiddenRepairCost'
+  | 'oneDevice'
+  | 'parentsOnly'
   | 'masked'
   | 'outsideAssets'
   | 'scoped'
@@ -68,6 +70,13 @@ const ROLE_GRANTS: Readonly<
   devicesOnly: (resource) =>
     ['main.devices', 'main.reminders', 'main.people'].includes(resource),
   hiddenRepairCost: () => true,
+  oneDevice: () => true,
+  parentsOnly: (id) =>
+    ![
+      'main.stockHoldings',
+      'main.entitlementSeats',
+      'main.auditItems',
+    ].includes(id),
   masked: () => true,
   outsideAssets: () => true,
   scoped: () => true,
@@ -262,7 +271,9 @@ export async function createTestApp(
                         value: 'outside',
                       },
                     }
-                  : role === 'employee' ||
+                  : (role === 'oneDevice' &&
+                        request.resource.id === 'main.devices') ||
+                      role === 'employee' ||
                       (role === 'scoped' &&
                         request.resource.id !== 'main.attachmentLinks')
                     ? {
@@ -276,7 +287,9 @@ export async function createTestApp(
                             {
                               kind: 'condition',
                               path: [
-                                role === 'scoped' ? 'id' : 'requesterUserId',
+                                role === 'scoped' || role === 'oneDevice'
+                                  ? 'id'
+                                  : 'requesterUserId',
                               ],
                               operator: '$eq',
                               value: user,

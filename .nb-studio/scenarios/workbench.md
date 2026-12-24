@@ -40,7 +40,7 @@ function: To-dos
   {
     "key": "workbench.leavers",
     "title": "The team checks a departing employee's outstanding work",
-    "expected": "The leaver card includes unresolved responsibilities even when the person holds no equipment. The card shows only work the reader has permission to handle.",
+    "expected": "The leaver card includes unresolved responsibilities even when the person holds no equipment. The card shows only work the reader has permission to handle. Progress matches the visible handover checklist, excluding hidden assets from both counts.",
     "permission": true
   },
   {

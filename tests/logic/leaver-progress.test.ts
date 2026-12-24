@@ -80,17 +80,28 @@ describe("a leaver's handover progress", () => {
       method: 'PATCH',
       ...manager,
     });
-    const progressOf = async () =>
+    const progressOf = async (
+      who:
+        | typeof manager
+        | { user: string; role: 'oneDevice' | 'masked' } = manager,
+    ) =>
       (
         await data<
           {
             key: string;
             records: { id: string; progress?: unknown }[];
           }[]
-        >(await app.request('/api/itam/workbench/my-work', manager))
+        >(await app.request('/api/itam/workbench/my-work', who))
       )
         .find((item) => item.key === 'leaverRecovery')
         ?.records.find((record) => record.id === leaver.id)?.progress;
+    expect(await progressOf({ user: monitor.id, role: 'oneDevice' })).toEqual({
+      done: 0,
+      total: 1,
+    });
+    expect(
+      await progressOf({ user: 'viewer', role: 'masked' }),
+    ).toBeUndefined();
     // 0 / 2 is the size of the job, before any of it is done.
     expect(await progressOf()).toEqual({ done: 0, total: 2 });
     await post(`devices/${laptop.id}/return`, {});

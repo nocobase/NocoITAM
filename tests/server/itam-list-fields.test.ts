@@ -513,6 +513,11 @@ test('history and approval queries respect partial and seeded permission sets', 
     payload: { from: 'draft', to: 'cancelled', reason: 'private reason' },
   });
   for (const session of [reader, scoped, support, manager]) {
+    const overview = await session.fetch('/itam/agents');
+    expect(overview.status).toBe(
+      session === support || session === manager ? 200 : 403,
+    );
+    expect((await session.fetch('/itam/ai/status')).status).toBe(200);
     const full = session !== reader && session !== scoped;
     const get = async (path: string) => {
       const response = await session.fetch('/itam/' + path);

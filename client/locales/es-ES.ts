@@ -3075,7 +3075,8 @@ const esES: AppResource = {
     counted: 'Contados',
     uncounted: 'Sin contar',
     noItems: 'No hay elementos',
-    noScopeDevices: 'No hay dispositivos en el alcance',
+    noScopeDevices:
+      'No hay dispositivos para previsualizar. Puede que el alcance esté vacío o que no tenga permiso para ver los detalles.',
     scopeFixed:
       'El alcance queda fijado una vez iniciada la tarea: sus elementos se tomaron de él',
     previewNotice_one:

@@ -2833,7 +2833,8 @@ const zhTW: AppResource = {
     counted: '已盤',
     uncounted: '未盤',
     noItems: '暫無明細',
-    noScopeDevices: '目前範圍內沒有設備',
+    noScopeDevices:
+      '暫無可預覽的設備。盤點範圍內可能沒有設備，或你沒有查看明細的權限。',
     scopeFixed: '任務開始後盤點範圍不可更改：盤點明細已依其產生',
     previewNotice_one:
       '未開始：依目前範圍即時顯示 {{count}} 台設備，開始時產生快照並固定為盤點明細',

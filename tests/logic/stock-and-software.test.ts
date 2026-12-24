@@ -7,6 +7,11 @@ import {
   nextRenewalDate,
 } from '../../server/providers/itam/entitlements.js';
 import { workbenchServiceToken } from '../../server/providers/itam/workbench.js';
+import {
+  readerFor,
+  getRecord,
+  withNames,
+} from '../../server/providers/itam-agents/reads.js';
 import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
@@ -513,6 +518,86 @@ describe('stock and software entitlements', () => {
       seats: [{ holderId: fixture.personId }],
     });
 
+    const reader = readerFor(app.container, manager.user);
+    const limited = {
+      ...reader,
+      scope: {
+        ...reader.scope,
+        may: async (name: string) =>
+          ['stockHoldings', 'entitlementSeats'].includes(name)
+            ? undefined
+            : {
+                ...unrestricted(name, 'read'),
+                fieldAccess: { input: '*' as const, output: ['id'] },
+              },
+      },
+    };
+    expect(
+      (await getRecord(limited, 'stockItems', item.id)).related,
+    ).toMatchObject({ holdings: [] });
+    expect(
+      (await getRecord(limited, 'entitlements', license.id)).related,
+    ).toMatchObject({ seats: [] });
+    const refs = [{ modelId: fixture.accessoryModelId }];
+    expect((await withNames(reader, refs))[0]).toHaveProperty('modelName');
+    expect(await withNames(limited, refs)).toEqual(refs);
+    const partial = {
+      ...reader,
+      scope: {
+        ...reader.scope,
+        may: async (name: string) => ({
+          ...unrestricted(name, 'read'),
+          fieldAccess: {
+            input: '*' as const,
+            output: [
+              'id',
+              'stockItemId',
+              'entitlementId',
+              'holderId',
+              'holderType',
+              'releasedAt',
+            ],
+          },
+        }),
+      },
+    };
+    expect((await getRecord(partial, 'stockItems', item.id)).related).toEqual({
+      holdings: [
+        {
+          id: expect.any(String),
+          stockItemId: item.id,
+          holderType: 'person',
+          holderId: fixture.personId,
+        },
+      ],
+    });
+    expect(
+      (await getRecord(partial, 'entitlements', license.id)).related,
+    ).toEqual({
+      seats: [
+        {
+          id: expect.any(String),
+          entitlementId: license.id,
+          holderType: 'person',
+          holderId: fixture.personId,
+        },
+      ],
+    });
+
+    for (const role of ['parentsOnly', 'masked', 'scoped'] as const) {
+      const holdings = await app.request(
+        '/api/itam/stock/' + item.id + '/holdings',
+        { user: item.id, role },
+      );
+      const seats = await app.request(
+        '/api/itam/entitlements/' + license.id + '/seats',
+        { user: license.id, role },
+      );
+      expect(holdings.status).toBe(200);
+      expect(seats.status).toBe(200);
+      expect(await data(holdings)).toEqual([]);
+      expect(await data(seats)).toEqual({ seats: [] });
+    }
     for (const role of [
       'manager',
       'devicesOnly',

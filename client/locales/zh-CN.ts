@@ -2865,7 +2865,8 @@ const zhCN: AppResource = {
     counted: '已盘',
     uncounted: '未盘',
     noItems: '暂无明细',
-    noScopeDevices: '当前范围内没有设备',
+    noScopeDevices:
+      '暂无可预览的设备。盘点范围内可能没有设备，或你没有查看明细的权限。',
     scopeFixed: '任务开始后盘点范围不可更改：盘点明细已按它生成',
     previewNotice_one:
       '未开始：按当前范围实时显示 {{count}} 台设备，开始时生成快照并固定为盘点明细',

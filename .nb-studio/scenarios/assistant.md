@@ -5,6 +5,18 @@ function: Asset Steward and AI reviews
 ```json
 [
   {
+    "key": "assistant.relatedRecords",
+    "title": "A reader asks Asset Steward about linked records",
+    "expected": "The response includes only readable detail rows, fields, and reference names.",
+    "permission": true
+  },
+  {
+    "key": "assistant.disposalEvidence",
+    "title": "An approver requests a disposal review",
+    "expected": "The suggestion uses only visible devices and repair details and explains when access limits the evidence. A revised suggestion follows the new instructions without repeating restricted information from a previous review.",
+    "permission": true
+  },
+  {
     "key": "assistant.deviceRepairs",
     "title": "A user asks Asset Steward for a device’s repair history",
     "expected": "The answer shows only repair records and details the user can read, including in history summaries.",

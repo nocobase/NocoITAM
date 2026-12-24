@@ -1332,83 +1332,16 @@ export function createMasterDataService(
           }
         | undefined;
       const snapshot = payload?.items ?? [];
-      // Check both ends of every historical reference before comparing it
-      // with the current list. Deleted rows require an unrestricted scope.
-      const ids = new Map<string, string[]>();
-      const include = (name: string, key: string) => {
-        if (!ids.has(name)) ids.set(name, []);
-        ids.get(name)!.push(key);
-      };
-      for (const item of snapshot) {
-        if (item.kind === 'device') include('devices', item.id);
-        if (item.kind === 'stock') {
-          include('stockHoldings', item.id);
-          include('stockItems', item.targetId);
-        }
-        if (item.kind === 'seat') {
-          include('entitlementSeats', item.id);
-          include('entitlements', item.targetId);
-        }
-        if (item.waitingOn) include('repairs', item.waitingOn.id);
-        for (const part of item.installed ?? []) {
-          include('stockHoldings', part.id);
-          include('stockItems', part.stockItemId);
-        }
-      }
-      for (const record of payload?.owned ?? []) {
-        if (allowed.has(record.collection))
-          include(record.collection, record.id);
-      }
-      const visible = new Map(
-        await Promise.all(
-          [...ids].map(
-            async ([name, keys]) =>
-              [
-                name,
-                await relatedFields(database, access, name, keys),
-              ] as const,
-          ),
-        ),
-      );
-      const can = (name: string, key: string, ...fields: string[]) => {
-        const output = visible.get(name)?.get(key);
-        return output?.has('id') && fields.every((field) => output.has(field));
-      };
-      const stockVisible = (key: string, target: string) =>
-        can(
-          'stockHoldings',
-          key,
-          'holderType',
-          'holderId',
-          'stockItemId',
-          'quantity',
-        ) && can('stockItems', target, 'name', 'kind');
-      const items = snapshot.filter((item) => {
-        if (item.kind === 'device')
-          return can(
-            'devices',
-            item.id,
-            'assigneeType',
-            'assigneeId',
-            'status',
-          );
-        if (item.kind === 'stock') return stockVisible(item.id, item.targetId);
-        return (
-          can(
-            'entitlementSeats',
-            item.id,
-            'holderType',
-            'holderId',
-            'entitlementId',
-            'releasedAt',
-          ) && can('entitlements', item.targetId)
+      const { can, stockVisible, visibleItem, visibleOwner } =
+        await snapshotVisibility(
+          database,
+          access,
+          allowed,
+          snapshot,
+          payload?.owned ?? [],
         );
-      });
-      const owned = (payload?.owned ?? []).filter(
-        (record) =>
-          allowed.has(record.collection) && can(record.collection, record.id),
-      );
-
+      const items = snapshot.filter(visibleItem);
+      const owned = (payload?.owned ?? []).filter(visibleOwner);
       // What the snapshot settles is *which* things were in their name. Every
       // other word about them — the name, who answers for it now, what state
       // it is in — is read from the record, because that is where it lives
@@ -2383,4 +2316,77 @@ export function createMasterDataService(
       });
     },
   };
+}
+export async function snapshotVisibility(
+  database: DatabaseManager,
+  access: ReadDecision,
+  allowed: { has(name: string): boolean },
+  snapshot: readonly RecoveryItem[],
+  owned: readonly OwnedRecord[],
+) {
+  // Check both ends of every historical reference before comparing it
+  // with the current list. Deleted rows require an unrestricted scope.
+  const ids = new Map<string, string[]>();
+  const include = (name: string, key: string) => {
+    if (!ids.has(name)) ids.set(name, []);
+    ids.get(name)!.push(key);
+  };
+  for (const item of snapshot) {
+    if (item.kind === 'device') include('devices', item.id);
+    if (item.kind === 'stock') {
+      include('stockHoldings', item.id);
+      include('stockItems', item.targetId);
+    }
+    if (item.kind === 'seat') {
+      include('entitlementSeats', item.id);
+      include('entitlements', item.targetId);
+    }
+    if (item.waitingOn) include('repairs', item.waitingOn.id);
+    for (const part of item.installed ?? []) {
+      include('stockHoldings', part.id);
+      include('stockItems', part.stockItemId);
+    }
+  }
+  for (const record of owned) {
+    if (allowed.has(record.collection)) include(record.collection, record.id);
+  }
+  const visible = new Map(
+    await Promise.all(
+      [...ids].map(
+        async ([name, keys]) =>
+          [name, await relatedFields(database, access, name, keys)] as const,
+      ),
+    ),
+  );
+  const can = (name: string, key: string, ...fields: string[]) => {
+    const output = visible.get(name)?.get(key);
+    return output?.has('id') && fields.every((field) => output.has(field));
+  };
+  const stockVisible = (key: string, target: string) =>
+    can(
+      'stockHoldings',
+      key,
+      'holderType',
+      'holderId',
+      'stockItemId',
+      'quantity',
+    ) && can('stockItems', target, 'name', 'kind');
+  const visibleItem = (item: RecoveryItem) => {
+    if (item.kind === 'device')
+      return can('devices', item.id, 'assigneeType', 'assigneeId', 'status');
+    if (item.kind === 'stock') return stockVisible(item.id, item.targetId);
+    return (
+      can(
+        'entitlementSeats',
+        item.id,
+        'holderType',
+        'holderId',
+        'entitlementId',
+        'releasedAt',
+      ) && can('entitlements', item.targetId)
+    );
+  };
+  const visibleOwner = (record: OwnedRecord) =>
+    allowed.has(record.collection) && can(record.collection, record.id);
+  return { can, stockVisible, visibleItem, visibleOwner };
 }

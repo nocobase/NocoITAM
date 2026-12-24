@@ -8,6 +8,10 @@ import {
 } from '../../server/providers/index.js';
 import { purchaseHistory } from '../../server/providers/itam/purchase-history.js';
 import { approverDirectoryToken } from '../../server/providers/itam/approvers.js';
+import {
+  getRecord,
+  readerFor,
+} from '../../server/providers/itam-agents/reads.js';
 import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { approvalRoutes } from '../../server/routes/itam/approvals.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
@@ -170,6 +174,46 @@ describe('procurement', () => {
       }),
       ...manager,
     });
+    const reader = readerFor(app.container, manager.user);
+    const details = async (outside: boolean) =>
+      getRecord(
+        {
+          ...reader,
+          scope: {
+            ...reader.scope,
+            may: async (name: string) => {
+              const grant = unrestricted(name, 'read');
+              if (name !== 'purchaseOrderLines') return grant;
+              return {
+                ...grant,
+                fieldAccess: {
+                  input: '*' as const,
+                  output: ['id', 'purchaseOrderId', 'quantity'],
+                },
+                scope: outside
+                  ? ({
+                      kind: 'filter',
+                      version: 1,
+                      collection: grant.collection,
+                      root: {
+                        kind: 'condition',
+                        path: ['id'],
+                        operator: '$eq',
+                        value: 'outside',
+                      },
+                    } as const)
+                  : (true as const),
+              };
+            },
+          },
+        },
+        'purchaseOrders',
+        order.id,
+      );
+    expect((await details(false)).related).toEqual({
+      lines: [{ id: expect.any(String), quantity: 1 }],
+    });
+    expect((await details(true)).related).toEqual({ lines: [] });
     await post(`purchase-orders/${order.id}/submit`, { approverId: 'ann' });
     await post(
       `purchase-orders/${order.id}/decide`,

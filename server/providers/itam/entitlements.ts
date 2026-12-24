@@ -1,4 +1,5 @@
 import {
+  visibleHoldings,
   readSet,
   type ReadDecision,
   type ReadSet,
@@ -190,7 +191,7 @@ export interface EntitlementService {
     seatIds: readonly string[],
     context: OperationContext,
   ): Promise<Row>;
-  seats(id: string): Promise<readonly Row[]>;
+  seats(id: string, read?: ReadDecision): Promise<readonly Row[]>;
   /** Active seats held by one person or device across entitlements. */
   seatsOf(
     holderType: SeatHolderType,
@@ -1337,7 +1338,7 @@ export function createEntitlementService(
         connection,
       ),
 
-    async seats(id) {
+    async seats(id, read) {
       const rows = await database
         .query()
         .selectFrom('entitlementSeats')
@@ -1353,11 +1354,14 @@ export function createEntitlementService(
           .filter((row) => row.holderType === 'person')
           .map((row) => asText(row.holderId) ?? ''),
       );
-      return rows.map((row) => ({
+      const masked = rows.map((row) => ({
         ...maskSeatKey(decodeRow(row)),
         holderLeft:
           row.holderType === 'person' && left.has(String(row.holderId)),
       }));
+      return read
+        ? visibleHoldings(database, read, 'entitlementSeats', masked)
+        : masked;
     },
 
     async seatsOf(holderType, holderId, read) {

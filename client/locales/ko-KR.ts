@@ -2992,7 +2992,8 @@ const koKR: AppResource = {
     counted: '확인됨',
     uncounted: '미확인',
     noItems: '항목이 없습니다',
-    noScopeDevices: '범위 내 기기가 없습니다',
+    noScopeDevices:
+      '미리 볼 기기가 없습니다. 실사 범위에 기기가 없거나 세부 항목을 볼 권한이 없을 수 있습니다.',
     scopeFixed:
       '작업이 시작되면 범위를 변경할 수 없습니다. 실사 항목은 이 범위에서 생성되었습니다',
     previewNotice_one:

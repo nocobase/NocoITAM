@@ -188,7 +188,9 @@ export const stockRoutes: AppApiRouteContribution<Application> =
                 );
               }
               return context.json({
-                data: await stock.holdings(context.req.param('id')),
+                data: await stock.holdings(context.req.param('id'), (name) =>
+                  maybeDecide(context, name, 'read'),
+                ),
               });
             } catch (error) {
               return errorResponse(context, error);
