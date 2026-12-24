@@ -130,6 +130,7 @@ describe('the assistant’s commands and plans', () => {
       const absent = await check('missing');
       expect(absent).toMatchObject({ ok: false, code: 'NOT_FOUND' });
       expect(await check(id)).toEqual(absent);
+      expect(await check('$unknown')).toEqual(absent);
     }
   });
 

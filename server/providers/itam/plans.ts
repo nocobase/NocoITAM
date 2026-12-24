@@ -65,6 +65,7 @@ export const PLAN_OPS = [
   ...RECORD_TOOLS.map((tool) => tool.replace(/^itam_/, '')),
 ] as [string, ...string[]];
 
+const refName = (name: string) => (name.startsWith('$') ? name : `$${name}`);
 const toolOf = (op: string): string => `itam_${op}`;
 const isRecordTool = (tool: string): tool is AiRecordTool =>
   (RECORD_TOOLS as readonly string[]).includes(tool);
@@ -218,6 +219,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
     steps: readonly PlanStepInput[],
   ): Promise<StepCheck[]> {
     const checks: StepCheck[] = [];
+    const pendingDevices = new Set<string>();
     for (const [index, step] of steps.entries()) {
       const position = index + 1;
       const tool = toolOf(step.op);
@@ -231,7 +233,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
       const params = withTitle(step.params, title);
       const screened = isRecordTool(tool)
         ? await (await records()).screenRecord(container, scope, tool, params)
-        : await screenWrite(container, scope, tool, params);
+        : await screenWrite(container, scope, tool, params, pendingDevices);
       if (!screened.ok)
         throw new PlanError(
           'PLAN_STEP_REFUSED',
@@ -240,6 +242,10 @@ export function createPlanService(container: ServiceContainer): PlanService {
           `${screened.code}${screened.field ? `: ${screened.field}` : ''}`,
         );
       checks.push(await checkOf(scope, params));
+      if (step.op === 'create_record' && step.params.collection === 'devices') {
+        pendingDevices.add(`$${position}`);
+        if (step.ref) pendingDevices.add(refName(step.ref));
+      }
     }
     return checks;
   }
@@ -588,11 +594,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
             typeof result.id === 'string' ? result.id : undefined;
           if (createdId) {
             refs.set(`$${step.position}`, createdId);
-            if (step.ref)
-              refs.set(
-                step.ref.startsWith('$') ? step.ref : `$${step.ref}`,
-                createdId,
-              );
+            if (step.ref) refs.set(refName(step.ref), createdId);
           }
           await setStep(step.id, { status: 'done', result });
         } catch (error) {

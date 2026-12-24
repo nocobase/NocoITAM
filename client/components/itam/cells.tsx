@@ -229,8 +229,13 @@ export function FieldValue({
       // without its scheme and www, the whole of it on hover, in a new tab.
       // Editing in place goes through the row's edit button.
       const raw = text(value);
-      const url = URL.parse(raw);
-      if (!url || !['http:', 'https:'].includes(url.protocol))
+      let url: URL;
+      try {
+        url = new URL(raw);
+      } catch {
+        return <span className='break-all'>{raw}</span>;
+      }
+      if (!['http:', 'https:'].includes(url.protocol))
         return <span className='break-all'>{raw}</span>;
       const href = url.href;
       const shown = raw

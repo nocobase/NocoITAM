@@ -378,6 +378,7 @@ export async function screenWrite(
   scope: ActorScope,
   tool: string,
   args: unknown,
+  pendingDevices?: ReadonlySet<string>,
 ): Promise<{ ok: true } | ({ ok: false } & AiWriteFailure)> {
   if (!(AI_WRITE_TOOLS as string[]).includes(tool))
     return { ok: false, code: 'VALIDATION', message: `Unknown tool: ${tool}` };
@@ -426,7 +427,7 @@ export async function screenWrite(
       : [String(data.deviceId)];
     // A $ref is resolved only when an earlier step has created the device.
     // Like any runnable row it keeps a batch eligible for confirmation.
-    if (ids.some((id) => id.startsWith('$'))) return { ok: true };
+    if (ids.some((id) => pendingDevices?.has(id))) return { ok: true };
     const rows = await container
       .resolve(databaseManagerToken)
       .query()
