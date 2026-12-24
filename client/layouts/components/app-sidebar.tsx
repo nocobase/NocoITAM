@@ -113,7 +113,7 @@ export function AppSidebar({
    */
   readonly action?: ReactNode;
   readonly children: ReactNode;
-  /** Replaces the full brand logo in the top header bar, paired with a compact brand mark on expanded desktop. */
+  /** Replaces the full brand logo in the top header bar. */
   readonly header?: ReactNode;
   /** The id of the route whose independent sidebar this shows, marked as `data-workspace-sidebar`. */
   readonly workspace?: string;
@@ -151,10 +151,9 @@ export function AppSidebar({
         'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
       )}
     >
+      {/* Application change (ITAM, 2026-12-24): Back and the title stand alone; the template pairs them with a small brand
+          mark. */}
       {headerSlot ?? <AppBrand compact={collapsedDesktop} />}
-      {headerSlot && !isMobile && !collapsedDesktop ? (
-        <AppBrand compact size='sm' />
-      ) : null}
       {action && (isMobile || state === 'expanded') ? (
         <div className='ml-auto flex items-center'>{action}</div>
       ) : null}

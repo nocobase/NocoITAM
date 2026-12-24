@@ -205,16 +205,18 @@ export function HeaderActionBar({
     pendingDivider = false;
     anyShown = true;
   }
+  // Application change (ITAM, 2026-12-24, as NocoCRM's): `beforeAccount` keeps an action out of More on a phone, without
+  // taking an inline position, and no longer moves it beside the account menu: it follows the order, which puts the demo
+  // entry first.
   const regular = shown.filter(
     (action) => action.placement !== 'beforeAccount',
   );
-  const pinned = shown.filter((action) => action.placement === 'beforeAccount');
   const inlineCount =
     isMobile && regular.length > PHONE_INLINE_ACTIONS
       ? PHONE_INLINE_ACTIONS - 1
       : regular.length;
-  const inline = regular.slice(0, inlineCount);
   const overflow = regular.slice(inlineCount);
+  const inline = shown.filter((action) => !overflow.includes(action));
   // The bar in display order; a line never leads the bar, and More takes the line of its first action.
   const bar: ReactNode[] = [];
   const place = (key: string, divider: boolean, element: ReactNode): void => {
@@ -252,7 +254,6 @@ export function HeaderActionBar({
         triggerRef={moreRef}
       />,
     );
-  pinned.forEach(renderSlot);
   return (
     <TooltipProvider>
       <div

@@ -158,10 +158,10 @@ describe('header actions', () => {
     render(
       <HeaderActionBar
         actions={[
+          { ...action('demo'), placement: 'beforeAccount' },
           action('assistant'),
           action('inbox', () => ({ count: 3, tone: 'attention' })),
           action('mail', mail.useBadge),
-          { ...action('settings'), placement: 'beforeAccount' },
         ]}
       />,
       { wrapper: I18n },
@@ -169,7 +169,6 @@ describe('header actions', () => {
     expect(screen.getByRole('button', { name: 'assistant' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /^inbox/ })).toBeNull();
     const more = screen.getByRole('button', { name: 'More actions' });
-    expect(slotOf('settings').previousElementSibling).toContainElement(more);
     const moreBadge = more.querySelector('[data-slot="header-action-badge"]');
     expect(moreBadge).toHaveTextContent('5');
     expect(moreBadge).toHaveAttribute('data-tone', 'attention');
@@ -187,6 +186,33 @@ describe('header actions', () => {
     ).toEqual(['inbox', 'mail']);
     act(() => mail.set(undefined));
     expect(moreBadge).toHaveTextContent('3');
+  });
+
+  // Application change (ITAM): the demo entry comes first by its order, and on a phone it neither goes into More nor
+  // takes the inbox's place outside it.
+  it.each([
+    [1280, ['demo', 'inbox', 'agent', 'settings', 'Account']],
+    [390, ['demo', 'inbox', 'More actions', 'Account']],
+  ])('puts the demo entry first at %i px', (width, order) => {
+    setWidth(width);
+    render(
+      <HeaderActionBar
+        actions={[
+          { ...action('demo'), placement: 'beforeAccount' },
+          action('inbox'),
+          action('agent'),
+          action('settings'),
+        ]}
+      >
+        <button type='button'>Account</button>
+      </HeaderActionBar>,
+      { wrapper: I18n },
+    );
+    expect(
+      screen
+        .getAllByRole('button')
+        .map((item) => item.getAttribute('aria-label') ?? item.textContent),
+    ).toEqual(order);
   });
 
   it('closes More once a link inside it is followed', async () => {
@@ -534,9 +560,10 @@ describe('composed header actions', () => {
       'assistant',
       '|',
       'inbox',
+      // Application change (ITAM): `beforeAccount` keeps its place in the order.
+      'agent',
       '|',
       'tasks',
-      'agent',
       'Account',
     ]);
   });
@@ -551,9 +578,9 @@ describe('composed header actions', () => {
     );
     expect(barSequence()).toEqual([
       'assistant',
+      'agent',
       '|',
       'More',
-      'agent',
       'Account',
     ]);
     await userEvent.setup().click(screen.getByTestId('header-actions-more'));

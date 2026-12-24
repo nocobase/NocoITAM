@@ -13,8 +13,8 @@ import { AgentHeaderButton } from './components/itam/agent-header-button.js';
  * `{ name, order, component, auth?, badge?, placement?, visibility?, routeId? }`; lower `order` goes further left.
  * Where they appear follows `headerActionsMenu` in `client/config/header-menu.ts`.
  *
- * Application change (ITAM): a Demo Mode deployment says so, with its accounts to switch to (2026-10-25). The
- * assistant's button is the Agents plugin's own (2026-12-21). No 通知 bell (2026-10-17): notices are read in 收件箱, whose
+ * Application change (ITAM): a Demo Mode deployment says so, with its accounts to switch to (2026-10-25),
+ * first in the header and never inside More on a phone (2026-12-24). The assistant's button is the Agents plugin's own (2026-12-21). No 通知 bell (2026-10-17): notices are read in 收件箱, whose
  * menu entry counts the unread, so the in-app plugin's own button is off (`client/plugins.ts`).
  */
 export const headerActions: readonly AppClientHeaderActionDefinition[] =
