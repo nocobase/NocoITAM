@@ -820,3 +820,7 @@ locale })` — its own plans, the answers given — and the joiners'
   three shipped (`METHOD` in `ai-reading.ts`), plus any other the
   administrator chose. Its page shows how receiving by document has done
   (`ReceiptAgentCard`).
+
+## The command line outside a run is off by default (2026-12-24)
+
+Since template 3.0.0-beta.15 the Agents plugin refuses the `itam` command line from a person's own machine (`CLI_DISABLED`) until an administrator turns it on in System settings › AI › CLI (`agents.cli.enabled`), and each person also needs the **Application CLI › Use in external agents** grant (`agents.cli/use`), which no ITAM role holds. ITAM keeps that default. Runs, Asset Steward and MCP are not affected, since they are recognised by their own credentials. A test that reads `/cli/manifest` as a person sets `agents: { cli: { enabled: true } }` and gives the person that grant.

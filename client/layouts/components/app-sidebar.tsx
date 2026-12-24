@@ -113,7 +113,7 @@ export function AppSidebar({
    */
   readonly action?: ReactNode;
   readonly children: ReactNode;
-  /** Replaces the full brand logo in the top header bar. */
+  /** Replaces the full brand logo in the top header bar, paired with a compact brand mark on expanded desktop. */
   readonly header?: ReactNode;
   /** The id of the route whose independent sidebar this shows, marked as `data-workspace-sidebar`. */
   readonly workspace?: string;
@@ -143,17 +143,18 @@ export function AppSidebar({
   const header = (
     <SidebarHeader
       className={cn(
-        'h-(--app-header-height) shrink-0 flex-row items-center justify-between gap-2 border-b border-sidebar-border',
-        // On a desktop the header's own padding plus Back's (px-1) puts the arrow on the menu icons' left edge: the
-        // group's 2 units and the row's 3.5 (`.app-navigation` in client/styles.css). Beside the brand ITAM keeps its
-        // search button nearer the edge (`action`).
-        headerSlot ? (isMobile ? 'px-3' : 'px-4.5') : 'pr-3 pl-5',
+        'h-(--app-header-height) shrink-0 flex-row items-center justify-between border-b border-sidebar-border',
+        // Align the back arrow's left edge (px-3 + pl-1) and the compact brand mark's right edge (px-3 + 1-unit inner inset)
+        // with the sidebar's 4-unit inset shared by PersonalSettingsIdentity and AppSidebarFooter. Beside the brand ITAM
+        // keeps its search button nearer the edge (`action`).
+        headerSlot ? 'gap-1.5 px-3' : 'gap-2 pr-3 pl-5',
         'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
       )}
     >
-      {/* Application change (ITAM, 2026-12-24): Back and the title stand alone; the template pairs them with a small brand
-          mark. */}
       {headerSlot ?? <AppBrand compact={collapsedDesktop} />}
+      {headerSlot && !isMobile && !collapsedDesktop ? (
+        <AppBrand compact size='sm' />
+      ) : null}
       {action && (isMobile || state === 'expanded') ? (
         <div className='ml-auto flex items-center'>{action}</div>
       ) : null}

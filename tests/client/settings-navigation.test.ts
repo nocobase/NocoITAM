@@ -649,6 +649,7 @@ describe('The default System settings menu', () => {
       // Application change (ITAM, 2026-12-22): 业务指导, between Skills and MCP.
       'itam-settings-guidance',
       'mcp',
+      'cli',
       'usage',
     ],
   ];
@@ -687,11 +688,17 @@ describe('The default System settings menu', () => {
     expect(defaultEntries(outline(nodes), expected)).toEqual(expected);
     // Application change (ITAM): its own settings lead the menu (2026-11-10).
     expect(firstSettingsMenuPage(nodes)?.path).toBe('/settings/itam');
-    // MCP access keeps its address and page grant inside AI.
+    // MCP and CLI access keep their addresses and page grants inside AI.
     const mcp = find(routes, 'mcp');
     expect(mcp.path).toBe('/settings/mcp');
     expect(mcp.authz).toEqual({
       resource: { type: 'page', id: 'settings.mcp' },
+      action: 'access',
+    });
+    const cli = find(routes, 'cli');
+    expect(cli.path).toBe('/settings/cli');
+    expect(cli.authz).toEqual({
+      resource: { type: 'page', id: 'settings.cli' },
       action: 'access',
     });
   });
@@ -717,6 +724,9 @@ describe('The default System settings menu', () => {
         .find(({ route }) => route.name === name)
         ?.parents?.map(({ title }) => title);
     expect(titled('mcp')).toEqual([
+      find(routes, 'systemSettings.ai').navigation?.title,
+    ]);
+    expect(titled('cli')).toEqual([
       find(routes, 'systemSettings.ai').navigation?.title,
     ]);
     expect(titled('settingsUsers')).toBeUndefined();

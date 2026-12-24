@@ -439,6 +439,14 @@ label:has(> .sr-only:focus-visible),
   font-weight: 600;
   line-height: 1.4;
 }
+/* A drawer composes the same dialog title, but reads like a sheet: a side panel's title is smaller than a centered
+   dialog's. */
+[data-slot='route-overlay-content'][data-presentation='drawer']
+  > [data-slot='route-overlay-header']
+  [data-slot='dialog-title'] {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
 :is([data-slot='dialog-description'], [data-slot='alert-dialog-description']) {
   line-height: 1.65;
 }
@@ -446,7 +454,22 @@ label:has(> .sr-only:focus-visible),
    overlay's footer taller and wider (min-height 10 × spacing, padding 4 ×
    spacing) than the same buttons on a page. ITAM keeps one button size
    everywhere, so the rule is removed; an upgrade that brings it back should
-   leave it out (.agents/rules/components.md); beta.92's revision of it, too. */
+   leave it out (.agents/rules/components.md); beta.92's and 3.0.0-beta.15's
+   revisions of it, too. */
+/* Beside a taller hint, the element grouping the actions keeps their height
+   instead of stretching to the hint's. */
+:is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer'])
+  > :has([data-slot]:is(.h-8, .h-9)) {
+  margin-block: auto;
+}
+/* A hint gives way first, so it wraps before the action labels do. The factor
+   is this large because a fraction of a pixel is enough to wrap a label. Its
+   minimum keeps text without spaces from narrowing to one character a line. */
+:is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer'])
+  > :is(p, span, div):not(:empty, [data-slot], :has([data-slot])) {
+  flex-shrink: 1000000;
+  min-width: calc(var(--spacing) * 24);
+}
 /* Route overlays compose the dialog primitives, so their close button sits where a dialog's does. */
 :is([data-slot='dialog-content'], [data-slot='route-overlay-content'])
   > [data-slot='dialog-close'] {
