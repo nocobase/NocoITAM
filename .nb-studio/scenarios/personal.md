@@ -16,8 +16,8 @@ function: Personal settings
   },
   {
     "key": "personal.profile",
-    "title": "A user edits their display name",
-    "expected": "The account view shows the new name. Other accounts keep their display names.",
+    "title": "An administrator changes a user's display name",
+    "expected": "The user sees the new name in their account menu, and their personal settings offer no way to change it. Other accounts keep their display names.",
     "permission": true
   },
   {
@@ -28,8 +28,8 @@ function: Personal settings
   },
   {
     "key": "personal.notifications",
-    "title": "A user changes their notification preferences",
-    "expected": "Reopening preferences shows the selected delivery options. Other users keep their own delivery options.",
+    "title": "A user opens their notification preferences",
+    "expected": "With no optional notification types, the page shows an empty state saying there are no notifications to choose for yet.",
     "permission": true
   },
   {

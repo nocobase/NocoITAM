@@ -90,7 +90,7 @@ function: Roles and permissions
   {
     "key": "roles.sharingEdit",
     "title": "An administrator changes a sharing rule",
-    "expected": "The sharing rule list shows the rule's changed sentence and reason."
+    "expected": "At desktop width, the sharing rule list shows the rule's changed sentence and reason. At phone width, the rule card shows the changed sentence without the reason."
   },
   {
     "key": "roles.sharingDelete",
@@ -101,7 +101,7 @@ function: Roles and permissions
   {
     "key": "roles.restrictionsEdit",
     "title": "An administrator changes a restriction rule",
-    "expected": "The restriction rule list shows the rule's changed sentence and reason."
+    "expected": "At desktop width, the restriction rule list shows the rule's changed sentence and reason. At phone width, the rule card shows the changed sentence without the reason."
   },
   {
     "key": "roles.restrictionsDelete",

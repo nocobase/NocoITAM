@@ -30,6 +30,7 @@ import {
   ITAM_COLLECTIONS,
   ITAM_SETTINGS_RESOURCE,
 } from '../../providers/itam/collections.js';
+import { addDays, today } from '../../providers/itam/dates.js';
 import { demoServiceToken } from '../../providers/itam/demo.js';
 import type { OperationContext } from '../../providers/itam/devices.js';
 import {
@@ -318,9 +319,7 @@ async function createPerson(
   return id;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
-const inDays = (days: number) =>
-  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const inDays = (days: number) => addDays(today(), days);
 
 /** One record of every kind for `owner`, created through ITAM's services as them. */
 async function createRecords(
@@ -770,6 +769,9 @@ function operationLists(
           on: [at('complete')],
         },
       ];
+    case 'disposals':
+      // A draft: only its owner, here its creator too, submits it.
+      return [{ write: [owner], on: [at('submit')] }];
     default:
       return [];
   }
