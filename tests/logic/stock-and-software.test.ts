@@ -180,6 +180,82 @@ describe('stock and software entitlements', () => {
     ).toEqual([{ quantity: 1 }]);
   });
 
+  it('preserves concurrent stock corrections, receipts and returns for one holder', async () => {
+    const id = await singleItem();
+    const path = 'stock/' + id;
+    const changes = await Promise.all([
+      post(path + '/stock-in', { quantity: 4 }),
+      post(path + '/adjust', { quantity: -1, reason: 'lost' }),
+    ]);
+    expect(changes.map((r) => r.status)).toEqual([200, 200]);
+    const issues = await Promise.all([
+      issueOne(id),
+      issueOne(id),
+      issueOne(id),
+    ]);
+    expect(issues.map((r) => r.status)).toEqual([200, 200, 200]);
+    const takeBack = () =>
+      post(path + '/take-back', {
+        holderType: 'person',
+        holderId: fixture.personId,
+        quantity: 1,
+      });
+    const returns = await Promise.all([takeBack(), takeBack()]);
+    expect(returns.map((r) => r.status)).toEqual([200, 200]);
+    const query = app.db.database.query();
+    expect(
+      await query
+        .selectFrom('stockItems')
+        .select(['totalQuantity', 'usedQuantity'])
+        .where('id', '=', id)
+        .executeTakeFirst(),
+    ).toEqual({ totalQuantity: 4, usedQuantity: 1 });
+    expect(
+      await query
+        .selectFrom('stockHoldings')
+        .select('quantity')
+        .where('stockItemId', '=', id)
+        .execute(),
+    ).toEqual([{ quantity: 1 }]);
+  });
+
+  it('keeps a master record and its concurrent new reference consistent', async () => {
+    const { id } = await data<{ id: string }>(
+      await post('master/locations', { name: 'Temporary', type: 'company' }),
+    );
+    const [item, deletion] = await Promise.all([
+      post('stock', {
+        kind: 'accessory',
+        name: 'Mouse',
+        modelId: fixture.accessoryModelId,
+        locationId: id,
+      }),
+      app.request('/api/itam/master/locations/' + id, {
+        method: 'DELETE',
+        ...manager,
+      }),
+    ]);
+    expect([item.status, deletion.status].every((status) => status < 500)).toBe(
+      true,
+    );
+    expect(item.ok).toBe(!deletion.ok);
+    const query = app.db.database.query();
+    expect(
+      await query
+        .selectFrom('stockItems')
+        .select('id')
+        .where('locationId', '=', id)
+        .execute(),
+    ).toHaveLength(item.ok ? 1 : 0);
+    expect(
+      await query
+        .selectFrom('locations')
+        .select('id')
+        .where('id', '=', id)
+        .execute(),
+    ).toHaveLength(item.ok ? 1 : 0);
+  });
+
   it('keeps an issued item when deletion is concurrent', async () => {
     const id = await singleItem();
     const results = await Promise.all([
@@ -214,14 +290,61 @@ describe('stock and software entitlements', () => {
     const results = await Promise.all([assign(), assign()]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.every((r) => r.status < 500)).toBe(true);
+    const seats = await app.db.database
+      .query()
+      .selectFrom('entitlementSeats')
+      .select('id')
+      .where('entitlementId', '=', id)
+      .execute<{ id: string }>();
+    expect(seats).toHaveLength(1);
+    const adjust = () =>
+      post(`entitlements/${id}/adjust-seats`, { quantity: 1 });
+    const reclaim = post(`entitlements/${id}/reclaim-seats`, {
+      seatIds: [seats[0]!.id],
+    });
+    const changes = await Promise.all([adjust(), adjust(), reclaim]);
+    expect(changes.map((r) => r.status)).toEqual([200, 200, 200]);
     expect(
       await app.db.database
         .query()
-        .selectFrom('entitlementSeats')
-        .select('id')
-        .where('entitlementId', '=', id)
-        .execute(),
-    ).toHaveLength(1);
+        .selectFrom('entitlements')
+        .select(['seatCount', 'assignedCount'])
+        .where('id', '=', id)
+        .executeTakeFirst(),
+    ).toEqual({ seatCount: 3, assignedCount: 0 });
+    const duplicates = await Promise.all([assign(), assign()]);
+    expect(duplicates.map((r) => r.status).sort()).toEqual([200, 422]);
+    expect(await duplicates.find((r) => !r.ok)!.json()).toMatchObject({
+      rule: 'DUPLICATE_SEAT',
+    });
+  });
+
+  it('rejects concurrent subscription seats for one person with different accounts', async () => {
+    const { id } = await data<{ id: string }>(
+      await post('entitlements', {
+        kind: 'subscription',
+        name: 'Design tools',
+        softwareProductId: fixture.productId,
+        licensingModel: 'perUser',
+        billingModel: 'flat',
+        billingCycle: 'year',
+        unitPrice: 1200,
+        expiryDate: '2027-03-01',
+        seatCount: 2,
+      }),
+    );
+    const seat = (account: string) =>
+      post(`entitlements/${id}/assign-seats`, {
+        seats: [{ holderId: fixture.personId, account }],
+      });
+    const results = await Promise.all([
+      seat('a@example.com'),
+      seat('b@example.com'),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 422]);
+    expect(await results.find((r) => !r.ok)!.json()).toMatchObject({
+      rule: 'DUPLICATE_SEAT',
+    });
   });
 
   it('bounds movement and history pages and offsets the next page by the capped size', async () => {

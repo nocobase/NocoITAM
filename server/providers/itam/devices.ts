@@ -1,4 +1,5 @@
-import { lockRows } from './locks.js';
+import { protectReferences } from './references.js';
+import { lockRows, lockReferences } from './locks.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
@@ -534,7 +535,8 @@ export function createDeviceService(
     conditions: DatabaseAuthorizationConditions,
     connection?: DatabaseConnection,
   ): Promise<Row> => {
-    if (connection) await lockRows(connection, 'devices', [id]);
+    if (connection)
+      await lockRows(connection, 'devices', [id], 'no key update');
     const row = await (connection ? connection.query : database.query())
       .selectFrom('devices')
       .selectAll()
@@ -576,6 +578,7 @@ export function createDeviceService(
         'targetId',
       );
     }
+    await lockReferences(connection, table, [targetId]);
     const target = await connection.query
       .selectFrom(table)
       .selectAll()
@@ -597,6 +600,7 @@ export function createDeviceService(
     id: string,
     values: Row,
   ): Promise<void> => {
+    await protectReferences(connection, 'devices', values);
     await connection.query
       .updateTable('devices')
       .set({ ...values, updatedAt: new Date() })
@@ -1062,6 +1066,7 @@ export function createDeviceService(
     // Created through the lifecycle, which starts it in stock and opens its
     // log (2026-10-19); `values` keeps the state for the caller and the
     // event below, but only the runtime writes it.
+    await protectReferences(connection, 'devices', values);
     const { status: _state, ...record } = values;
     await lifecycles
       .create(DEVICE_LIFECYCLE, record as JsonObject, {
@@ -1697,6 +1702,7 @@ export function createDeviceService(
 
     async delete(id, context, conditions, options = {}) {
       await database.transaction(async (connection) => {
+        await lockRows(connection, 'devices', [id]);
         await load(id, conditions, connection);
         const impact = await this.deleteImpact(id, options, connection);
         if (impact.level === 'blocked') throw new DeleteBlockedError(impact);

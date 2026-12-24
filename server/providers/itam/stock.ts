@@ -1,4 +1,5 @@
-import { lockRows } from './locks.js';
+import { protectReferences } from './references.js';
+import { lockRows, lockReferences } from './locks.js';
 import {
   visibleHoldings,
   readSet,
@@ -549,6 +550,7 @@ export function createStockService(
       throw new ValidationError('Location not found', 'locationId');
     const total = Number(input.totalQuantity ?? 0);
     const now = new Date();
+    await protectReferences(connection, 'stockItems', input);
     await connection.query
       .insertInto('stockItems')
       .values({
@@ -904,6 +906,7 @@ export function createStockService(
               'categoryId',
             );
         }
+        await protectReferences(connection, 'stockItems', values);
         await connection.query
           .updateTable('stockItems')
           .set({ ...values, updatedAt: new Date() })
@@ -1098,6 +1101,15 @@ export function createStockService(
             'INSUFFICIENT_STOCK',
           );
         // Going out, so the holder must be able to receive it.
+        await lockReferences(
+          connection,
+          input.holderType === 'person'
+            ? 'people'
+            : input.holderType === 'location'
+              ? 'locations'
+              : 'devices',
+          [input.holderId],
+        );
         await requireIssuable(connection, input.holderType, input.holderId);
         const type =
           kind === 'consumable'

@@ -1,4 +1,5 @@
-import { lockRows } from './locks.js';
+import { protectReferences } from './references.js';
+import { lockRows, lockReferences } from './locks.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import type { JsonObject, LifecycleRuntime } from '@nocobase/lifecycle';
@@ -442,6 +443,7 @@ export function createDisposalService(dependencies: {
       .deleteFrom('disposalDevices')
       .where('disposalId', '=', id)
       .execute();
+    await lockReferences(connection, 'devices', unique);
     for (const deviceId of unique) {
       const device = await connection.query
         .selectFrom('devices')
@@ -529,6 +531,7 @@ export function createDisposalService(dependencies: {
     // does the service, so none is left empty.
     if (!input.deviceIds?.length)
       throw new ValidationError('Choose at least one device', 'deviceIds');
+    await protectReferences(connection, 'disposals', input);
     const { deviceIds, ...fields } = input;
     const id = crypto.randomUUID();
     const now = new Date();
@@ -584,47 +587,62 @@ export function createDisposalService(dependencies: {
   ) => {
     const id = String(disposal.id);
     const source = { ...context, sourceType: 'disposal', sourceId: id };
-    for (const entry of await listDevices(id, connection)) {
+    const entries = await listDevices(id, connection);
+    if (!entries.length) return;
+    const deviceIds = entries.map((entry) => String(entry.deviceId));
+    // Lock across the entire disposal in the same order as a receipt batch.
+    const seats = await connection.query
+      .selectFrom('entitlementSeats')
+      .select(['id', 'entitlementId'])
+      .where('holderType', '=', 'device')
+      .where('holderId', 'in', deviceIds)
+      .where('releasedAt', 'is', null)
+      .execute<{ id: string; entitlementId: string }>();
+    await lockRows(
+      connection,
+      'entitlements',
+      seats.map((s) => s.entitlementId),
+    );
+    const byEntitlement = new Map<string, string[]>();
+    for (const seat of seats)
+      byEntitlement.set(seat.entitlementId, [
+        ...(byEntitlement.get(seat.entitlementId) ?? []),
+        seat.id,
+      ]);
+    for (const [entitlementId, seatIds] of byEntitlement)
+      await entitlements.reclaimSeatsWithin(
+        connection,
+        entitlementId,
+        seatIds,
+        source,
+      );
+    const holdings = await connection.query
+      .selectFrom('stockHoldings')
+      .select(['stockItemId', 'holderId', 'quantity'])
+      .where('holderType', '=', 'device')
+      .where('holderId', 'in', deviceIds)
+      .where('quantity', '>', 0)
+      .execute<{ stockItemId: string; holderId: string; quantity: number }>();
+    await lockRows(
+      connection,
+      'stockItems',
+      holdings.map((h) => h.stockItemId),
+    );
+    for (const holding of holdings)
+      await stock.takeBackWithin(
+        connection,
+        holding.stockItemId,
+        {
+          holderType: 'device',
+          holderId: holding.holderId,
+          quantity: Number(holding.quantity),
+          notes: `Reclaimed for ${String(disposal.disposalNo)}`,
+        },
+        source,
+      );
+    await lockRows(connection, 'devices', deviceIds, 'no key update');
+    for (const entry of entries) {
       const deviceId = String(entry.deviceId);
-      const seats = await connection.query
-        .selectFrom('entitlementSeats')
-        .select(['id', 'entitlementId'])
-        .where('holderType', '=', 'device')
-        .where('holderId', '=', deviceId)
-        .where('releasedAt', 'is', null)
-        .execute<{ id: string; entitlementId: string }>();
-      const byEntitlement = new Map<string, string[]>();
-      for (const seat of seats)
-        byEntitlement.set(seat.entitlementId, [
-          ...(byEntitlement.get(seat.entitlementId) ?? []),
-          seat.id,
-        ]);
-      for (const [entitlementId, seatIds] of byEntitlement)
-        await entitlements.reclaimSeatsWithin(
-          connection,
-          entitlementId,
-          seatIds,
-          source,
-        );
-      const holdings = await connection.query
-        .selectFrom('stockHoldings')
-        .select(['stockItemId', 'quantity'])
-        .where('holderType', '=', 'device')
-        .where('holderId', '=', deviceId)
-        .where('quantity', '>', 0)
-        .execute<{ stockItemId: string; quantity: number }>();
-      for (const holding of holdings)
-        await stock.takeBackWithin(
-          connection,
-          holding.stockItemId,
-          {
-            holderType: 'device',
-            holderId: deviceId,
-            quantity: Number(holding.quantity),
-            notes: `Reclaimed for ${String(disposal.disposalNo)}`,
-          },
-          source,
-        );
       if (entry.status !== 'pendingDisposal') {
         await devices.transition(
           deviceId,
@@ -744,6 +762,7 @@ export function createDisposalService(dependencies: {
             : input.wipeMethod;
         if (wipe === 'wiped' && !method)
           throw new ValidationError('wipeMethod is required', 'wipeMethod');
+        await protectReferences(connection, 'disposals', input);
         await connection.query
           .updateTable('disposals')
           .set({ ...input, updatedAt: new Date() })
@@ -1081,6 +1100,7 @@ export function createDisposalService(dependencies: {
         };
         // Written with the state: the execution and what it states commit
         // together or not at all.
+        await protectReferences(connection, 'disposals', values);
         await move(connection, disposal, 'execute', context, values);
         const source = { ...context, sourceType: 'disposal', sourceId: id };
         for (const entry of await listDevices(id, connection)) {

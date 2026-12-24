@@ -1,4 +1,5 @@
-import { lockRows } from './locks.js';
+import { protectReferences } from './references.js';
+import { lockRows, lockReferences } from './locks.js';
 import {
   visibleHoldings,
   readSet,
@@ -628,6 +629,7 @@ export function createEntitlementService(
       createdAt: now,
       updatedAt: now,
     };
+    await protectReferences(connection, 'entitlements', values);
     await connection.query
       .insertInto('entitlements')
       .values({
@@ -991,6 +993,7 @@ export function createEntitlementService(
               : 'Per-seat subscriptions need a seat count',
             'seatCount',
           );
+        await protectReferences(connection, 'entitlements', input);
         await connection.query
           .updateTable('entitlements')
           .set({
@@ -1209,20 +1212,36 @@ export function createEntitlementService(
             .select('id')
             .where('entitlementId', '=', id)
             .where('releasedAt', 'is', null);
-          duplicate = account
-            ? duplicate.where('account', '=', account)
-            : duplicate
-                .where('holderType', '=', holderType)
-                .where('holderId', '=', holderId);
+          // A named person cannot occupy a second seat by supplying
+          // a different account. Account-only assignments still compare
+          // by normalized account, never by a null holder.
+          duplicate = duplicate.where((eb) =>
+            eb.or([
+              ...(account ? [eb('account', '=', account)] : []),
+              ...(holderId
+                ? [
+                    eb.and([
+                      eb('holderType', '=', holderType),
+                      eb('holderId', '=', holderId),
+                    ]),
+                  ]
+                : []),
+            ]),
+          );
           if (await duplicate.executeTakeFirst())
             throw new BusinessRuleError(
-              account
+              account && !holderId
                 ? `Account ${account} already has a seat`
                 : 'Holder already has a seat',
               'DUPLICATE_SEAT',
             );
           let label = account ?? '';
           if (holderId) {
+            await lockReferences(
+              connection,
+              holderType === 'person' ? 'people' : 'devices',
+              [holderId],
+            );
             const holder = await requireAssignable(
               connection,
               holderType,
@@ -1504,8 +1523,11 @@ export function createEntitlementService(
       }),
 
     async recomputeCompliance(id, connection) {
-      if (connection) return recompute(id, connection);
-      return database.transaction((tx) => recompute(id, tx));
+      const run = async (tx: DatabaseConnection) => {
+        await lockRows(tx, 'entitlements', [id]);
+        return recompute(id, tx);
+      };
+      return connection ? run(connection) : database.transaction(run);
     },
 
     async advanceRenewals(today) {

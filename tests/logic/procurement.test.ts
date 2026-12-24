@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { approvalServiceToken } from '../../server/providers/itam/approvals.js';
 import { databaseManagerToken } from '@nocobase/db';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   maintenanceServiceToken,
@@ -125,13 +125,23 @@ describe('procurement', () => {
 
   it('allocates distinct numbers on concurrent first use', async () => {
     const numbers = app.container.resolve(numberingServiceToken);
-    const values = await Promise.all(
-      Array.from({ length: 6 }, () => numbers.next('purchaseOrder')),
-    );
-    expect(new Set(values).size).toBe(6);
+    const create = async () => {
+      const response = await post('purchase-orders', {
+        reason: 'newHire',
+        vendorId: fixture.vendorId,
+        departmentId: fixture.departmentId,
+      });
+      expect(response.status).toBe(201);
+      return (await data<{ orderNo: string }>(response)).orderNo;
+    };
+    const values = await Promise.all([create(), create(), create()]);
+    expect(new Set(values).size).toBe(3);
+    const [fourth] = await Promise.all([create(), numbers.rewind()]);
+    expect(values).not.toContain(fourth);
+    expect([...values, fourth]).not.toContain(await create());
   });
 
-  const pendingOrder = async () => {
+  const draftOrder = async () => {
     const { id } = await data<{ id: string }>(
       await post('purchase-orders', {
         reason: 'newHire',
@@ -153,6 +163,58 @@ describe('procurement', () => {
         ...manager,
       });
     expect((await replace([line, { ...line, quantity: 1 }])).status).toBe(200);
+    return { id, path, line, replace };
+  };
+
+  // Hold the committed draft visible while the warehouse writes the final
+  // state. The stale editor must wait before reading the order, not just
+  // before writing the line. SQLite already serializes these transactions.
+  it.runIf(process.env.NOCOBASE_TEST_DB_DIALECT === 'postgres')(
+    'rechecks draft status after a concurrent receipt commits',
+    async () => {
+      const { id, path, line, replace } = await draftOrder();
+      const lines = async () =>
+        data<{ id: string; quantity: number; receivedQuantity: number }[]>(
+          await app.request('/api/itam/' + path + '/lines', manager),
+        );
+      const [first, last] = await lines();
+      let edit: Promise<Response> | undefined;
+      await app.db.database.transaction(async (tx) => {
+        await tx.query
+          .updateTable('purchaseOrders')
+          .set({ status: 'partiallyReceived' })
+          .where('id', '=', id)
+          .execute();
+        await tx.query
+          .updateTable('purchaseOrderLines')
+          .set({ receivedQuantity: 3 })
+          .where('id', '=', first!.id)
+          .execute();
+        edit = replace([
+          { ...line, id: first!.id, quantity: 1 },
+          { ...line, id: last!.id, quantity: 1 },
+        ]);
+        // Synchronize on the database wait, independent of request timing.
+        const client = await tx.client<{
+          raw(sql: string): Promise<{ rows: unknown[] }>;
+        }>();
+        await vi.waitFor(async () => {
+          const blocked = await client.raw(
+            'select 1 from pg_locks where not granted and pg_backend_pid() = any(pg_blocking_pids(pid))',
+          );
+          expect(blocked.rows.length).toBeGreaterThan(0);
+        });
+      });
+      expect((await edit!).status).toBe(422);
+      expect((await lines())[0]).toMatchObject({
+        quantity: 4,
+        receivedQuantity: 3,
+      });
+    },
+  );
+
+  const pendingOrder = async () => {
+    const { id, path, line, replace } = await draftOrder();
     expect((await post(path + '/submit', { approverId: 'ann' })).status).toBe(
       200,
     );
@@ -178,6 +240,18 @@ describe('procurement', () => {
     expect(results.find((r) => r.status === 'rejected')).toMatchObject({
       reason: { rule: 'NOT_PENDING' },
     });
+  });
+
+  it('settles only one concurrent withdrawal, cancellation or decision', async () => {
+    const { path } = await pendingOrder();
+    const responses = await Promise.all([
+      post(path + '/cancel', { reason: 'No longer needed' }),
+      post(path + '/withdraw'),
+      post(path + '/decide', { decision: 'approved' }, approver),
+    ]);
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 422, 422]);
+    for (const r of responses)
+      if (!r.ok) expect(await r.json()).toMatchObject({ rule: 'NOT_PENDING' });
   });
 
   const ordered = async () => {
@@ -223,6 +297,88 @@ describe('procurement', () => {
         post(path + '/receive-batch', { receipts: [receipt(id, qty)] }),
     };
   };
+
+  it('receives concurrent batches in opposite order into the same stock and license', async () => {
+    const { id: stockItemId } = await data<{ id: string }>(
+      await post('stock', {
+        kind: 'accessory',
+        name: 'Mouse',
+        modelId: fixture.accessoryModelId,
+        locationId: fixture.locationId,
+        totalQuantity: 1,
+      }),
+    );
+    const { id: entitlementId } = await data<{ id: string }>(
+      await post('entitlements', {
+        kind: 'perpetual',
+        name: 'Editor',
+        softwareProductId: fixture.productId,
+        licensingModel: 'perUser',
+        seatCount: 1,
+      }),
+    );
+    const prepare = async (reverse: boolean) => {
+      const { path, line, replace } = await draftOrder();
+      expect(
+        (
+          await replace([
+            { ...line, quantity: 1 },
+            {
+              itemType: 'perpetual',
+              softwareProductId: fixture.productId,
+              quantity: 1,
+              unitPrice: 15,
+            },
+          ])
+        ).status,
+      ).toBe(200);
+      expect((await post(path + '/submit', { approverId: 'ann' })).status).toBe(
+        200,
+      );
+      expect(
+        (await post(path + '/decide', { decision: 'approved' }, approver))
+          .status,
+      ).toBe(200);
+      expect(
+        (
+          await post(path + '/order', {
+            orderedAt: '2026-09-13',
+            expectedAt: '2026-09-20',
+          })
+        ).status,
+      ).toBe(200);
+      const [item, license] = await data<{ id: string }[]>(
+        await app.request('/api/itam/' + path + '/lines', manager),
+      );
+      const receipts = [
+        { lineId: item!.id, quantity: 1, stockItemId },
+        { lineId: license!.id, quantity: 1, entitlementId },
+      ];
+      return () =>
+        post(path + '/receive-batch', {
+          receipts: reverse ? receipts.reverse() : receipts,
+        });
+    };
+    const first = await prepare(false);
+    const second = await prepare(true);
+    const responses = await Promise.all([first(), second()]);
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    const query = app.db.database.query();
+    expect(
+      await query
+        .selectFrom('stockItems')
+        .select('totalQuantity')
+        .where('id', '=', stockItemId)
+        .executeTakeFirst(),
+    ).toEqual({ totalQuantity: 3 });
+    expect(
+      await query
+        .selectFrom('entitlements')
+        .select('seatCount')
+        .where('id', '=', entitlementId)
+        .executeTakeFirst(),
+    ).toEqual({ seatCount: 3 });
+  });
 
   it('rejects concurrent over-receipt by hand and by batch', async () => {
     const { first, lines, receive, batch } = await ordered();

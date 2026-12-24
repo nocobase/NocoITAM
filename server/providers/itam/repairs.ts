@@ -1,3 +1,5 @@
+import { protectReferences } from './references.js';
+import { lockReferences } from './locks.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import type { JsonObject, LifecycleRuntime } from '@nocobase/lifecycle';
@@ -249,6 +251,7 @@ export function createRepairService(dependencies: {
         'expectedReturnAt is required',
         'expectedReturnAt',
       );
+    await lockReferences(connection, 'devices', [input.deviceId]);
     const device = await connection.query
       .selectFrom('devices')
       .selectAll()
@@ -274,6 +277,11 @@ export function createRepairService(dependencies: {
         'A repair is already in progress for this device',
         'REPAIR_OPEN',
       );
+    await protectReferences(
+      connection,
+      'repairs',
+      input.method === 'internal' ? {} : input,
+    );
     const id = crypto.randomUUID();
     const now = new Date();
     // Filed through the lifecycle, which starts it in progress and opens
@@ -392,6 +400,7 @@ export function createRepairService(dependencies: {
           await move(connection, id, 'correct', context, {
             result: asText(result) ?? '',
           });
+        await protectReferences(connection, 'repairs', fields);
         if (Object.keys(fields).length > 0)
           await connection.query
             .updateTable('repairs')

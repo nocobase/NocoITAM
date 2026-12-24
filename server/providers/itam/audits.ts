@@ -1,3 +1,4 @@
+import { lockReferences } from './locks.js';
 import {
   readSet,
   readableFields,
@@ -800,6 +801,7 @@ export function createAuditService(dependencies: {
         // the snapshot taken here rolls back with it.
         const scope = (task.scope ?? {}) as AuditScope;
         const deviceIds = await resolveScope(scope, connection);
+        await lockReferences(connection, 'devices', deviceIds);
         const now = new Date();
         for (const deviceId of deviceIds) {
           const device = await connection.query
@@ -887,6 +889,7 @@ export function createAuditService(dependencies: {
                 .executeTakeFirst<Row>();
               if (!device)
                 throw new ValidationError('Device not found', 'deviceId');
+              await lockReferences(connection, 'devices', [entry.deviceId]);
               const itemId = crypto.randomUUID();
               await connection.query
                 .insertInto('auditItems')

@@ -1,3 +1,4 @@
+import { protectReferences } from './references.js';
 import { lockRows } from './locks.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
@@ -409,6 +410,7 @@ export function createProcurementService(deps: {
     context: OperationContext,
   ): Promise<string> => {
     const id = crypto.randomUUID();
+    await protectReferences(connection, 'purchaseOrders', input);
     const orderNo = await numbering.next('purchaseOrder', { connection });
     const ownerId =
       typeof input.ownerId === 'string' ? input.ownerId : context.actorId;
@@ -562,6 +564,7 @@ export function createProcurementService(deps: {
         (field) => stated[field as keyof typeof stated] !== null,
       );
       if (attempted.length > 0) throw new UnauthorizedFieldsError(attempted);
+      await protectReferences(connection, 'purchaseOrderLines', line);
       const values = {
         ...Object.fromEntries(
           Object.entries(stated).filter(([field]) => !hidden.includes(field)),
@@ -1276,6 +1279,7 @@ export function createProcurementService(deps: {
             `An approved order states what it asks for: ${settled.join(', ')}`,
             settled[0],
           );
+        await protectReferences(connection, 'purchaseOrders', input);
         await connection.query
           .updateTable('purchaseOrders')
           .set({ ...input, updatedAt: new Date() })
