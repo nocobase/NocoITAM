@@ -5,6 +5,11 @@ function: Disposals
 ```json
 [
   {
+    "key": "disposals.concurrentDelete",
+    "title": "An operator submits a disposal while another deletes it",
+    "expected": "A submitted disposal remains available for approval. If deletion wins, no approval remains pending for the deleted disposal."
+  },
+  {
     "key": "disposals.ownerSubmitsApproverDecides",
     "title": "The named approver approves a disposal",
     "expected": "The disposal shows Approved. Other managers and IT support cannot approve it.",

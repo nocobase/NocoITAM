@@ -316,7 +316,6 @@ export function createDisposalService(dependencies: {
       subjectType: 'disposal',
       subjectId: id,
       apply: async (connection) => {
-        await lockRows(connection, 'disposals', [id]);
         return records.mutate(
           id,
           conditions,
@@ -404,7 +403,7 @@ export function createDisposalService(dependencies: {
         'devices.purchaseDate as purchaseDate',
         'devices.bookValue as currentBookValue',
       ])
-      .orderBy('devices.deviceNo', 'asc')
+      .orderBy(connection ? 'devices.id' : 'devices.deviceNo', 'asc')
       .where('disposalDevices.disposalId', '=', id)
       .execute<Row>();
     return rows.map((row) => decodeRow(row));
@@ -591,18 +590,27 @@ export function createDisposalService(dependencies: {
     if (!entries.length) return;
     const deviceIds = entries.map((entry) => String(entry.deviceId));
     // Lock across the entire disposal in the same order as a receipt batch.
-    const seats = await connection.query
-      .selectFrom('entitlementSeats')
-      .select(['id', 'entitlementId'])
-      .where('holderType', '=', 'device')
-      .where('holderId', 'in', deviceIds)
-      .where('releasedAt', 'is', null)
-      .execute<{ id: string; entitlementId: string }>();
-    await lockRows(
-      connection,
-      'entitlements',
-      seats.map((s) => s.entitlementId),
-    );
+    // Discover parents first. A return or release may commit while we
+    // wait, so only use the children still present under those locks.
+    const activeSeats = () =>
+      connection.query
+        .selectFrom('entitlementSeats')
+        .where('holderType', '=', 'device')
+        .where('holderId', 'in', deviceIds)
+        .where('releasedAt', 'is', null);
+    const entitlementIds = (
+      await activeSeats()
+        .select('entitlementId')
+        .distinct()
+        .execute<{ entitlementId: string }>()
+    ).map((row) => row.entitlementId);
+    await lockRows(connection, 'entitlements', entitlementIds);
+    const seats = entitlementIds.length
+      ? await activeSeats()
+          .select(['id', 'entitlementId'])
+          .where('entitlementId', 'in', entitlementIds)
+          .execute<{ id: string; entitlementId: string }>()
+      : [];
     const byEntitlement = new Map<string, string[]>();
     for (const seat of seats)
       byEntitlement.set(seat.entitlementId, [
@@ -616,18 +624,29 @@ export function createDisposalService(dependencies: {
         seatIds,
         source,
       );
-    const holdings = await connection.query
-      .selectFrom('stockHoldings')
-      .select(['stockItemId', 'holderId', 'quantity'])
-      .where('holderType', '=', 'device')
-      .where('holderId', 'in', deviceIds)
-      .where('quantity', '>', 0)
-      .execute<{ stockItemId: string; holderId: string; quantity: number }>();
-    await lockRows(
-      connection,
-      'stockItems',
-      holdings.map((h) => h.stockItemId),
-    );
+    const installed = () =>
+      connection.query
+        .selectFrom('stockHoldings')
+        .where('holderType', '=', 'device')
+        .where('holderId', 'in', deviceIds)
+        .where('quantity', '>', 0);
+    const stockIds = (
+      await installed()
+        .select('stockItemId')
+        .distinct()
+        .execute<{ stockItemId: string }>()
+    ).map((row) => row.stockItemId);
+    await lockRows(connection, 'stockItems', stockIds);
+    const holdings = stockIds.length
+      ? await installed()
+          .select(['stockItemId', 'holderId', 'quantity'])
+          .where('stockItemId', 'in', stockIds)
+          .execute<{
+            stockItemId: string;
+            holderId: string;
+            quantity: number;
+          }>()
+      : [];
     for (const holding of holdings)
       await stock.takeBackWithin(
         connection,

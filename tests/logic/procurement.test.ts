@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { overlappingWrites } from '../support/overlapping-writes.js';
 import { approvalServiceToken } from '../../server/providers/itam/approvals.js';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -397,12 +398,17 @@ describe('procurement', () => {
   it('settles concurrent final lines and rejects concurrent edits to ordered lines', async () => {
     const { first, last, line, replace, receive, batch, lines, path } =
       await ordered();
-    const results = await Promise.all([
-      receive(3),
-      batch(last.id, 1),
+    const [results, edit] = await Promise.all([
+      overlappingWrites(
+        app,
+        'purchase_receipts',
+        () => receive(3),
+        () => batch(last.id, 1),
+      ),
       replace([{ ...line, id: first.id, quantity: 1 }]),
     ]);
-    expect(results.map((r) => r.status)).toEqual([200, 200, 422]);
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    expect(edit.status).toBe(422);
     for (const item of await lines())
       expect(item.receivedQuantity).toBe(item.quantity);
     expect(

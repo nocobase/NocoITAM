@@ -1,4 +1,4 @@
-import { lockReferences } from './locks.js';
+import { lockReferences, lockRows } from './locks.js';
 import {
   readSet,
   readableFields,
@@ -389,6 +389,7 @@ export function createAuditService(dependencies: {
       .where('auditTaskId', '=', String(task.id))
       .where('result', '!=', 'notCounted')
       .where('result', '!=', 'unregistered')
+      .orderBy('deviceId', 'asc')
       .execute<{ deviceId: string | null; result: string }>();
     const now = new Date();
     for (const item of items) {
@@ -1078,6 +1079,28 @@ export function createAuditService(dependencies: {
     resolve: (id, entries, context, conditions) =>
       records.mutate(id, conditions, async (connection, task) => {
         records.requireStatus(task, ['pendingDifferences'], 'resolve');
+        // The last batch also stamps every counted device in complete().
+        // Acquire the full write set in ID order before applying user order.
+        if (connection.dialect !== 'sqlite' && entries.length) {
+          let targets = connection.query
+            .selectFrom('auditItems')
+            .select('deviceId')
+            .where('auditTaskId', '=', id)
+            .where('deviceId', 'is not', null);
+          if (entries.length < Number(task.differenceCount))
+            targets = targets.where(
+              'id',
+              'in',
+              entries.map((entry) => entry.itemId),
+            );
+          const rows = await targets.execute<{ deviceId: string }>();
+          await lockRows(
+            connection,
+            'devices',
+            rows.map((row) => row.deviceId),
+            'no key update',
+          );
+        }
         const source = {
           ...context,
           sourceType: 'auditTask',

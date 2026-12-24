@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { overlappingWrites } from '../support/overlapping-writes.js';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -1389,6 +1390,154 @@ describe('repairs, audits and disposals', () => {
       plannedStart: '2026-12-13',
       plannedEnd: '2026-12-15',
     });
+  });
+
+  const remove = (path: string) =>
+    app.request('/api/itam/' + path, { method: 'DELETE', ...manager });
+  const draftDisposal = async (deviceId: string) =>
+    data<{ id: string }>(
+      await post('disposals', {
+        method: 'scrap',
+        reason: 'endOfLife',
+        description: 'Retired',
+        deviceIds: [deviceId],
+        recipientName: 'GreenLoop',
+        dataWipe: 'wiped',
+        wipeMethod: 'erase',
+      }),
+    );
+
+  it('keeps a submitted disposal and its approval together during concurrent deletion', async () => {
+    const { id } = await draftDisposal((await createDevice()).id);
+    const path = 'disposals/' + id;
+    const responses = await overlappingWrites(
+      app,
+      'approvals',
+      () => post(path + '/submit', { approverId: 'ann' }),
+      () => remove(path),
+    );
+    // SQLite may let deletion acquire its single connection first.
+    if (responses[1]!.ok) {
+      expect(responses.map((r) => r.status)).toEqual([404, 200]);
+      expect((await get(path)).status).toBe(404);
+      expect(
+        await app.db.database
+          .query()
+          .selectFrom('approvals')
+          .select('id')
+          .where('subjectId', '=', id)
+          .execute(),
+      ).toEqual([]);
+      return;
+    }
+    expect(responses.map((r) => r.status)).toEqual([200, 422]);
+    expect(await data(await get(path))).toMatchObject({
+      status: 'pendingApproval',
+    });
+    expect(
+      await app.db.database
+        .query()
+        .selectFrom('approvals')
+        .select('status')
+        .where('subjectId', '=', id)
+        .execute(),
+    ).toEqual([{ status: 'pending' }]);
+  });
+
+  it('keeps the audit and its snapshot together during concurrent start and deletion', async () => {
+    const device = await createDevice();
+    const { id } = await data<{ id: string }>(
+      await post('audits', {
+        name: 'Count',
+        scope: { locationIds: [fixture.locationId] },
+        plannedStart: '2026-10-01',
+        plannedEnd: '2026-10-05',
+        executorIds: ['ann'],
+      }),
+    );
+    const path = 'audits/' + id;
+    const responses = await overlappingWrites(
+      app,
+      'audit_items',
+      () => post(path + '/start'),
+      () => remove(path),
+    );
+    // SQLite may let deletion acquire its single connection first.
+    if (responses[1]!.ok) {
+      expect(responses.map((r) => r.status)).toEqual([404, 200]);
+      expect((await get(path)).status).toBe(404);
+      expect(
+        await app.db.database
+          .query()
+          .selectFrom('auditItems')
+          .select('id')
+          .where('auditTaskId', '=', id)
+          .execute(),
+      ).toEqual([]);
+      return;
+    }
+    expect(responses.map((r) => r.status)).toEqual([200, 422]);
+    expect(await data(await get(path))).toMatchObject({ status: 'inProgress' });
+    expect(
+      await app.db.database
+        .query()
+        .selectFrom('auditItems')
+        .select('deviceId')
+        .where('auditTaskId', '=', id)
+        .execute(),
+    ).toEqual([{ deviceId: device.id }]);
+  });
+
+  it('skips a seat released by a concurrent reclaim during disposal approval', async () => {
+    const device = await createDevice();
+    const license = 'entitlements/' + fixture.licenseId;
+    expect(
+      (
+        await post(license + '/assign-seats', {
+          seats: [{ holderType: 'device', holderId: device.id }],
+        })
+      ).status,
+    ).toBe(200);
+    const { seats } = await data<{ seats: { id: string }[] }>(
+      await get(license + '/seats'),
+    );
+    const { id } = await draftDisposal(device.id);
+    const path = 'disposals/' + id;
+    expect((await post(path + '/submit', { approverId: 'ann' })).status).toBe(
+      200,
+    );
+    const responses = await overlappingWrites(
+      app,
+      'entitlement_seats',
+      () => post(license + '/reclaim-seats', { seatIds: [seats[0]!.id] }),
+      () => post(path + '/decide', { decision: 'approved' }, approver),
+    );
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(await data(await get(license + '/seats'))).toMatchObject({
+      seats: [],
+    });
+  });
+
+  it('reclaims only the remaining components after a concurrent return', async () => {
+    const device = await createDevice();
+    const stock = 'stock/' + fixture.componentId;
+    const holder = { holderType: 'device', holderId: device.id };
+    expect(
+      (await post(stock + '/issue', { ...holder, quantity: 2 })).status,
+    ).toBe(200);
+    const { id } = await draftDisposal(device.id);
+    const path = 'disposals/' + id;
+    expect((await post(path + '/submit', { approverId: 'ann' })).status).toBe(
+      200,
+    );
+    const responses = await overlappingWrites(
+      app,
+      'stock_movements',
+      () => post(stock + '/take-back', { ...holder, quantity: 1 }),
+      () => post(path + '/decide', { decision: 'approved' }, approver),
+    );
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(await data(await get(stock))).toMatchObject({ usedQuantity: 0 });
   });
 
   it('deletes an audit not started yet rather than cancelling it', async () => {
