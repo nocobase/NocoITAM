@@ -569,7 +569,7 @@ function AppLayoutShell({
                       {/* Application change (ITAM, 2026-11-03, as NocoCRM's): on
                       a phone the brand sits closer to the sidebar's toggle,
                       the toggle's own padding being gap enough. */}
-                      <div className='flex min-w-0 items-center gap-1.5 sm:gap-3'>
+                      <div className='flex min-w-0 items-center gap-0 sm:gap-3'>
                         <AppSidebarToggle />
                         {/* Application change (ITAM): the full logo until the
                         sidebar shows it at `md`, a size smaller below `sm`
