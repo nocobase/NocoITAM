@@ -191,7 +191,7 @@ export function parameters(
     }
     if (path === '/api/agents/skills/{skillId}/shippedUpdate') {
       missing[path] =
-        'ITAM keeps its method skills up to date itself, so the Agents plugin knows none of them as shipped.';
+        'The baseline changes no skill ITAM ships, so no newer version is offered.';
       continue;
     }
     if (path.startsWith('/api/approvalFlows')) {

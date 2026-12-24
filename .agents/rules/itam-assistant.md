@@ -43,15 +43,16 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   the `itam` conversation source, all for an agent on a runner. At start it
   creates, once each, the model services from `ai.llmServices` in
   `config.yml` (`model-services.ts`, `agents.models.services`; the keys are
-  stored encrypted, so `secrets.keys` must be configured) and puts the
-  method skills of `ai/skills/` in the plugin's library (`library.ts`,
-  copied into `dist` by the build hook; marker `agents-skills-v1`, so what
-  an administrator changes on 系统设置 → AI → 技能 is kept). The skills are
-  written in English (2026-10-29); the model still answers in the AI working
-  language. A library skill still word for word a version ITAM shipped is
-  brought up to the current SKILL.md at start (`refreshShippedSkills`, by
-  the hashes in `shipped-skills.ts`), so a release that changes a SKILL.md
-  adds the hash of the version it replaces there; an edited one is kept. Nothing of it may
+  stored encrypted, so `secrets.keys` must be configured) and ships the
+  method skills of `ai/skills/` through the plugin (`library.ts`,
+  `agents.skills.declareShipped`, 2026-12-24; copied into `dist` by the build
+  hook): the plugin adds new ones, updates the ones nobody changed, and keeps
+  what an administrator changed or deleted on 系统设置 → AI → 技能, offering a
+  changed one the newer version. A changed SKILL.md needs nothing else; one no
+  longer shipped is listed in `RETIRED_SKILLS`. The marker `agents-skills-v1`
+  is only read, to hand over the skills of installations from before. The
+  skills are written in English (2026-10-29); the model still answers in the
+  AI working language. Nothing of it may
   stop the application starting: a failure is logged and retried at the
   next start. The conversations from before 1.0 carry no binding the plugin
   can open, so ITAM's migration `202610270003_delete_pre_agents_1_conversations`
@@ -624,8 +625,7 @@ locale })` — its own plans, the answers given — and the joiners'
   **`form-capture`** skill (`ai/skills/form-capture/SKILL.md`, title AI
   organise, `READING_SKILLS`), which names no ITAM object so any form can
   use it. The file is the same one NocoCRM ships, byte for byte (2026-10-30):
-  a change to it in either repository goes to the other in the same form, with
-  the replaced version's hash added to `SHIPPED_SKILL_HASHES`; under it a
+  a change to it in either repository goes to the other in the same form; under it a
   cleared field comes back as `null`, which the checks keep as a clearing; what is particular to a form stays in its task prompt
   (`TASKS.purchaseOrder`: the lines and the catalog) and in its fields'
   `aiHint`. The server adds `records`, the names each reference's register
