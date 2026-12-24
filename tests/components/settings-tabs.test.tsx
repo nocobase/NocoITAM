@@ -31,6 +31,7 @@ const GENERAL = {
   dateFormat: 'YYYY-MM-DD',
   aiLanguage: 'en-US',
 };
+const fallbackFields = vi.hoisted(() => [] as string[]);
 const saves = vi.hoisted(() => [] as unknown[]);
 
 vi.mock('@nocobase/i18n/client', () => ({
@@ -45,6 +46,7 @@ vi.mock('../../client/lib/itam/api.js', async (original) => ({
   ...(await original<object>()),
   useItamSettings: () => ({
     data: {
+      fallbackFields,
       thresholds: THRESHOLDS,
       numbering: NUMBERING,
       general: GENERAL,
@@ -65,6 +67,7 @@ vi.mock('../../client/pages/itam/settings/approver-range-card.js', () => ({
 }));
 beforeEach(() => {
   saves.length = 0;
+  fallbackFields.length = 0;
 });
 
 it('gives each group of reminder numbers a card that saves only its own', () => {
@@ -122,4 +125,58 @@ it('sets the currency, the dates and the AI language, but no Agent', async () =>
   expect(saves).toEqual([
     ['general', { ...GENERAL, currency: 'USD', aiLanguage: 'zh-CN' }],
   ]);
+});
+
+it('blocks invalid general settings until both fields are corrected', () => {
+  render(<BasicSettingsPage />, { wrapper: MemoryRouter });
+  const type = (key: string, value: string) =>
+    fireEvent.change(screen.getByLabelText('settings.general.' + key), {
+      target: { value },
+    });
+  type('currency', ' ');
+  type('timeZone', 'Not/AZone');
+  const button = screen.getByRole('button', { name: 'actions.save' });
+  expect(button).toBeDisabled();
+  expect(screen.getAllByRole('alert')).toHaveLength(2);
+  type('currency', 'USD');
+  expect(button).toBeDisabled();
+  type('timeZone', 'UTC');
+  fireEvent.click(button);
+  expect(saves).toEqual([
+    ['general', { ...GENERAL, currency: 'USD', timeZone: 'UTC' }],
+  ]);
+});
+it('blocks only the reminder cards with invalid numbers', () => {
+  render(<ReminderSettingsPage />, { wrapper: MemoryRouter });
+  for (const [key, value] of [
+    ['warrantyDays', '-5'],
+    ['idleSeatRatio', '700'],
+  ]) {
+    fireEvent.change(screen.getByLabelText('settings.thresholds.' + key), {
+      target: { value },
+    });
+  }
+  const buttons = screen.getAllByRole('button', { name: 'actions.save' });
+  expect(buttons[0]).toBeDisabled();
+  expect(buttons[1]).toBeDisabled();
+  expect(buttons[2]).toBeEnabled();
+});
+it('rejects excessive numbering widths', () => {
+  render(<NumberingSettingsPage />, { wrapper: MemoryRouter });
+  fireEvent.change(screen.getAllByLabelText('settings.numbering.width')[0]!, {
+    target: { value: '13' },
+  });
+  expect(screen.getByRole('button', { name: 'actions.save' })).toBeDisabled();
+  expect(screen.getByRole('alert')).toBeVisible();
+});
+
+it('marks a defaulted threshold without blocking its correction', () => {
+  fallbackFields.push('thresholds.auditDays');
+  render(<ReminderSettingsPage />, { wrapper: MemoryRouter });
+  const input = screen.getByLabelText('settings.thresholds.auditDays');
+  expect(input.parentElement).toHaveTextContent('settings.validation.fallback');
+  expect(screen.getAllByText('settings.validation.fallback')).toHaveLength(1);
+  fireEvent.change(input, { target: { value: '90' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'actions.save' })[1]!);
+  expect(saves).toEqual([['thresholds', { ...THRESHOLDS, auditDays: 90 }]]);
 });

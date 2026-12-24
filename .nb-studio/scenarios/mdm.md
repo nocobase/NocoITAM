@@ -128,7 +128,7 @@ function: Device synchronization
   {
     "key": "mdm.rules",
     "title": "An administrator adjusts MDM review criteria",
-    "expected": "The saved settings show the updated review threshold.",
+    "expected": "The saved settings show the updated review threshold. Review periods outside 1–3650 days show inline errors and cannot be saved.",
     "permission": true
   }
 ]

@@ -1,3 +1,4 @@
+import { useSettingErrors } from './use-setting-errors';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useState, type ReactElement } from 'react';
 
@@ -7,7 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { useItamSettings, type ItamSettings } from '@/lib/itam/api';
 
 import { DeviceSyncCard } from './device-sync-card';
-import { NumberField, SettingsCard } from './settings-parts';
+import { NumberField, SettingError, SettingsCard } from './settings-parts';
 import { useSave } from './use-settings-save';
 import { SettingsModulePage } from '../../settings/settings-module-page.js';
 
@@ -40,8 +41,10 @@ function DeviceSyncRulesCard({
   const { t } = useTranslation();
   const save = useSave('deviceSync');
   const [draft, setDraft] = useState(value);
+  const { errors, warning } = useSettingErrors('deviceSync', draft);
   return (
     <SettingsCard
+      invalid={Object.keys(errors).length > 0}
       title={t('settings.deviceSyncRules.title')}
       description={t('settings.deviceSyncRules.description')}
       onSave={() => save.mutate(draft)}
@@ -54,6 +57,8 @@ function DeviceSyncRulesCard({
           id='device-sync-stale-days'
           label={t('settings.deviceSyncRules.staleDays')}
           hint={t('settings.deviceSyncRules.staleDaysHint')}
+          invalidMessage={errors.staleDays}
+          warning={warning('staleDays')}
           value={draft.staleDays}
           onChange={(next) => setDraft({ ...draft, staleDays: next })}
         />
@@ -61,6 +66,8 @@ function DeviceSyncRulesCard({
           id='device-sync-recent-days'
           label={t('settings.deviceSyncRules.recentDays')}
           hint={t('settings.deviceSyncRules.recentDaysHint')}
+          invalidMessage={errors.recentDays}
+          warning={warning('recentDays')}
           value={draft.recentDays}
           onChange={(next) => setDraft({ ...draft, recentDays: next })}
         />
@@ -80,12 +87,17 @@ function DeviceSyncRulesCard({
             setDraft({ ...draft, managedCategoryIds: [...next] })
           }
         />
+        <SettingError
+          message={errors.managedCategoryIds}
+          warning={warning('managedCategoryIds')}
+        />
         <p className='text-xs text-muted-foreground'>
           {t('settings.deviceSyncRules.managedCategoriesHint')}
         </p>
       </div>
       <div className='flex items-start justify-between gap-4'>
         <div className='grid gap-1'>
+          <SettingError warning={warning('ignorePersonal')} />
           <Label htmlFor='device-sync-personal'>
             {t('settings.deviceSyncRules.ignorePersonal')}
           </Label>

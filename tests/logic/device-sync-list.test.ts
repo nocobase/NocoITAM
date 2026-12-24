@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { deviceReviewServiceToken } from '../../server/providers/itam/device-review.js';
+import { vi, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { ObservedDevice } from '../../server/providers/itam/device-sources.js';
 import { deviceSyncServiceToken } from '../../server/providers/itam/device-sync.js';
@@ -89,6 +90,64 @@ describe('device sync in the device list and on a leaver', () => {
     await app.destroy();
   });
 
+  it('accepts more than 10000 internal sync matches in lists and exports', async () => {
+    const id = await created('devices', {
+      modelId: 'model-thinkpad-t14-gen5',
+      locationId: 'loc-hq',
+      serialNo: 'LAST-MATCH',
+    });
+    const matches = Array.from({ length: 10000 }, (_, index) => String(index));
+    const now = new Date();
+    for (let start = 0; start < matches.length; start += 250) {
+      const batch = matches.slice(start, start + 250).map((key) => ({
+        id: key,
+        deviceNo: 'SYNC-' + key,
+        name: 'Laptop',
+        modelId: 'model-thinkpad-t14-gen5',
+        categoryId: 'cat-laptop',
+        manufacturerId: 'mfr-lenovo',
+        status: 'inStock',
+        ownership: 'owned',
+        locationId: 'loc-hq',
+        depreciationMethod: 'none',
+        ownerId: 'mia',
+        createdAt: now,
+        updatedAt: now,
+      }));
+      await app.db.database
+        .query()
+        .insertInto('devices')
+        .values(batch)
+        .execute();
+    }
+    matches.push(id);
+    vi.spyOn(
+      app.container.resolve(deviceReviewServiceToken),
+      'syncStateIds',
+    ).mockResolvedValue(matches);
+    const query = 'filter[syncState]=linked';
+    expect(await listIds(query)).toMatchObject({ total: 10001 });
+    const response = await request(
+      'exports/devices?' +
+        query +
+        '&filter[serialNo]=LAST-MATCH&columns=serialNo',
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      data: { rows: [{ serialNo: 'LAST-MATCH' }] },
+    });
+  });
+  it('reports invalid export parameters as bad requests with the field', async () => {
+    for (const [field, query] of [
+      ['page', 'page=abc'],
+      ['ids', 'ids=' + 'a,'.repeat(10001)],
+      ['filter.id', 'filter[id]=a&'.repeat(10001)],
+    ]) {
+      const response = await request('exports/devices?' + query);
+      expect(response.status).toBe(400);
+      expect(await response.text()).toContain('"field":"' + field + '"');
+    }
+  });
   it('says no platform is connected, and adds nothing to the rows', async () => {
     await created('devices', {
       modelId: 'model-thinkpad-t14-gen5',

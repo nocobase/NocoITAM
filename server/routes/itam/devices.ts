@@ -78,7 +78,7 @@ const batchInput = z
     modelId: id,
     locationId: id,
     quantity: z.number().int().min(1).max(500),
-    serialNos: z.array(z.string().max(128)).optional(),
+    serialNos: z.array(z.string().max(128)).max(10000).optional(),
     common: deviceSchema
       .omit({
         modelId: true,

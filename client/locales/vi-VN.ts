@@ -2816,6 +2816,15 @@ const viVN: AppResource = {
       usage: 'Nhàn rỗi, kiểm kê và tồn kho',
       onboarding: 'Tiếp nhận nhân viên và mua hàng',
     },
+    validation: {
+      integer: 'Nhập số nguyên ({{range}}).',
+      fallback:
+        'Giá trị đã lưu không hợp lệ. Giá trị mặc định được dùng cho đến khi bạn lưu.',
+      percent: '0–100%',
+      characters: 'Nhập {{range}} ký tự.',
+      zone: 'Nhập múi giờ hợp lệ, ví dụ Asia/Shanghai.',
+      categories: 'Chọn tối đa 10.000 danh mục hợp lệ.',
+    },
     thresholdHints: {
       warrantyDays: 'Bắt đầu cảnh báo trước khi hết bảo hành số ngày này',
       maintenanceExpiryDays:

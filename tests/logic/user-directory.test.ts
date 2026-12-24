@@ -23,6 +23,7 @@ import {
 } from '../support/test-database.js';
 
 const USERS = [
+  { id: 'off', name: 'Disabled', disabledAt: new Date() },
   { id: 'root', name: 'Administrator' },
   { id: 'mia', name: 'Mia', username: 'mia', disabledAt: null },
   { id: 'sam', name: 'Sam' },
@@ -67,7 +68,7 @@ const SETS = [
 
 const ASSIGNMENTS: Readonly<Record<string, readonly string[]>> = {
   'itam-asset-manager': ['mia'],
-  'itam-it-support': ['mia', 'sam', 'lee'],
+  'itam-it-support': ['off', 'mia', 'sam', 'lee'],
   auditors: ['eve'],
 };
 
@@ -108,6 +109,8 @@ describe('user directory', () => {
         userIds?: readonly string[];
         search?: string;
         pageSize: number;
+        page: number;
+        status?: string;
       }) => {
         const items = USERS.filter(
           (user) => !input.userIds || input.userIds.includes(user.id),
@@ -116,7 +119,16 @@ describe('user directory', () => {
             !input.search ||
             user.name.toLowerCase().includes(input.search.toLowerCase()),
         );
-        return { items, total: items.length, page: 1, pageSize: 20 };
+        const enabled = items.filter(
+          (user) => input.status !== 'enabled' || !user.disabledAt,
+        );
+        const { page = 1, pageSize = 20 } = input;
+        return {
+          items: enabled.slice((page - 1) * pageSize, page * pageSize),
+          total: enabled.length,
+          page,
+          pageSize,
+        };
       },
       get: async (id: string) => USERS.find((user) => user.id === id),
     } as never);
@@ -173,6 +185,29 @@ describe('user directory', () => {
       }
     ).data.map((user) => user.name);
 
+  it('pages enabled candidates only and bounds the picker query', async () => {
+    for (const [page, name] of [
+      [1, 'Mia'],
+      [2, 'Sam'],
+    ]) {
+      const response = await asReader(
+        '/api/itam/users?page=' + page + '&pageSize=1.9',
+      );
+      expect(await response.json()).toMatchObject({
+        page,
+        pageSize: 1,
+        total: 2,
+        data: [{ name }],
+      });
+    }
+    expect(
+      await (await asReader('/api/itam/users?pageSize=-5')).json(),
+    ).toMatchObject({ pageSize: 1 });
+    expect((await asReader('/api/itam/users?page=99999999')).status).toBe(400);
+    expect(
+      (await asReader('/api/itam/users?ids=' + 'a,'.repeat(10001))).status,
+    ).toBe(400);
+  });
   it('offers the people in IT and nobody else', async () => {
     // Not root, who holds no set of this application's; not an account
     // whose set holds no ITAM operation; not a leaver.

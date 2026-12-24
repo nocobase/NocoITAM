@@ -1,3 +1,4 @@
+import { ValidationError } from './errors.js';
 import { ApiError } from '@nocobase/app-server/router';
 import {
   importExportToken,
@@ -119,13 +120,26 @@ export function registerItamImportExport(
     collection: string,
     conditions: DatabaseAuthorizationConditions,
   ) => {
+    let query;
+    try {
+      query = parseListOptions(context, collection);
+    } catch (error) {
+      if (!(error instanceof ValidationError)) throw error;
+      throw new ApiError({
+        status: 'INVALID_ARGUMENT',
+        reason: error.code,
+        domain: 'itam',
+        message: error.message,
+        metadata: { field: error.field },
+      });
+    }
     const options =
       collection === 'devices'
         ? await narrowBySyncState(
             container.resolve(deviceReviewServiceToken),
-            parseListOptions(context, collection),
+            query,
           )
-        : parseListOptions(context, collection);
+        : query;
     const records: Row[] = [];
     for (let page = 1; ; page++) {
       const { data, total } = await domains.list(

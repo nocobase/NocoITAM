@@ -289,13 +289,19 @@ export interface ItamSettings {
   };
 }
 
-export function useItamSettings(): UseQueryResult<ItamSettings> {
+export function useItamSettings(): UseQueryResult<
+  ItamSettings & { fallbackFields?: string[] }
+> {
   const api = useApi();
   return useQuery({
     queryKey: ['itam', 'settings'],
-    queryFn: async () =>
-      (await api.request<{ data: ItamSettings }>({ path: 'itam/settings' }))
-        .data,
+    queryFn: async () => {
+      const { data, meta } = await api.request<{
+        data: ItamSettings;
+        meta?: { fallbackFields: string[] };
+      }>({ path: 'itam/settings' });
+      return { ...data, fallbackFields: meta?.fallbackFields };
+    },
     staleTime: 5 * 60_000,
   });
 }

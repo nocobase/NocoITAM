@@ -2858,6 +2858,15 @@ const ptBR: AppResource = {
       usage: 'Ociosidade, inventário e estoque',
       onboarding: 'Integração e compras',
     },
+    validation: {
+      integer: 'Digite um número inteiro ({{range}}).',
+      fallback:
+        'O valor salvo é inválido. O valor padrão será usado até você salvar.',
+      percent: '0–100%',
+      characters: 'Digite {{range}} caracteres.',
+      zone: 'Digite um fuso horário válido, como Asia/Shanghai.',
+      categories: 'Selecione até 10.000 categorias válidas.',
+    },
     thresholdHints: {
       warrantyDays:
         'Começar a avisar este número de dias antes de uma garantia terminar',

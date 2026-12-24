@@ -2849,6 +2849,15 @@ const idID: AppResource = {
       usage: 'Menganggur, stok opname, dan stok',
       onboarding: 'Orientasi dan pembelian',
     },
+    validation: {
+      integer: 'Masukkan bilangan bulat ({{range}}).',
+      fallback:
+        'Nilai tersimpan tidak valid. Nilai bawaan digunakan hingga Anda menyimpan.',
+      percent: '0–100%',
+      characters: 'Masukkan {{range}} karakter.',
+      zone: 'Masukkan zona waktu yang valid, seperti Asia/Shanghai.',
+      categories: 'Pilih hingga 10.000 kategori yang valid.',
+    },
     thresholdHints: {
       warrantyDays: 'Mulai memperingatkan sekian hari sebelum garansi berakhir',
       maintenanceExpiryDays:

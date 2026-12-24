@@ -1,3 +1,4 @@
+import { inventoryTotal, price } from '../../providers/itam/inventory-input.js';
 import { z } from 'zod';
 
 import {
@@ -25,7 +26,7 @@ export const entitlementSchema = z.object({
   manufacturerId: id.nullable().optional(),
   name: z.string().trim().min(1).max(255),
   licensingModel: z.enum(LICENSING_MODELS).nullable().optional(),
-  seatCount: z.number().int().min(0).nullable().optional(),
+  seatCount: inventoryTotal.nullable().optional(),
   productKey: z.string().max(4000).nullable().optional(),
   startDate: date.nullable().optional(),
   expiryDate: date.nullable().optional(),
@@ -33,7 +34,7 @@ export const entitlementSchema = z.object({
   currency: z.string().trim().max(8).nullable().optional(),
   billingModel: z.enum(BILLING_MODELS).nullable().optional(),
   billingCycle: z.enum(BILLING_CYCLES).nullable().optional(),
-  unitPrice: z.number().min(0).nullable().optional(),
+  unitPrice: price.nullable().optional(),
   autoRenew: z.boolean().optional(),
   consoleUrl: z.string().trim().max(512).nullable().optional(),
   notes: z.string().max(20000).nullable().optional(),
@@ -44,7 +45,10 @@ export const entitlementSchema = z.object({
 });
 
 export const adjustInput = z
-  .object({ quantity: z.number().int(), notes: optionalText })
+  .object({
+    quantity: z.number().int().min(-10000).max(10000),
+    notes: optionalText,
+  })
   .strict();
 export const assignInput = z
   .object({

@@ -2874,6 +2874,15 @@ const esES: AppResource = {
       usage: 'Inactividad, inventario y existencias',
       onboarding: 'Incorporación y compras',
     },
+    validation: {
+      integer: 'Introduce un número entero ({{range}}).',
+      fallback:
+        'El valor guardado no es válido. Se usa el predeterminado hasta que guardes.',
+      percent: '0–100%',
+      characters: 'Introduce {{range}} caracteres.',
+      zone: 'Introduce una zona horaria válida, como Asia/Shanghai.',
+      categories: 'Selecciona hasta 10.000 categorías válidas.',
+    },
     thresholdHints: {
       warrantyDays:
         'Empezar a avisar estos días antes de que termine una garantía',

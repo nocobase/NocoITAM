@@ -1,3 +1,5 @@
+import { settingsSchemas } from './settings-schema.js';
+import type { z } from 'zod';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
   createServiceToken,
@@ -137,7 +139,7 @@ export const DEFAULT_ITAM_SETTINGS: ItamSettings = {
 };
 
 export interface SettingsService {
-  all(): Promise<ItamSettings>;
+  all(onFallback?: (path: string) => void): Promise<ItamSettings>;
   /**
    * Pass the transaction's connection when reading inside a transaction: the
    * SQLite pool holds one connection, so a read through the manager while a
@@ -149,7 +151,7 @@ export interface SettingsService {
   ): Promise<ItamSettings[K]>;
   set<K extends ItamSettingsKey>(
     key: K,
-    value: ItamSettings[K],
+    value: unknown,
     actorId?: string,
   ): Promise<ItamSettings[K]>;
   /**
@@ -172,24 +174,61 @@ export const settingsServiceToken: ServiceToken<SettingsService> =
 export function createSettingsService(
   database: DatabaseManager,
 ): SettingsService {
-  const parse = (value: unknown): unknown =>
-    typeof value === 'string' ? JSON.parse(value) : value;
+  const parse = (value: unknown): unknown => {
+    if (typeof value !== 'string') return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  };
+
+  // Old rows predate validation. Keep every valid sibling, including within
+  // each numbering rule. Reading never changes a row or a sequence.
+  function overlay(
+    base: object,
+    value: unknown,
+    schema: z.ZodObject<Record<string, z.ZodType>>,
+    onFallback?: (path: string) => void,
+  ): object {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      if (value !== undefined)
+        Object.keys(base).forEach((key) => onFallback?.(key));
+      return base;
+    }
+    const result: Record<string, unknown> = { ...base };
+    for (const [key, fallback] of Object.entries(
+      base as Record<string, unknown>,
+    )) {
+      if (!Object.hasOwn(value, key)) continue;
+      const item = (value as Record<string, unknown>)[key];
+      if (
+        schema === settingsSchemas.numbering &&
+        fallback &&
+        typeof fallback === 'object'
+      ) {
+        result[key] = overlay(
+          fallback,
+          item,
+          settingsSchemas.numbering.shape.device.unwrap(),
+          onFallback ? (field) => onFallback(key + '.' + field) : undefined,
+        );
+      } else {
+        const field = schema.shape[key]?.safeParse(item);
+        if (field?.success && field.data !== undefined)
+          result[key] = field.data;
+        else onFallback?.(key);
+      }
+    }
+    return result;
+  }
 
   const merge = <K extends ItamSettingsKey>(
     key: K,
     stored: unknown,
-  ): ItamSettings[K] => {
-    const defaults = DEFAULT_ITAM_SETTINGS[key];
-    if (!stored || typeof stored !== 'object') return defaults;
-    // A numbering kind added after the rules were saved (repairs) keeps its
-    // default instead of vanishing behind the stored map.
-    if (key === 'numbering')
-      return {
-        ...defaults,
-        ...(stored as ItamSettings['numbering']),
-      };
-    return { ...defaults, ...stored };
-  };
+    base = DEFAULT_ITAM_SETTINGS[key],
+  ): ItamSettings[K] =>
+    overlay(base, stored, settingsSchemas[key]) as ItamSettings[K];
 
   const listeners = new Set<
     <K extends ItamSettingsKey>(key: K, value: ItamSettings[K]) => void
@@ -200,7 +239,7 @@ export function createSettingsService(
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async all() {
+    async all(onFallback) {
       const rows = await database
         .query()
         .selectFrom('itamSettings')
@@ -209,7 +248,15 @@ export function createSettingsService(
       const stored = new Map(rows.map((row) => [row.key, parse(row.value)]));
       const keys = Object.keys(DEFAULT_ITAM_SETTINGS) as ItamSettingsKey[];
       return Object.fromEntries(
-        keys.map((key) => [key, merge(key, stored.get(key))]),
+        keys.map((key) => [
+          key,
+          overlay(
+            DEFAULT_ITAM_SETTINGS[key],
+            stored.get(key),
+            settingsSchemas[key],
+            onFallback ? (field) => onFallback(key + '.' + field) : undefined,
+          ),
+        ]),
       ) as unknown as ItamSettings;
     },
     async get(key, connection) {
@@ -221,14 +268,15 @@ export function createSettingsService(
       return merge(key, row ? parse(row.value) : undefined);
     },
     async set(key, value, actorId) {
-      const next = merge(key, value);
+      const patch = settingsSchemas[key].parse(value);
       const now = new Date();
       const existing = await database
         .query()
         .selectFrom('itamSettings')
-        .select('key')
+        .select(['key', 'value'])
         .where('key', '=', key)
         .executeTakeFirst();
+      const next = merge(key, patch, merge(key, parse(existing?.value)));
       if (existing) {
         await database
           .query()

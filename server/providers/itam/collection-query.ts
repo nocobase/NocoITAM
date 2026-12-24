@@ -1,3 +1,4 @@
+import { pagination } from './list-limits.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type {
   TableViewFilter,
@@ -321,8 +322,8 @@ export async function listCollection(
   extra?: ExtraWhere,
 ): Promise<ListResult> {
   const fields = outputFields(definition.fields, conditions);
-  const page = Math.max(1, options.page ?? 1);
-  const pageSize = Math.min(200, Math.max(1, options.pageSize ?? 20));
+  const { page, pageSize } = pagination(options.page, options.pageSize);
+  // HTTP input is bounded before device sync expands a state into internal IDs.
   // A client can infer a hidden value from membership, counts or ordering.
   // Narrow its predicates before adding the server's fixed constraints.
   const queryable = fields.filter(

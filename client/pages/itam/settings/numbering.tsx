@@ -1,3 +1,4 @@
+import { useSettingErrors } from './use-setting-errors';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useState, type ReactElement } from 'react';
 
@@ -5,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useItamSettings, type ItamSettings } from '@/lib/itam/api';
 
-import { SettingsCard } from './settings-parts';
+import { SettingError, SettingsCard } from './settings-parts';
 import { useSave } from './use-settings-save';
 import { SettingsModulePage } from '../../settings/settings-module-page.js';
 
@@ -27,8 +28,10 @@ function NumberingCard({
   const { t } = useTranslation();
   const save = useSave('numbering');
   const [draft, setDraft] = useState(value);
+  const { errors, warning } = useSettingErrors('numbering', draft);
   return (
     <SettingsCard
+      invalid={Object.keys(errors).length > 0}
       description={t('settings.numbering.description')}
       onSave={() => save.mutate(draft)}
       saving={save.isPending}
@@ -39,7 +42,7 @@ function NumberingCard({
         {Object.entries(draft).map(([kind, rule]) => (
           <div
             key={kind}
-            className='grid items-end gap-2 sm:grid-cols-[8rem_1fr_5rem_5rem]'
+            className='grid items-start gap-2 sm:grid-cols-[8rem_1fr_7rem_9rem]'
           >
             <span className='text-sm font-medium'>
               {t(`settings.numbering.kinds.${kind}`)}
@@ -50,6 +53,7 @@ function NumberingCard({
               </Label>
               <Input
                 id={`numbering-${kind}-prefix`}
+                aria-invalid={!!errors[kind + '.prefix']}
                 value={rule.prefix}
                 onChange={(event) =>
                   setDraft({
@@ -57,6 +61,10 @@ function NumberingCard({
                     [kind]: { ...rule, prefix: event.target.value },
                   })
                 }
+              />
+              <SettingError
+                message={errors[kind + '.prefix']}
+                warning={warning(kind + '.prefix')}
               />
             </div>
             <div className='grid gap-1'>
@@ -68,13 +76,18 @@ function NumberingCard({
                 type='number'
                 min={1}
                 max={12}
-                value={rule.width}
+                aria-invalid={!!errors[kind + '.width']}
+                value={Number.isFinite(rule.width) ? rule.width : ''}
                 onChange={(event) =>
                   setDraft({
                     ...draft,
-                    [kind]: { ...rule, width: Number(event.target.value) },
+                    [kind]: { ...rule, width: event.target.valueAsNumber },
                   })
                 }
+              />
+              <SettingError
+                message={errors[kind + '.width']}
+                warning={warning(kind + '.width')}
               />
             </div>
             <div className='grid gap-1'>
@@ -85,13 +98,18 @@ function NumberingCard({
                 id={`numbering-${kind}-start`}
                 type='number'
                 min={1}
-                value={rule.start}
+                aria-invalid={!!errors[kind + '.start']}
+                value={Number.isFinite(rule.start) ? rule.start : ''}
                 onChange={(event) =>
                   setDraft({
                     ...draft,
-                    [kind]: { ...rule, start: Number(event.target.value) },
+                    [kind]: { ...rule, start: event.target.valueAsNumber },
                   })
                 }
+              />
+              <SettingError
+                message={errors[kind + '.start']}
+                warning={warning(kind + '.start')}
               />
             </div>
           </div>

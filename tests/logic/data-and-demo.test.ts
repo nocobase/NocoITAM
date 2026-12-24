@@ -138,6 +138,104 @@ describe('CSV import / export and demo data', () => {
     await app.destroy();
   });
 
+  it('checks CSV prices and inventory totals in both preview and direct commit', async () => {
+    await post('imports/locations/commit', {
+      csv: 'name,type\nBounds HQ,company',
+    });
+    for (const [collection, csv, field] of [
+      [
+        'purchaseOrders',
+        'orderKey,reason,itemType,quantity,unitPrice\nA,other,device,1,-4',
+        'unitPrice',
+      ],
+      [
+        'purchaseOrders',
+        'orderKey,reason,itemType,quantity,unitPrice\nA,other,device,10001,4',
+        'quantity',
+      ],
+      [
+        'devices',
+        'Serial,Model,Location,Price\nNEG,ThinkPad T14 Gen 5,Bounds HQ,-50',
+        'purchasePrice',
+      ],
+      [
+        'entitlements',
+        'kind,name,software,seatCount,unitPrice\nsubscription,Plan,Figma,2,-9',
+        'unitPrice',
+      ],
+      [
+        'entitlements',
+        'kind,name,software,seatCount\nsubscription,Plan,Figma,1000001',
+        'seatCount',
+      ],
+      [
+        'stockItems',
+        'name,kind,category,location,totalQuantity\nM,accessory,Mouse,Bounds HQ,1000001',
+        'totalQuantity',
+      ],
+      [
+        'stockItems',
+        'name,kind,category,location,minimumQuantity\nM,accessory,Mouse,Bounds HQ,1000001',
+        'minimumQuantity',
+      ],
+    ]) {
+      for (const phase of ['validate', 'commit']) {
+        const report = await data<Report>(
+          await post('imports/' + collection + '/' + phase, { csv }),
+        );
+        expect(report.rows[0]?.problems).toMatchObject([{ field }]);
+        expect(report.creates).toBe(0);
+      }
+    }
+  });
+  it('accepts one million stock units through both the API and CSV', async () => {
+    const response = await post('stock', {
+      kind: 'accessory',
+      name: 'Stock limit',
+      modelId: 'model-mx-master-3s',
+      locationId: 'loc-hq',
+      totalQuantity: 1000000,
+      minimumQuantity: 1000000,
+    });
+    expect(response.status).toBe(201);
+    await post('imports/locations/commit', {
+      csv: 'name,type\nBounds HQ,company',
+    });
+    const csv =
+      'name,kind,category,model,location,totalQuantity,minimumQuantity\nM,accessory,Mouse,MX Master 3S,Bounds HQ,1000000,1000000';
+    for (const phase of ['validate', 'commit']) {
+      const report = await data<Report>(
+        await post('imports/stockItems/' + phase, { csv }),
+      );
+      expect(report.rows[0]?.problems).toEqual([]);
+      expect(report.creates).toBe(1);
+    }
+  });
+  it('accepts one million seats through both the API and CSV', async () => {
+    const product = await app.db.database
+      .query()
+      .selectFrom('softwareProducts')
+      .select('id')
+      .where('name', '=', 'Figma')
+      .executeTakeFirstOrThrow();
+    const response = await post('entitlements', {
+      name: 'Design plan',
+      kind: 'perpetual',
+      softwareProductId: product.id,
+      licensingModel: 'perUser',
+      seatCount: 1000000,
+    });
+    expect(response.status).toBe(201);
+    const csv =
+      'kind,name,software,licensingModel,seatCount\nperpetual,Design seats,Figma,perUser,1000000';
+    for (const phase of ['validate', 'commit']) {
+      const report = await data<Report>(
+        await post('imports/entitlements/' + phase, { csv }),
+      );
+      expect(report.rows[0]?.problems).toEqual([]);
+      expect(report.creates).toBe(1);
+    }
+  });
   it('exports past page one and stabilizes ties with hidden timestamps', async () => {
     const database = app.db.database;
     const now = '2026-01-01 00:00:00';
