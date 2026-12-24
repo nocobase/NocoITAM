@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { userAdministrationServiceToken } from '@nocobase/app-plugin-authentication';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -54,7 +55,12 @@ async function fixture(testApp: TestApp) {
     return found.id;
   };
   const sessions = new Map<string, Awaited<ReturnType<typeof signIn>>>();
-  const post = async (key: string, url: string, body: unknown = {}) => {
+  const post = async (
+    key: string,
+    url: string,
+    body: unknown = {},
+    method = 'POST',
+  ) => {
     const email = manifest.identities.find((entry) => entry.key === key)?.signIn
       .email;
     const session =
@@ -62,7 +68,7 @@ async function fixture(testApp: TestApp) {
       (await signIn(testApp, { email: email ?? '', password }));
     sessions.set(key, session);
     const response = await session.fetch(url, {
-      method: 'POST',
+      method,
       headers: {
         'content-type': 'application/json',
         Origin: origin,
@@ -113,6 +119,73 @@ async function fixture(testApp: TestApp) {
     documentsOf,
   };
 }
+
+test('a root-only administrator can create and take over purchase orders', async ({
+  testApp,
+}) => {
+  const f = await fixture(testApp);
+  const ownerId = f.idOf('administrator');
+  const id = await f.draftOf('purchaseOrders', 'support');
+  const draft = (await f.rows('purchaseOrders')).find((row) => row.id === id)!;
+  const url = '/itam/purchase-orders';
+  expect(
+    await f.post('administrator', url, {
+      reason: 'other',
+      vendorId: draft.vendorId,
+      departmentId: draft.departmentId,
+      ownerId,
+    }),
+  ).toMatchObject({ status: 201, body: { data: { ownerId } } });
+  expect(
+    await f.post('administrator', url + '/' + id, { ownerId }, 'PATCH'),
+  ).toMatchObject({
+    status: 200,
+    body: { data: { ownerId } },
+  });
+}, 60_000);
+
+test('rejects a disabled buyer even when the request claims to be demo data', async ({
+  testApp,
+}) => {
+  const f = await fixture(testApp);
+  const ownerId = f.idOf('otherSupport');
+  const users = testApp.application.container.resolve(
+    userAdministrationServiceToken,
+  );
+  await users.disable(ownerId);
+  try {
+    const id = await f.draftOf('purchaseOrders', 'support');
+    const draft = (await f.rows('purchaseOrders')).find(
+      (row) => row.id === id,
+    )!;
+    const url = '/itam/purchase-orders';
+    const input = { reason: 'other', vendorId: draft.vendorId, ownerId };
+    const refused = { status: 422, body: { rule: 'INVALID_PURCHASE_OWNER' } };
+    expect(await f.post('support', url, input)).toMatchObject(refused);
+    expect(
+      await f.post(
+        'support',
+        url + '?sourceType=demo&skipOwnerCheck=true',
+        input,
+      ),
+    ).toMatchObject(refused);
+    expect(
+      await f.post('support', url, {
+        ...input,
+        sourceType: 'demo',
+        skipOwnerCheck: true,
+      }),
+    ).toMatchObject({ status: 400 });
+    expect(
+      await f.post('support', url + '/' + id, { ownerId }, 'PATCH'),
+    ).toMatchObject(refused);
+    expect(
+      (await f.rows('purchaseOrders')).find((row) => row.id === id)?.ownerId,
+    ).toBe(draft.ownerId);
+  } finally {
+    await users.enable(ownerId);
+  }
+}, 60_000);
 
 test('decides a disposal in the approvals plugin and tells each person once', async ({
   testApp,
@@ -230,11 +303,11 @@ test('rejects, asks again, withdraws and cancels a purchase order', async ({
   const f = await fixture(testApp);
   const id = await f.draftOf('purchaseOrders', 'support');
   const url = `/itam/purchase-orders/${id}`;
-  const submit = async () =>
+  const submit = async (approver = 'manager') =>
     expect(
       (
         await f.post('support', `${url}/submit`, {
-          approverId: f.idOf('manager'),
+          approverId: f.idOf(approver),
         })
       ).status,
     ).toBe(200);
@@ -266,7 +339,12 @@ test('rejects, asks again, withdraws and cancels a purchase order', async ({
   expect((await f.post('support', `${url}/withdraw`)).status).toBe(200);
   expect(await f.statusOf('purchaseOrders', id)).toBe('draft');
 
-  await submit();
+  await submit('otherManager');
+  // An earlier decision does not make its author the current approver.
+  expect(
+    await f.post('manager', `${url}/cancel`, { reason: 'Not needed' }),
+  ).toMatchObject({ status: 422, body: { rule: 'NOT_INVOLVED' } });
+  expect(await f.statusOf('purchaseOrders', id)).toBe('pendingApproval');
   expect(
     (await f.post('support', `${url}/cancel`, { reason: 'Not needed' })).status,
   ).toBe(200);

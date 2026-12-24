@@ -34,6 +34,8 @@ const USERS = [
   { id: 'mia', name: 'Mia' },
   { id: 'ann', name: 'Ann' },
   { id: 'sam', name: 'Sam' },
+  { id: 'admin', name: 'Root' },
+  { id: 'disabled', name: 'Disabled', disabledAt: '2026-01-01' },
 ];
 
 const approve = {
@@ -45,11 +47,20 @@ const approveOrders = {
   actions: [{ action: 'approve' }],
 };
 const SETS = [
+  { key: 'root', title: 'Root', grants: [] },
   {
     key: 'itam-asset-manager',
     title: 'IT Asset Manager',
-    grants: [approve, approveOrders],
+    grants: [
+      approve,
+      approveOrders,
+      {
+        resource: { type: 'database.collection', id: 'main.purchaseOrders' },
+        actions: [{ action: 'update' }],
+      },
+    ],
   },
+  { key: 'vacant', title: 'Vacant', grants: [approve, approveOrders] },
   { key: 'finance', title: 'Finance', grants: [approve] },
   // Holds an operation of this application's, but not the approval.
   {
@@ -66,7 +77,8 @@ const SETS = [
 const ASSIGNMENTS: Readonly<Record<string, readonly string[]>> = {
   'itam-asset-manager': ['mia'],
   finance: ['ann'],
-  'itam-it-support': ['sam'],
+  root: ['admin', 'disabled'],
+  'itam-it-support': ['sam', 'mia'],
 };
 
 describe('approver range', () => {
@@ -176,10 +188,65 @@ describe('approver range', () => {
     expect(view.roleOptions.map((role) => role.key).sort()).toEqual([
       'finance',
       'itam-asset-manager',
+      'vacant',
     ]);
     expect(ids(view.userOptions)).toEqual(['ann', 'mia']);
     expect(await directory.mayApprove('disposal', 'sam')).toBe(true);
   });
+
+  it('filters purchase owners by update access and keeps all their badges', async () => {
+    const response = await root.request(
+      '/api/itam/users?filter[purchaseOwner]=true',
+      { headers: { 'x-test-user': 'reader' } },
+    );
+    expect((await response.json()).data).toMatchObject([
+      {
+        id: 'mia',
+        roles: [{ key: 'itam-asset-manager' }, { key: 'itam-it-support' }],
+      },
+      { id: 'admin', roles: [] },
+    ]);
+    expect(await directory.canOwnPurchaseOrder('disabled')).toBe(false);
+    expect(await directory.canOwnPurchaseOrder('mia')).toBe(true);
+    expect(await directory.canOwnPurchaseOrder('ann')).toBe(false);
+  });
+
+  it.each(['purchaseOrder', 'disposal'] as const)(
+    'offers only granting sets for %s even without assignees',
+    async (subject) => {
+      const view = await directory.approverRangeView(subject);
+      expect(view.roleOptions.map((r) => r.key)).toEqual([
+        'itam-asset-manager',
+        'vacant',
+        ...(subject === 'disposal' ? ['finance'] : []),
+      ]);
+      expect(
+        view.userOptions.find((u) => u.id === 'mia')?.roles,
+      ).toContainEqual({ key: 'itam-it-support', title: 'IT Support' });
+      const choose = (roles: string[]) =>
+        directory.saveApproverRange(
+          subject,
+          {
+            anyone: false,
+            roles,
+            users: [],
+            revision: 0,
+            requestId: crypto.randomUUID(),
+          },
+          'mia',
+        );
+      await expect(choose(['itam-it-support'])).rejects.toThrow(
+        'Unknown permission set',
+      );
+      await expect(choose(['vacant'])).rejects.toMatchObject({
+        rule: 'NO_APPROVERS',
+      });
+      expect((await choose(['vacant', 'itam-asset-manager'])).roles).toEqual([
+        'vacant',
+        'itam-asset-manager',
+      ]);
+    },
+  );
 
   it('narrows the picker and the submission to the sets and people chosen', async () => {
     const saved = await save({

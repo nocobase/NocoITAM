@@ -2583,6 +2583,8 @@ const idID: AppResource = {
         'Hanya penanggung jawab atau penyetuju yang dapat melaksanakan penghapusan ini',
       'Only the owner can submit or withdraw this request':
         'Hanya penanggung jawab yang dapat mengajukan atau menarik permintaan ini',
+      'Choose an owner who can update purchase orders':
+        'Pilih penanggung jawab yang dapat memperbarui pesanan pembelian',
       'Only the owner can edit, submit or withdraw this request':
         'Hanya penanggung jawab yang dapat mengubah, mengajukan, atau menarik permintaan ini',
       'Only the owner or a supervisor can complete this repair':

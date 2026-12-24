@@ -2598,6 +2598,8 @@ const frFR: AppResource = {
         'Seul le responsable ou l’approbateur peut exécuter cette mise au rebut',
       'Only the owner can submit or withdraw this request':
         'Seul le responsable peut soumettre ou retirer cette demande',
+      'Choose an owner who can update purchase orders':
+        'Choisissez un responsable autorisé à modifier les bons de commande',
       'Only the owner can edit, submit or withdraw this request':
         'Seul le responsable peut modifier, soumettre ou retirer cette demande',
       'Only the owner or a supervisor can complete this repair':

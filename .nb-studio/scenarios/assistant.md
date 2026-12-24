@@ -61,7 +61,7 @@ function: Asset Steward and AI reviews
   {
     "key": "assistant.decline",
     "title": "A user declines a proposed plan",
-    "expected": "The card shows the decision without executing the proposed actions. A scoped API key cannot decline the plan and the plan stays pending.",
+    "expected": "The card shows the decision without executing the proposed actions. If execution has started or the version has changed, declining fails and the newer state remains visible. A scoped API key cannot decline the plan and the plan stays pending.",
     "permission": true
   },
   {

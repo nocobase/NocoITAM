@@ -2562,6 +2562,8 @@ const jaJP: AppResource = {
         'この廃棄を実行できるのは担当者または承認者のみです',
       'Only the owner can submit or withdraw this request':
         '申請と取り下げができるのは担当者または作成者のみです',
+      'Choose an owner who can update purchase orders':
+        '発注書を更新できる担当者を選択してください',
       'Only the owner can edit, submit or withdraw this request':
         '編集、申請、取り下げができるのは担当者または作成者のみです',
       'Only the owner or a supervisor can complete this repair':

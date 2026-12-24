@@ -25,13 +25,13 @@ function: Asset management settings
   {
     "key": "settings.flows",
     "title": "An administrator restricts order approvers",
-    "expected": "The approval flow lists the permitted approvers.",
+    "expected": "The saved range lists eligible approvers for purchase orders. Only permission sets granting that approval are available, including unassigned sets. An administrator can remove obsolete selections but cannot save a restricted range with no eligible approvers.",
     "permission": true
   },
   {
     "key": "settings.disposals",
     "title": "An administrator restricts disposal approvers",
-    "expected": "The disposal flow shows the new approver range.",
+    "expected": "The saved range lists eligible approvers for disposals. Only permission sets granting that approval are available, including unassigned sets. An administrator can remove obsolete selections but cannot save a restricted range with no eligible approvers.",
     "permission": true
   },
   {

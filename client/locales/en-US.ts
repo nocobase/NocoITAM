@@ -2615,6 +2615,8 @@ const messages = {
         'Only the owner or the approver can carry out this disposal',
       'Only the owner can submit or withdraw this request':
         'Only the owner can submit or withdraw this request',
+      'Choose an owner who can update purchase orders':
+        'Choose an owner who can update purchase orders',
       'Only the owner can edit, submit or withdraw this request':
         'Only the owner can edit, submit or withdraw this request',
       'Only the owner or a supervisor can complete this repair':

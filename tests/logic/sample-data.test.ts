@@ -59,7 +59,7 @@ test(
       expect(usernames).toContain(account.username);
     const staff = await connection.query
       .selectFrom('user')
-      .select('disabledAt')
+      .select(['id', 'username', 'disabledAt'])
       .where(
         'username',
         'in',
@@ -67,6 +67,18 @@ test(
       )
       .execute();
     for (const row of staff) expect(row.disabledAt).toBeTruthy();
+    const leaver = demoAccountsIn('en-US').find((a) => a.role === 'leaver')!;
+    const leaverId = staff.find(
+      (user) => user.username === leaver.username,
+    )!.id;
+    expect(
+      await connection.query
+        .selectFrom('purchaseOrders')
+        .select('id')
+        .where('ownerId', '=', String(leaverId))
+        .where('status', '=', 'draft')
+        .executeTakeFirst(),
+    ).toBeDefined();
     // The administrator imported it: some of the orders are theirs.
     const root = await connection.query
       .selectFrom('user')

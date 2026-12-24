@@ -2604,6 +2604,8 @@ const esES: AppResource = {
         'Solo el responsable o el aprobador pueden ejecutar esta baja',
       'Only the owner can submit or withdraw this request':
         'Solo el responsable puede enviar o retirar esta solicitud',
+      'Choose an owner who can update purchase orders':
+        'Elige a un responsable que pueda editar órdenes de compra',
       'Only the owner can edit, submit or withdraw this request':
         'Solo el responsable puede editar, enviar o retirar esta solicitud',
       'Only the owner or a supervisor can complete this repair':

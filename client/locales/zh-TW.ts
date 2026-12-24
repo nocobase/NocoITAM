@@ -2411,6 +2411,8 @@ const zhTW: AppResource = {
         '只有負責人或簽核人可以執行這張報廢單',
       'Only the owner can submit or withdraw this request':
         '只有負責人或建立者可以送出和撤回',
+      'Choose an owner who can update purchase orders':
+        '請選擇有權更新採購單的負責人',
       'Only the owner can edit, submit or withdraw this request':
         '只有負責人或建立者可以編輯、送出和撤回',
       'Only the owner or a supervisor can complete this repair':

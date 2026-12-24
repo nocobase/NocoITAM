@@ -122,6 +122,8 @@ export interface ProcurementService {
     context: OperationContext,
     conditions: DatabaseAuthorizationConditions,
   ): Promise<Row>;
+  /** Only the sample generator restores drafts owned by disabled or departed staff. */
+  createDemoDraft(input: Row, actorId: string): Promise<{ id: string }>;
   /**
    * An order the demo shows as received long ago (2026-11-23): created
    * through the lifecycle, so it is bound to its definition and keeps its
@@ -379,6 +381,18 @@ export function createProcurementService(deps: {
   const shape = (row: Row, conditions: DatabaseAuthorizationConditions): Row =>
     pickFields(row, outputFields(definition.fields, conditions));
 
+  // Resolve permission sets before opening the SQLite write transaction.
+  const eligibleOwner = async (input: Row) =>
+    !('ownerId' in input) ||
+    (typeof input.ownerId === 'string' &&
+      !!input.ownerId &&
+      (await approvers.canOwnPurchaseOrder(input.ownerId)));
+  const invalidOwner = () =>
+    new BusinessRuleError(
+      'Choose an owner who can update purchase orders',
+      'INVALID_PURCHASE_OWNER',
+    );
+
   /** Creates a draft order in `connection`'s transaction; answers its id. */
   const createIn = async (
     connection: DatabaseConnection,
@@ -459,11 +473,15 @@ export function createProcurementService(deps: {
       .selectAll()
       .where('purchaseOrderId', '=', id)
       .execute<Row>();
+    const byId = new Map(existing.map((row) => [String(row.id), row]));
     const keep = new Set(
       lines
         .map((line) => line.id)
         .filter((value): value is string => Boolean(value)),
     );
+    for (const lineId of keep)
+      if (!byId.has(lineId))
+        throw new RecordNotFoundError('purchaseOrderLines', lineId);
     for (const line of existing) {
       if (!keep.has(String(line.id))) {
         if (Number(line.receivedQuantity) > 0)
@@ -542,19 +560,24 @@ export function createProcurementService(deps: {
         sort: sort++,
         updatedAt: new Date(),
       };
-      if (line.id && keep.has(line.id)) {
-        const current = existing.find((row) => row.id === line.id);
-        if (current && Number(current.receivedQuantity) > line.quantity)
+      if (line.id) {
+        if (Number(byId.get(line.id)?.receivedQuantity) > line.quantity)
           throw new BusinessRuleError(
             'Quantity is below what was received',
             'LINE_RECEIVED',
           );
-        await connection.query
+        const changed = await connection.query
           .updateTable('purchaseOrderLines')
           .set(values)
           .where('id', '=', line.id)
           .where('purchaseOrderId', '=', id)
           .execute();
+        if (
+          Number(
+            (changed as { updatedCount?: unknown } | undefined)?.updatedCount,
+          ) !== 1
+        )
+          throw new RecordNotFoundError('purchaseOrderLines', line.id);
       } else {
         await connection.query
           .insertInto('purchaseOrderLines')
@@ -1138,10 +1161,18 @@ export function createProcurementService(deps: {
 
     async create(input, context, conditions) {
       assertInputFields(input, conditions.fieldAccess?.input ?? '*');
+      if (!(await eligibleOwner(input))) throw invalidOwner();
       const id = await database.transaction((connection) =>
         createIn(connection, input, context),
       );
       return shape((await findRaw(id)) ?? {}, conditions);
+    },
+
+    async createDemoDraft(input, actorId) {
+      const id = await database.transaction((connection) =>
+        createIn(connection, input, { actorId, sourceType: 'demo' }),
+      );
+      return { id };
     },
 
     async createWithLines(
@@ -1153,6 +1184,7 @@ export function createProcurementService(deps: {
       options,
     ) {
       assertInputFields(input, conditions.fieldAccess?.input ?? '*');
+      if (!(await eligibleOwner(input))) throw invalidOwner();
       try {
         const id = await database.transaction(async (connection) => {
           const created = await createIn(connection, input, context);
@@ -1205,6 +1237,7 @@ export function createProcurementService(deps: {
           blocked[0],
         );
       assertInputFields(input, conditions.fieldAccess?.input ?? '*');
+      const eligible = await eligibleOwner(input);
       return mutate(id, conditions, async (connection, order) => {
         if (onlyHandsOver(input)) {
           if (!OPEN_PURCHASE_ORDER_STATUSES.includes(String(order.status)))
@@ -1220,6 +1253,7 @@ export function createProcurementService(deps: {
             );
           requireOwner(order, context);
         }
+        if (!eligible && input.ownerId !== order.ownerId) throw invalidOwner();
         const settled =
           SETTLED_STATUSES.has(String(order.status)) && !onlyHandsOver(input)
             ? Object.keys(input).filter((field) => !SETTLED_EDITABLE.has(field))
@@ -1658,6 +1692,19 @@ export function createProcurementService(deps: {
           { action: 'cancelled', comment: reason },
           context,
           async (connection, order) => {
+            if (!raisedTheOrder(order, context)) {
+              const pending = (
+                await approvals.forSubject('purchaseOrder', id, connection)
+              ).find((entry) => entry.status === 'pending');
+              if (
+                !Array.isArray(pending?.approverIds) ||
+                !pending.approverIds.includes(context.actorId)
+              )
+                throw new BusinessRuleError(
+                  'Only the owner or the approver can cancel this order',
+                  'NOT_INVOLVED',
+                );
+            }
             await cancelIn(connection, order);
             await approvals.cancelForPurchaseOrder(id, context, connection);
           },
