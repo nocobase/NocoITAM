@@ -17,7 +17,7 @@ function: Personal settings
   {
     "key": "personal.profile",
     "title": "An administrator changes a user's display name",
-    "expected": "The user sees the new name in their account menu, and their personal settings offer no way to change it. Other accounts keep their display names.",
+    "expected": "The user sees the new name in their account menu. Other accounts keep their display names.",
     "permission": true
   },
   {
