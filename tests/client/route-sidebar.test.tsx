@@ -597,30 +597,23 @@ describe('route sidebar', () => {
     ).not.toBeNull();
   });
 
-  /** Application change (ITAM): a phone's header has the brand too, which jsdom, without styles, shows beside it. */
-  const inSidebar = (name: string) =>
-    within(screen.getByRole('complementary', { name: 'Demo' })).getByRole(
-      'link',
-      { name },
-    );
-
   /** The row the expanded sidebar gives the primary action, when it shows one. */
   const topRow = () =>
     document.querySelector<HTMLElement>('[data-slot="route-sidebar-top"]');
 
-  it('places Back with the workspace title and compact brand mark in the header, giving the primary action full width', async () => {
+  it('places Back with the workspace title alone in the header, giving the primary action full width', async () => {
     const user = userEvent.setup();
     await renderShell('/demo/a');
     await screen.findByRole('link', { name: 'New demo' });
     const back = screen.getByRole('link', { name: 'Back' });
     expect(back).toHaveAttribute('data-slot', 'sidebar-back-header');
     expect(back).toHaveTextContent('Demo');
-    const compactBrand = document.querySelector<HTMLElement>(
-      '[data-slot="sidebar-header-brand-mark"]',
-    );
-    expect(compactBrand).not.toBeNull();
-    expect(compactBrand).toHaveAttribute('href', '/');
-    expect(back.parentElement).toContainElement(compactBrand);
+    // Application change (ITAM): the template has a small brand mark beside it.
+    expect(
+      within(back.parentElement!)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('data-slot')),
+    ).toEqual(['sidebar-back-header']);
     expect(
       within(topRow()!)
         .getAllByRole('link')
@@ -630,9 +623,6 @@ describe('route sidebar', () => {
       screen.getByRole('button', { name: 'Collapse navigation' }),
     );
     expect(topRow()).toBeNull();
-    expect(
-      document.querySelector('[data-slot="sidebar-header-brand-mark"]'),
-    ).toBeNull();
     expect(screen.getByRole('link', { name: 'Back' })).toHaveTextContent('');
     expect(screen.getByRole('link', { name: 'New demo' })).toHaveAttribute(
       'data-sidebar',
@@ -647,15 +637,12 @@ describe('route sidebar', () => {
     });
     const back = () =>
       screen.getByRole('link', { name: 'Return to workspace' });
-    const home = inSidebar('NocoITAM home');
-    for (const link of [back(), home]) {
-      await user.hover(link);
-      act(() => link.focus());
-      // Long enough for a tooltip without delay to open.
-      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-      expect(screen.queryByRole('tooltip')).toBeNull();
-      await user.unhover(link);
-    }
+    await user.hover(back());
+    act(() => back().focus());
+    // Long enough for a tooltip without delay to open.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    await user.unhover(back());
 
     await user.click(
       screen.getByRole('button', { name: 'Collapse navigation' }),
@@ -675,17 +662,14 @@ describe('route sidebar', () => {
     );
   });
 
-  it.each([
-    ['Back', '/orders'],
-    ['NocoITAM home', '/'],
-  ])(
+  it.each([['Back', '/orders']])(
     'asks before %s in the sidebar header leaves a page with unsaved changes',
     async (name, destination) => {
       const user = userEvent.setup();
       await renderShell('/orders');
       await go('/demo/draft');
       await screen.findByRole('heading', { name: 'Unsaved draft' });
-      const link = inSidebar(name);
+      const link = screen.getByRole('link', { name });
       expect(link).toHaveAttribute('href', destination);
 
       await user.click(link);
@@ -698,7 +682,7 @@ describe('route sidebar', () => {
         screen.getByRole('heading', { name: 'Unsaved draft' }),
       ).toBeVisible();
 
-      await user.click(inSidebar(name));
+      await user.click(screen.getByRole('link', { name }));
       question = await screen.findByRole('alertdialog');
       await user.click(
         within(question).getByRole('button', { name: 'Confirm' }),
