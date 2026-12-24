@@ -307,7 +307,7 @@ export function createDisposalService(dependencies: {
     write: (connection: DatabaseConnection, disposal: Row) => Promise<void>,
   ): Promise<Row> => {
     // Out of the caller's reach is not found before the approval hears of it.
-    await records.load(id, conditions);
+    const initial = await records.load(id, conditions);
     requireReason(asked);
     await engine.run({
       ...asked,
@@ -322,6 +322,7 @@ export function createDisposalService(dependencies: {
           async (tx, disposal) => {
             if (
               asked.action !== 'submit' &&
+              initial.status === 'pendingApproval' &&
               disposal.status !== 'pendingApproval'
             )
               throw new BusinessRuleError('No pending approval', 'NOT_PENDING');

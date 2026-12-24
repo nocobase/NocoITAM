@@ -766,7 +766,7 @@ export function createProcurementService(deps: {
     write: (connection: DatabaseConnection, order: Row) => Promise<void>,
   ): Promise<Row> => {
     // Out of the caller's reach is not found before the approval hears of it.
-    await load(id, conditions);
+    const initial = await load(id, conditions);
     requireReason(asked);
     await engine.run({
       ...asked,
@@ -776,7 +776,14 @@ export function createProcurementService(deps: {
       subjectId: id,
       apply: async (connection) => {
         const order = await load(id, conditions, connection);
-        if (asked.action !== 'submit' && order.status !== 'pendingApproval')
+        // Cancellation enters through() only after seeing a pending order.
+        // Leave requests already invalid at entry to the lifecycle.
+        if (
+          asked.action !== 'submit' &&
+          (asked.action === 'cancelled' ||
+            initial.status === 'pendingApproval') &&
+          order.status !== 'pendingApproval'
+        )
           throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
         await write(connection, order);
       },

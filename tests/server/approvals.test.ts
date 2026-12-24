@@ -262,6 +262,17 @@ test('decides a disposal in the approvals plugin and tells each person once', as
       })
     ).status,
   ).toBe(200);
+  // A later request starts after approval and gets the lifecycle refusal.
+  expect(await f.post('support', `${url}/withdraw`)).toMatchObject({
+    status: 422,
+    body: { rule: 'INVALID_STATUS' },
+  });
+  expect(
+    await f.post('manager', `${url}/decide`, { decision: 'approved' }),
+  ).toMatchObject({
+    status: 422,
+    body: { rule: 'INVALID_STATUS' },
+  });
   expect(await f.statusOf('disposals', id)).toBe('approved');
   expect(await f.documentsOf(id)).toEqual(['approved']);
   expect(
@@ -287,7 +298,19 @@ test('tells the owner once for concurrent approvals without a comment', async ({
   ).toBe(200);
   const approve = () =>
     f.post('manager', `${url}/decide`, { decision: 'approved' });
-  const results = await Promise.all([approve(), approve()]);
+  // Sign-in and SQLite scheduling can otherwise turn this into two serial
+  // requests. Both must see the pending order before either starts its flow.
+  const port = testApp.application.container.resolve(approvalEnginePortToken);
+  const run = port.run.bind(port);
+  let arrived = 0;
+  const gate = vi.spyOn(port, 'run').mockImplementation(async (move) => {
+    arrived++;
+    await vi.waitFor(() => expect(arrived).toBe(2));
+    return run(move);
+  });
+  const results = await Promise.all([approve(), approve()]).finally(() =>
+    gate.mockRestore(),
+  );
   expect(results.sort((a, b) => a.status - b.status)).toMatchObject([
     { status: 200 },
     { status: 422, body: { rule: 'NOT_PENDING' } },

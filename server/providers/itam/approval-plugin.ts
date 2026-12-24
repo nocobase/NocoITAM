@@ -208,7 +208,7 @@ export function pluginApprovals(
     try {
       await runningMove.run(running, operation);
     } catch (error) {
-      throw running.refusal ?? asRule(error, move.action);
+      throw running.refusal ?? (await asRule(error, move, connection));
     }
   };
 
@@ -683,7 +683,11 @@ const changedMeanwhile = () =>
   );
 
 /** What the plugin refuses, in the shape ITAM's routes and pages know. */
-function asRule(error: unknown, action: ApprovalMove['action']): unknown {
+async function asRule(
+  error: unknown,
+  move: ApprovalMove,
+  connection: () => DatabaseConnection,
+): Promise<unknown> {
   if (!(error instanceof ApprovalFlowsError)) return error;
   switch (error.code) {
     case 'APPROVAL_DISABLED':
@@ -701,11 +705,21 @@ function asRule(error: unknown, action: ApprovalMove['action']): unknown {
     case 'TASK_NOT_FOUND':
     case 'DOCUMENT_CHANGED':
     case 'TASK_NOT_PENDING':
-    case 'INVALID_DOCUMENT_STATE':
-    case 'APPROVAL_BUSY':
-      return action === 'submit'
+    case 'INVALID_DOCUMENT_STATE': {
+      // The plugin may refuse before the hook runs. After rollback, check
+      // whether the open approval actually ended or was only revised.
+      if (move.action === 'submit') return changedMeanwhile();
+      const current = await connection()
+        .query.selectFrom(NUMBERED[move.subjectType].table)
+        .select('status')
+        .where('id', '=', move.subjectId)
+        .executeTakeFirst<{ status: string }>();
+      return current?.status === 'pendingApproval'
         ? changedMeanwhile()
         : new BusinessRuleError('No pending approval', 'NOT_PENDING');
+    }
+    case 'APPROVAL_BUSY':
+      return changedMeanwhile();
     default:
       return error;
   }
