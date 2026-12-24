@@ -2688,6 +2688,13 @@ const zhCN: AppResource = {
       usage: '闲置、盘点与库存',
       onboarding: '入职与采购',
     },
+    validation: {
+      integer: '请输入 {{range}} 的整数。',
+      percent: '0–100%',
+      characters: '请输入 {{range}} 个字符。',
+      zone: '请输入有效时区，例如 Asia/Shanghai。',
+      categories: '最多选择 10,000 个有效分类。',
+    },
     thresholdHints: {
       warrantyDays: '保修到期前这么多天开始提醒',
       maintenanceExpiryDays: '永久授权的维保到期前这么多天开始提醒',

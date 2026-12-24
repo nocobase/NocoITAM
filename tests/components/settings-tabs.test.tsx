@@ -123,3 +123,46 @@ it('sets the currency, the dates and the AI language, but no Agent', async () =>
     ['general', { ...GENERAL, currency: 'USD', aiLanguage: 'zh-CN' }],
   ]);
 });
+
+it('blocks invalid general settings until both fields are corrected', () => {
+  render(<BasicSettingsPage />, { wrapper: MemoryRouter });
+  const type = (key: string, value: string) =>
+    fireEvent.change(screen.getByLabelText('settings.general.' + key), {
+      target: { value },
+    });
+  type('currency', ' ');
+  type('timeZone', 'Not/AZone');
+  const button = screen.getByRole('button', { name: 'actions.save' });
+  expect(button).toBeDisabled();
+  expect(screen.getAllByRole('alert')).toHaveLength(2);
+  type('currency', 'USD');
+  expect(button).toBeDisabled();
+  type('timeZone', 'UTC');
+  fireEvent.click(button);
+  expect(saves).toEqual([
+    ['general', { ...GENERAL, currency: 'USD', timeZone: 'UTC' }],
+  ]);
+});
+it('blocks only the reminder cards with invalid numbers', () => {
+  render(<ReminderSettingsPage />, { wrapper: MemoryRouter });
+  for (const [key, value] of [
+    ['warrantyDays', '-5'],
+    ['idleSeatRatio', '700'],
+  ]) {
+    fireEvent.change(screen.getByLabelText('settings.thresholds.' + key), {
+      target: { value },
+    });
+  }
+  const buttons = screen.getAllByRole('button', { name: 'actions.save' });
+  expect(buttons[0]).toBeDisabled();
+  expect(buttons[1]).toBeDisabled();
+  expect(buttons[2]).toBeEnabled();
+});
+it('rejects excessive numbering widths', () => {
+  render(<NumberingSettingsPage />, { wrapper: MemoryRouter });
+  fireEvent.change(screen.getAllByLabelText('settings.numbering.width')[0]!, {
+    target: { value: '13' },
+  });
+  expect(screen.getByRole('button', { name: 'actions.save' })).toBeDisabled();
+  expect(screen.getByRole('alert')).toBeVisible();
+});

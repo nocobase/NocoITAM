@@ -2802,6 +2802,13 @@ const koKR: AppResource = {
       usage: '유휴, 재고 실사 및 재고',
       onboarding: '입사 및 구매',
     },
+    validation: {
+      integer: '{{range}} 범위의 정수를 입력하세요.',
+      percent: '0–100%',
+      characters: '{{range}}자로 입력하세요.',
+      zone: '유효한 시간대(예: Asia/Shanghai)를 입력하세요.',
+      categories: '유효한 카테고리를 최대 10,000개 선택하세요.',
+    },
     thresholdHints: {
       warrantyDays: '보증 만료 이 일수 전부터 알립니다',
       maintenanceExpiryDays:

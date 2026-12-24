@@ -3003,6 +3003,13 @@ const ruRU: AppResource = {
       usage: 'Простой, инвентаризация и запасы',
       onboarding: 'Адаптация и закупки',
     },
+    validation: {
+      integer: 'Введите целое число ({{range}}).',
+      percent: '0–100%',
+      characters: 'Введите {{range}} символов.',
+      zone: 'Введите допустимый часовой пояс, например Asia/Shanghai.',
+      categories: 'Выберите до 10 000 допустимых категорий.',
+    },
     thresholdHints: {
       warrantyDays: 'Предупреждать за столько дней до окончания гарантии',
       maintenanceExpiryDays:

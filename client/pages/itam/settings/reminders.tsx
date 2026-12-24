@@ -1,3 +1,4 @@
+import { useSettingErrors } from './use-setting-errors';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useState, type ReactElement } from 'react';
 
@@ -43,6 +44,7 @@ function ThresholdCards({
   const { t } = useTranslation();
   const save = useSave('thresholds');
   const [draft, setDraft] = useState(value);
+  const errors = useSettingErrors('thresholds', draft);
   const [last, setLast] = useState<Group>();
   const submit = (group: Group) => {
     setLast(group);
@@ -55,6 +57,7 @@ function ThresholdCards({
     <div className='flex flex-col gap-6'>
       {(Object.keys(GROUPS) as Group[]).map((group) => (
         <SettingsCard
+          invalid={GROUPS[group].some((key) => !!errors[key])}
           key={group}
           title={t(`settings.thresholdGroups.${group}`)}
           onSave={() => submit(group)}
@@ -70,13 +73,18 @@ function ThresholdCards({
               return (
                 <NumberField
                   key={key}
+                  invalidMessage={errors[key]}
                   id={`threshold-${key}`}
                   label={t(`settings.thresholds.${key}`)}
                   hint={t(`settings.thresholdHints.${key}`, {
                     defaultValue: '',
                   })}
-                  value={percent ? Math.round(draft[key] * 100) : draft[key]}
-                  step={percent ? 5 : 1}
+                  value={
+                    percent
+                      ? Number((draft[key] * 100).toFixed(10))
+                      : draft[key]
+                  }
+                  step={1}
                   unit={percent ? '%' : undefined}
                   onChange={(next) =>
                     setDraft({ ...draft, [key]: percent ? next / 100 : next })

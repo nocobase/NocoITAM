@@ -2874,6 +2874,13 @@ const deDE: AppResource = {
       usage: 'Leerstand, Inventur und Bestand',
       onboarding: 'Onboarding und Beschaffung',
     },
+    validation: {
+      integer: 'Ganze Zahl eingeben ({{range}}).',
+      percent: '0–100%',
+      characters: '{{range}} Zeichen eingeben.',
+      zone: 'Gültige Zeitzone eingeben, z. B. Asia/Shanghai.',
+      categories: 'Bis zu 10.000 gültige Kategorien auswählen.',
+    },
     thresholdHints: {
       warrantyDays: 'So viele Tage vor Garantieende beginnt die Warnung',
       maintenanceExpiryDays:

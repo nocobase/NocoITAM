@@ -2658,6 +2658,13 @@ const zhTW: AppResource = {
       usage: '閒置、盤點與庫存',
       onboarding: '入職與採購',
     },
+    validation: {
+      integer: '請輸入 {{range}} 的整數。',
+      percent: '0–100%',
+      characters: '請輸入 {{range}} 個字元。',
+      zone: '請輸入有效時區，例如 Asia/Shanghai。',
+      categories: '最多選擇 10,000 個有效分類。',
+    },
     thresholdHints: {
       warrantyDays: '保固到期前這麼多天開始提醒',
       maintenanceExpiryDays: '永久授權的維護到期前這麼多天開始提醒',

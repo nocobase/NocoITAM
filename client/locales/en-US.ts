@@ -2881,6 +2881,13 @@ const messages = {
       usage: 'Idle, stocktake and stock',
       onboarding: 'Onboarding and purchasing',
     },
+    validation: {
+      integer: 'Enter a whole number from {{range}}.',
+      percent: '0–100%',
+      characters: 'Enter {{range}} characters.',
+      zone: 'Enter a valid time zone, such as Asia/Shanghai.',
+      categories: 'Select up to 10,000 valid categories.',
+    },
     thresholdHints: {
       warrantyDays: 'Start warning this many days before a warranty ends',
       maintenanceExpiryDays:

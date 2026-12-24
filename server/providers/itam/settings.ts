@@ -185,13 +185,23 @@ export function createSettingsService(
 
   // Old rows predate validation. Keep every valid sibling, including within
   // each numbering rule. Reading never changes a row or a sequence.
-  function overlay(base: object, value: unknown, schema: z.ZodObject): object {
+  function overlay(
+    base: object,
+    value: unknown,
+    schema: z.ZodObject<Record<string, z.ZodType>>,
+  ): object {
     if (!value || typeof value !== 'object') return base;
     const result: Record<string, unknown> = { ...base };
-    for (const [key, fallback] of Object.entries(base)) {
+    for (const [key, fallback] of Object.entries(
+      base as Record<string, unknown>,
+    )) {
       if (!Object.hasOwn(value, key)) continue;
       const item = (value as Record<string, unknown>)[key];
-      if (schema === settingsSchemas.numbering) {
+      if (
+        schema === settingsSchemas.numbering &&
+        fallback &&
+        typeof fallback === 'object'
+      ) {
         result[key] = overlay(
           fallback,
           item,

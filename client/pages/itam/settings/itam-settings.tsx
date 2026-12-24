@@ -1,3 +1,4 @@
+import { useSettingErrors } from './use-setting-errors';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useState, type ReactElement } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
@@ -16,7 +17,7 @@ import { DISPOSALS_PATH } from '@/lib/itam/operations';
 import { PURCHASE_ORDERS_PATH } from '@/lib/itam/procurement';
 
 import { ApproverRangeCard } from './approver-range-card';
-import { SettingsCard } from './settings-parts';
+import { SettingError, SettingsCard } from './settings-parts';
 import { useSave } from './use-settings-save';
 import { SettingsModulePage } from '../../settings/settings-module-page.js';
 
@@ -69,8 +70,10 @@ function GeneralCard({
   const { t } = useTranslation();
   const save = useSave('general');
   const [draft, setDraft] = useState(value);
+  const errors = useSettingErrors('general', draft);
   return (
     <SettingsCard
+      invalid={Object.keys(errors).length > 0}
       onSave={() => save.mutate(draft)}
       saving={save.isPending}
       error={save.error}
@@ -84,11 +87,13 @@ function GeneralCard({
             </Label>
             <Input
               id={`general-${key}`}
+              aria-invalid={!!errors[key]}
               value={draft[key]}
               onChange={(event) =>
                 setDraft({ ...draft, [key]: event.target.value })
               }
             />
+            <SettingError message={errors[key]} />
           </div>
         ))}
         {/* The language the models write in (2026-10-20): the

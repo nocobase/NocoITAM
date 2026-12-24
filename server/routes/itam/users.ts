@@ -94,7 +94,7 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
           ),
         };
       } catch (error) {
-        return errorResponse(context as unknown as ItamContext, error);
+        return errorResponse(context, error);
       }
     };
 

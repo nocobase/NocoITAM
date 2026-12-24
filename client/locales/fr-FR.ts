@@ -2869,6 +2869,13 @@ const frFR: AppResource = {
       usage: 'Inactivité, inventaire et stock',
       onboarding: 'Arrivées et achats',
     },
+    validation: {
+      integer: 'Saisissez un entier ({{range}}).',
+      percent: '0–100%',
+      characters: 'Saisissez {{range}} caractères.',
+      zone: 'Saisissez un fuseau horaire valide, comme Asia/Shanghai.',
+      categories: 'Sélectionnez au maximum 10 000 catégories valides.',
+    },
     thresholdHints: {
       warrantyDays:
         'Commencer à avertir ce nombre de jours avant la fin d’une garantie',

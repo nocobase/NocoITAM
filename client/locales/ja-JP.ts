@@ -2826,6 +2826,13 @@ const jaJP: AppResource = {
       usage: '遊休・棚卸・在庫',
       onboarding: '入社と調達',
     },
+    validation: {
+      integer: '{{range}} の整数を入力してください。',
+      percent: '0–100%',
+      characters: '{{range}} 文字で入力してください。',
+      zone: '有効なタイムゾーン（例：Asia/Shanghai）を入力してください。',
+      categories: '有効なカテゴリを10,000件まで選択してください。',
+    },
     thresholdHints: {
       warrantyDays: '保証終了のこの日数前から通知します',
       maintenanceExpiryDays:

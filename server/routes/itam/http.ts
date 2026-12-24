@@ -262,7 +262,7 @@ function tableQuery(
 }
 
 function jsonFilter(value: string | null): Record<string, string | string[]> {
-  const filter: Record<string, string | string[]> = Object.create(null);
+  const filter = Object.create(null) as Record<string, string | string[]>;
   if (!value) return filter;
   let parsed: unknown;
   try {

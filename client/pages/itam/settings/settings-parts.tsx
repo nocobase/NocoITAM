@@ -16,6 +16,14 @@ import { apiErrorBody } from '@/lib/itam/api';
 import { isDemoReadOnlyError } from '@/lib/itam/demo-errors';
 import { errorMessage } from '@/lib/itam/format';
 
+export function SettingError({ message }: { readonly message?: string }) {
+  return message ? (
+    <p role='alert' className='text-xs text-destructive'>
+      {message}
+    </p>
+  ) : null;
+}
+
 /**
  * What the settings tabs that edit ITAM's settings documents share: the card
  * a document is edited on, and a number with what it decides. Saving one
@@ -26,6 +34,7 @@ export function SettingsCard({
   description,
   children,
   onSave,
+  invalid,
   saving,
   error,
   saved,
@@ -35,6 +44,7 @@ export function SettingsCard({
   readonly description?: string;
   readonly children: ReactElement | ReactElement[];
   readonly onSave: () => void;
+  readonly invalid?: boolean;
   readonly saving: boolean;
   readonly error: unknown;
   readonly saved: boolean;
@@ -53,7 +63,7 @@ export function SettingsCard({
       <CardContent className='space-y-4'>
         {children}
         <div className='flex items-center gap-3'>
-          <Button disabled={saving} onClick={onSave}>
+          <Button disabled={saving || invalid} onClick={onSave}>
             <Save data-icon='inline-start' />
             {t('actions.save')}
           </Button>
@@ -61,7 +71,7 @@ export function SettingsCard({
             <span className='text-sm text-destructive'>
               {apiErrorBody(error)?.message ?? errorMessage(error)}
             </span>
-          ) : !error && saved ? (
+          ) : !invalid && !error && saved ? (
             <span className='text-sm text-muted-foreground'>
               {t('settings.saved')}
             </span>
@@ -79,6 +89,7 @@ export function NumberField({
   onChange,
   step,
   hint,
+  invalidMessage,
   unit,
 }: {
   readonly id: string;
@@ -89,6 +100,7 @@ export function NumberField({
   /** What the number decides, in a line. A threshold's name rarely says. */
   readonly hint?: string;
   /** A unit after the number, such as %. */
+  readonly invalidMessage?: string;
   readonly unit?: string;
 }): ReactElement {
   return (
@@ -99,9 +111,10 @@ export function NumberField({
           <InputGroupInput
             id={id}
             type='number'
+            aria-invalid={!!invalidMessage}
             step={step ?? 1}
-            value={value}
-            onChange={(event) => onChange(Number(event.target.value))}
+            value={Number.isFinite(value) ? value : ''}
+            onChange={(event) => onChange(event.target.valueAsNumber)}
           />
           <InputGroupAddon align='inline-end'>
             <InputGroupText>{unit}</InputGroupText>
@@ -111,11 +124,13 @@ export function NumberField({
         <Input
           id={id}
           type='number'
+          aria-invalid={!!invalidMessage}
           step={step ?? 1}
-          value={value}
-          onChange={(event) => onChange(Number(event.target.value))}
+          value={Number.isFinite(value) ? value : ''}
+          onChange={(event) => onChange(event.target.valueAsNumber)}
         />
       )}
+      <SettingError message={invalidMessage} />
       {hint ? <p className='text-xs text-muted-foreground'>{hint}</p> : null}
     </div>
   );
