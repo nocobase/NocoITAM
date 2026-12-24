@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   toasts: [] as { type: string; title: string }[],
   /** Why a choosing run is not started, when it is not. */
   refused: undefined as string | undefined,
+  /** What the reader holds no grant for, as `collection.action`. */
+  denied: [] as string[],
 }));
 
 vi.mock('@nocobase/app-client', async (original) => ({
@@ -59,6 +61,13 @@ vi.mock('../../client/lib/itam/kit-items.js', async (original) => ({
 }));
 vi.mock('../../client/lib/itam/permissions.js', () => ({
   useCurrentUserId: () => state.me,
+  useCollectionPermissions: (collection: string, actions: string[]) =>
+    Object.fromEntries(
+      actions.map((action) => [
+        action,
+        !state.denied.includes(`${collection}.${action}`),
+      ]),
+    ),
 }));
 vi.mock('../../client/lib/itam/announce.js', () => ({
   useAnnounce: () => async () => undefined,
@@ -190,10 +199,12 @@ const show = (ownerId = 'u1') =>
       </MemoryRouter>
     </QueryClientProvider>,
   );
+const today = () => new Date().toLocaleDateString('sv');
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   state.requests = [];
+  state.denied = [];
   state.failOn = undefined;
   state.me = 'u1';
   state.aiAvailable = false;
@@ -517,3 +528,43 @@ it('shows a spinner while Asset Steward is choosing', () => {
   const running = screen.getByText('onboarding.advice.running');
   expect(running.querySelector('[data-slot=spinner]')).not.toBeNull();
 });
+
+// Each button under its own operation's grant (2026-12-24).
+const names = () =>
+  screen.queryAllByRole('button').map((button) => button.textContent);
+
+it('offers nothing to hand over to whoever may only read the plan', () => {
+  state.plan = plan('2099-01-10');
+  state.denied = [
+    'devices.assign',
+    'devices.reserve',
+    'stockItems.issue',
+    'entitlements.assignSeat',
+    'people.update',
+  ];
+  show();
+  // The plan itself is still theirs to read.
+  expect(screen.getByText('DE-000001 / Mac')).toBeInTheDocument();
+  expect(screen.queryByText('onboarding.reserve')).toBeNull();
+  expect(screen.queryByText('onboarding.issue')).toBeNull();
+  expect(screen.queryByText('onboarding.waive')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'common.more' })).toBeNull();
+  expect(names().filter((name) => name.includes('onboarding.runAll'))).toEqual(
+    [],
+  );
+});
+
+it.each([
+  ['2099-01-10', 'devices.reserve', 'onboarding.reserve', 'onboarding.issue'],
+  ['2000-01-10', 'devices.assign', 'onboarding.assign', 'onboarding.issue'],
+  ['2099-01-10', 'stockItems.issue', 'onboarding.issue', 'onboarding.reserve'],
+])(
+  'joining %s, leaves out only what %s allows',
+  (hireDate, denied, gone, kept) => {
+    state.plan = plan(hireDate.startsWith('2000') ? today() : hireDate);
+    state.denied = [denied];
+    show();
+    expect(names()).not.toContain(gone);
+    expect(names()).toContain(kept);
+  },
+);

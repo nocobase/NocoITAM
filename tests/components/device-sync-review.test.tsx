@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,11 @@ const state = vi.hoisted(() => ({
     result?: unknown;
   }[],
   permissions: {} as Record<string, boolean>,
+  // Every list asked for, and what a decision's request answers.
+  asked: [] as string[],
+  fails: undefined as Error | undefined,
+  viewErrors: {} as Record<string, Error>,
+  refetch: vi.fn(),
   // How many follow-up cards the tab shows.
   cards: 0,
   followUp: {
@@ -50,25 +55,49 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
-vi.mock('../../client/lib/itam/device-sync.js', () => ({
-  DEVICE_SYNC_PATH: '/itam/device-sync',
-  useDeviceReview: (view: string) => ({
-    data: state.views[view] ?? [],
-    isLoading: false,
-  }),
-  useDeviceReviewAction: () => ({
-    mutate: (variables: unknown, options?: { onSuccess?: () => void }) => {
-      state.action(variables);
-      options?.onSuccess?.();
+vi.mock('../../client/lib/itam/device-sync.js', async () => {
+  const { useState } = await import('react');
+  return {
+    DEVICE_SYNC_PATH: '/itam/device-sync',
+    useDeviceReview: (view: string) => {
+      state.asked.push(view);
+      const error = state.viewErrors[view] ?? null;
+      return {
+        data: error ? undefined : (state.views[view] ?? []),
+        isLoading: false,
+        isFetching: false,
+        error,
+        refetch: () => state.refetch(view),
+      };
     },
-    isPending: false,
-    error: null,
-  }),
-  useManagedDevices: (id: string | undefined) => ({
-    data: id ? { data: state.records } : undefined,
-  }),
-}));
+    useDeviceReviewAction: () => {
+      const [last, setLast] = useState<{ variables?: unknown; error: unknown }>(
+        {
+          error: null,
+        },
+      );
+      return {
+        ...last,
+        mutate: (variables: unknown, options?: { onSuccess?: () => void }) => {
+          state.action(variables);
+          setLast({ variables, error: state.fails ?? null });
+          if (!state.fails) options?.onSuccess?.();
+        },
+        mutateAsync: (variables: unknown) => {
+          state.action(variables);
+          return state.fails ? Promise.reject(state.fails) : Promise.resolve();
+        },
+        reset: () => setLast({ error: null }),
+        isPending: false,
+      };
+    },
+    useManagedDevices: (id: string | undefined) => ({
+      data: id ? { data: state.records } : undefined,
+    }),
+  };
+});
 vi.mock('../../client/lib/itam/api.js', () => ({
+  apiErrorBody: () => undefined,
   useItamRecord: (_path: string, id: string | undefined) => ({
     data: id ? state.device : undefined,
   }),
@@ -85,6 +114,12 @@ vi.mock('../../client/lib/itam/agents.js', () => ({
 }));
 vi.mock('../../client/lib/itam/permissions.js', () => ({
   useCollectionPermissions: () => state.permissions,
+  useCollectionPermissionsQuery: () => ({
+    data: state.permissions,
+    error: null,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
 }));
 vi.mock('../../client/components/itam/ai/device-sync-run.js', async () => {
   const { useEffect } = await import('react');
@@ -148,6 +183,23 @@ const show = () =>
       <DeviceSyncReviewPage />
     </MemoryRouter>,
   );
+
+// What a reader may do, as the server answers it; a test takes some away.
+const EVERY = {
+  read: true,
+  create: true,
+  update: true,
+  assign: true,
+  transfer: true,
+  correctStatus: true,
+};
+beforeEach(() => {
+  state.permissions = EVERY;
+  state.asked = [];
+  state.fails = undefined;
+  state.viewErrors = {};
+  state.refetch.mockReset();
+});
 
 describe('MDM 核对 → 只在台账', () => {
   beforeEach(() => {
@@ -344,7 +396,6 @@ describe('MDM 核对 → 信息不一致', () => {
   beforeEach(() => {
     drawer.mockReset();
     state.action.mockReset();
-    state.permissions = { update: true, assign: true, transfer: true };
   });
 
   it('marks a silent device lost, and ignores it from the menu', async () => {
@@ -383,7 +434,7 @@ describe('MDM 核对 → 信息不一致', () => {
 
   // In the record drawer (2026-10-22), the list staying behind.
   it('opens the device in the drawer without the grant to settle it', () => {
-    state.permissions = {};
+    state.permissions = { read: true };
     state.views = { checks: [check] };
     const open = vi.fn();
     render(
@@ -807,5 +858,206 @@ describe('MDM 核对 → 只在 MDM: 补登记', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toHaveValue('A contractor’s laptop');
     state.open = [];
+  });
+});
+
+// Each button under the grant its request is answered by (2026-12-24).
+describe('MDM 核对 → what the reader may do', () => {
+  const record = (id: string) => ({
+    id,
+    source: 'intune',
+    sources: ['intune'],
+    externalId: id,
+    serialNo: `SN-${id}`,
+    deviceName: `LAPTOP-${id}`,
+    ownership: 'company',
+    lastSyncAt: '2026-10-16T06:10:00.000',
+    matchState: 'unlinked',
+    candidates: [],
+    ignoredByRule: false,
+    linkedDevice: { id: `d-${id}`, deviceNo: 'DE-000007', name: 'SG-LT-007' },
+    ignoredReason: 'Personal',
+  });
+  const check = {
+    kind: 'stale',
+    deviceId: 'd9',
+    deviceNo: 'DE-000009',
+    deviceName: 'SG-LT-009',
+    status: 'inUse',
+    managedDeviceId: 'm9',
+    source: 'intune',
+    lastSyncAt: '2026-08-29T06:10:00.000',
+  };
+  const everything = {
+    checks: [check],
+    dismissed: [{ ...check, deviceId: 'd8' }],
+    unregistered: [record('m1')],
+    silent: [record('m2')],
+    linked: [record('m3')],
+    ignored: [record('m4')],
+    unmanaged: [unmanaged],
+    exempted: [exempt],
+  };
+  const showView = (view: string) =>
+    render(
+      <MemoryRouter initialEntries={[`/device-sync?view=${view}`]}>
+        <DeviceSyncReviewPage />
+      </MemoryRouter>,
+    );
+  /** Every action of the tab, those under "⋮" included. */
+  const actions = async (): Promise<string[]> => {
+    const found = new Set<string>();
+    const table = () => screen.queryAllByRole('table');
+    for (const button of table().flatMap((one) =>
+      within(one).queryAllByRole('button'),
+    )) {
+      const name = button.getAttribute('aria-label') ?? button.textContent;
+      if (name === 'common.more') {
+        button.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        for (const item of await screen.findAllByRole('menuitem'))
+          found.add(item.textContent);
+        await userEvent.keyboard('{Escape}');
+      } else if (/^deviceSync\.|^deviceActions\./.test(name)) found.add(name);
+    }
+    return [...found].sort();
+  };
+
+  beforeEach(() => {
+    state.views = everything;
+    state.action.mockReset();
+    state.ai = true;
+    state.cards = 0;
+    state.open = [];
+  });
+
+  it('asks for no list, and offers nothing, without leave to read devices', () => {
+    state.permissions = {};
+    showView('checks');
+    expect(screen.getByText('listFeedback.forbidden')).toBeInTheDocument();
+    expect(state.asked).toEqual([]);
+    expect(
+      screen.queryByRole('button', { name: 'deviceSync.review.followUp' }),
+    ).toBeNull();
+    expect(screen.queryByText('follow-up block')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'listFeedback.retry' }),
+    ).toBeNull();
+  });
+
+  it.each(['checks', 'unregistered', 'unmanaged'])(
+    'lists %s for whoever may only read, with nothing to press',
+    async (view) => {
+      state.permissions = { read: true };
+      showView(view);
+      expect(screen.getAllByRole('table').length).toBeGreaterThan(1);
+      expect(await actions()).toEqual([]);
+      // The follow-up asks for no more than reading.
+      expect(
+        screen.getByRole('button', { name: 'deviceSync.review.followUp' }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    [
+      'unregistered',
+      { create: true },
+      ['deviceSync.review.ignore', 'deviceSync.review.restore'],
+    ],
+    [
+      'unregistered',
+      { update: true },
+      ['deviceSync.review.link', 'deviceSync.unlink'],
+    ],
+    [
+      'unregistered',
+      { create: true, update: true },
+      [
+        'deviceSync.review.ignore',
+        'deviceSync.review.link',
+        'deviceSync.review.register',
+        'deviceSync.review.restore',
+        'deviceSync.unlink',
+      ],
+    ],
+    ['unmanaged', { create: true }, []],
+    [
+      'unmanaged',
+      { update: true },
+      ['deviceSync.review.exempt', 'deviceSync.review.restore'],
+    ],
+  ])('offers on %s what %o allows', async (view, granted, offered) => {
+    state.permissions = { read: true, ...granted };
+    showView(view);
+    expect(await actions()).toEqual(offered);
+  });
+
+  it('says why a decision failed on its own row', () => {
+    state.views = {
+      unmanaged: [],
+      exempted: [exempt, { ...exempt, id: 'd3' }],
+    };
+    state.fails = new Error('The device was deleted');
+    showView('unmanaged');
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'deviceSync.review.restore' })[1]!,
+    );
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(within(rows[0]!).queryByRole('alert')).toBeNull();
+    expect(within(rows[1]!).getByRole('alert')).toHaveTextContent(
+      'The device was deleted',
+    );
+  });
+
+  it('says so when a list under the tab’s own could not be read', () => {
+    state.views = { unregistered: [record('m1')] };
+    state.viewErrors = { ignored: new Error('It broke') };
+    showView('unregistered');
+    expect(screen.getByText('LAPTOP-m1')).toBeInTheDocument();
+    expect(screen.getByText('listFeedback.failed')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'listFeedback.retry' }));
+    expect(state.refetch.mock.calls).toEqual([['ignored']]);
+  });
+
+  // Registered, its link refused: not done, and no second device.
+  it('links the device already registered when its link failed', async () => {
+    state.views = { unregistered: [record('m1')] };
+    showView('unregistered');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'deviceSync.review.register' }),
+    );
+    const onCreated = state.create!.onCreated as (
+      created: Record<string, unknown>,
+    ) => Promise<void>;
+    state.fails = new Error('The record is linked elsewhere');
+    await act(() =>
+      onCreated({ id: 'new-1', deviceNo: 'DE-000099', name: 'LAPTOP-m1' }),
+    );
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('deviceSync.review.registeredNotLinked');
+    expect(alert).toHaveTextContent('The record is linked elsewhere');
+    expect(screen.queryByText('deviceSync.review.registered')).toBeNull();
+    expect(await actions()).not.toContain('deviceSync.review.register');
+
+    // Another tab and back: still to be linked, still not to be made again.
+    fireEvent.click(screen.getByRole('tab', { name: /views\.checks/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /views\.unregistered/ }));
+    expect(await actions()).not.toContain('deviceSync.review.register');
+
+    state.fails = undefined;
+    state.action.mockReset();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'deviceSync.review.retryLink' }),
+    );
+    expect(
+      await screen.findByText('deviceSync.review.registered'),
+    ).toBeInTheDocument();
+    expect(state.action.mock.calls).toEqual([
+      [{ kind: 'link', managedId: 'm1', deviceId: 'new-1' }],
+    ]);
+    expect(
+      screen.queryByText(/deviceSync\.review\.registeredNotLinked/),
+    ).toBeNull();
   });
 });
