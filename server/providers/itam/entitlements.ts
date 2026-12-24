@@ -1237,16 +1237,20 @@ export function createEntitlementService(
             );
           let label = account ?? '';
           if (holderId) {
+            const field =
+              perpetual || holderType === 'device' ? 'holderId' : 'personId';
             await lockReferences(
               connection,
               holderType === 'person' ? 'people' : 'devices',
               [holderId],
+              field,
+              `${holderType} not found`,
             );
             const holder = await requireAssignable(
               connection,
               holderType,
               holderId,
-              perpetual || holderType === 'device' ? 'holderId' : 'personId',
+              field,
             );
             label = account ? `${holder} (${account})` : holder;
           }

@@ -48,6 +48,8 @@ export async function lockReferences(
   tx: DatabaseConnection,
   table: string,
   ids: readonly string[],
+  field: string | ((missingId: string) => string),
+  message: string,
 ) {
   const keys = [...new Set(ids)];
   if (!keys.length) return;
@@ -59,6 +61,13 @@ export async function lockReferences(
   if (tx.dialect === 'postgres') query.forKeyShare();
   else if (tx.dialect !== 'sqlite') query.forShare();
   const rows = await query;
-  if (rows.length !== keys.length)
-    throw new ValidationError('Referenced record not found', table);
+  if (rows.length === keys.length) return;
+  // Several fields can point to the same table (vendorId and lenderVendorId).
+  // Use the locking read itself to identify which input lost its parent.
+  const found = new Set(rows.map((row: { id: string }) => row.id));
+  const missing = keys.find((id) => !found.has(id))!;
+  throw new ValidationError(
+    message,
+    typeof field === 'string' ? field : field(missing),
+  );
 }

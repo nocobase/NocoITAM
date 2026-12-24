@@ -100,7 +100,7 @@ export async function protectReferences(
 ) {
   const row = values as Record<string, unknown>;
   for (const [parent, links] of Object.entries(REFERENCES)) {
-    const ids: string[] = [];
+    const fields = new Map<string, string>();
     for (const link of links) {
       if (link.collection !== collection) continue;
       const value = row[link.field];
@@ -109,8 +109,15 @@ export async function protectReferences(
         link.where?.some(({ field, value }) => (row[field] ?? null) !== value)
       )
         continue;
-      ids.push(value);
+      if (!fields.has(value)) fields.set(value, link.field);
     }
-    if (ids.length) await lockReferences(tx, parent, ids);
+    if (fields.size)
+      await lockReferences(
+        tx,
+        parent,
+        [...fields.keys()],
+        (id) => fields.get(id)!,
+        'Referenced record not found',
+      );
   }
 }

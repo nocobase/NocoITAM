@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { overlappingWrites } from '../support/overlapping-writes.js';
+import {
+  overlappingWrites,
+  queuedWrites,
+} from '../support/overlapping-writes.js';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -176,6 +179,149 @@ describe('repairs, audits and disposals', () => {
 
   afterEach(async () => {
     await app.destroy();
+  });
+
+  it('reports the submitted field for missing references, including concurrent deletion', async () => {
+    const source = await createDevice();
+    const task = await data<{ id: string }>(
+      await post('audits', {
+        name: 'Count',
+        scope: { deviceIds: [source.id] },
+        plannedStart: '2026-09-01',
+        plannedEnd: '2026-09-30',
+        executorIds: ['ann'],
+      }),
+    );
+    expect((await post(`audits/${task.id}/start`)).status).toBe(200);
+    const check = async (
+      response: Response,
+      field: string,
+      message: string,
+    ) => {
+      expect(response.status).toBe(400);
+      expect
+        .soft(await response.json())
+        .toMatchObject({ code: 'VALIDATION', field, message });
+    };
+    await check(
+      await post('devices', {
+        modelId: fixture.modelId,
+        locationId: fixture.locationId,
+        serialNo: 'SN-INVALID',
+        assignTo: { targetType: 'person', targetId: 'missing' },
+      }),
+      'targetId',
+      'person not found',
+    );
+    // Both inputs reference vendors. Only the lender is missing.
+    await check(
+      await post('devices', {
+        modelId: fixture.modelId,
+        locationId: fixture.locationId,
+        serialNo: 'SN-LEASED',
+        ownership: 'leased',
+        returnDueDate: '2030-01-01',
+        vendorId: fixture.vendorId,
+        lenderVendorId: 'missing',
+      }),
+      'lenderVendorId',
+      'Referenced record not found',
+    );
+    const cases: [string, string, (id: string) => Promise<Response>][] = [
+      [
+        'targetId',
+        'device not found',
+        (targetId) =>
+          post(`devices/${source.id}/assign`, {
+            targetType: 'device',
+            targetId,
+          }),
+      ],
+      [
+        'deviceId',
+        'Device not found',
+        (deviceId) =>
+          post('repairs', {
+            deviceId,
+            method: 'internal',
+            expectedReturnAt: '2030-01-01',
+            faultDescription: 'Broken',
+            faultCategory: 'other',
+          }),
+      ],
+      [
+        'deviceIds',
+        'Device not found',
+        (id) =>
+          post('disposals', {
+            recipientName: 'Recycler',
+            method: 'scrap',
+            reason: 'damaged',
+            description: 'Broken',
+            deviceIds: [id],
+            dataWipe: 'notRequired',
+          }),
+      ],
+      [
+        'holderId',
+        'device not found',
+        (holderId) =>
+          post(`entitlements/${fixture.licenseId}/assign-seats`, {
+            seats: [{ holderType: 'device', holderId }],
+          }),
+      ],
+      [
+        'holderId',
+        'device not found',
+        (holderId) =>
+          post(`stock/${fixture.componentId}/issue`, {
+            holderType: 'device',
+            holderId,
+            quantity: 1,
+          }),
+      ],
+      [
+        'deviceId',
+        'Device not found',
+        (deviceId) =>
+          post(`audits/${task.id}/count`, {
+            items: [{ deviceId, result: 'matched' }],
+          }),
+      ],
+    ];
+    for (const [field, message, write] of cases)
+      await check(await write('missing'), field, message);
+    if (app.db.database.connection().dialect === 'postgres') {
+      const snapshot = await data<{ id: string }>(
+        await post('audits', {
+          name: 'Snapshot',
+          scope: { locationIds: [fixture.locationId] },
+          plannedStart: '2026-09-01',
+          plannedEnd: '2026-09-30',
+          executorIds: ['ann'],
+        }),
+      );
+      cases.push([
+        'scope',
+        'Device not found',
+        () => post(`audits/${snapshot.id}/start`),
+      ]);
+      for (const [field, message, write] of cases) {
+        const { id } = await createDevice();
+        const [removed, refused] = await queuedWrites(
+          app.db.database,
+          { table: 'devices', id },
+          () =>
+            app.request('/api/itam/devices/' + id, {
+              method: 'DELETE',
+              ...manager,
+            }),
+          () => write(id),
+        );
+        expect(removed!.status).toBe(200);
+        await check(refused!, field, message);
+      }
+    }
   });
 
   it('projects old device changes and repair events for each viewer before paging', async () => {

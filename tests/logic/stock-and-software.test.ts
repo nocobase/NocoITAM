@@ -17,6 +17,7 @@ import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
 import { stockRoutes } from '../../server/routes/itam/stock.js';
+import { queuedWrites } from '../support/overlapping-writes.js';
 import { createTestApp, json, type TestApp } from '../support/test-app.js';
 
 const manager = { user: 'mia', role: 'manager' as const };
@@ -165,6 +166,63 @@ describe('stock and software entitlements', () => {
       holderId: fixture.personId,
       quantity: 1,
     });
+
+  it('identifies the missing subscription person', async () => {
+    const { id } = await data<{ id: string }>(
+      await post('entitlements', {
+        kind: 'subscription',
+        name: 'Design tools',
+        softwareProductId: fixture.productId,
+        licensingModel: 'perUser',
+        billingModel: 'flat',
+        billingCycle: 'year',
+        unitPrice: 1200,
+        expiryDate: '2027-03-01',
+        seatCount: 2,
+      }),
+    );
+    const seat = await post(`entitlements/${id}/assign-seats`, {
+      seats: [{ holderId: 'missing', account: 'missing@example.com' }],
+    });
+    expect(await seat.json()).toMatchObject({
+      code: 'VALIDATION',
+      field: 'personId',
+      message: 'person not found',
+    });
+  });
+
+  it('reports the manufacturer field after concurrent deletion or a missing input reference', async () => {
+    const createModel = (manufacturerId: string) =>
+      post('master/models', {
+        name: 'Mouse',
+        categoryId: fixture.accessoryCategoryId,
+        manufacturerId,
+      });
+    let model: Response;
+    if (app.db.database.connection().dialect === 'postgres') {
+      const { id } = await data<{ id: string }>(
+        await post('master/manufacturers', { name: 'Temporary manufacturer' }),
+      );
+      const [deleted, refused] = await queuedWrites(
+        app.db.database,
+        { table: 'manufacturers', id },
+        () =>
+          app.request('/api/itam/master/manufacturers/' + id, {
+            method: 'DELETE',
+            ...manager,
+          }),
+        () => createModel(id),
+      );
+      expect(deleted!.status).toBe(200);
+      model = refused!;
+    } else model = await createModel('missing');
+    expect(model.status).toBe(400);
+    expect(await model.json()).toMatchObject({
+      code: 'VALIDATION',
+      field: 'manufacturerId',
+      message: 'Referenced record not found',
+    });
+  });
 
   it('allows only one concurrent issue of the last unit', async () => {
     const id = await singleItem();

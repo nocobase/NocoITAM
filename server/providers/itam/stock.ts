@@ -1109,6 +1109,8 @@ export function createStockService(
               ? 'locations'
               : 'devices',
           [input.holderId],
+          'holderId',
+          `${input.holderType} not found`,
         );
         await requireIssuable(connection, input.holderType, input.holderId);
         const type =

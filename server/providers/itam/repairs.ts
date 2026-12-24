@@ -251,7 +251,13 @@ export function createRepairService(dependencies: {
         'expectedReturnAt is required',
         'expectedReturnAt',
       );
-    await lockReferences(connection, 'devices', [input.deviceId]);
+    await lockReferences(
+      connection,
+      'devices',
+      [input.deviceId],
+      'deviceId',
+      'Device not found',
+    );
     const device = await connection.query
       .selectFrom('devices')
       .selectAll()

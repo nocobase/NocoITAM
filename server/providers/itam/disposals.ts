@@ -443,7 +443,13 @@ export function createDisposalService(dependencies: {
       .deleteFrom('disposalDevices')
       .where('disposalId', '=', id)
       .execute();
-    await lockReferences(connection, 'devices', unique);
+    await lockReferences(
+      connection,
+      'devices',
+      unique,
+      'deviceIds',
+      'Device not found',
+    );
     for (const deviceId of unique) {
       const device = await connection.query
         .selectFrom('devices')

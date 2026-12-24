@@ -578,7 +578,13 @@ export function createDeviceService(
         'targetId',
       );
     }
-    await lockReferences(connection, table, [targetId]);
+    await lockReferences(
+      connection,
+      table,
+      [targetId],
+      'targetId',
+      `${targetType} not found`,
+    );
     const target = await connection.query
       .selectFrom(table)
       .selectAll()
