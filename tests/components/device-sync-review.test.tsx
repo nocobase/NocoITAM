@@ -1020,6 +1020,34 @@ describe('MDM 核对 → what the reader may do', () => {
     expect(state.refetch.mock.calls).toEqual([['ignored']]);
   });
 
+  // Its serial linked it as it was made, though the request after it failed:
+  // nothing is left to link, and the page does not say otherwise.
+  it('counts a device its serial linked already as registered', async () => {
+    state.views = { unregistered: [record('m1')] };
+    showView('unregistered');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'deviceSync.review.register' }),
+    );
+    state.fails = new Error('It broke');
+    state.views = {
+      unregistered: [],
+      linked: [{ ...record('m1'), linkedDevice: { id: 'new-1' } }],
+    };
+    await act(() =>
+      (
+        state.create!.onCreated as (
+          created: Record<string, unknown>,
+        ) => Promise<void>
+      )({ id: 'new-1', deviceNo: 'DE-000099' }),
+    );
+    expect(
+      screen.getByText('deviceSync.review.registered'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/deviceSync\.review\.registeredNotLinked/),
+    ).toBeNull();
+  });
+
   // Registered, its link refused: not done, and no second device.
   it('links the device already registered when its link failed', async () => {
     state.views = { unregistered: [record('m1')] };

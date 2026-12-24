@@ -1541,6 +1541,7 @@ function RecordsView({
 }): ReactElement {
   const { t } = useTranslation();
   const review = useDeviceReview(view);
+  const linkedRecords = useDeviceReview('linked');
   const action = useDeviceReviewAction();
   // The link that completes 补登记, apart from the rows' own decisions.
   const registeredLink = useDeviceReviewAction();
@@ -1634,10 +1635,12 @@ function RecordsView({
       onUnlinked?.(others);
       setDone({ kind: 'registered', record });
     } catch (error) {
-      onUnlinked?.((current) => [...others(current), { row, record, error }]);
+      // Read again before saying so: a serial both have was linked as the
+      // device was made, whatever became of this request.
       await queryClient.invalidateQueries({
         queryKey: ['itam', DEVICE_SYNC_PATH],
       });
+      onUnlinked?.((current) => [...others(current), { row, record, error }]);
     }
   };
   if (review.isLoading) return <Skeleton className='h-40 w-full rounded-xl' />;
@@ -1667,10 +1670,25 @@ function RecordsView({
     />
   );
   // Under the tab's own list alone: the two lists that register share them.
-  const failedLinks =
+  const tried =
     view === 'unregistered'
       ? unlinked.filter((entry) => entry.error !== undefined)
       : [];
+  const isLinked = (entry: Unlinked) =>
+    (linkedRecords.data ?? []).some(
+      (one) =>
+        one.id === entry.row.id &&
+        one.linkedDevice.id === String(entry.record.id),
+    );
+  const failedLinks = tried.filter((entry) => !isLinked(entry));
+  const registered = [
+    ...tried.filter(isLinked).map(({ record }) => ({
+      kind: 'registered' as const,
+      record,
+      differs: false,
+    })),
+    ...(done ? [done] : []),
+  ];
   // What was just registered, with the way to it: the row itself is gone.
   const notice = (
     <>
@@ -1703,8 +1721,8 @@ function RecordsView({
           </AlertDescription>
         </Alert>
       ))}
-      {done ? (
-        <p className='text-sm'>
+      {registered.map((done) => (
+        <p key={String(done.record.id)} className='text-sm'>
           {t(
             done.kind === 'registered'
               ? 'deviceSync.review.registered'
@@ -1723,7 +1741,7 @@ function RecordsView({
             </span>
           ) : null}
         </p>
-      ) : null}
+      ))}
     </>
   );
   const conflicts =
