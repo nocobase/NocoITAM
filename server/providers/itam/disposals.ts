@@ -831,7 +831,12 @@ export function createDisposalService(dependencies: {
 
     async delete(id, context, conditions, options = {}) {
       await database.transaction(async (connection) => {
-        const disposal = await records.load(id, conditions, connection);
+        const disposal = await engine.loadForDelete(
+          connection,
+          'disposal',
+          id,
+          () => records.load(id, conditions, connection),
+        );
         if (!options.unrestricted)
           records.requireStatus(disposal, ['draft'], 'delete');
         // A rejected request can still list devices held by a later approval.

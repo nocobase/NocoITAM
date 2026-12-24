@@ -5,6 +5,12 @@ function: Purchase orders
 ```json
 [
   {
+    "key": "procurement.concurrentApprovalDelete",
+    "title": "An administrator deletes a pending purchase order while an approver approves it",
+    "permission": true,
+    "expected": "If the administrator deletes the purchase order first, the approval disappears and the approver sees that it is no longer pending. If approval wins, the purchase order and its approval remain visible and the administrator is asked to reload."
+  },
+  {
     "key": "procurement.concurrentCreate",
     "title": "Buyers create orders at the same time",
     "expected": "Each saved order has a different order number, including the first two orders."

@@ -1,3 +1,4 @@
+import type { DatabaseManager } from '@nocobase/db';
 import { expect, vi } from 'vitest';
 import type { TestApp } from './test-app.js';
 
@@ -17,7 +18,18 @@ export async function overlappingWrites(
   const db = app.db.database;
   if (db.connection().dialect !== 'postgres')
     return Promise.all([first(), second()]);
-  const requests: Promise<Response>[] = [];
+  return queuedWrites(db, { table }, first, second);
+}
+
+// PostgreSQL only. Block a shared row or table until both transactions
+// are queued, then release them and verify the second waited on the first.
+export async function queuedWrites<T>(
+  db: DatabaseManager,
+  lock: { table: string; id?: string },
+  first: () => Promise<T>,
+  second: () => Promise<T>,
+) {
+  const requests: Promise<T>[] = [];
   let serialized = false;
   await db.transaction(async (tx) => {
     const client = await tx.client<{
@@ -26,7 +38,12 @@ export async function overlappingWrites(
         bindings?: string[],
       ): Promise<{ rows: { direct: boolean }[] }>;
     }>();
-    await client.raw('lock table ?? in share mode', [table]);
+    if (lock.id !== undefined)
+      await client.raw('select id from ?? where id = ? for update', [
+        lock.table,
+        lock.id,
+      ]);
+    else await client.raw('lock table ?? in share mode', [lock.table]);
     const waiters = async () =>
       (
         await client.raw(`

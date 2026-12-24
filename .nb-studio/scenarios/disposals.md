@@ -5,6 +5,12 @@ function: Disposals
 ```json
 [
   {
+    "key": "disposals.concurrentApprovalDelete",
+    "title": "An administrator deletes a pending disposal while an approver approves it",
+    "permission": true,
+    "expected": "If the administrator deletes the disposal first, the approval disappears and the approver sees that it is no longer pending. If approval wins, the disposal and its approval remain visible and the administrator is asked to reload."
+  },
+  {
     "key": "disposals.concurrentDelete",
     "title": "An operator submits a disposal while another deletes it",
     "expected": "A submitted disposal remains available for approval. If deletion wins, no approval remains pending for the deleted disposal."

@@ -1395,7 +1395,9 @@ export function createProcurementService(deps: {
 
     async delete(id, context, conditions, options = {}) {
       await database.transaction(async (connection) => {
-        await load(id, conditions, connection);
+        await engine.loadForDelete(connection, 'purchaseOrder', id, () =>
+          load(id, conditions, connection),
+        );
         const impact = await this.deleteImpact(id, options, connection);
         if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
         await connection.query

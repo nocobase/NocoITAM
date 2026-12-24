@@ -16,6 +16,7 @@ import { expect, vi } from 'vitest';
 import { approvalEnginePortToken } from '../../server/providers/itam/approval-engine.js';
 import { createStandaloneServer } from '../../server/standalone.js';
 import type { QualityManifest } from '../../server/test-data/quality/seed.js';
+import { queuedWrites } from '../support/overlapping-writes.js';
 
 // Purchase orders and disposals are decided by the approvals plugin
 // (server/providers/itam/approval-plugin.ts): the real application, its real
@@ -580,3 +581,136 @@ test('brings past approvals into the plugin as they were', async ({
   expect(await engine.adoptExisting()).toMatchObject([{ subjectId }]);
   expect(await f.documentsOf(subjectId)).toHaveLength(before.length + 4);
 }, 60_000);
+
+for (const [table, path, physical] of [
+  ['purchaseOrders', 'purchase-orders', 'purchase_orders'],
+  ['disposals', 'disposals', 'disposals'],
+] as const) {
+  test(`keeps ${table} consistent during concurrent approval and deletion`, async ({
+    testApp,
+  }) => {
+    const f = await fixture(testApp);
+    const postgres = f.connection.dialect === 'postgres';
+    for (const deleteFirst of postgres ? [true, false] : [true]) {
+      const sample = (await f.rows('devices')).find(
+        (r) => r.modelId && r.locationId,
+      )!;
+      let id: string;
+      if (table === 'purchaseOrders') {
+        const order = (await f.rows(table)).find(
+          (r) => r.departmentId && r.vendorId,
+        )!;
+
+        const created = await f.post('support', '/itam/purchase-orders', {
+          reason: 'newHire',
+          vendorId: order.vendorId,
+          departmentId: order.departmentId,
+        });
+        expect(created.status).toBe(201);
+        id = String(created.body.data!.id);
+        expect(
+          (
+            await f.post(
+              'support',
+              '/itam/purchase-orders/' + id + '/lines',
+              {
+                lines: [
+                  {
+                    itemType: 'device',
+                    modelId: sample.modelId,
+                    quantity: 1,
+                    unitPrice: 10,
+                  },
+                ],
+              },
+              'PUT',
+            )
+          ).status,
+        ).toBe(200);
+      } else {
+        const device = await f.post('support', '/itam/devices', {
+          modelId: sample.modelId,
+          locationId: sample.locationId,
+          serialNo: randomUUID(),
+        });
+        expect(device.status).toBe(201);
+        const created = await f.post('support', '/itam/disposals', {
+          method: 'scrap',
+          reason: 'damaged',
+          description: 'Broken',
+          deviceIds: [device.body.data!.id],
+          recipientName: 'Recycler',
+          dataWipe: 'notRequired',
+        });
+        expect(created.status).toBe(201);
+        id = String(created.body.data!.id);
+      }
+      const url = '/itam/' + path + '/' + id;
+      expect(
+        (
+          await f.post('support', url + '/submit', {
+            approverId: f.idOf('manager'),
+          })
+        ).status,
+      ).toBe(200);
+      const number = await f.numberOf(id);
+      const document = (await f.rows('approvalFlowDocuments')).find(
+        (r) => r.refKey === number && r.status === 'running',
+      )!;
+      const run = (await f.rows('approvalFlowRuns')).find(
+        (r) => String(r.documentId) === String(document.id),
+      )!;
+      const remove = () => f.post('administrator', url, {}, 'DELETE');
+      const approve = () =>
+        f.post('manager', url + '/decide', { decision: 'approved' });
+      const db = testApp.application.container.resolve(databaseManagerToken);
+      // SQLite uses one connection, so exercise the serial delete-first case.
+      const [first, second] = postgres
+        ? await queuedWrites(
+            db,
+            { table: physical, id },
+            deleteFirst ? remove : approve,
+            deleteFirst ? approve : remove,
+          )
+        : [await remove(), await approve()];
+      expect(first!.status).toBe(200);
+      if (!deleteFirst) {
+        expect(second).toMatchObject({
+          status: 422,
+          body: { rule: 'CONFLICT' },
+        });
+        expect(await f.statusOf(table, id)).toBe('approved');
+        expect(await f.documentsOf(id)).toEqual(['approved']);
+        expect(
+          (await f.rows('approvals')).filter((r) => r.subjectId === id),
+        ).toMatchObject([{ status: 'approved' }]);
+        continue;
+      }
+
+      expect(second).toMatchObject(
+        postgres
+          ? { status: 422, body: { rule: 'NOT_PENDING' } }
+          : { status: 404 },
+      );
+      expect(await f.statusOf(table, id)).toBeUndefined();
+      expect(
+        (await f.rows('approvals')).filter((r) => r.subjectId === id),
+      ).toHaveLength(0);
+      expect(
+        (await f.rows('approvalFlowDocuments')).filter(
+          (r) => r.refKey === number,
+        ),
+      ).toHaveLength(0);
+      expect(
+        (await f.rows('approvalFlowRuns')).filter(
+          (r) => String(r.documentId) === String(document.id),
+        ),
+      ).toHaveLength(0);
+      expect(
+        (await f.rows('approvalFlowTasks')).filter(
+          (r) => String(r.runId) === String(run.id),
+        ),
+      ).toHaveLength(0);
+    }
+  }, 60_000);
+}

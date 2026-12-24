@@ -27,6 +27,7 @@ import { dateDocument, near } from './approval-dates.js';
 import { approvalServiceToken, type ApprovalSubject } from './approvals.js';
 import { parseDbDateTime } from './dates.js';
 import { disposalServiceToken } from './disposals.js';
+import { lockRows } from './locks.js';
 import { BusinessRuleError } from './errors.js';
 import { procurementServiceToken } from './procurement.js';
 
@@ -279,6 +280,9 @@ export function pluginApprovals(
       {
         ...moveOf(approval, 'submit', applicantId),
         apply: async (transaction) => {
+          await lockRows(transaction, NUMBERED[approval.subjectType].table, [
+            approval.subjectId,
+          ]);
           if (approval.status !== 'pending') return;
           const waiting = await transaction.query
             .selectFrom('approvals')
@@ -478,6 +482,53 @@ export function pluginApprovals(
       }
       return failed;
     },
+    async loadForDelete(connection, subject, id, load) {
+      if (connection.dialect === 'sqlite') return load();
+      // The plugin claims the run revision before act, withdraw, cancel
+      // and terminate invoke the ITAM hook. Never wait for that run while
+      // holding the order or disposal that the hook needs.
+      const [number] = await numbersOf(connection, subject, [id]);
+      if (!number) return load();
+      const versions = () =>
+        connection.query
+          .selectFrom('approvalFlowRuns')
+          .innerJoin(
+            'approvalFlowDocuments',
+            'approvalFlowDocuments.id',
+            'approvalFlowRuns.documentId',
+          )
+          .select([
+            'approvalFlowRuns.id as id',
+            'approvalFlowRuns.revision as revision',
+          ])
+          .where(
+            'approvalFlowDocuments.approvalKey',
+            '=',
+            APPROVAL_KEYS[subject],
+          )
+          .where('approvalFlowDocuments.refKey', '=', number)
+          .orderBy('approvalFlowRuns.id', 'asc')
+          .execute<{ id: string | number; revision: number }>();
+      const before = await versions();
+      await lockRows(
+        connection,
+        'approvalFlowRuns',
+        before.map((row) => String(row.id)),
+      );
+      const record = await load();
+      // A submission can introduce a new run while we wait for the record.
+      // Refuse a stale delete instead of acquiring another lock out of order.
+      const after = await versions();
+      if (
+        before.length !== after.length ||
+        before.some(
+          (row, i) =>
+            row.id !== after[i]?.id || row.revision !== after[i]?.revision,
+        )
+      )
+        throw changedMeanwhile();
+      return record;
+    },
     async forget(connection, subjectIds) {
       if (subjectIds.length === 0) return;
       const idsOf = (rows: readonly { id: string | number }[]) =>
@@ -646,6 +697,8 @@ function asRule(error: unknown, action: ApprovalMove['action']): unknown {
         'The approver is not available; choose someone else',
         'APPROVER_UNAVAILABLE',
       );
+    case 'DOCUMENT_NOT_FOUND':
+    case 'TASK_NOT_FOUND':
     case 'DOCUMENT_CHANGED':
     case 'TASK_NOT_PENDING':
     case 'INVALID_DOCUMENT_STATE':
@@ -767,6 +820,10 @@ export function registerItamApprovalFunctions(
         const subjectId =
           subject && (await idOf(context.transaction, subject, number));
         const running = runningMove.getStore();
+        if (running && !subjectId && subject === running.move.subjectType) {
+          running.refusal = changedMeanwhile();
+          throw running.refusal;
+        }
         if (
           running &&
           subjectId &&
