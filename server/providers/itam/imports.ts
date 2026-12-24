@@ -1,3 +1,4 @@
+import { inventoryTotal, price, lineQuantity } from './inventory-input.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type {
   RecordImportDefinition,
@@ -350,6 +351,24 @@ export const IMPORT_SPECS: Readonly<Record<string, ImportSpec>> = {
   },
 };
 
+// The plugin commits independently of preview, including matched updates.
+function checkNumbers(values: Readonly<Row>) {
+  for (const [field, schema] of Object.entries({
+    purchasePrice: price,
+    unitPrice: price,
+    seatCount: inventoryTotal,
+    totalQuantity: inventoryTotal,
+    minimumQuantity: inventoryTotal,
+    quantity: lineQuantity,
+  })) {
+    const value = values[field];
+    if (value === undefined || value === null) continue;
+    const result = schema.safeParse(value);
+    if (!result.success)
+      throw new ValidationError(result.error.issues[0]!.message, field);
+  }
+}
+
 /** A purchase order line's own fields, which a refusal may name. */
 const LINE_FIELDS: ReadonlySet<string> = new Set(
   Object.values(IMPORT_SPECS.purchaseOrders?.group?.lines ?? {}),
@@ -520,6 +539,7 @@ export function createItamImports(dependencies: {
         ) => {
           if (!lineConditions)
             throw new ValidationError('You cannot import this row');
+          lines.forEach(checkNumbers);
           return procurement.createWithLines(
             { ...header },
             lines as unknown as LineInput[],
@@ -603,10 +623,15 @@ export function createItamImports(dependencies: {
     };
     // Validation and commit are independent requests. Both choose the grant
     // from the server's match, never from a client-supplied row status.
-    const forRow = (access: ItamImportAccess, id?: string) => {
+    const forRow = (
+      access: ItamImportAccess,
+      values: Readonly<Row>,
+      id?: string,
+    ) => {
       const conditions = id ? access.update : access.create;
       if (!conditions || (id && access.updatable && !access.updatable.has(id)))
         throw new ValidationError('You cannot import this row');
+      checkNumbers(values);
       return { ...access, conditions };
     };
     return {
@@ -637,7 +662,7 @@ export function createItamImports(dependencies: {
       },
       check: async (values, access, id) => {
         try {
-          const row = forRow(access, id);
+          const row = forRow(access, values, id);
           if (id) {
             assertInputFields(
               updateValues(values),
@@ -650,9 +675,9 @@ export function createItamImports(dependencies: {
           return issuesOf(error);
         }
       },
-      create: (values, access) => create(values, forRow(access)),
+      create: (values, access) => create(values, forRow(access, values)),
       update: (id, values, access) =>
-        update(id, updateValues(values), forRow(access, id)),
+        update(id, updateValues(values), forRow(access, values, id)),
     };
   };
 }

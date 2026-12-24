@@ -34,7 +34,7 @@ export function useSettingErrors(
         errors[path] = integer('1–999999999');
         break;
       case 'defaultStockMinimum':
-        errors[path] = integer('0–10000');
+        errors[path] = integer('0–1000000');
         break;
       case 'idleSeatRatio':
         errors[path] = t('settings.validation.percent');

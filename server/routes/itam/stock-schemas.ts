@@ -1,3 +1,4 @@
+import { inventoryTotal } from '../../providers/itam/inventory-input.js';
 import { z } from 'zod';
 
 import {
@@ -19,8 +20,8 @@ export const stockSchema = z.object({
   modelId: id,
   manufacturerId: id.nullable().optional(),
   locationId: id,
-  totalQuantity: z.number().int().min(0).max(10000).optional(),
-  minimumQuantity: z.number().int().min(0).max(10000).optional(),
+  totalQuantity: inventoryTotal.optional(),
+  minimumQuantity: inventoryTotal.optional(),
   notes: z.string().max(20000).nullable().optional(),
   // The category's extended fields; their shape is the template's,
   // which the record cannot validate against on its own.

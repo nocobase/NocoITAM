@@ -1,3 +1,4 @@
+import { price, lineQuantity } from '../../providers/itam/inventory-input.js';
 import { receiveSchema, checkReceiptCosts } from './receipt-schema.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
@@ -66,8 +67,8 @@ const lineSchema = z.object({
   itemType: z.enum(LINE_ITEM_TYPES),
   modelId: id.nullable().optional(),
   softwareProductId: id.nullable().optional(),
-  quantity: z.number().int().min(1).max(10000),
-  unitPrice: z.number().min(0).nullable().optional(),
+  quantity: lineQuantity,
+  unitPrice: price.nullable().optional(),
 });
 
 const batchLineSchema = z
@@ -154,7 +155,7 @@ const captureSchema = z
             description: nullableText(500),
             partCode: nullableText(128),
             quantity: z.number().min(0).max(10000).nullable().optional(),
-            unitPrice: z.number().min(0).nullable().optional(),
+            unitPrice: price.nullable().optional(),
             uncertain: z.boolean().nullable().optional(),
             source: nullableText(200),
           })

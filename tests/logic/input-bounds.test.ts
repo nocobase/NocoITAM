@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { beforeEach, afterEach, expect, it } from 'vitest';
+import { runRecordTool } from '../../server/routes/itam/ai-records.js';
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
 import { settingsServiceToken } from '../../server/providers/itam/settings.js';
 import { settingsRoutes } from '../../server/routes/itam/settings.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
@@ -146,7 +148,7 @@ it('bounds prices, stock, seats and receipt serials', async () => {
         modelId: 'm',
         locationId: 'l',
         name: 'Mouse',
-        totalQuantity: 10001,
+        totalQuantity: 1000001,
       },
       'totalQuantity',
     ],
@@ -156,7 +158,7 @@ it('bounds prices, stock, seats and receipt serials', async () => {
         kind: 'subscription',
         name: 'S',
         softwareProductId: 'p',
-        seatCount: 10001,
+        seatCount: 1000001,
       },
       'seatCount',
     ],
@@ -193,4 +195,25 @@ it('blocks price overrides in both receipt paths before writing', async () => {
     expect(response.status).toBe(403);
     expect(await response.text()).toContain('extra.unitPrice');
   }
+});
+
+it('refuses a hidden line price when the assistant executes a receipt', async () => {
+  const decide = async (collection: string, action: string) => ({
+    ...unrestricted(collection, action),
+    fieldAccess: { input: '*' as const, output: ['id', 'quantity'] },
+  });
+  await expect(
+    runRecordTool(
+      app.container,
+      { actorId: 'nia', decide, may: decide },
+      'itam_receive_purchase_line',
+      {
+        title: 'Receive subscription',
+        orderId: 'order',
+        lineId: 'line',
+        quantity: 1,
+        extra: { unitPrice: 9 },
+      },
+    ),
+  ).rejects.toThrow(/extra.unitPrice/);
 });

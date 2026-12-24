@@ -1,3 +1,4 @@
+import { inventoryTotal } from './inventory-input.js';
 import { z } from 'zod';
 
 // Shared with the settings tabs. Each document, including each numbering
@@ -43,7 +44,7 @@ export const settingsSchemas = {
       idleDays: days,
       auditDays: days,
       idleSeatRatio: z.number().min(0).max(1),
-      defaultStockMinimum: z.int().min(0).max(10000),
+      defaultStockMinimum: inventoryTotal,
       onboardingPrepDays: days,
       purchaseLeadDays: days,
     })
