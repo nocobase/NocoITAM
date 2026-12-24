@@ -289,6 +289,7 @@ const systemZhTW: SystemResource = {
   'routeOverlay.keepEditing': '繼續編輯',
   'routeOverlay.discard': '放棄',
   'status.deniedDescription': '你沒有存取 {{label}} 的權限。',
+  'status.deniedPage': '你沒有存取此頁面的權限。',
   'status.routeFailedDescription':
     '無法載入 {{packageName}} 的路由 {{label}}。',
   shell: {

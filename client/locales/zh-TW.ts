@@ -3375,7 +3375,6 @@ const zhTW: AppResource = {
     resetSent: '如果帳戶存在，重設連結已寄出。',
     rememberPassword: '記得密碼？',
     methods: '登入方式',
-    continueWith: '或使用以下方式繼續',
     about: '關於此應用',
     marketingDescription:
       '讓 AI 在靈活的前端框架上建構體驗，由 NocoBase 保障底層資料、權限、工作流程與治理。',

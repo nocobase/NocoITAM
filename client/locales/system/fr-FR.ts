@@ -317,6 +317,7 @@ const systemFrFR: SystemResource = {
   'routeOverlay.discard': 'Abandonner',
   'status.deniedDescription':
     'Vous n’avez pas la permission d’accéder à {{label}}.',
+  'status.deniedPage': 'Vous n’êtes pas autorisé à accéder à cette page.',
   'status.routeFailedDescription':
     'La route {{label}} de {{packageName}} n’a pas pu être chargée.',
   shell: {

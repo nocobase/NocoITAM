@@ -10,6 +10,7 @@ import {
   ApprovalFlowsError,
   defineApprovalFunction,
 } from '@nocobase/app-plugin-approvals/server';
+import type { ApprovalExtensionRegistry } from '@nocobase/app-plugin-approvals/server/spi';
 import { userScopeServiceToken } from '@nocobase/app-plugin-users/server';
 import { databaseManagerToken, type DatabaseConnection } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
@@ -89,6 +90,8 @@ async function idOf(
 
 interface OpenApproval {
   readonly documentId: string;
+  /** Taken back to its applicant and not ended yet: `takeBack` stopped halfway. */
+  readonly returned: boolean;
   readonly taskId: string | undefined;
   readonly revision: number;
 }
@@ -104,11 +107,12 @@ async function openApproval(
   if (!number) return undefined;
   const document = await connection.query
     .selectFrom('approvalFlowDocuments')
-    .select('id')
+    .select(['id', 'status'])
     .where('approvalKey', '=', APPROVAL_KEYS[move.subjectType])
     .where('refKey', '=', number)
-    .where('status', '=', 'running')
-    .executeTakeFirst<{ id: string | number }>();
+    .where('status', 'in', ['running', 'returned'])
+    .orderBy('id', 'desc')
+    .executeTakeFirst<{ id: string | number; status: string }>();
   if (!document) return undefined;
   const run = await connection.query
     .selectFrom('approvalFlowRuns')
@@ -127,6 +131,7 @@ async function openApproval(
     : undefined;
   return {
     documentId: String(document.id),
+    returned: document.status === 'returned',
     taskId: task ? String(task.id) : undefined,
     revision: Number(run?.revision ?? 0),
   };
@@ -204,6 +209,29 @@ export function pluginApprovals(
     } catch (error) {
       throw running.refusal ?? asRule(error);
     }
+  };
+
+  /**
+   * Ends an approval its requester takes back (2026-12-24). Since Approvals
+   * 3.0.0-beta.3 the plugin's withdrawal only returns the document to its
+   * applicant, to change and resubmit; cancelling it is what ends it and runs
+   * the hook the record moves in. ITAM changes the record and asks with a new
+   * document, so it does both. The record moves in the second step alone:
+   * stopped between the two, it still waits and the next withdrawal ends it.
+   */
+  const takeBack = async (
+    move: ApprovalMove,
+    documentId: string,
+    returned: boolean,
+  ): Promise<void> => {
+    const actor = { id: move.actorId };
+    if (!returned)
+      await ask(move, () =>
+        engine().withdraw({ documentId, actor, requestId: randomUUID() }),
+      );
+    await ask(move, () =>
+      engine().cancel({ documentId, actor, requestId: randomUUID() }),
+    );
   };
 
   const start = async (
@@ -346,7 +374,7 @@ export function pluginApprovals(
       if (run.status === 'running') await dated();
       return;
     }
-    if (run.status === 'running') {
+    if (run.status === 'running' || run.status === 'returned') {
       await dated();
       try {
         await settle(approval, documentId, run);
@@ -368,18 +396,16 @@ export function pluginApprovals(
   const settle = async (
     approval: ExistingApproval,
     documentId: string,
-    run: { readonly id: string | number; readonly revision: number },
+    run: {
+      readonly id: string | number;
+      readonly revision: number;
+      readonly status: string;
+    },
   ): Promise<void> => {
     const { status, requestedById } = approval;
     if (status !== 'approved' && status !== 'rejected') {
       const move = moveOf(approval, 'withdrawn', requestedById);
-      return ask(move, () =>
-        engine().withdraw({
-          documentId,
-          actor: { id: requestedById },
-          requestId: randomUUID(),
-        }),
-      );
+      return takeBack(move, documentId, run.status === 'returned');
     }
     const actor = { id: approval.decidedById ?? '' };
     const task = await connection()
@@ -486,15 +512,16 @@ export function pluginApprovals(
       // No approval runs. Taking the request back needs none; a decision the
       // record would still allow does.
       if (!open) return decides ? refuse(direct, move) : direct.run(move);
-      const { documentId, taskId, revision } = open;
+      const { documentId, returned, taskId, revision } = open;
       const actor = { id: move.actorId };
       const requestId = randomUUID();
       switch (move.action) {
         case 'withdrawn':
           try {
-            return await ask(move, () =>
-              engine().withdraw({ documentId, actor, requestId }),
-            );
+            // The record's own rules first: a refusal after the first step
+            // would leave the approval taken back and the record waiting.
+            await allowed(direct, move);
+            return await takeBack(move, documentId, returned);
           } catch (error) {
             // Not the submitter: said in the record's own words.
             if (isNotSubmitter(error)) return refuse(direct, move);
@@ -593,6 +620,7 @@ function inStep(approval: ExistingApproval, run: Run): boolean {
   if (approval.status === 'pending') return true;
   return (
     run.status !== 'running' &&
+    run.status !== 'returned' &&
     (!approval.decidedAt || near(run.endedAt, approval.decidedAt, moment))
   );
 }
@@ -650,6 +678,58 @@ async function refuse(
 }
 
 /**
+ * Whether the record's own rules let the move through: throws their refusal
+ * and otherwise changes nothing.
+ */
+async function allowed(
+  direct: ApprovalEnginePort,
+  move: ApprovalMove,
+): Promise<void> {
+  const undone = new Error('Undone: the move was only tried');
+  try {
+    await direct.run({
+      ...move,
+      apply: async (connection) => {
+        await move.apply(connection);
+        throw undone;
+      },
+    });
+  } catch (error) {
+    if (error !== undone) throw error;
+  }
+}
+
+/**
+ * Keeps a withdrawal on the record's own page (2026-12-24): withdrawn on the
+ * plugin's pages or API, a document only goes back to its applicant, which
+ * runs no hook, so nothing would tell the record and it would wait for ever.
+ */
+const keepWithdrawalOnRecord =
+  (
+    container: ServiceContainer,
+  ): NonNullable<ApprovalExtensionRegistry['requestGate']> =>
+  async (c, next) => {
+    const id =
+      c.req.method === 'POST' &&
+      /\/approvalFlows\/documents\/(\d+)\/withdraw$/u.exec(c.req.path)?.[1];
+    if (id) {
+      const document = await container
+        .resolve(databaseManagerToken)
+        .connection()
+        .query.selectFrom('approvalFlowDocuments')
+        .select('approvalKey')
+        .where('id', '=', id)
+        .executeTakeFirst<{ approvalKey: string }>();
+      if (document && subjectOf(document.approvalKey))
+        throw new ApprovalFlowsError(
+          'WITHDRAW_NOT_ALLOWED',
+          'Withdraw this request on its own page',
+        );
+    }
+    await next();
+  };
+
+/**
  * Registers the function the flows in `approvals/` call. It belongs in a
  * provider's `register()`: since Approvals 3.0.0-beta.2 the build checks the
  * hooks against the functions registered by then, without booting anything
@@ -659,6 +739,10 @@ export function registerItamApprovalFunctions(
   container: ServiceContainer,
 ): void {
   if (!container.has(approvalFunctionsToken)) return;
+  // Read when the plugin's routes are built, so it is set here, not at boot.
+  if (container.has(approvalExtensionsToken))
+    container.resolve(approvalExtensionsToken).requestGate =
+      keepWithdrawalOnRecord(container);
   container.resolve(approvalFunctionsToken).register(
     defineApprovalFunction({
       name: 'itam.settleApproval',

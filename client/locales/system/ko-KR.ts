@@ -306,6 +306,7 @@ const systemKoKR: SystemResource = {
   'routeOverlay.keepEditing': '계속 편집',
   'routeOverlay.discard': '버리기',
   'status.deniedDescription': '{{label}}에 접근할 권한이 없습니다.',
+  'status.deniedPage': '이 페이지에 접근할 권한이 없습니다.',
   'status.routeFailedDescription':
     '{{packageName}}의 라우트 {{label}}을(를) 불러올 수 없습니다.',
   shell: {

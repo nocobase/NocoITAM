@@ -3651,7 +3651,6 @@ const deDE: AppResource = {
       'Wenn das Konto existiert, wurde ein Link zum Zurücksetzen gesendet.',
     rememberPassword: 'Passwort wieder eingefallen?',
     methods: 'Anmeldemethoden',
-    continueWith: 'Oder weiter mit',
     about: 'Über diese Anwendung',
     marketingDescription:
       'Geben Sie der KI ein flexibles Frontend-Framework, um jedes Erlebnis zu gestalten, während NocoBase darunter Daten, Berechtigungen, Workflows und Governance absichert.',

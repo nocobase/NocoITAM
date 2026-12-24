@@ -5,7 +5,6 @@ allowBuilds:
   better-sqlite3: true
   esbuild: true
   oracledb: true
-  tesseract.js: false
 
 # Skips re-auditing lockfile entries against the supply-chain policy on every install.
 # The check costs tens of seconds here and re-verifies versions the lockfile already pins;
@@ -82,10 +81,6 @@ overrides:
   # Match Agents 2.0.0-beta.0 and ai 7.0.128; Ollama otherwise resolves a newer incompatible SDK.
   ollama-ai-provider-v2>@ai-sdk/provider-utils: 5.0.54
   # These consumers still request releases outside the patched ranges.
-  officeparser>pdfjs-dist: 6.2.108
-  # Left out: the Agents plugin reads slides with officeparser and its text recognition off, and the
-  # library adds 17 MB to the deployment archive (see .agents/rules/build-and-deploy.md).
-  officeparser>tesseract.js: '-'
   exceljs>unzipper: 0.12.5
   # The deployment build installs independently of the workspace lockfile.
   '@modelcontextprotocol/sdk@1': 1.32.0

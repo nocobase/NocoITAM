@@ -3649,7 +3649,6 @@ const frFR: AppResource = {
     resetSent: 'Si le compte existe, un lien de réinitialisation a été envoyé.',
     rememberPassword: 'Vous vous souvenez de votre mot de passe ?',
     methods: 'Méthodes d’authentification',
-    continueWith: 'Ou continuer avec',
     about: 'À propos de cette application',
     marketingDescription:
       'Donnez à l’IA un framework frontend flexible pour façonner chaque expérience, pendant que NocoBase sécurise en dessous les données, les permissions, les workflows et la gouvernance.',

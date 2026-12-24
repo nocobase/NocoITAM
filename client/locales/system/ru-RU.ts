@@ -343,6 +343,7 @@ const systemRuRU: SystemResource = {
   'routeOverlay.keepEditing': 'Продолжить редактирование',
   'routeOverlay.discard': 'Отменить изменения',
   'status.deniedDescription': 'У вас нет разрешения на доступ к {{label}}.',
+  'status.deniedPage': 'У вас нет разрешения на доступ к этой странице.',
   'status.routeFailedDescription':
     'Не удалось загрузить маршрут {{label}} из {{packageName}}.',
   shell: {

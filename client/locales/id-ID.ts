@@ -3616,7 +3616,6 @@ const idID: AppResource = {
     resetSent: 'Jika akunnya ada, tautan atur ulang telah dikirim.',
     rememberPassword: 'Ingat kata sandi Anda?',
     methods: 'Metode autentikasi',
-    continueWith: 'Atau lanjutkan dengan',
     about: 'Tentang aplikasi ini',
     marketingDescription:
       'Berikan AI kerangka frontend yang fleksibel untuk membentuk setiap pengalaman, sementara NocoBase mengamankan data, izin, alur kerja, dan tata kelola di bawahnya.',

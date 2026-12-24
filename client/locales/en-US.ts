@@ -3650,7 +3650,6 @@ const messages = {
     resetSent: 'If the account exists, a reset link has been sent.',
     rememberPassword: 'Remember your password?',
     methods: 'Authentication methods',
-    continueWith: 'Or continue with',
     about: 'About this application',
     marketingDescription:
       'Give AI a flexible frontend framework to shape each experience, while NocoBase secures the data, permissions, workflows and governance underneath.',
