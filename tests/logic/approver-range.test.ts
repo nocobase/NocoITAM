@@ -119,10 +119,16 @@ describe('approver range', () => {
     } as never);
     container.instance(userAdministrationServiceToken, {
       get: async (id: string) => USERS.find((user) => user.id === id),
-      list: async (input: { userIds?: readonly string[] }) => {
-        const items = USERS.filter(
-          (user) => !input.userIds || input.userIds.includes(user.id),
-        );
+      list: async (input: {
+        userIds?: readonly string[];
+        status?: 'enabled' | 'disabled';
+      }) => {
+        const items = USERS.filter((user) => {
+          if (input.userIds && !input.userIds.includes(user.id)) return false;
+          if (input.status === 'enabled') return !user.disabledAt;
+          if (input.status === 'disabled') return Boolean(user.disabledAt);
+          return true;
+        });
         return { items, total: items.length, page: 1, pageSize: 100 };
       },
     } as never);
