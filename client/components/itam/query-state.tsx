@@ -7,10 +7,6 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { ListFeedback, ListFeedbackActions } from '#components/list-feedback';
 
-import { isDemoReadOnlyError } from '@/lib/itam/demo-errors';
-import { apiErrorBody } from '@/lib/itam/api';
-import { errorMessage } from '@/lib/itam/format';
-
 /** What a view reads: the parts of a query its failure is told from. */
 export interface ReadableQuery {
   readonly data?: unknown;
@@ -79,10 +75,4 @@ export function QueryState({
       />
     </>
   );
-}
-
-/** Why an action failed, in the server's words; none for a demo refusal, which Demo Mode says itself. */
-export function failureText(error: unknown): string | undefined {
-  if (!error || isDemoReadOnlyError(error)) return undefined;
-  return apiErrorBody(error)?.message ?? errorMessage(error);
 }

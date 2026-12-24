@@ -63,9 +63,25 @@ function: Device synchronization
     "expected": "The review shows the unmatched platform record and suggests a model."
   },
   {
+    "key": "mdm.reviewActionsByRole",
+    "title": "MDM review offers only what each role may do",
+    "expected": "The IT Asset Manager and IT support see the actions their roles allow. A person who may only read devices sees the lists without any action. A Member-only person is told they have no access, with no buttons and no repeated failed requests.",
+    "permission": true
+  },
+  {
+    "key": "mdm.reviewLoadFailure",
+    "title": "An operator opens MDM review while its lists cannot be loaded",
+    "expected": "The page says the list could not be loaded and offers a retry instead of showing an empty list. The retry shows the records once they load."
+  },
+  {
     "key": "mdm.register",
     "title": "An operator registers an unmatched managed device",
     "expected": "The new device is linked to the platform record with the same serial number."
+  },
+  {
+    "key": "mdm.registerLinkRetry",
+    "title": "An operator registers a managed device whose link then fails",
+    "expected": "The page says the device was created but not linked, gives the reason, and offers to link it again. Linking again completes the same device, and Register is not offered for that record meanwhile."
   },
   {
     "key": "mdm.link",
@@ -113,6 +129,11 @@ function: Device synchronization
     "title": "An operator requests an MDM follow-up",
     "expected": "The resulting proposal covers the reader's own outstanding items.",
     "permission": true
+  },
+  {
+    "key": "mdm.followCloseOnce",
+    "title": "An operator settles the last item of an MDM follow-up that cannot close",
+    "expected": "The follow-up tries to close once by itself, shows why it could not, and tries again only when the operator chooses Retry."
   },
   {
     "key": "mdm.supervise",

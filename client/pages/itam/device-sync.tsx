@@ -40,11 +40,8 @@ import { ConfirmDialog } from '@/components/itam/confirm-dialog';
 import { HolderLink } from '@/components/itam/holder-link';
 import { OpenFullPageButton } from '@/components/itam/open-full-page';
 import { Page, PageHeader } from '@/components/itam/page-header';
-import {
-  failureText,
-  ListFailure,
-  QueryState,
-} from '@/components/itam/query-state';
+import { ListFailure, QueryState } from '@/components/itam/query-state';
+import { failureText } from '@/lib/itam/failure-text';
 import { PendingButton } from '#components/pending-button';
 import { RecordLink } from '@/components/itam/record-link';
 import { useOpenRecord } from '@/lib/itam/record-drawer';

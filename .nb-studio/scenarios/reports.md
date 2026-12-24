@@ -28,6 +28,11 @@ function: Reports
     "permission": true
   },
   {
+    "key": "reports.loadFailure",
+    "title": "An analyst opens or exports a report that cannot be produced",
+    "expected": "The page says the report could not be loaded and offers a retry. A failed CSV export says why and leaves the report on screen."
+  },
+  {
     "key": "reports.distribution",
     "title": "An analyst reviews asset distribution",
     "expected": "The report groups registered assets by their assigned dimensions."

@@ -45,7 +45,7 @@ import { PLANS_PATH, type Plan } from '@/lib/itam/plans';
 
 import { AiShortcut } from './ai-shortcut.js';
 import { PlanCard, PlanDecision } from './plan-card.js';
-import { failureText } from '@/components/itam/query-state';
+import { failureText } from '@/lib/itam/failure-text';
 import { TEXT_BUTTON } from '@/lib/itam/text-button';
 
 /**

@@ -412,6 +412,16 @@ own), `onClearFilters` and `onRetry` (`domain-list.tsx`,
 `devices-list.tsx`); an embedded list passes neither and shows its empty
 hint and the failure line.
 
+A view drawn from a query of its own — a card, a board's column, a tree, a
+report — wraps itself in `QueryState` (`client/components/itam/query-state.tsx`,
+2026-12-24), which says the same: `query.data ?? []` alone draws a failed read
+as nothing here. An embedded list pages with `useServerPage(of)`
+(`client/lib/itam/paging.ts`), `of` naming the record, view and filters it
+lists, so another of them starts on page 1. An action's failure is said beside
+the action with `failureText` (`client/lib/itam/failure-text.ts`).
+`tests/components/failed-reads.test.tsx` holds every such view to it: add a new
+one there.
+
 ## Table settings on the main lists
 
 Each person arranges a main list for themselves (2026-12-21): columns, order,

@@ -224,6 +224,13 @@ product or in release notes, until it is listed here.
   An action that opens a device — 查看, or one of its dialogs (`?do=`:
   调拨, 标记丢失, …) — opens it in the record drawer (2026-10-22), the
   dialog over it there, so the list stays behind.
+  Each button shows under the grant its request is answered by (2026-12-24):
+  关联, 取消关联, 忽略 and 恢复 of a difference, 不需要纳管 and its 恢复 take
+  devices `update`; 忽略 and 恢复 of a platform record take `create`; 补登记
+  takes both. Without devices `read` the page says so and asks for no list.
+  Why one failed is said on its row. A 补登记 whose link failed says the
+  device exists and offers the link again (`linkRegistered`); the record does
+  not offer 补登记 a second time.
   A 信息不一致 row's button settles it through the device page's own dialog,
   opened by `?do=` (`markLost`, `transfer`, `assign`, `restore`) and
   `&to=` the platform's person, which the device page reads once and drops;

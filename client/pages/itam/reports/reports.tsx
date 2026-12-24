@@ -5,7 +5,8 @@ import { useSearchParams } from 'react-router';
 
 import { ReportInsight } from '@/components/itam/ai/report-insight';
 import { Page, PageHeader } from '@/components/itam/page-header';
-import { failureText, QueryState } from '@/components/itam/query-state';
+import { QueryState } from '@/components/itam/query-state';
+import { failureText } from '@/lib/itam/failure-text';
 import { ReportFilterBar } from '@/components/itam/report-filters';
 import { ReportSectionCard } from '@/components/itam/report-section';
 import { StatCards } from '@/components/itam/stat-cards';

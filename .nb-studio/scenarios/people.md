@@ -33,6 +33,12 @@ function: Employee onboarding and offboarding
     "expected": "The earliest joiner gets first consideration for available equipment, incoming purchases and returns."
   },
   {
+    "key": "people.allocationByRole",
+    "title": "The onboarding card offers only the operations a role allows",
+    "expected": "A person who may view a joiner but not hand over equipment sees the plan without Reserve, Assign, Issue, seat or bulk actions. IT support sees them and can carry them out.",
+    "permission": true
+  },
+  {
     "key": "people.waive",
     "title": "An operator waives a kit item",
     "expected": "The waived quantity is deducted from the joiner's outstanding requirements."

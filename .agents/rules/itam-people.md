@@ -182,7 +182,10 @@ waive`, people `update`, `people.onboardingWaived`, migration
   `since` condition), not every person they ever entered. Each proposed
   device on the 入职配备 card has 更换: a picker of devices of that model
   (or category) in stock and held for nobody, and the chosen one is what
-  预留, 分配 and 全部执行 act on. What the register notes of a
+  预留, 分配 and 全部执行 act on. Each button shows under its own
+  operation's grant (2026-12-24: devices `reserve` / `assign`, stock `issue`,
+  entitlements `assignSeat`, people `update` for 不需要), and 全部执行 counts
+  only those: whoever may read the person sees the card. What the register notes of a
   proposed device shows under it (2026-12-22): with one candidate nothing asks
   Asset Steward, and a monitor with a dead pixel was proposed without a word.
   The card reads the notes from the device list, under the reader's own grant. The seeds write a kit per department (the ones the AI business
