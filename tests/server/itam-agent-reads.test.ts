@@ -39,6 +39,8 @@ const test = createAppTest({
   config: {
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: 'test-auth-secret-at-least-32-characters' },
+    // Off by default for people outside a run, whose command list is read below.
+    agents: { cli: { enabled: true } },
   },
 });
 
@@ -464,8 +466,19 @@ test('assistant commands keep a team member’s API key within its read scope', 
 
 test('the record reads are offered to whoever may read their Collection', async ({
   testApp,
+  app,
 }) => {
   const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  // Using the command line is a grant of its own, held by no role.
+  await app.container.resolve(authorizationToken).permissionSets.create({
+    key: 'cli-user',
+    grants: [
+      {
+        resource: { type: 'resource', id: 'agents.cli' },
+        actions: [{ action: 'use' }],
+      },
+    ],
+  });
   const create = async (name: string, roles: string[]) => {
     const response = await write(admin, '/users', {
       name,
@@ -488,10 +501,14 @@ test('the record reads are offered to whoever may read their Collection', async 
   // IT Support reads devices under a grant with field sets — a conditional
   // decision, which `can()` would have called a refusal.
   expect(
-    await offered(await create('itsupport', ['member', 'itam-it-support'])),
+    await offered(
+      await create('itsupport', ['member', 'cli-user', 'itam-it-support']),
+    ),
   ).toEqual(expect.arrayContaining(['devices:list', 'stock:list']));
   // A member reads no ITAM Collection, and is offered none of their reads.
-  const member = await offered(await create('plainmember', ['member']));
+  const member = await offered(
+    await create('plainmember', ['member', 'cli-user']),
+  );
   expect(member).not.toContain('devices:list');
   expect(member).not.toContain('stock:list');
 });

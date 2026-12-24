@@ -528,7 +528,7 @@ describe('route sidebar', () => {
     expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
   });
 
-  it('returns to the page the viewer left, across settings, without looping', async () => {
+  it('returns one sidebar area at a time across settings without looping', async () => {
     await renderShell('/orders?tab=open');
     await go('/demo/a');
     await go('/demo/b');
@@ -540,13 +540,31 @@ describe('route sidebar', () => {
     expect(
       await screen.findByRole('navigation', { name: 'Settings navigation' }),
     ).toBeVisible();
+    // Leaving system settings returns to the workspace page left behind, not straight past it.
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      '/demo/b',
+    );
+    // Returning to the workspace area truncates the stack so Back still leads to the app page without looping.
+    await go('/demo/a');
+    expect(await workspaceNav()).toBeVisible();
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute(
       'href',
       '/orders?tab=open',
     );
+  });
+
+  it('strips the personal settings overlay param without altering unrelated query parameters', async () => {
+    await renderShell('/orders?q=hello%20world&flag');
     await go('/demo/a');
-    expect(await workspaceNav()).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      '/orders?q=hello%20world&flag',
+    );
+    await go('/orders?tab=open');
+    await go('/orders?tab=open&personalSettings=profile');
+    await go('/demo/a');
+    expect(await screen.findByRole('link', { name: 'Back' })).toHaveAttribute(
       'href',
       '/orders?tab=open',
     );
@@ -597,23 +615,30 @@ describe('route sidebar', () => {
     ).not.toBeNull();
   });
 
+  /** Application change (ITAM): a phone's header has the brand too, which jsdom, without styles, shows beside it. */
+  const inSidebar = (name: string) =>
+    within(screen.getByRole('complementary', { name: 'Demo' })).getByRole(
+      'link',
+      { name },
+    );
+
   /** The row the expanded sidebar gives the primary action, when it shows one. */
   const topRow = () =>
     document.querySelector<HTMLElement>('[data-slot="route-sidebar-top"]');
 
-  it('places Back with the workspace title alone in the header, giving the primary action full width', async () => {
+  it('places Back with the workspace title and compact brand mark in the header, giving the primary action full width', async () => {
     const user = userEvent.setup();
     await renderShell('/demo/a');
     await screen.findByRole('link', { name: 'New demo' });
     const back = screen.getByRole('link', { name: 'Back' });
     expect(back).toHaveAttribute('data-slot', 'sidebar-back-header');
     expect(back).toHaveTextContent('Demo');
-    // Application change (ITAM): the template has a small brand mark beside it.
-    expect(
-      within(back.parentElement!)
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('data-slot')),
-    ).toEqual(['sidebar-back-header']);
+    const compactBrand = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-header-brand-mark"]',
+    );
+    expect(compactBrand).not.toBeNull();
+    expect(compactBrand).toHaveAttribute('href', '/');
+    expect(back.parentElement).toContainElement(compactBrand);
     expect(
       within(topRow()!)
         .getAllByRole('link')
@@ -623,6 +648,9 @@ describe('route sidebar', () => {
       screen.getByRole('button', { name: 'Collapse navigation' }),
     );
     expect(topRow()).toBeNull();
+    expect(
+      document.querySelector('[data-slot="sidebar-header-brand-mark"]'),
+    ).toBeNull();
     expect(screen.getByRole('link', { name: 'Back' })).toHaveTextContent('');
     expect(screen.getByRole('link', { name: 'New demo' })).toHaveAttribute(
       'data-sidebar',
@@ -637,12 +665,15 @@ describe('route sidebar', () => {
     });
     const back = () =>
       screen.getByRole('link', { name: 'Return to workspace' });
-    await user.hover(back());
-    act(() => back().focus());
-    // Long enough for a tooltip without delay to open.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    await user.unhover(back());
+    const home = inSidebar('NocoITAM home');
+    for (const link of [back(), home]) {
+      await user.hover(link);
+      act(() => link.focus());
+      // Long enough for a tooltip without delay to open.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      await user.unhover(link);
+    }
 
     await user.click(
       screen.getByRole('button', { name: 'Collapse navigation' }),
@@ -662,14 +693,17 @@ describe('route sidebar', () => {
     );
   });
 
-  it.each([['Back', '/orders']])(
+  it.each([
+    ['Back', '/orders'],
+    ['NocoITAM home', '/'],
+  ])(
     'asks before %s in the sidebar header leaves a page with unsaved changes',
     async (name, destination) => {
       const user = userEvent.setup();
       await renderShell('/orders');
       await go('/demo/draft');
       await screen.findByRole('heading', { name: 'Unsaved draft' });
-      const link = screen.getByRole('link', { name });
+      const link = inSidebar(name);
       expect(link).toHaveAttribute('href', destination);
 
       await user.click(link);
@@ -682,7 +716,7 @@ describe('route sidebar', () => {
         screen.getByRole('heading', { name: 'Unsaved draft' }),
       ).toBeVisible();
 
-      await user.click(screen.getByRole('link', { name }));
+      await user.click(inSidebar(name));
       question = await screen.findByRole('alertdialog');
       await user.click(
         within(question).getByRole('button', { name: 'Confirm' }),
@@ -827,7 +861,11 @@ describe('route sidebar', () => {
       await screen.findByRole('heading', { name: 'Profile page' }),
     ).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Demo' })).toBeNull();
-    // Personal settings keep the business page the viewer left before the route sidebar.
+    // Personal settings step back to the workspace left behind, which in turn steps back to the business page.
+    const personalBack = screen.getByRole('link', { name: 'Back' });
+    expect(personalBack).toHaveAttribute('href', '/demo/a');
+    fireEvent.click(personalBack);
+    expect(await workspaceNav()).toBeVisible();
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute(
       'href',
       '/orders',
