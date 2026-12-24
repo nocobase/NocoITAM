@@ -196,6 +196,14 @@ describe('the import-export routes', () => {
   });
 
   it('validates the input', async () => {
+    for (const step of ['preview', 'validate', 'commit']) {
+      const oversized = await call('imports/products/' + step, {
+        user: 'ann',
+        body: { csv: 'code,name\n' + 'A,Pen\n'.repeat(5001) },
+      });
+      expect(oversized.status).toBe(400);
+    }
+    expect(written.created).toEqual([]);
     const empty = await call('imports/products/validate', {
       user: 'ann',
       body: { csv: '' },

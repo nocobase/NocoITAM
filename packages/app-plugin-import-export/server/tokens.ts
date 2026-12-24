@@ -20,10 +20,10 @@ export interface RecordLookupEntry {
 /**
  * A rule of the application's that a row breaks: its English message, which
  * the application's client words (the row's problem is `rejected`), and the
- * field it concerns. An error a write hook throws is reported the same way,
- * from its `message` and a string `field` property.
+ * field it concerns. Thrown write errors are private.
  */
 export interface RecordImportIssue {
+  readonly writeFailed?: boolean;
   readonly message: string;
   readonly field?: string;
 }
@@ -36,17 +36,18 @@ export interface RecordImportGroupIssue extends RecordImportIssue {
 /**
  * The import of one collection. The plugin reads and checks the file; the
  * application writes each record through its own services, so its rules
- * and history apply. A hook that refuses a row throws, and the row is
- * reported with the error's message.
+ * and history apply. Only explicitly classified write errors are public.
  */
 export interface RecordImportDefinition<Access> {
+  /** Return a public business refusal for a known write error. Other errors stay private. */
+  writeIssue?(error: unknown): RecordImportIssue | undefined;
   readonly fields: readonly RecordImportField[];
   /**
    * Fields whose value must be unique in the file; an existing record with
    * the same value is updated rather than created.
    */
   readonly match?: readonly string[];
-  /** Values every imported record starts from. */
+  /** Initial values for newly created records only. */
   readonly defaults?: Readonly<Record<string, unknown>>;
   /** Set when one record is built from several rows; such an import only creates. */
   readonly group?: RecordImportGroup;
@@ -105,6 +106,7 @@ export interface RecordImportDefinition<Access> {
 /** The rows an export writes, each cell already as people read it. */
 export interface RecordExportTable {
   readonly columns: readonly string[];
+  readonly truncated?: boolean;
   readonly rows: readonly Readonly<Record<string, unknown>>[];
 }
 

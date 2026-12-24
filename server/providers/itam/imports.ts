@@ -11,7 +11,13 @@ import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import type { DeviceService, OperationContext } from './devices.js';
 import { asText, type Row } from './collection-query.js';
 import { findItamCollection } from './collections.js';
-import { ValidationError } from './errors.js';
+import {
+  ValidationError,
+  BusinessRuleError,
+  DuplicateValueError,
+  UnauthorizedFieldsError,
+  RecordNotFoundError,
+} from './errors.js';
 import type { EntitlementService } from './entitlements.js';
 import type { MasterDataService } from './master-data.js';
 import type { LineInput, ProcurementService } from './procurement.js';
@@ -93,6 +99,7 @@ export const IMPORT_SPECS: Readonly<Record<string, ImportSpec>> = {
       text('name', true),
       {
         key: 'types',
+        required: true,
         type: 'list',
         options: [
           'equipment',
@@ -394,16 +401,27 @@ export function createItamImports(dependencies: {
   });
 
   /** A refusal, as the plugin reports it: the service's message and field. */
-  const issuesOf = (error: unknown): RecordImportIssue[] => {
-    if (!(error instanceof Error)) throw error;
+  const writeIssue = (error: unknown): RecordImportIssue | undefined => {
+    if (!(
+      error instanceof ValidationError ||
+      error instanceof BusinessRuleError ||
+      error instanceof DuplicateValueError ||
+      error instanceof UnauthorizedFieldsError ||
+      error instanceof RecordNotFoundError
+    ))
+      return undefined;
     const field = (error as { field?: unknown }).field;
-    return [
-      {
-        message: error.message,
-        ...(typeof field === 'string' ? { field } : {}),
-      },
-    ];
+    return {
+      message: error.message,
+      ...(typeof field === 'string' ? { field } : {}),
+    };
   };
+  const issuesOf = (error: unknown): RecordImportIssue[] => [
+    writeIssue(error) ?? {
+      writeFailed: true,
+      message: 'Could not save this row.',
+    },
+  ];
 
   /**
    * Writes a new row in a transaction that is then rolled back: the
@@ -566,7 +584,7 @@ export function createItamImports(dependencies: {
       );
     const { match } = spec;
     const hooks = writer(collection);
-    if (spec.group) return { ...spec, lookup, ...hooks };
+    if (spec.group) return { ...spec, lookup, writeIssue, ...hooks };
     const { check, create, update } = hooks;
     if (!match?.length || !check || !create || !update)
       throw new Error('Incomplete row import definition');
@@ -594,6 +612,7 @@ export function createItamImports(dependencies: {
     return {
       ...spec,
       lookup,
+      writeIssue,
       existing: async (_, access) => {
         const rows = await matchRows<Row>(
           database,

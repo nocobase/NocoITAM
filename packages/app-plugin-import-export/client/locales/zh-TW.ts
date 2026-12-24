@@ -1,6 +1,8 @@
 import type { ImportExportResource } from './en-US.js';
 
 const zhTW: ImportExportResource = {
+  truncated: '僅匯出了前 5,000 筆記錄。',
+  rowLimit: '每個檔案最多匯入 5,000 列資料，請分割後重試。',
   export: '匯出 CSV',
   exportVisible_one: '目前欄位（{{count}} 欄）',
   exportVisible_other: '目前欄位（{{count}} 欄）',
@@ -41,6 +43,8 @@ const zhTW: ImportExportResource = {
   close: '關閉',
   cancel: '取消',
   problems: {
+    conflict: '不同識別碼符合不同記錄。',
+    writeFailed: '資料庫無法儲存此列，請檢查資料後重試。',
     required: '{{field}}為必填',
     notANumber: '{{field}}：「{{value}}」不是數字',
     notADate: '{{field}}：「{{value}}」不是日期（YYYY-MM-DD）',

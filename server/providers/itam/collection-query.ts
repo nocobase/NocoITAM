@@ -414,16 +414,15 @@ export async function listCollection(
     );
   };
   for (const { id, desc } of sorts) sortBy(id, desc);
-  if (sorts.length === 0) {
-    // With no unmasked columns, keep a fixed page order independent of input.
-    sortBy('id', false);
-  } else {
+  if (sorts.length > 0) {
     // Rows tied on the sort key (repairs sent the same day) keep a stable,
     // newest-first order instead of insertion order; ties on a referenced
     // name fall back to the record's own.
     const tie = byReference ? 'name' : 'createdAt';
     if (queryable.includes(tie)) sortBy(tie, sorts[0].desc);
   }
+  // The unique key stabilizes offset pagination even with masked timestamps.
+  sortBy('id', false);
   const rows = await listQuery
     .limit(pageSize)
     .offset((page - 1) * pageSize)

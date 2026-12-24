@@ -1,6 +1,8 @@
 import type { ImportExportResource } from './en-US.js';
 
 const ruRU: ImportExportResource = {
+  truncated: 'Экспортированы только первые 5 000 записей.',
+  rowLimit: 'В файле может быть до 5 000 строк данных. Разделите файл.',
   export: 'Экспорт CSV',
   exportVisible_one: 'Видимые столбцы ({{count}})',
   exportVisible_few: 'Видимые столбцы ({{count}})',
@@ -53,6 +55,9 @@ const ruRU: ImportExportResource = {
   close: 'Закрыть',
   cancel: 'Отмена',
   problems: {
+    conflict: 'Идентификаторы относятся к разным записям.',
+    writeFailed:
+      'Не удалось сохранить строку в базе данных. Проверьте значения.',
     required: '{{field}}: обязательное поле',
     notANumber: '{{field}}: «{{value}}» — не число',
     notADate: '{{field}}: «{{value}}» — не дата (YYYY-MM-DD)',

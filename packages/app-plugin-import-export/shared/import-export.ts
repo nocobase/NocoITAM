@@ -65,6 +65,8 @@ export type RecordImportProblemCode =
   | 'differs'
   | 'groupFailed'
   | 'exists'
+  | 'conflict'
+  | 'writeFailed'
   | 'cannotCreate'
   | 'rejected';
 
@@ -122,5 +124,6 @@ export interface RecordImportReport {
 export interface RecordExportData {
   readonly fileName: string;
   readonly columns: readonly string[];
+  readonly truncated?: boolean;
   readonly rows: readonly Readonly<Record<string, unknown>>[];
 }

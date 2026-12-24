@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { parseCsv, toCsv } from '../../server/csv.js';
 
 describe('CSV', () => {
+  it('recognizes a quoted field after whitespace without shifting later columns', () => {
+    expect(
+      parseCsv('id,name,qty\r\nA, "b, c",9\r\nB,\t"one\ntwo",3').rows,
+    ).toEqual([
+      { id: 'A', name: 'b, c', qty: '9' },
+      { id: 'B', name: 'one\ntwo', qty: '3' },
+    ]);
+  });
   it('reads quoted fields, doubled quotes, embedded newlines, CRLF and a BOM', () => {
     const table = parseCsv(
       '\uFEFFName,Notes\r\n"Acme, Inc.","said ""hi""\ntwice"\r\nBeta,\r\n\r\n',
@@ -70,4 +78,23 @@ describe('CSV', () => {
       '\uFEFFa,b,c,d\n1,true,"{""x"":1}",\n',
     );
   });
+});
+
+it('keeps inch marks and the rows after them', () => {
+  expect(parseCsv('name,qty\r\nMonitor 27" IPS,2\r\nPen,1').rows).toEqual([
+    { name: 'Monitor 27" IPS', qty: '2' },
+    { name: 'Pen', qty: '1' },
+  ]);
+});
+it('escapes and restores formulas after spaces', () => {
+  for (const name of [' =1', '\u00a0+1', "'  -2"]) {
+    const csv = toCsv(['name'], [{ name }]);
+    expect(csv).toContain("\n'" + name);
+    expect(parseCsv(csv).rows).toEqual([{ name }]);
+  }
+});
+it('counts data records rather than physical lines', () => {
+  const csv = 'name\n' + '"a\nb"\n\n'.repeat(5000);
+  expect(parseCsv(csv).rows).toHaveLength(5000);
+  expect(() => parseCsv(csv + 'extra')).toThrow(/5,000/);
 });

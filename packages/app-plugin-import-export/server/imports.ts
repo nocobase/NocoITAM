@@ -31,23 +31,25 @@ const asText = (value: unknown): string | undefined => {
   return undefined;
 };
 
-/** A refusal of the application's: a hook's issue or a thrown error. */
+/** Only explicit application issues may supply public text. */
 const rejected = (issue: {
+  readonly writeFailed?: boolean;
   readonly message: string;
   readonly field?: unknown;
-}): RecordImportProblem => ({
-  code: 'rejected',
-  ...(typeof issue.field === 'string' ? { field: issue.field } : {}),
-  message: issue.message,
-});
+}): RecordImportProblem =>
+  issue.writeFailed
+    ? writeFailed()
+    : {
+        code: 'rejected',
+        ...(typeof issue.field === 'string' ? { field: issue.field } : {}),
+        message: issue.message,
+      };
 
-const rejectedBy = (error: unknown): RecordImportProblem =>
-  error instanceof Error
-    ? rejected({
-        message: error.message,
-        field: (error as { field?: unknown }).field,
-      })
-    : rejected({ message: String(error) });
+const writeFailed = (): RecordImportProblem => ({
+  code: 'writeFailed',
+  message:
+    'The database could not save this row. Check the values and try again.',
+});
 
 const problem = (
   code: RecordImportProblem['code'],
@@ -489,7 +491,8 @@ async function analyse<Access>(
         for (const key of match) {
           const value = asText(row[key]);
           const id = asText(row.id);
-          if (value && id) existing.set(`${key}:${normalise(value)}`, id);
+          const normalized = value && normalise(value);
+          if (normalized && id) existing.set(`${key}:${normalized}`, id);
         }
     }
     return existing;
@@ -509,7 +512,8 @@ async function analyse<Access>(
     for (const field of fields) {
       const column = mapping[field.key];
       // parseCsv already trims ordinary cells. Keep restored leading tabs and line breaks.
-      const cell = column ? (raw[column] ?? '') : '';
+      const cell =
+        column && Object.hasOwn(raw, column) ? (raw[column] ?? '') : '';
       if (!cell) {
         if (
           field.required &&
@@ -532,12 +536,14 @@ async function analyse<Access>(
     const problems: RecordImportProblem[] = [];
     const explicit = readValues(raw, problems);
     stated.set(line, explicit);
-    const values: Record<string, unknown> = { ...defaults, ...explicit };
+
     let existingId: string | undefined;
     for (const key of match ?? []) {
-      const value = asText(values[key]);
+      const value = asText(explicit[key]);
       if (!value) continue;
-      const token = `${key}:${normalise(value)}`;
+      const normalized = normalise(value);
+      if (!normalized) continue;
+      const token = `${key}:${normalized}`;
       const duplicateLine = seen.get(token);
       if (duplicateLine)
         problems.push(
@@ -549,8 +555,14 @@ async function analyse<Access>(
           ),
         );
       seen.set(token, line);
-      existingId ??= existing.get(token);
+      const found = existing.get(token);
+      if (found && existingId && found !== existingId)
+        problems.push(
+          problem('conflict', 'The identifiers match different records.', key),
+        );
+      existingId ??= found;
     }
+    const values = existingId ? explicit : { ...defaults, ...explicit };
     // What the collection cannot do is known before anything is written.
     if (existingId && !definition.update)
       problems.push(problem('exists', 'This record already exists'));
@@ -667,6 +679,10 @@ export async function commitImport<Access>(
   access: Access,
   labels?: RecordImportLabels,
 ): Promise<RecordImportReport> {
+  const writeProblem = (error: unknown) => {
+    const issue = definition.writeIssue?.(error);
+    return issue ? rejected(issue) : writeFailed();
+  };
   // The application's rules are checked by the writes themselves here.
   const { rows, groups } = await analyse(
     definition,
@@ -694,7 +710,7 @@ export async function commitImport<Access>(
         );
         outcome = { status: 'created', id: String(created.id) };
       } catch (error) {
-        outcome = { status: 'error', problems: [rejectedBy(error)] };
+        outcome = { status: 'error', problems: [writeProblem(error)] };
       }
       for (const line of entry.linesOf) {
         const row = done.get(line);
@@ -721,7 +737,7 @@ export async function commitImport<Access>(
         done.push({ ...row, status: 'created', id: String(created.id) });
       }
     } catch (error) {
-      done.push({ ...row, status: 'error', problems: [rejectedBy(error)] });
+      done.push({ ...row, status: 'error', problems: [writeProblem(error)] });
     }
   }
   return summarise(done);

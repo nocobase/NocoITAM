@@ -1,6 +1,9 @@
 import type { ImportExportResource } from './en-US.js';
 
 const esES: ImportExportResource = {
+  truncated: 'Solo se exportaron los primeros 5000 registros.',
+  rowLimit:
+    'El máximo es de 5000 filas de datos por archivo. Divida el archivo.',
   export: 'Exportar CSV',
   exportVisible_one: 'Columna visible ({{count}})',
   exportVisible_other: 'Columnas visibles ({{count}})',
@@ -42,6 +45,9 @@ const esES: ImportExportResource = {
   close: 'Cerrar',
   cancel: 'Cancelar',
   problems: {
+    conflict: 'Los identificadores corresponden a registros distintos.',
+    writeFailed:
+      'La base de datos no pudo guardar esta fila. Revise los valores.',
     required: '{{field}} es obligatorio',
     notANumber: '{{field}}: «{{value}}» no es un número',
     notADate: '{{field}}: «{{value}}» no es una fecha (YYYY-MM-DD)',

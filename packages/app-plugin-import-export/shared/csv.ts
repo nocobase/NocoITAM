@@ -9,7 +9,7 @@ export interface CsvTable {
 
 // Escape one more apostrophe even when the source already has one or more.
 // Reading removes exactly one, before matching records or parsing numbers.
-const spreadsheetPrefix = /^'*[=+@\t\r\n-]/;
+const spreadsheetPrefix = /^'*\s*[=+@\t\r\n-]/;
 
 function readCsvCell(text: string): string {
   return text.startsWith("'") && spreadsheetPrefix.test(text)
@@ -17,12 +17,28 @@ function readCsvCell(text: string): string {
     : text.trim();
 }
 
-export function parseCsv(text: string): CsvTable {
+export const MAX_CSV_ROWS = 5000;
+export class CsvLimitError extends Error {
+  constructor() {
+    super('A CSV file can contain up to 5,000 data rows.');
+  }
+}
+
+function recordsOf(text: string): string[][] {
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const records: string[][] = [];
   let record: string[] = [];
+  function finish() {
+    if (record.length > 1 || (record[0] ?? '').trim()) {
+      if (records.length > MAX_CSV_ROWS) throw new CsvLimitError();
+      records.push(record);
+    }
+    record = [];
+  }
   let field = '';
   let quoted = false;
+  // A quote can open a field after padding, but never after an inch mark.
+  let atFieldStart = true;
   for (let index = 0; index < source.length; index += 1) {
     const char = source[index];
     if (quoted) {
@@ -34,25 +50,44 @@ export function parseCsv(text: string): CsvTable {
       } else field += char;
       continue;
     }
-    if (char === '"') quoted = true;
-    else if (char === ',') {
+    if (char === '"' && atFieldStart) {
+      field = '';
+      quoted = true;
+      atFieldStart = false;
+    } else if (char === ',') {
       record.push(field);
       field = '';
+      atFieldStart = true;
     } else if (char === '\n' || char === '\r') {
       if (char === '\r' && source[index + 1] === '\n') index += 1;
       record.push(field);
-      records.push(record);
-      record = [];
+      finish();
       field = '';
-    } else field += char;
+      atFieldStart = true;
+    } else {
+      if (atFieldStart && char.trim()) atFieldStart = false;
+      field += char;
+    }
   }
   if (field.length > 0 || record.length > 0) {
     record.push(field);
-    records.push(record);
+    finish();
   }
-  const [header, ...body] = records.filter(
-    (row) => row.length > 1 || (row[0] ?? '').trim() !== '',
-  );
+  return records;
+}
+
+export function withinRowLimit(text: string): boolean {
+  try {
+    recordsOf(text);
+    return true;
+  } catch (error) {
+    if (error instanceof CsvLimitError) return false;
+    throw error;
+  }
+}
+
+export function parseCsv(text: string): CsvTable {
+  const [header, ...body] = recordsOf(text);
   const columns = (header ?? []).map(readCsvCell);
   return {
     columns,

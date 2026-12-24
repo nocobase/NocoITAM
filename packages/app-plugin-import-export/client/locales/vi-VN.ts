@@ -1,6 +1,8 @@
 import type { ImportExportResource } from './en-US.js';
 
 const viVN: ImportExportResource = {
+  truncated: 'Chỉ xuất 5.000 bản ghi đầu tiên.',
+  rowLimit: 'Mỗi tệp có tối đa 5.000 dòng dữ liệu. Hãy chia nhỏ tệp.',
   export: 'Xuất CSV',
   exportVisible_one: 'Các cột đang hiển thị ({{count}})',
   exportVisible_other: 'Các cột đang hiển thị ({{count}})',
@@ -41,6 +43,9 @@ const viVN: ImportExportResource = {
   close: 'Đóng',
   cancel: 'Hủy',
   problems: {
+    conflict: 'Các mã định danh khớp với các bản ghi khác nhau.',
+    writeFailed:
+      'Cơ sở dữ liệu không thể lưu dòng này. Hãy kiểm tra các giá trị.',
     required: '{{field}} là bắt buộc',
     notANumber: '{{field}}: "{{value}}" không phải là số',
     notADate: '{{field}}: "{{value}}" không phải là ngày (YYYY-MM-DD)',

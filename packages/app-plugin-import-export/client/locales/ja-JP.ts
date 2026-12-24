@@ -1,6 +1,8 @@
 import type { ImportExportResource } from './en-US.js';
 
 const jaJP: ImportExportResource = {
+  truncated: '先頭の5,000件のみをエクスポートしました。',
+  rowLimit: '1ファイルにつきデータは5,000行までです。分割してください。',
   export: 'CSV をエクスポート',
   exportVisible_one: '表示中の列（{{count}} 列）',
   exportVisible_other: '表示中の列（{{count}} 列）',
@@ -43,6 +45,8 @@ const jaJP: ImportExportResource = {
   close: '閉じる',
   cancel: 'キャンセル',
   problems: {
+    conflict: '識別子が異なるレコードに一致しています。',
+    writeFailed: 'データベースにこの行を保存できません。値を確認してください。',
     required: '{{field}}は必須です',
     notANumber: '{{field}}：「{{value}}」は数値ではありません',
     notADate: '{{field}}：「{{value}}」は日付ではありません（YYYY-MM-DD）',

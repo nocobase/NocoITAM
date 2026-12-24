@@ -202,6 +202,7 @@ export const importExportRoutes: AppApiRouteContribution<AppPluginApplication> =
             columns: table.columns,
             // Only the columns the collection allowed: a row the
             // application read may hold more than the caller may see.
+            ...(table.truncated ? { truncated: true } : {}),
             rows: table.rows.map((row) =>
               Object.fromEntries(
                 table.columns.map((column) => [column, row[column] ?? null]),

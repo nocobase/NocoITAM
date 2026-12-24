@@ -1,6 +1,9 @@
 import type { ImportExportResource } from './en-US.js';
 
 const idID: ImportExportResource = {
+  truncated: 'Hanya 5.000 rekaman pertama yang diekspor.',
+  rowLimit:
+    'Maksimal 5.000 baris data per berkas. Pisahkan berkas dan coba lagi.',
   export: 'Ekspor CSV',
   exportVisible_one: 'Kolom yang tampil ({{count}})',
   exportVisible_other: 'Kolom yang tampil ({{count}})',
@@ -43,6 +46,8 @@ const idID: ImportExportResource = {
   close: 'Tutup',
   cancel: 'Batal',
   problems: {
+    conflict: 'Pengenal cocok dengan rekaman yang berbeda.',
+    writeFailed: 'Basis data gagal menyimpan baris ini. Periksa nilainya.',
     required: '{{field}} wajib diisi',
     notANumber: '{{field}}: "{{value}}" bukan angka',
     notADate: '{{field}}: "{{value}}" bukan tanggal (YYYY-MM-DD)',

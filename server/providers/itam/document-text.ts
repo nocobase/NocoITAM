@@ -1,3 +1,4 @@
+import { Worker } from 'node:worker_threads';
 import type { DatabaseManager } from '@nocobase/db';
 import {
   createServiceToken,
@@ -84,60 +85,36 @@ export function createDocumentReader(deps: {
   };
 }
 
-/** The text of a spreadsheet, a Word document or a PDF. */
-async function loadText(ext: string, bytes: Uint8Array): Promise<string> {
-  if (ext === 'docx') {
-    const mammoth = await import('mammoth');
-    const { value } = await mammoth.extractRawText({
-      buffer: Buffer.from(bytes),
-    });
-    return value;
-  }
-  if (ext === 'pdf') {
-    const { extractText, getDocumentProxy } = await import('unpdf');
-    const pdf = await getDocumentProxy(new Uint8Array(bytes));
-    const { text } = await extractText(pdf, { mergePages: false });
-    return text
-      .map((page, index) => `--- page ${String(index + 1)} ---\n${page}`)
-      .join('\n\n');
-  }
-  // A spreadsheet: each sheet under its name, each row its cells by tabs, so
-  // "Sheet1 row 4" in the reading names a row a person can find.
-  const { default: ExcelJS } = await import('exceljs');
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer);
-  const sheets: string[] = [];
-  workbook.eachSheet((sheet) => {
-    const rows: string[] = [`--- ${sheet.name} ---`];
-    sheet.eachRow({ includeEmpty: false }, (row, number) => {
-      const cells = (row.values as unknown[])
-        .slice(1)
-        .map((cell) => cellText(cell));
-      if (cells.some(Boolean))
-        rows.push(`row ${String(number)}\t${cells.join('\t')}`);
-    });
-    sheets.push(rows.join('\n'));
+// Terminate synchronous parser work too. A timer racing a promise on the
+// server thread cannot interrupt a decoder busy processing a document.
+export async function loadText(
+  ext: string,
+  bytes: Uint8Array,
+): Promise<string> {
+  const entry = new URL(
+    import.meta.url.endsWith('.ts')
+      ? './document-worker.ts'
+      : './document-worker.js',
+    import.meta.url,
+  );
+  const worker = new Worker(entry, {
+    workerData: { ext, bytes, limit: MAX_DOCUMENT_TEXT },
+    resourceLimits: { maxOldGenerationSizeMb: 256 },
   });
-  return sheets.join('\n\n');
-}
-
-function cellText(cell: unknown): string {
-  if (cell === null || cell === undefined) return '';
-  if (cell instanceof Date) return cell.toISOString().slice(0, 10);
-  if (typeof cell === 'object') {
-    const value = cell as {
-      text?: unknown;
-      result?: unknown;
-      richText?: { text: string }[];
-    };
-    if (value.richText) return value.richText.map((run) => run.text).join('');
-    if (value.result !== undefined) return cellText(value.result);
-    if (typeof value.text === 'string') return value.text;
-    return '';
+  try {
+    return await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('Document parsing timed out')),
+        10000,
+      );
+      worker.once('exit', () => {
+        clearTimeout(timer);
+        reject(new Error('Document reader stopped'));
+      });
+      worker.once('error', reject);
+      worker.once('message', resolve);
+    });
+  } finally {
+    await worker.terminate();
   }
-  return typeof cell === 'string' ||
-    typeof cell === 'number' ||
-    typeof cell === 'boolean'
-    ? String(cell).replace(/[\t\n]+/g, ' ')
-    : '';
 }

@@ -53,6 +53,7 @@ import {
   DATA_WIPE_OPTIONS,
   WIPE_METHODS,
 } from '../../server/providers/itam/disposals.js';
+import { listCollection } from '../../server/providers/itam/collection-query.js';
 import { findItamCollection } from '../../server/providers/itam/collections.js';
 
 // Full-story imports exercise the real services and exceed the default 30-second budget.
@@ -135,6 +136,145 @@ describe('CSV import / export and demo data', () => {
 
   afterEach(async () => {
     await app.destroy();
+  });
+
+  it('exports past page one and stabilizes ties with hidden timestamps', async () => {
+    const database = app.db.database;
+    const now = '2026-01-01 00:00:00';
+    for (let start = 0; start < 5001; start += 100) {
+      const records = Array.from(
+        { length: Math.min(100, 5001 - start) },
+        (_, i) => {
+          const id = String(5001 - start - i).padStart(5, '0');
+          return {
+            id,
+            name: 'Batch' + id,
+            website: 'same',
+            createdAt: now,
+            updatedAt: now,
+          };
+        },
+      );
+      await database
+        .query()
+        .insertInto('manufacturers')
+        .values(records)
+        .execute();
+    }
+    const filtered = await data<{ rows: unknown[] }>(
+      await get('exports/manufacturers?q=Batch00'),
+    );
+    expect(filtered.rows).toHaveLength(999);
+    const capped = await data<{ rows: unknown[]; truncated: boolean }>(
+      await get('exports/manufacturers'),
+    );
+    expect(capped.truncated).toBe(true);
+    expect(capped.rows).toHaveLength(5000);
+    const definition = findItamCollection('manufacturers');
+    if (!definition) throw new Error('Missing collection');
+    const ids = [];
+    for (const page of [1, 2, 3]) {
+      const result = await listCollection(
+        database,
+        definition,
+        { page, pageSize: 3, sort: 'website', filter: { website: 'same' } },
+        {
+          type: 'database',
+          collection: 'manufacturers',
+          action: 'read',
+          scope: true,
+          fields: [],
+          fieldAccess: { input: '*', output: ['id', 'website'] },
+        },
+      );
+      ids.push(...result.data.map((row) => row.id));
+    }
+    expect(ids).toEqual(
+      Array.from({ length: 9 }, (_, i) => String(i + 1).padStart(5, '0')),
+    );
+  });
+
+  it('exports past 200 purchase orders in the line layout', async () => {
+    const now = '2026-01-01 00:00:00';
+    const orders = Array.from({ length: 201 }, (_, i) => ({
+      id: 'order-' + i,
+      orderNo: 'PO-' + i,
+      reason: 'newHire',
+      ownerId: 'mia',
+      status: 'draft',
+      createdAt: now,
+      updatedAt: now,
+    }));
+    for (let offset = 0; offset < orders.length; offset += 50)
+      await app.db.database
+        .query()
+        .insertInto('purchaseOrders')
+        .values(orders.slice(offset, offset + 50))
+        .execute();
+    const table = await data<{ rows: unknown[] }>(
+      await get('exports/purchaseOrders?layout=lines'),
+    );
+    expect(table.rows).toHaveLength(201);
+  });
+
+  it('keeps existing tree sort and category options when only the required fields are imported', async () => {
+    for (const [collection, csv] of [
+      ['locations', 'name,type\nSample Room,room'],
+      ['departments', 'name\nSample Department'],
+      ['categories', 'name,appliesTo\nSample Category,device'],
+    ] as const) {
+      const commit = async () =>
+        data<Report>(await post('imports/' + collection + '/commit', { csv }));
+      const created = await commit();
+      expect(created.creates).toBe(1);
+      const id = created.rows[0]!.id!;
+      const values =
+        collection === 'categories'
+          ? { sort: 70, requiresSerial: true, assignableToPerson: false }
+          : { sort: 70 };
+      const db = app.db.database.query();
+      await db
+        .updateTable(collection)
+        .set(values)
+        .where('id', '=', id)
+        .execute();
+      expect((await commit()).rows[0]?.status).toBe('updated');
+      const row = await db
+        .selectFrom(collection)
+        .selectAll()
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow<Record<string, unknown>>();
+      expect(row.sort).toBe(70);
+      if (collection === 'categories') {
+        expect(Boolean(row.requiresSerial)).toBe(true);
+        expect(Boolean(row.assignableToPerson)).toBe(false);
+      }
+    }
+  });
+
+  it('reports the parent rule when committing a location update', async () => {
+    const commit = async (csv: string) =>
+      data<Report>(await post('imports/locations/commit', { csv }));
+    expect((await commit('name,type\nNorth,room')).creates).toBe(1);
+    const report = await commit('name,type,parent\nNorth,room,North');
+    expect(report.rows[0]?.problems).toEqual([
+      {
+        code: 'rejected',
+        field: 'parentId',
+        message: 'A record cannot be its own parent',
+      },
+    ]);
+  });
+
+  it('requires vendor types at validation and before writing', async () => {
+    for (const step of ['validate', 'commit']) {
+      const report = await data<Report>(
+        await post('imports/vendors/' + step, { csv: 'name\nExample' }),
+      );
+      expect(report.rows[0]?.problems).toContainEqual(
+        expect.objectContaining({ code: 'required', field: 'types' }),
+      );
+    }
   });
 
   it('takes its lists off the import-export plugin when it stops', async () => {
@@ -246,6 +386,20 @@ describe('CSV import / export and demo data', () => {
     });
     expect((await step('models', 'commit', models)).status).toBe(200);
     await step('locations', 'commit', 'name,type\nHQ,company\n');
+
+    const leased =
+      'Serial,Model,Location,ownership\nSN-L,MacBook Pro 14,HQ,leased';
+    for (const phase of ['validate', 'commit']) {
+      const report = await data<Report>(await step('devices', phase, leased));
+      expect(report.rows[0]?.problems).toEqual([
+        {
+          code: 'rejected',
+          field: 'lenderVendorId',
+          message:
+            'Leased and borrowed devices need a lender and a return date',
+        },
+      ]);
+    }
 
     const devicesCsv = [
       'Device No,Serial,Model,Location,Purchase Date,Price',
@@ -566,6 +720,7 @@ describe('CSV import / export and demo data', () => {
       'error',
       'created',
     ]);
+    expect(partial.rows[1]?.problems).toEqual(checked.rows[1]?.problems);
     const after = await data<{ id: string; orderNo: string }[]>(
       await get('purchase-orders?sort=createdAt&order=asc'),
     );
