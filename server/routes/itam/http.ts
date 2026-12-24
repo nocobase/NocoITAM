@@ -1,3 +1,7 @@
+import {
+  pagination,
+  checkListBounds,
+} from '../../providers/itam/list-limits.js';
 import { outputFields } from '../../providers/itam/authz-filter.js';
 import {
   authenticationToken,
@@ -219,20 +223,24 @@ export function parseListOptions(
     const field = match[1];
     const existing = filter[field];
     if (existing === undefined) filter[field] = value;
-    else
-      filter[field] = Array.isArray(existing)
-        ? [...existing, value]
-        : [existing, value];
+    else if (Array.isArray(existing)) existing.push(value);
+    else filter[field] = [existing, value];
   }
-  const ids = params.get('ids');
+  const ids = params
+    .getAll('ids')
+    .flatMap((item) => item.split(','))
+    .filter(Boolean);
+  checkListBounds(ids, filter);
   return {
-    page: numberParam(params.get('page')),
-    pageSize: numberParam(params.get('pageSize')),
+    ...pagination(
+      numberParam(params.get('page')),
+      numberParam(params.get('pageSize')),
+    ),
     sort: params.get('sort') ?? undefined,
     order: params.get('order') === 'desc' ? 'desc' : 'asc',
     q: params.get('q') ?? undefined,
     filter,
-    ids: ids ? ids.split(',').filter(Boolean) : undefined,
+    ids: ids.length ? ids : undefined,
     ...(collection ? tableQuery(collection, params) : {}),
   };
 }
@@ -254,15 +262,16 @@ function tableQuery(
 }
 
 function jsonFilter(value: string | null): Record<string, string | string[]> {
-  if (!value) return {};
+  const filter: Record<string, string | string[]> = Object.create(null);
+  if (!value) return filter;
   let parsed: unknown;
   try {
     parsed = JSON.parse(value);
   } catch {
-    return {};
+    return filter;
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-  const filter: Record<string, string | string[]> = {};
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+    return filter;
   for (const [field, item] of Object.entries(parsed)) {
     if (Array.isArray(item)) filter[field] = item.map(String);
     else if (item !== null && typeof item !== 'object')
@@ -273,8 +282,7 @@ function jsonFilter(value: string | null): Record<string, string | string[]> {
 
 function numberParam(value: string | null): number | undefined {
   if (value === null) return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
+  return Number(value);
 }
 
 export async function readJsonObject(
@@ -282,7 +290,7 @@ export async function readJsonObject(
 ): Promise<Record<string, unknown>> {
   const body: unknown = await context.req.json().catch(() => undefined);
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw new ValidationError('Request body must be a JSON object');
+    throw new ValidationError('Request body must be a JSON object', 'body');
   }
   return body as Record<string, unknown>;
 }

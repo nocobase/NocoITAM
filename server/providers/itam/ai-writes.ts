@@ -196,6 +196,8 @@ export const AI_WRITE_SCHEMAS = {
     quantity: z
       .number()
       .int()
+      .min(-10000)
+      .max(10000)
       .refine((value) => value !== 0, 'Change the seat count by at least one'),
     notes: z.string().trim().max(2000).optional(),
   }),

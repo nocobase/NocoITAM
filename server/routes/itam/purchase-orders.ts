@@ -1,3 +1,4 @@
+import { receiveSchema, checkReceiptCosts } from './receipt-schema.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { Application } from '@nocobase/app-server/application';
 import {
@@ -68,19 +69,6 @@ const lineSchema = z.object({
   quantity: z.number().int().min(1).max(10000),
   unitPrice: z.number().min(0).nullable().optional(),
 });
-
-const receiveSchema = z
-  .object({
-    lineId: id,
-    quantity: z.number().int().min(1).max(10000),
-    notes: z.string().max(2000).nullable().optional(),
-    serialNos: z.array(z.string().max(128)).optional(),
-    locationId: id.optional(),
-    stockItemId: id.nullable().optional(),
-    entitlementId: id.nullable().optional(),
-    extra: z.record(z.string(), z.unknown()).optional(),
-  })
-  .strict();
 
 const batchLineSchema = z
   .object({
@@ -440,7 +428,7 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
           }),
           async (context) => {
             try {
-              const body = linesInput.parse(await context.req.json());
+              const body = linesInput.parse(await readJsonObject(context));
               const conditions = await decide(context, 'update');
               // Lines are a collection of their own: what the caller may read
               // there decides what they may state here (a role without cost
@@ -602,13 +590,19 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
             operationId: 'receivePurchaseOrderLine',
             body: receiveSchema,
           },
-          (context, orderId, body, conditions) =>
-            procurement.receive(
+          async (context, orderId, body, conditions) => {
+            const input = receiveSchema.parse(body);
+            await checkReceiptCosts(
+              () => decideCollection(context, 'purchaseOrderLines', 'read'),
+              [input],
+            );
+            return procurement.receive(
               orderId,
-              receiveSchema.parse(body),
+              input,
               operationContext(context),
               conditions,
-            ),
+            );
+          },
         );
         // The batch receiving form: several lines in one transaction, filled
         // by hand or prepared from a delivery document (`runId`).
@@ -620,13 +614,19 @@ export const purchaseOrderRoutes: AppApiRouteContribution<Application> =
             operationId: 'receivePurchaseOrderLines',
             body: receiveBatchInput,
           },
-          (context, orderId, body, conditions) =>
-            procurement.receiveBatch(
+          async (context, orderId, body, conditions) => {
+            const input = receiveBatchInput.parse(body);
+            await checkReceiptCosts(
+              () => decideCollection(context, 'purchaseOrderLines', 'read'),
+              input.receipts,
+            );
+            return procurement.receiveBatch(
               orderId,
-              receiveBatchInput.parse(body),
+              input,
               operationContext(context),
               conditions,
-            ),
+            );
+          },
         );
         // What the batch form would run into as it stands — over-receipt,
         // a serial twice or already on the books, a missing required

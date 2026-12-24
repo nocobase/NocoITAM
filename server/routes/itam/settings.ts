@@ -201,7 +201,7 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
           const value = await readJsonObject(context);
           const saved = await settings.set(
             key as ItamSettingsKey,
-            value as never,
+            value,
             principalId(context),
           );
           // New thresholds show on the workbench at once: 需要关注 is

@@ -1,4 +1,8 @@
 import {
+  pagination,
+  checkListBounds,
+} from '../../providers/itam/list-limits.js';
+import {
   authenticationToken,
   userAdministrationServiceToken,
 } from '@nocobase/app-plugin-authentication';
@@ -8,10 +12,15 @@ import {
   defineApiRoutes,
   type AppApiRouteContribution,
 } from '@nocobase/app-server/router';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 
 import type { ApprovalSubject } from '../../providers/itam/approvals.js';
-import { itamApi, principalId, type ItamContext } from './http.js';
+import {
+  errorResponse,
+  itamApi,
+  principalId,
+  type ItamContext,
+} from './http.js';
 import {
   approverDirectoryToken,
   type ApproverCandidate,
@@ -64,15 +73,30 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
 
     /**
      * Whom a name lookup asks for: `ids`, comma-separated or repeated, at
-     * most a hundred. Empty when the request is for candidates instead.
+     * most ten thousand. Empty when the request is for candidates instead.
      */
-    const requestedIds = (url: URL) =>
-      url.searchParams
+    const pickerQuery = (context: Context, url: URL, paged = false) => {
+      const ids = url.searchParams
         .getAll('ids')
         .flatMap((value) => value.split(','))
         .map((value) => value.trim())
-        .filter(Boolean)
-        .slice(0, 100);
+        .filter(Boolean);
+      try {
+        checkListBounds(ids);
+        return {
+          ids,
+          ...pagination(
+            Number(paged ? (url.searchParams.get('page') ?? 1) : 1),
+            Number(
+              paged ? (url.searchParams.get('pageSize') ?? 20) : ids.length,
+            ),
+            100,
+          ),
+        };
+      } catch (error) {
+        return errorResponse(context as unknown as ItamContext, error);
+      }
+    };
 
     /**
      * The users these ids name, whoever they are: a record that already
@@ -82,7 +106,7 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
      */
     const usersByIds = async (
       ids: readonly string[],
-      options: { q?: string; pageSize?: number } = {},
+      options: { q?: string; pageSize?: number; page?: number } = {},
     ) => {
       const pageSize = options.pageSize ?? ids.length;
       if (!app.container.has(userAdministrationServiceToken))
@@ -92,7 +116,7 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
           userIds: ids,
           ...(options.q ? { search: options.q } : {}),
           pageSize,
-          page: 1,
+          page: options.page ?? 1,
         }),
         rolesOf(),
       ]);
@@ -143,6 +167,11 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
             schema: { type: 'boolean' },
           },
           {
+            name: 'page',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1 },
+          },
+          {
             name: 'pageSize',
             in: 'query',
             schema: { type: 'integer', minimum: 1, maximum: 100 },
@@ -152,18 +181,18 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
       }),
       async (context) => {
         const url = new URL(context.req.url);
-        const ids = requestedIds(url);
+        const query = pickerQuery(context, url, true);
+        if (query instanceof Response) return query;
+        const { ids, page: pageNumber, pageSize } = query;
         const q = url.searchParams.get('q') ?? undefined;
-        const pageSize = Math.min(
-          Number(url.searchParams.get('pageSize') ?? 20) || 20,
-          100,
-        );
         if (ids.length > 0)
-          return context.json(await usersByIds(ids, { q, pageSize }));
+          return context.json(
+            await usersByIds(ids, { q, pageSize, page: pageNumber }),
+          );
         if (!app.container.has(userAdministrationServiceToken))
           return context.json({ data: [], total: 0, page: 1, pageSize: 0 });
         const users = app.container.resolve(userAdministrationServiceToken);
-        const empty = { data: [], total: 0, page: 1, pageSize };
+        const empty = { data: [], total: 0, page: pageNumber, pageSize };
         const roles = await directory.rolesOf(
           url.searchParams.get('filter[purchaseOwner]') === 'true',
         );
@@ -172,22 +201,21 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
         if (candidates.length === 0) return context.json(empty);
         const page = await users.list({
           userIds: candidates,
+          status: 'enabled',
           ...(q ? { search: q } : {}),
           pageSize,
-          page: 1,
+          page: pageNumber,
         });
-        const data = page.items
-          .filter((user) => !user.disabledAt)
-          .map((user) => ({
-            id: user.id,
-            name: user.name,
-            username: user.username ?? null,
-            disabled: false,
-            roles: roles.get(user.id) ?? [],
-          }));
+        const data = page.items.map((user) => ({
+          id: user.id,
+          name: user.name,
+          username: user.username ?? null,
+          disabled: false,
+          roles: roles.get(user.id) ?? [],
+        }));
         return context.json({
           data,
-          total: page.total - (page.items.length - data.length),
+          total: page.total,
           page: page.page,
           pageSize: page.pageSize,
         });
@@ -239,7 +267,9 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
         // the approver a request already names reads back, the reader
         // included, whether or not they are still in the range, and with or
         // without `filter[subject]` — the reference lookup sends ids alone.
-        const ids = requestedIds(url);
+        const query = pickerQuery(context, url);
+        if (query instanceof Response) return query;
+        const { ids } = query;
         if (ids.length > 0) return context.json(await usersByIds(ids));
         const subject = url.searchParams.get('filter[subject]') ?? '';
         if (!APPROVAL_SUBJECTS.has(subject)) return context.json(listed([]));
@@ -289,7 +319,9 @@ export const userDirectoryRoutes: AppApiRouteContribution<Application> =
         // list: the owner a repair already holds must read back even when
         // they are not a candidate now — `root` belongs to no permission set
         // of this application's, and a set may be changed after the fact.
-        const ids = requestedIds(url);
+        const query = pickerQuery(context, url);
+        if (query instanceof Response) return query;
+        const { ids } = query;
         if (ids.length > 0) return context.json(await usersByIds(ids));
         return context.json(
           listed(

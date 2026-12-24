@@ -1,3 +1,4 @@
+import { receiveSchema, checkReceiptCosts } from './receipt-schema.js';
 import { databaseManagerToken } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import { z } from 'zod';
@@ -261,7 +262,7 @@ export const AI_RECORD_SCHEMAS = {
   itam_stock_in: z.object({
     title,
     stockItemId: id,
-    quantity: z.number().int().min(1),
+    quantity: z.number().int().min(1).max(10000),
     notes: z.string().max(2000).optional(),
   }),
   itam_issue_stock: z.object({
@@ -269,7 +270,7 @@ export const AI_RECORD_SCHEMAS = {
     stockItemId: id,
     holderType: z.enum(HOLDER_TYPES),
     holderId: id,
-    quantity: z.number().int().min(1),
+    quantity: z.number().int().min(1).max(10000),
     notes: z.string().max(2000).optional(),
   }),
   itam_take_back_stock: z.object({
@@ -277,21 +278,10 @@ export const AI_RECORD_SCHEMAS = {
     stockItemId: id,
     holderType: z.enum(HOLDER_TYPES),
     holderId: id,
-    quantity: z.number().int().min(1),
+    quantity: z.number().int().min(1).max(10000),
     notes: z.string().max(2000).optional(),
   }),
-  itam_receive_purchase_line: z.object({
-    title,
-    orderId: id,
-    lineId: id,
-    quantity: z.number().int().min(1).max(10000),
-    serialNos: z.array(z.string().max(128)).optional(),
-    locationId: id.optional(),
-    stockItemId: id.nullable().optional(),
-    entitlementId: id.nullable().optional(),
-    notes: z.string().max(2000).nullable().optional(),
-    extra: z.record(z.string(), z.unknown()).optional(),
-  }),
+  itam_receive_purchase_line: receiveSchema.extend({ title, orderId: id }),
 } as const;
 
 export type AiRecordTool = keyof typeof AI_RECORD_SCHEMAS;
@@ -469,6 +459,10 @@ async function executeRecordTool(
         } = args as z.infer<
           (typeof AI_RECORD_SCHEMAS)['itam_receive_purchase_line']
         >;
+        await checkReceiptCosts(
+          () => scope.decide('purchaseOrderLines', 'read'),
+          [receive],
+        );
         const row = await container
           .resolve(procurementServiceToken)
           .receive(

@@ -1,3 +1,5 @@
+import { settingsSchemas } from './settings-schema.js';
+import type { z } from 'zod';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
   createServiceToken,
@@ -149,7 +151,7 @@ export interface SettingsService {
   ): Promise<ItamSettings[K]>;
   set<K extends ItamSettingsKey>(
     key: K,
-    value: ItamSettings[K],
+    value: unknown,
     actorId?: string,
   ): Promise<ItamSettings[K]>;
   /**
@@ -172,24 +174,44 @@ export const settingsServiceToken: ServiceToken<SettingsService> =
 export function createSettingsService(
   database: DatabaseManager,
 ): SettingsService {
-  const parse = (value: unknown): unknown =>
-    typeof value === 'string' ? JSON.parse(value) : value;
+  const parse = (value: unknown): unknown => {
+    if (typeof value !== 'string') return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  };
+
+  // Old rows predate validation. Keep every valid sibling, including within
+  // each numbering rule. Reading never changes a row or a sequence.
+  function overlay(base: object, value: unknown, schema: z.ZodObject): object {
+    if (!value || typeof value !== 'object') return base;
+    const result: Record<string, unknown> = { ...base };
+    for (const [key, fallback] of Object.entries(base)) {
+      if (!Object.hasOwn(value, key)) continue;
+      const item = (value as Record<string, unknown>)[key];
+      if (schema === settingsSchemas.numbering) {
+        result[key] = overlay(
+          fallback,
+          item,
+          settingsSchemas.numbering.shape.device.unwrap(),
+        );
+      } else {
+        const field = schema.shape[key]?.safeParse(item);
+        if (field?.success && field.data !== undefined)
+          result[key] = field.data;
+      }
+    }
+    return result;
+  }
 
   const merge = <K extends ItamSettingsKey>(
     key: K,
     stored: unknown,
-  ): ItamSettings[K] => {
-    const defaults = DEFAULT_ITAM_SETTINGS[key];
-    if (!stored || typeof stored !== 'object') return defaults;
-    // A numbering kind added after the rules were saved (repairs) keeps its
-    // default instead of vanishing behind the stored map.
-    if (key === 'numbering')
-      return {
-        ...defaults,
-        ...(stored as ItamSettings['numbering']),
-      };
-    return { ...defaults, ...stored };
-  };
+    base = DEFAULT_ITAM_SETTINGS[key],
+  ): ItamSettings[K] =>
+    overlay(base, stored, settingsSchemas[key]) as ItamSettings[K];
 
   const listeners = new Set<
     <K extends ItamSettingsKey>(key: K, value: ItamSettings[K]) => void
@@ -221,14 +243,15 @@ export function createSettingsService(
       return merge(key, row ? parse(row.value) : undefined);
     },
     async set(key, value, actorId) {
-      const next = merge(key, value);
+      const patch = settingsSchemas[key].parse(value);
       const now = new Date();
       const existing = await database
         .query()
         .selectFrom('itamSettings')
-        .select('key')
+        .select(['key', 'value'])
         .where('key', '=', key)
         .executeTakeFirst();
+      const next = merge(key, patch, merge(key, parse(existing?.value)));
       if (existing) {
         await database
           .query()

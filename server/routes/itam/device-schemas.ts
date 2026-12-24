@@ -13,7 +13,7 @@ const optionalDate = z
   .regex(/^\d{4}-\d{2}-\d{2}$/)
   .nullable()
   .optional();
-const optionalNumber = z.number().nullable().optional();
+const optionalNumber = z.number().min(0).nullable().optional();
 const id = z.string().min(1).max(64);
 
 export const deviceSchema = z.object({

@@ -25,7 +25,7 @@ export const entitlementSchema = z.object({
   manufacturerId: id.nullable().optional(),
   name: z.string().trim().min(1).max(255),
   licensingModel: z.enum(LICENSING_MODELS).nullable().optional(),
-  seatCount: z.number().int().min(0).nullable().optional(),
+  seatCount: z.number().int().min(0).max(10000).nullable().optional(),
   productKey: z.string().max(4000).nullable().optional(),
   startDate: date.nullable().optional(),
   expiryDate: date.nullable().optional(),
@@ -44,7 +44,10 @@ export const entitlementSchema = z.object({
 });
 
 export const adjustInput = z
-  .object({ quantity: z.number().int(), notes: optionalText })
+  .object({
+    quantity: z.number().int().min(-10000).max(10000),
+    notes: optionalText,
+  })
   .strict();
 export const assignInput = z
   .object({
