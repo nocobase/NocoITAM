@@ -205,6 +205,31 @@ describe('master data routes', () => {
     expect(product.website).toBe('https://editor.example:8443');
   });
 
+  it.each([
+    ['http://license_server:8080', 'http://license_server:8080'],
+    ['http://intranet', 'http://intranet'],
+    ['intranet', 'https://intranet'],
+    ['vcenter:9443', 'https://vcenter:9443'],
+  ])(
+    'saves internal website and support addresses for %s',
+    async (address, expected) => {
+      const response = await app.request('/api/itam/master/manufacturers', {
+        ...json({
+          name: 'Maker ' + address,
+          website: address,
+          supportUrl: address,
+        }),
+        user: 'mia',
+        role: 'manager',
+      });
+      expect(response.status).toBe(201);
+      expect((await response.json()).data).toMatchObject({
+        website: expected,
+        supportUrl: expected,
+      });
+    },
+  );
+
   it('identifies both invalid URL fields without treating schemes as hosts with ports', async () => {
     for (const value of [
       'javascript:123',
@@ -213,7 +238,15 @@ describe('master data routes', () => {
       'mailto:a@example.org',
       'data:text/plain,hi',
       'not a URL',
-      'nonsense',
+      'invalid host',
+      'ftp:21',
+      'custom://server',
+      'custom:',
+      'data:123',
+      'mailto:123',
+      'https:123',
+      'jav\tascript:123',
+      'javascript:123@example.com',
       'https://',
       'example.com:99999',
       'example.com/' + 'a'.repeat(500),

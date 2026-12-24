@@ -260,7 +260,7 @@ export const AI_WRITE_SCHEMAS = {
     eosDate: date.optional(),
     deliveryMethod: z.enum(['onPremise', 'saas', 'both']).optional(),
     description: z.string().trim().min(1).max(20000).optional(),
-    website: websiteSchema.optional(),
+    website: websiteSchema.pipe(z.string().min(1)).optional(),
     attributes: z
       .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
       .optional()

@@ -14,6 +14,13 @@ it('shows old addresses as plain text and links web URLs', () => {
   expect(screen.queryByRole('link')).toBeNull();
   for (const address of [
     'javascript:void(0)',
+    'JaVaScript:123',
+    'data:123',
+    'ftp:21',
+    'custom://server',
+    'custom:',
+    'mailto:123',
+    'javascript:123@example.org',
     'data:text/plain,example',
     'mailto:support@example.org',
   ]) {
@@ -35,4 +42,23 @@ it('shows old addresses as plain text and links web URLs', () => {
     'href',
     'https://example.org/',
   );
+});
+
+it.each([
+  ['http://license_server:8080', 'http://license_server:8080/'],
+  ['https://license_server', 'https://license_server/'],
+  ['http://intranet', 'http://intranet/'],
+  ['intranet', 'https://intranet/'],
+  ['vcenter:9443', 'https://vcenter:9443/'],
+])('links internal websites and license consoles for %s', (value, href) => {
+  for (const key of ['website', 'supportUrl', 'consoleUrl']) {
+    const { getByRole, unmount } = render(
+      <FieldValue
+        field={{ key, label: 'fields.' + key, type: 'url' }}
+        value={value}
+      />,
+    );
+    expect(getByRole('link')).toHaveAttribute('href', href);
+    unmount();
+  }
 });

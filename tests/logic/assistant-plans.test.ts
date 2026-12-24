@@ -241,6 +241,23 @@ describe('the assistant’s commands and plans', () => {
     }
   });
 
+  it('rejects an empty assisted website even alongside another valid change', () => {
+    const update = AI_WRITE_SCHEMAS.itam_update_master_record;
+    const input = {
+      title: 'Fill',
+      id: 'product',
+      collection: 'softwareProducts',
+      description: 'New description',
+    };
+    expect(update.safeParse(input).success).toBe(true);
+    for (const website of ['', '   ', null]) {
+      expect(update.safeParse({ ...input, website }).success).toBe(false);
+    }
+    expect(update.parse({ ...input, website: 'vcenter:9443' }).website).toBe(
+      'https://vcenter:9443',
+    );
+  });
+
   it('checks website protocols for assisted updates and master data writes', async () => {
     expect(
       AI_WRITE_SCHEMAS.itam_update_master_record.parse({

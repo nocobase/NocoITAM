@@ -10,6 +10,11 @@ function: Software products
     "expected": "A suggested hostname without a protocol appears as an HTTPS link on the saved product."
   },
   {
+    "key": "software.keepWebsite",
+    "title": "An operator requests a product update without a new website",
+    "expected": "An empty website from the assistant cannot clear the existing website."
+  },
+  {
     "key": "software.create",
     "title": "An operator adds a software product",
     "expected": "The directory lists the new software product under the supplied name."
