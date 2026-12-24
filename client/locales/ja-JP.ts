@@ -2733,6 +2733,8 @@ const jaJP: AppResource = {
         PERMISSION_MISSING:
           '権限が不足しています。Intune には管理者の同意を得た DeviceManagementManagedDevices.Read.All が、Jamf Pro には Read Computers と Read Mobile Devices が必要です',
         UNAVAILABLE: 'MDM に接続できませんでした。今夜再試行します',
+        RESPONSE_TOO_LARGE: 'MDM の応答サイズが上限を超えました',
+        PAGE_LIMIT: 'MDM 同期のページ数が上限を超えました',
         INVALID_RESPONSE: 'MDM から想定外の形式で応答がありました',
         INTERRUPTED: '同期中にアプリケーションが停止しました',
       },

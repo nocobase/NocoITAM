@@ -3,6 +3,12 @@ import { z, type ZodTypeAny } from 'zod';
 /** Input validation for master-data create and update bodies. */
 const text = z.string().trim().min(1).max(255);
 const optionalText = z.string().trim().max(512).nullable().optional();
+const optionalWebsite = z
+  .string()
+  .trim()
+  .max(512)
+  .pipe(z.union([z.literal(''), z.url({ protocol: /^https?$/ })]))
+  .nullish();
 const optionalLong = z.string().max(20000).nullable().optional();
 const optionalId = z.string().min(1).max(64).nullable().optional();
 const optionalInt = z.number().int().min(0).nullable().optional();
@@ -28,10 +34,10 @@ const schemas: Readonly<
 > = {
   manufacturers: z.object({
     name: text,
-    website: optionalText,
+    website: optionalWebsite,
     supportPhone: optionalText,
     supportEmail: z.string().trim().email().max(255).nullable().optional(),
-    supportUrl: optionalText,
+    supportUrl: optionalWebsite,
     notes: optionalLong,
   }),
   vendors: z.object({
@@ -53,7 +59,7 @@ const schemas: Readonly<
     phone: optionalText,
     email: z.string().trim().email().max(255).nullable().optional(),
     address: optionalText,
-    website: optionalText,
+    website: optionalWebsite,
     notes: optionalLong,
   }),
   categories: z.object({
@@ -97,7 +103,7 @@ const schemas: Readonly<
     categoryId: z.string().min(1).max(64),
     deliveryMethod: z.enum(['onPremise', 'saas', 'both']),
     description: optionalLong,
-    website: optionalText,
+    website: optionalWebsite,
     notes: optionalLong,
   }),
   locations: z.object({

@@ -50,7 +50,7 @@ describe('security headers', () => {
   it('tells the browser to load images only from the application itself', async () => {
     const response = await respond();
     expect(response.headers.get('content-security-policy')).toBe(
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob:; object-src 'none'; base-uri 'self'",
     );
   });
 
@@ -59,7 +59,7 @@ describe('security headers', () => {
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
     expect(response.headers.get('x-frame-options')).toBe('DENY');
     expect(response.headers.get('content-security-policy')).toBe(
-      "default-src 'none', img-src 'self' data: blob:",
+      "default-src 'none', img-src 'self' data: blob:; object-src 'none'; base-uri 'self'",
     );
   });
 
@@ -67,7 +67,7 @@ describe('security headers', () => {
     const { headers } = await respond('/', []);
     expect(headers.has('x-frame-options')).toBe(false);
     expect(headers.get('content-security-policy')).toBe(
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob:; object-src 'none'; base-uri 'self'",
     );
   });
 
@@ -78,14 +78,14 @@ describe('security headers', () => {
     ]);
     expect(headers.has('x-frame-options')).toBe(false);
     expect(headers.get('content-security-policy')).toBe(
-      "default-src 'none', frame-ancestors 'self' https://www.example.com:8443, img-src 'self' data: blob:",
+      "default-src 'none', frame-ancestors 'self' https://www.example.com:8443, img-src 'self' data: blob:; object-src 'none'; base-uri 'self'",
     );
   });
 
   it('leaves a route’s frame-ancestors in control', async () => {
     const { headers } = await respond('/framed', ['self']);
     expect(headers.get('content-security-policy')).toBe(
-      "default-src 'self'; Frame-Ancestors https://partner.example, img-src 'self' data: blob:",
+      "default-src 'self'; Frame-Ancestors https://partner.example, img-src 'self' data: blob:; object-src 'none'; base-uri 'self'",
     );
   });
 

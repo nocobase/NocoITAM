@@ -1,5 +1,11 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  AI_WRITE_SCHEMAS,
+  refuse,
+  screenWrite,
+} from '../../server/providers/itam/ai-writes.js';
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   businessContext,
@@ -88,6 +94,86 @@ describe('the assistant’s commands and plans', () => {
 
   afterEach(async () => {
     await app.destroy();
+  });
+
+  it('does not disclose the status or existence of devices outside either grant', async () => {
+    const { id } = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'SCOPED',
+    });
+    for (const restricted of ['read', 'assign']) {
+      const may = async (collection: string, action: string) => ({
+        ...unrestricted(collection, action),
+        scope:
+          action === restricted
+            ? ({
+                kind: 'filter',
+                version: 1,
+                collection,
+                root: {
+                  kind: 'condition',
+                  path: ['id'],
+                  operator: '$eq',
+                  value: 'other',
+                },
+              } as const)
+            : (true as const),
+      });
+      const check = (deviceId: string) =>
+        screenWrite(
+          app.container,
+          { actorId: 'mia', may, decide: may },
+          'itam_assign_device',
+          { title: 'Assign', deviceId, targetId: personId },
+        );
+      const absent = await check('missing');
+      expect(absent).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+      expect(await check(id)).toEqual(absent);
+    }
+  });
+
+  it('checks website protocols for assisted updates and master data writes', async () => {
+    for (const website of [
+      'ftp://example.org',
+      'data:text/plain,hi',
+      'javascript:void(0)',
+      'https://example.org',
+      'http://example.org',
+    ]) {
+      const ok = website.startsWith('http');
+      expect(
+        AI_WRITE_SCHEMAS.itam_update_master_record.safeParse({
+          title: 'Fill',
+          id: 'a',
+          collection: 'softwareProducts',
+          website,
+        }).success,
+      ).toBe(ok);
+      for (const field of ['website', 'supportUrl']) {
+        const response = await post('itam/master/manufacturers', {
+          name: field + website,
+          [field]: website,
+        });
+        expect(response.status).toBe(ok ? 201 : 400);
+      }
+    }
+  });
+
+  it('logs an unexpected write error and only reports a generic message', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('Not allowed: private SQL');
+    try {
+      expect(() => refuse(failure)).toThrow(
+        JSON.stringify({
+          code: 'SERVER_ERROR',
+          message: 'Could not complete this operation.',
+        }),
+      );
+      expect(log).toHaveBeenCalledWith(expect.any(String), failure);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('checks a plan when it is proposed, and changes nothing until it is carried out', async () => {

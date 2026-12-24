@@ -2754,6 +2754,8 @@ const idID: AppResource = {
           'Izin tidak ada: Intune memerlukan DeviceManagementManagedDevices.Read.All dengan persetujuan admin; Jamf Pro memerlukan Read Computers dan Read Mobile Devices',
         UNAVAILABLE:
           'Platform tidak dapat dijangkau; akan dicoba lagi malam ini',
+        RESPONSE_TOO_LARGE: 'Respons MDM melebihi batas ukuran',
+        PAGE_LIMIT: 'Sinkronisasi MDM melebihi batas halaman',
         INVALID_RESPONSE: 'Platform menjawab dalam bentuk yang tidak terduga',
         INTERRUPTED: 'Aplikasi berhenti selama sinkronisasi ini',
       },

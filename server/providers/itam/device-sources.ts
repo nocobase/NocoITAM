@@ -53,6 +53,8 @@ export type SourceFailureCode =
   | 'AUTH_FAILED'
   | 'PERMISSION_MISSING'
   | 'UNAVAILABLE'
+  | 'RESPONSE_TOO_LARGE'
+  | 'PAGE_LIMIT'
   | 'INVALID_RESPONSE'
   | 'INTERRUPTED';
 
@@ -63,6 +65,30 @@ export class SourceError extends Error {
   ) {
     super(message);
   }
+}
+
+// 16 MiB allows over 80 KiB per record at Jamf's 200 devices/page.
+// Even at 100 devices/page this covers a million devices per pull.
+const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
+const MAX_PAGES = 10_000;
+
+function checkPage(page: number) {
+  if (page > MAX_PAGES) throw new SourceError('PAGE_LIMIT', String(MAX_PAGES));
+}
+
+async function readBody(response: Response): Promise<unknown> {
+  if (!response.body) return {};
+  // Count decoded bytes as they arrive, even for compressed or chunked data.
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  for await (const chunk of response.body as AsyncIterable<Uint8Array>) {
+    size += chunk.byteLength;
+    if (size > MAX_RESPONSE_BYTES)
+      throw new SourceError('RESPONSE_TOO_LARGE', '16 MiB');
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return JSON.parse(text + decoder.decode());
 }
 
 /**
@@ -153,7 +179,7 @@ async function requestWithRetry(
       if (response.status !== 429 && response.status < 500) {
         // Keep the timeout in force through the body. A stalled response
         // is transient, while a non-JSON error can still identify a 401/403.
-        const body = await response.json().catch((error: unknown) => {
+        const body = await readBody(response).catch((error: unknown) => {
           if (error instanceof SyntaxError) return {};
           throw error;
         });
@@ -274,7 +300,8 @@ export function createIntuneSource(
     async *pages() {
       const bearer = await token();
       let next = `${GRAPH}/deviceManagement/managedDevices?$select=${INTUNE_FIELDS.join(',')}`;
-      for (;;) {
+      for (let pageNumber = 1; ; pageNumber++) {
+        checkPage(pageNumber);
         const { response, body } = await requestWithRetry(
           next,
           { headers: { authorization: `Bearer ${bearer}` } },
@@ -467,6 +494,7 @@ async function* jamfPages(
     return body.access_token;
   };
 
+  let pages = 0;
   /**
    * One endpoint, every page, mapped. `paths` are tried in order while the
    * first page answers 404, for an endpoint a newer Jamf Pro replaced.
@@ -480,6 +508,7 @@ async function* jamfPages(
   ): AsyncGenerator<readonly ObservedDevice[]> {
     let tried = 0;
     for (let page = 0; ; page++) {
+      checkPage(++pages);
       const query = new URLSearchParams();
       for (const section of sections) query.append('section', section);
       query.set('page', String(page));

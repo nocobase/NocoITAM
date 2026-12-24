@@ -5,6 +5,12 @@ function: Asset Steward and AI reviews
 ```json
 [
   {
+    "key": "assistant.scopedDevice",
+    "title": "An operator proposes a device assignment outside their record scope",
+    "expected": "The proposal reports the same message as for a missing device and reveals no device status.",
+    "permission": true
+  },
+  {
     "key": "assistant.relatedRecords",
     "title": "A reader asks Asset Steward about linked records",
     "expected": "The response includes only readable detail rows, fields, and reference names.",

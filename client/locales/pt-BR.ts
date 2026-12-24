@@ -2764,6 +2764,8 @@ const ptBR: AppResource = {
           'Permissão ausente: o Intune precisa de DeviceManagementManagedDevices.Read.All com consentimento do administrador; o Jamf Pro precisa de Read Computers e Read Mobile Devices',
         UNAVAILABLE:
           'Não foi possível acessar a plataforma; será tentado novamente hoje à noite',
+        RESPONSE_TOO_LARGE: 'A resposta do MDM excede o tamanho máximo',
+        PAGE_LIMIT: 'A sincronização do MDM excede o limite de páginas',
         INVALID_RESPONSE: 'A plataforma respondeu em um formato inesperado',
         INTERRUPTED: 'O aplicativo parou durante esta sincronização',
       },

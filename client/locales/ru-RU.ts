@@ -2896,6 +2896,8 @@ const ruRU: AppResource = {
           'Недостаточно прав: Intune требуется DeviceManagementManagedDevices.Read.All с согласием администратора; Jamf Pro — Read Computers и Read Mobile Devices',
         UNAVAILABLE:
           'Не удалось связаться с платформой; повторная попытка будет сегодня ночью',
+        RESPONSE_TOO_LARGE: 'Ответ MDM превышает допустимый размер',
+        PAGE_LIMIT: 'Синхронизация MDM превысила лимит страниц',
         INVALID_RESPONSE: 'Платформа вернула ответ в неожиданном формате',
         INTERRUPTED: 'Приложение остановилось во время этой синхронизации',
       },

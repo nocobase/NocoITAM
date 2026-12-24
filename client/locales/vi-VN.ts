@@ -2723,6 +2723,8 @@ const viVN: AppResource = {
         PERMISSION_MISSING:
           'Thiếu quyền: Intune cần DeviceManagementManagedDevices.Read.All với sự đồng ý của quản trị viên; Jamf Pro cần Read Computers và Read Mobile Devices',
         UNAVAILABLE: 'Không kết nối được tới nền tảng; sẽ thử lại vào tối nay',
+        RESPONSE_TOO_LARGE: 'Phản hồi MDM vượt quá giới hạn kích thước',
+        PAGE_LIMIT: 'Đồng bộ MDM vượt quá giới hạn số trang',
         INVALID_RESPONSE: 'Nền tảng trả về dữ liệu không đúng dạng mong đợi',
         INTERRUPTED: 'Ứng dụng đã dừng trong lần đồng bộ này',
       },

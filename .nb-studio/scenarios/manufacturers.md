@@ -5,6 +5,11 @@ function: Manufacturers
 ```json
 [
   {
+    "key": "manufacturers.webLinks",
+    "title": "An editor manages website and support addresses",
+    "expected": "Only HTTP and HTTPS addresses can be saved as links. Older addresses with other protocols remain readable as plain text."
+  },
+  {
     "key": "manufacturers.create",
     "title": "An operator adds a manufacturer",
     "expected": "The directory lists the new manufacturer under the supplied name."

@@ -5,6 +5,11 @@ function: Global search
 ```json
 [
   {
+    "key": "globalSearch.literal",
+    "title": "A reader searches for punctuation in an asset identifier",
+    "expected": "Percent signs, underscores, and backslashes match those exact characters in the results."
+  },
+  {
     "key": "globalSearch.onlyReadableResults",
     "title": "Global search shows only records the reader may read",
     "expected": "Searching a seeded device serial number in the search box shows the device to IT support. A Member-only person searching the same text sees no result from any asset, order or person.",

@@ -2594,6 +2594,8 @@ const zhCN: AppResource = {
         PERMISSION_MISSING:
           '缺少权限：Intune 需要 DeviceManagementManagedDevices.Read.All 并由管理员同意，Jamf Pro 需要 Read Computers 和 Read Mobile Devices',
         UNAVAILABLE: '无法连接 MDM，今晚会再试',
+        RESPONSE_TOO_LARGE: 'MDM 单次响应超过大小上限',
+        PAGE_LIMIT: 'MDM 同步超过总页数上限',
         INVALID_RESPONSE: 'MDM 返回的内容无法识别',
         INTERRUPTED: '同步过程中应用停止了',
       },

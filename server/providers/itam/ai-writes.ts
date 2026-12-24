@@ -4,7 +4,8 @@ import type { ServiceContainer } from '@nocobase/service-provider';
 import { z } from 'zod';
 
 import type { ActorScope } from './ai-bridge.js';
-import { unrestricted } from './authz-filter.js';
+import { ForbiddenError } from '../../routes/itam/http.js';
+import { compileAuthzScope, unrestricted } from './authz-filter.js';
 import { itamChangesToken } from './changes.js';
 import type { Row } from './collection-query.js';
 import {
@@ -257,7 +258,10 @@ export const AI_WRITE_SCHEMAS = {
     eosDate: date.optional(),
     deliveryMethod: z.enum(['onPremise', 'saas', 'both']).optional(),
     description: z.string().trim().min(1).max(20000).optional(),
-    website: z.string().trim().url().max(500).optional(),
+    website: z
+      .url({ protocol: /^https?$/ })
+      .max(500)
+      .optional(),
     attributes: z
       .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
       .optional()
@@ -338,10 +342,13 @@ function describeFailure(error: unknown): AiWriteFailure {
     return { code: error.rule, message: error.message };
   if (error instanceof RecordNotFoundError)
     return { code: 'NOT_FOUND', message: error.message };
-  const message = error instanceof Error ? error.message : String(error);
-  return message.startsWith('Not allowed')
-    ? { code: 'FORBIDDEN', message }
-    : { code: 'SERVER_ERROR', message };
+  if (error instanceof ForbiddenError)
+    return { code: 'FORBIDDEN', message: error.message };
+  console.error('Unexpected ITAM agent write failure', error);
+  return {
+    code: 'SERVER_ERROR',
+    message: 'Could not complete this operation.',
+  };
 }
 
 /** Throws the failure as JSON in the error, which the plan records. */
@@ -385,19 +392,31 @@ export async function screenWrite(
         message: `Not allowed: ${collection}.update`,
       };
   }
-  for (const [collection, action] of PERMISSIONS[tool as AiWriteTool])
-    if (!(await scope.may(collection, action)))
+  let deviceGrant: DatabaseAuthorizationConditions | undefined;
+  for (const [collection, action] of PERMISSIONS[tool as AiWriteTool]) {
+    const grant = await scope.may(collection, action);
+    if (!grant)
       return {
         ok: false,
         code: 'FORBIDDEN',
         message: `Not allowed: ${collection}.${action}`,
       };
+    if (collection === 'devices') deviceGrant = grant;
+  }
   // A device the operation cannot start from is refused before anyone
   // confirms, with the service's own message: a device in repair is not
   // returned. A batch runs row by row, so it is stopped only when no row
   // could run.
   const operation = DEVICE_OPERATIONS[tool as AiWriteTool];
-  if (operation) {
+  if (operation && deviceGrant) {
+    const read = await scope.may('devices', 'read');
+    const missing = {
+      ok: false,
+      code: 'NOT_FOUND',
+      message: 'Device not found',
+    } as const;
+    if (!read) return missing;
+    const actionScope = deviceGrant.scope;
     const data = parsed.data as {
       deviceId?: string;
       items?: { deviceId: string }[];
@@ -405,14 +424,20 @@ export async function screenWrite(
     const ids = data.items
       ? data.items.map((item) => item.deviceId)
       : [String(data.deviceId)];
+    // A $ref is resolved only when an earlier step has created the device.
+    // Like any runnable row it keeps a batch eligible for confirmation.
+    if (ids.some((id) => id.startsWith('$'))) return { ok: true };
     const rows = await container
       .resolve(databaseManagerToken)
       .query()
       .selectFrom('devices')
       .select(['id', 'status'])
       .where('id', 'in', ids)
+      .where((eb) => compileAuthzScope(eb, read.scope))
+      .where((eb) => compileAuthzScope(eb, actionScope))
       .execute<{ id: string; status: string }>();
     const status = new Map(rows.map((row) => [row.id, row.status]));
+    if (!rows.length) return missing;
     const refused = ids.filter(
       (id) =>
         status.has(id) &&
@@ -813,6 +838,6 @@ async function eachRow<T>(
       rows.push({ ok: false, item, error: describeFailure(error) });
     }
   }
-  if (failed === items.length) refuse(firstError);
+  if (failed === items.length) throw firstError;
   return { done: items.length - failed, failed, rows };
 }

@@ -2785,6 +2785,8 @@ const messages = {
           'Permission missing: Intune needs DeviceManagementManagedDevices.Read.All with admin consent; Jamf Pro needs Read Computers and Read Mobile Devices',
         UNAVAILABLE:
           'The platform could not be reached; it is tried again tonight',
+        RESPONSE_TOO_LARGE: 'MDM response exceeds the size limit',
+        PAGE_LIMIT: 'MDM sync exceeds the page limit',
         INVALID_RESPONSE: 'The platform answered in an unexpected form',
         INTERRUPTED: 'The application stopped during this sync',
       },
