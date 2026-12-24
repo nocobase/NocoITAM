@@ -31,6 +31,7 @@ const GENERAL = {
   dateFormat: 'YYYY-MM-DD',
   aiLanguage: 'en-US',
 };
+const fallbackFields = vi.hoisted(() => [] as string[]);
 const saves = vi.hoisted(() => [] as unknown[]);
 
 vi.mock('@nocobase/i18n/client', () => ({
@@ -45,6 +46,7 @@ vi.mock('../../client/lib/itam/api.js', async (original) => ({
   ...(await original<object>()),
   useItamSettings: () => ({
     data: {
+      fallbackFields,
       thresholds: THRESHOLDS,
       numbering: NUMBERING,
       general: GENERAL,
@@ -65,6 +67,7 @@ vi.mock('../../client/pages/itam/settings/approver-range-card.js', () => ({
 }));
 beforeEach(() => {
   saves.length = 0;
+  fallbackFields.length = 0;
 });
 
 it('gives each group of reminder numbers a card that saves only its own', () => {
@@ -165,4 +168,15 @@ it('rejects excessive numbering widths', () => {
   });
   expect(screen.getByRole('button', { name: 'actions.save' })).toBeDisabled();
   expect(screen.getByRole('alert')).toBeVisible();
+});
+
+it('marks a defaulted threshold without blocking its correction', () => {
+  fallbackFields.push('thresholds.auditDays');
+  render(<ReminderSettingsPage />, { wrapper: MemoryRouter });
+  const input = screen.getByLabelText('settings.thresholds.auditDays');
+  expect(input.parentElement).toHaveTextContent('settings.validation.fallback');
+  expect(screen.getAllByText('settings.validation.fallback')).toHaveLength(1);
+  fireEvent.change(input, { target: { value: '90' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'actions.save' })[1]!);
+  expect(saves).toEqual([['thresholds', { ...THRESHOLDS, auditDays: 90 }]]);
 });

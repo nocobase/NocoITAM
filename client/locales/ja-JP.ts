@@ -2828,6 +2828,7 @@ const jaJP: AppResource = {
     },
     validation: {
       integer: '{{range}} の整数を入力してください。',
+      fallback: '保存済みの値が無効です。保存するまで既定値が使用されます。',
       percent: '0–100%',
       characters: '{{range}} 文字で入力してください。',
       zone: '有効なタイムゾーン（例：Asia/Shanghai）を入力してください。',

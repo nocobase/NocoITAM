@@ -1,4 +1,5 @@
 import { settingsSchemas } from '../../../../server/providers/itam/settings-schema.js';
+import { useItamSettings } from '@/lib/itam/api';
 import { useTranslation } from '@nocobase/i18n/client';
 export function useSettingErrors(
   key: keyof typeof settingsSchemas,
@@ -45,5 +46,10 @@ export function useSettingErrors(
         else errors[path] = integer(key === 'deviceSync' ? '1–3650' : '0–3650');
     }
   }
-  return errors;
+  const fallbackFields = useItamSettings().data?.fallbackFields;
+  const warning = (field: string) =>
+    fallbackFields?.includes(key + '.' + field)
+      ? t('settings.validation.fallback')
+      : undefined;
+  return { errors, warning };
 }

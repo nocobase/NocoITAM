@@ -2876,6 +2876,8 @@ const esES: AppResource = {
     },
     validation: {
       integer: 'Introduce un número entero ({{range}}).',
+      fallback:
+        'El valor guardado no es válido. Se usa el predeterminado hasta que guardes.',
       percent: '0–100%',
       characters: 'Introduce {{range}} caracteres.',
       zone: 'Introduce una zona horaria válida, como Asia/Shanghai.',

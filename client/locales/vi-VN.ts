@@ -2818,6 +2818,8 @@ const viVN: AppResource = {
     },
     validation: {
       integer: 'Nhập số nguyên ({{range}}).',
+      fallback:
+        'Giá trị đã lưu không hợp lệ. Giá trị mặc định được dùng cho đến khi bạn lưu.',
       percent: '0–100%',
       characters: 'Nhập {{range}} ký tự.',
       zone: 'Nhập múi giờ hợp lệ, ví dụ Asia/Shanghai.',

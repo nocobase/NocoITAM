@@ -351,21 +351,23 @@ export const IMPORT_SPECS: Readonly<Record<string, ImportSpec>> = {
   },
 };
 
+const numericFields = Object.entries({
+  purchasePrice: price,
+  unitPrice: price,
+  seatCount: inventoryTotal,
+  totalQuantity: inventoryTotal,
+  minimumQuantity: inventoryTotal,
+  quantity: lineQuantity,
+});
+
 // The plugin commits independently of preview, including matched updates.
 function checkNumbers(values: Readonly<Row>) {
-  for (const [field, schema] of Object.entries({
-    purchasePrice: price,
-    unitPrice: price,
-    seatCount: inventoryTotal,
-    totalQuantity: inventoryTotal,
-    minimumQuantity: inventoryTotal,
-    quantity: lineQuantity,
-  })) {
+  for (const [field, schema] of numericFields) {
     const value = values[field];
     if (value === undefined || value === null) continue;
     const result = schema.safeParse(value);
     if (!result.success)
-      throw new ValidationError(result.error.issues[0]!.message, field);
+      throw new ValidationError(result.error.issues[0].message, field);
   }
 }
 

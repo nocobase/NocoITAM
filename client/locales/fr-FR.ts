@@ -2871,6 +2871,8 @@ const frFR: AppResource = {
     },
     validation: {
       integer: 'Saisissez un entier ({{range}}).',
+      fallback:
+        'La valeur enregistrée est invalide. La valeur par défaut est utilisée jusqu’au prochain enregistrement.',
       percent: '0–100%',
       characters: 'Saisissez {{range}} caractères.',
       zone: 'Saisissez un fuseau horaire valide, comme Asia/Shanghai.',

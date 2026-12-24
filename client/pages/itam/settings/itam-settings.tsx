@@ -70,7 +70,7 @@ function GeneralCard({
   const { t } = useTranslation();
   const save = useSave('general');
   const [draft, setDraft] = useState(value);
-  const errors = useSettingErrors('general', draft);
+  const { errors, warning } = useSettingErrors('general', draft);
   return (
     <SettingsCard
       invalid={Object.keys(errors).length > 0}
@@ -93,7 +93,7 @@ function GeneralCard({
                 setDraft({ ...draft, [key]: event.target.value })
               }
             />
-            <SettingError message={errors[key]} />
+            <SettingError message={errors[key]} warning={warning(key)} />
           </div>
         ))}
         {/* The language the models write in (2026-10-20): the
@@ -126,6 +126,7 @@ function GeneralCard({
               ))}
             </SelectContent>
           </Select>
+          <SettingError warning={warning('aiLanguage')} />
           <p className='text-xs text-muted-foreground'>
             {t('settings.general.aiLanguageHint')}
           </p>

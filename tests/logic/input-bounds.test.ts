@@ -86,6 +86,11 @@ it('reads legacy rows safely and lets an administrator repair them', async () =>
     .set({ value: { currency: 'EUR', timeZone: 'Not/AZone' } })
     .where('key', '=', 'general')
     .execute();
+  const read = async () =>
+    (await app.request('/api/itam/settings', admin)).json();
+  expect(await read()).toMatchObject({
+    meta: { fallbackFields: ['general.timeZone'] },
+  });
   expect((await settings.all()).general).toMatchObject({
     currency: 'EUR',
     timeZone: 'Asia/Shanghai',
@@ -96,6 +101,7 @@ it('reads legacy rows safely and lets an administrator repair them', async () =>
   expect(
     await (await put('general', { timeZone: 'UTC' })).json(),
   ).toMatchObject({ data: { currency: 'EUR', timeZone: 'UTC' } });
+  expect(await read()).toMatchObject({ meta: { fallbackFields: [] } });
 });
 it('rejects malformed purchase lines before loading the order', async () => {
   for (const body of ['', '{', '[]']) {

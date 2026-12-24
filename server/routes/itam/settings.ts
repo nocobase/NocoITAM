@@ -60,7 +60,11 @@ export const settingsRoutes: AppApiRouteContribution<Application> =
         optOut:
           'Configuration, not business data; Asset Steward reads the thresholds and currency it needs through its `itam context` command.',
       }),
-      async (context) => context.json({ data: await settings.all() }),
+      async (context) => {
+        const fallbackFields: string[] = [];
+        const data = await settings.all((path) => fallbackFields.push(path));
+        return context.json({ data, meta: { fallbackFields } });
+      },
     );
 
     // Database grants carry policies and are absent from the client's

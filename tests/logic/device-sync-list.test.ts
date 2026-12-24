@@ -97,15 +97,40 @@ describe('device sync in the device list and on a leaver', () => {
       serialNo: 'LAST-MATCH',
     });
     const matches = Array.from({ length: 10000 }, (_, index) => String(index));
+    const now = new Date();
+    for (let start = 0; start < matches.length; start += 250) {
+      const batch = matches.slice(start, start + 250).map((key) => ({
+        id: key,
+        deviceNo: 'SYNC-' + key,
+        name: 'Laptop',
+        modelId: 'model-thinkpad-t14-gen5',
+        categoryId: 'cat-laptop',
+        manufacturerId: 'mfr-lenovo',
+        status: 'inStock',
+        ownership: 'owned',
+        locationId: 'loc-hq',
+        depreciationMethod: 'none',
+        ownerId: 'mia',
+        createdAt: now,
+        updatedAt: now,
+      }));
+      await app.db.database
+        .query()
+        .insertInto('devices')
+        .values(batch)
+        .execute();
+    }
     matches.push(id);
     vi.spyOn(
       app.container.resolve(deviceReviewServiceToken),
       'syncStateIds',
     ).mockResolvedValue(matches);
     const query = 'filter[syncState]=linked';
-    expect((await listIds(query)).data).toMatchObject([{ id }]);
+    expect(await listIds(query)).toMatchObject({ total: 10001 });
     const response = await request(
-      'exports/devices?' + query + '&columns=serialNo',
+      'exports/devices?' +
+        query +
+        '&filter[serialNo]=LAST-MATCH&columns=serialNo',
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({

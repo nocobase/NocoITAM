@@ -2883,6 +2883,8 @@ const messages = {
     },
     validation: {
       integer: 'Enter a whole number from {{range}}.',
+      fallback:
+        'The saved value is invalid. The default is in use until you save.',
       percent: '0–100%',
       characters: 'Enter {{range}} characters.',
       zone: 'Enter a valid time zone, such as Asia/Shanghai.',

@@ -183,9 +183,32 @@ describe('CSV import / export and demo data', () => {
         const report = await data<Report>(
           await post('imports/' + collection + '/' + phase, { csv }),
         );
-        expect(report.rows[0]?.problems, csv).toMatchObject([{ field }]);
+        expect(report.rows[0]?.problems).toMatchObject([{ field }]);
         expect(report.creates).toBe(0);
       }
+    }
+  });
+  it('accepts one million stock units through both the API and CSV', async () => {
+    const response = await post('stock', {
+      kind: 'accessory',
+      name: 'Stock limit',
+      modelId: 'model-mx-master-3s',
+      locationId: 'loc-hq',
+      totalQuantity: 1000000,
+      minimumQuantity: 1000000,
+    });
+    expect(response.status).toBe(201);
+    await post('imports/locations/commit', {
+      csv: 'name,type\nBounds HQ,company',
+    });
+    const csv =
+      'name,kind,category,model,location,totalQuantity,minimumQuantity\nM,accessory,Mouse,MX Master 3S,Bounds HQ,1000000,1000000';
+    for (const phase of ['validate', 'commit']) {
+      const report = await data<Report>(
+        await post('imports/stockItems/' + phase, { csv }),
+      );
+      expect(report.rows[0]?.problems).toEqual([]);
+      expect(report.creates).toBe(1);
     }
   });
   it('accepts one million seats through both the API and CSV', async () => {

@@ -41,7 +41,7 @@ function DeviceSyncRulesCard({
   const { t } = useTranslation();
   const save = useSave('deviceSync');
   const [draft, setDraft] = useState(value);
-  const errors = useSettingErrors('deviceSync', draft);
+  const { errors, warning } = useSettingErrors('deviceSync', draft);
   return (
     <SettingsCard
       invalid={Object.keys(errors).length > 0}
@@ -58,6 +58,7 @@ function DeviceSyncRulesCard({
           label={t('settings.deviceSyncRules.staleDays')}
           hint={t('settings.deviceSyncRules.staleDaysHint')}
           invalidMessage={errors.staleDays}
+          warning={warning('staleDays')}
           value={draft.staleDays}
           onChange={(next) => setDraft({ ...draft, staleDays: next })}
         />
@@ -66,6 +67,7 @@ function DeviceSyncRulesCard({
           label={t('settings.deviceSyncRules.recentDays')}
           hint={t('settings.deviceSyncRules.recentDaysHint')}
           invalidMessage={errors.recentDays}
+          warning={warning('recentDays')}
           value={draft.recentDays}
           onChange={(next) => setDraft({ ...draft, recentDays: next })}
         />
@@ -85,13 +87,17 @@ function DeviceSyncRulesCard({
             setDraft({ ...draft, managedCategoryIds: [...next] })
           }
         />
-        <SettingError message={errors.managedCategoryIds} />
+        <SettingError
+          message={errors.managedCategoryIds}
+          warning={warning('managedCategoryIds')}
+        />
         <p className='text-xs text-muted-foreground'>
           {t('settings.deviceSyncRules.managedCategoriesHint')}
         </p>
       </div>
       <div className='flex items-start justify-between gap-4'>
         <div className='grid gap-1'>
+          <SettingError warning={warning('ignorePersonal')} />
           <Label htmlFor='device-sync-personal'>
             {t('settings.deviceSyncRules.ignorePersonal')}
           </Label>

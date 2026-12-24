@@ -28,7 +28,7 @@ function NumberingCard({
   const { t } = useTranslation();
   const save = useSave('numbering');
   const [draft, setDraft] = useState(value);
-  const errors = useSettingErrors('numbering', draft);
+  const { errors, warning } = useSettingErrors('numbering', draft);
   return (
     <SettingsCard
       invalid={Object.keys(errors).length > 0}
@@ -62,7 +62,10 @@ function NumberingCard({
                   })
                 }
               />
-              <SettingError message={errors[kind + '.prefix']} />
+              <SettingError
+                message={errors[kind + '.prefix']}
+                warning={warning(kind + '.prefix')}
+              />
             </div>
             <div className='grid gap-1'>
               <Label htmlFor={`numbering-${kind}-width`} className='text-xs'>
@@ -82,7 +85,10 @@ function NumberingCard({
                   })
                 }
               />
-              <SettingError message={errors[kind + '.width']} />
+              <SettingError
+                message={errors[kind + '.width']}
+                warning={warning(kind + '.width')}
+              />
             </div>
             <div className='grid gap-1'>
               <Label htmlFor={`numbering-${kind}-start`} className='text-xs'>
@@ -101,7 +107,10 @@ function NumberingCard({
                   })
                 }
               />
-              <SettingError message={errors[kind + '.start']} />
+              <SettingError
+                message={errors[kind + '.start']}
+                warning={warning(kind + '.start')}
+              />
             </div>
           </div>
         ))}

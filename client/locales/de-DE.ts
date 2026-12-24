@@ -2876,6 +2876,8 @@ const deDE: AppResource = {
     },
     validation: {
       integer: 'Ganze Zahl eingeben ({{range}}).',
+      fallback:
+        'Der gespeicherte Wert ist ungültig. Bis zum Speichern gilt der Standardwert.',
       percent: '0–100%',
       characters: '{{range}} Zeichen eingeben.',
       zone: 'Gültige Zeitzone eingeben, z. B. Asia/Shanghai.',

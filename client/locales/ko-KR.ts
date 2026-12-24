@@ -2804,6 +2804,8 @@ const koKR: AppResource = {
     },
     validation: {
       integer: '{{range}} 범위의 정수를 입력하세요.',
+      fallback:
+        '저장된 값이 유효하지 않습니다. 다시 저장할 때까지 기본값이 사용됩니다.',
       percent: '0–100%',
       characters: '{{range}}자로 입력하세요.',
       zone: '유효한 시간대(예: Asia/Shanghai)를 입력하세요.',

@@ -44,7 +44,7 @@ function ThresholdCards({
   const { t } = useTranslation();
   const save = useSave('thresholds');
   const [draft, setDraft] = useState(value);
-  const errors = useSettingErrors('thresholds', draft);
+  const { errors, warning } = useSettingErrors('thresholds', draft);
   const [last, setLast] = useState<Group>();
   const submit = (group: Group) => {
     setLast(group);
@@ -74,6 +74,7 @@ function ThresholdCards({
                 <NumberField
                   key={key}
                   invalidMessage={errors[key]}
+                  warning={warning(key)}
                   id={`threshold-${key}`}
                   label={t(`settings.thresholds.${key}`)}
                   hint={t(`settings.thresholdHints.${key}`, {

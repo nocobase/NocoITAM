@@ -2851,6 +2851,8 @@ const idID: AppResource = {
     },
     validation: {
       integer: 'Masukkan bilangan bulat ({{range}}).',
+      fallback:
+        'Nilai tersimpan tidak valid. Nilai bawaan digunakan hingga Anda menyimpan.',
       percent: '0–100%',
       characters: 'Masukkan {{range}} karakter.',
       zone: 'Masukkan zona waktu yang valid, seperti Asia/Shanghai.',

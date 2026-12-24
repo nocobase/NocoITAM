@@ -2860,6 +2860,8 @@ const ptBR: AppResource = {
     },
     validation: {
       integer: 'Digite um número inteiro ({{range}}).',
+      fallback:
+        'O valor salvo é inválido. O valor padrão será usado até você salvar.',
       percent: '0–100%',
       characters: 'Digite {{range}} caracteres.',
       zone: 'Digite um fuso horário válido, como Asia/Shanghai.',

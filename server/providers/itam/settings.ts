@@ -139,7 +139,7 @@ export const DEFAULT_ITAM_SETTINGS: ItamSettings = {
 };
 
 export interface SettingsService {
-  all(): Promise<ItamSettings>;
+  all(onFallback?: (path: string) => void): Promise<ItamSettings>;
   /**
    * Pass the transaction's connection when reading inside a transaction: the
    * SQLite pool holds one connection, so a read through the manager while a
@@ -189,8 +189,13 @@ export function createSettingsService(
     base: object,
     value: unknown,
     schema: z.ZodObject<Record<string, z.ZodType>>,
+    onFallback?: (path: string) => void,
   ): object {
-    if (!value || typeof value !== 'object') return base;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      if (value !== undefined)
+        Object.keys(base).forEach((key) => onFallback?.(key));
+      return base;
+    }
     const result: Record<string, unknown> = { ...base };
     for (const [key, fallback] of Object.entries(
       base as Record<string, unknown>,
@@ -206,11 +211,13 @@ export function createSettingsService(
           fallback,
           item,
           settingsSchemas.numbering.shape.device.unwrap(),
+          onFallback ? (field) => onFallback(key + '.' + field) : undefined,
         );
       } else {
         const field = schema.shape[key]?.safeParse(item);
         if (field?.success && field.data !== undefined)
           result[key] = field.data;
+        else onFallback?.(key);
       }
     }
     return result;
@@ -232,7 +239,7 @@ export function createSettingsService(
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async all() {
+    async all(onFallback) {
       const rows = await database
         .query()
         .selectFrom('itamSettings')
@@ -241,7 +248,15 @@ export function createSettingsService(
       const stored = new Map(rows.map((row) => [row.key, parse(row.value)]));
       const keys = Object.keys(DEFAULT_ITAM_SETTINGS) as ItamSettingsKey[];
       return Object.fromEntries(
-        keys.map((key) => [key, merge(key, stored.get(key))]),
+        keys.map((key) => [
+          key,
+          overlay(
+            DEFAULT_ITAM_SETTINGS[key],
+            stored.get(key),
+            settingsSchemas[key],
+            onFallback ? (field) => onFallback(key + '.' + field) : undefined,
+          ),
+        ]),
       ) as unknown as ItamSettings;
     },
     async get(key, connection) {

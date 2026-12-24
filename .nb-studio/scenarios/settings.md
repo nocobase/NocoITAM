@@ -19,7 +19,7 @@ function: Asset management settings
   {
     "key": "settings.thresholds",
     "title": "An operator adjusts reminder thresholds",
-    "expected": "The saved limits remain visible on the settings page. Days outside 0–3650 and idle seat percentages outside 0–100% show inline errors and cannot be saved.",
+    "expected": "The saved limits remain visible on the settings page. Each invalid stored threshold is marked as using its default until saved. Days outside 0–3650 and idle seat percentages outside 0–100% show inline errors and cannot be saved.",
     "permission": true
   },
   {

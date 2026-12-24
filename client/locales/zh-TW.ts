@@ -2660,6 +2660,7 @@ const zhTW: AppResource = {
     },
     validation: {
       integer: '請輸入 {{range}} 的整數。',
+      fallback: '原值無效，目前使用預設值。儲存後將取代原值。',
       percent: '0–100%',
       characters: '請輸入 {{range}} 個字元。',
       zone: '請輸入有效時區，例如 Asia/Shanghai。',

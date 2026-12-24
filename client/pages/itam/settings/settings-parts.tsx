@@ -16,10 +16,20 @@ import { apiErrorBody } from '@/lib/itam/api';
 import { isDemoReadOnlyError } from '@/lib/itam/demo-errors';
 import { errorMessage } from '@/lib/itam/format';
 
-export function SettingError({ message }: { readonly message?: string }) {
+export function SettingError({
+  message,
+  warning,
+}: {
+  readonly message?: string;
+  readonly warning?: string;
+}) {
   return message ? (
     <p role='alert' className='text-xs text-destructive'>
       {message}
+    </p>
+  ) : warning ? (
+    <p role='status' className='text-xs text-muted-foreground'>
+      {warning}
     </p>
   ) : null;
 }
@@ -90,6 +100,7 @@ export function NumberField({
   step,
   hint,
   invalidMessage,
+  warning,
   unit,
 }: {
   readonly id: string;
@@ -101,6 +112,7 @@ export function NumberField({
   readonly hint?: string;
   /** A unit after the number, such as %. */
   readonly invalidMessage?: string;
+  readonly warning?: string;
   readonly unit?: string;
 }): ReactElement {
   return (
@@ -130,7 +142,7 @@ export function NumberField({
           onChange={(event) => onChange(event.target.valueAsNumber)}
         />
       )}
-      <SettingError message={invalidMessage} />
+      <SettingError message={invalidMessage} warning={warning} />
       {hint ? <p className='text-xs text-muted-foreground'>{hint}</p> : null}
     </div>
   );

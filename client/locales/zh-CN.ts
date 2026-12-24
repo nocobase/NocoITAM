@@ -2690,6 +2690,7 @@ const zhCN: AppResource = {
     },
     validation: {
       integer: '请输入 {{range}} 的整数。',
+      fallback: '原值无效，当前采用默认值。保存后将替换原值。',
       percent: '0–100%',
       characters: '请输入 {{range}} 个字符。',
       zone: '请输入有效时区，例如 Asia/Shanghai。',
