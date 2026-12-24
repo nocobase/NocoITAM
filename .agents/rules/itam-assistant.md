@@ -366,7 +366,11 @@ triage.tsx`, under the description) fills only what is still empty,
     approver (`readerFor`): the order with its lines, in-stock and idle
     devices of the same models and categories, earlier prices the approver
     may read, or a disposal's devices with book value and repairs, and the
-    last decided requests of the kind; it returns a recommendation (approve,
+    last decided requests of the kind. Everything in that material passes the
+    approver's own grants, row scope and fields both (2026-12-24): the
+    request's amount only with the record's total, an earlier price only from
+    a line in their scope; `limitedAccess` tells the model something was left
+    out. It returns a recommendation (approve,
     conditional, reject, needMore), the calculation, the basis, what could
     serve instead, risks, what is missing, and a drafted comment. Only the
     approver sees the result (`/itam/agentRuns/latest` blanks it for anyone

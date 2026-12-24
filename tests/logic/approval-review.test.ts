@@ -6,11 +6,14 @@ import {
   agentRunServiceToken,
   type AgentRun,
 } from '../../server/providers/itam/agent-runs.js';
+import { readerFor } from '../../server/providers/itam-agents/reads.js';
 import {
   approvalReviewerToken,
+  materialOf,
   reviewPrompt,
 } from '../../server/providers/itam/approval-review.js';
 import { approvalServiceToken } from '../../server/providers/itam/approvals.js';
+import { createDomainAccess } from '../../server/providers/itam/domains.js';
 import { historyServiceToken } from '../../server/providers/itam/history.js';
 import { agentRoutes } from '../../server/routes/itam/agents.js';
 import { approvalRoutes } from '../../server/routes/itam/approvals.js';
@@ -360,6 +363,140 @@ describe('approval review', () => {
     ).toBe(200);
     expect((await runs().get(run.id))?.status).toBe('dismissed');
     expect((await order()).status).toBe('pendingApproval');
+  });
+
+  // What the approver may not read on the order's page is not told to the
+  // AI that writes to them either (2026-12-24).
+  it('reads an order no further than its approver may', async () => {
+    const database = app.container.resolve(databaseManagerToken);
+    const lineOf = async (id: string) =>
+      (await database
+        .query()
+        .selectFrom('purchaseOrderLines')
+        .select(['id', 'modelId'])
+        .where('purchaseOrderId', '=', id)
+        .executeTakeFirst()) as { id: string; modelId: string };
+    const { modelId } = await lineOf(orderId);
+    const vendorId = await created('master/vendors', {
+      name: 'Earlier reseller',
+      types: ['equipment'],
+    });
+    const earlierId = await created('purchase-orders', {
+      reason: 'other',
+      vendorId,
+    });
+    const saved = await call(
+      'PUT',
+      `purchase-orders/${earlierId}/lines`,
+      {
+        lines: [
+          { itemType: 'device', modelId, quantity: 77, unitPrice: 8_765 },
+        ],
+      },
+      requester,
+    );
+    expect(saved.status).toBe(200);
+    expect((await submit()).status).toBe(200);
+    await settled();
+    const approval = (await database
+      .query()
+      .selectFrom('approvals')
+      .selectAll()
+      .where('subjectId', '=', orderId)
+      .executeTakeFirst()) as Record<string, unknown>;
+    expect(Number(approval.amount)).toBe(41_994);
+
+    const reader = readerFor(app.container, 'ann');
+    type Grant = Awaited<ReturnType<typeof reader.scope.decide>>;
+    const material = async (
+      collection?: string,
+      restrict?: (grant: Grant) => Grant,
+    ) => {
+      const change = (name: string, grant: Grant) =>
+        restrict && name === collection ? restrict(grant) : grant;
+      const scope: typeof reader.scope = {
+        ...reader.scope,
+        decide: async (name, action) =>
+          change(name, await reader.scope.decide(name, action)),
+        may: async (name, action) => {
+          const grant = await reader.scope.may(name, action);
+          return grant && change(name, grant);
+        },
+      };
+      return materialOf(
+        app.container,
+        {
+          ...reader,
+          scope,
+          // The reader's own `get` asks the scope it was made with.
+          get: async (name, id) =>
+            createDomainAccess(app.container).get(
+              name,
+              id,
+              await scope.decide(name, 'read'),
+            ),
+        },
+        'purchaseOrder',
+        orderId,
+        approval,
+      );
+    };
+    const only =
+      (...output: string[]) =>
+      (grant: Grant): Grant => ({
+        ...grant,
+        fieldAccess: { input: '*', output },
+      });
+
+    const full = await material();
+    expect(full).not.toHaveProperty('limitedAccess');
+    expect(Number((full.request as { amount: unknown }).amount)).toBe(41_994);
+    const [earlier] = full.earlierPrices as Record<string, unknown>[];
+    expect(Number(earlier?.quantity)).toBe(77);
+    expect(Number(earlier?.unitPrice)).toBe(8_765);
+
+    // The order's total hidden: so is the request's amount, the same number.
+    const noTotal = await material(
+      'purchaseOrders',
+      only('id', 'orderNo', 'status'),
+    );
+    expect(noTotal.limitedAccess).toBe(true);
+    expect(noTotal.request).toHaveProperty('title');
+    expect(JSON.stringify(noTotal)).not.toContain('41994');
+
+    // Only this order's own line in scope: the earlier one says nothing.
+    const { id: ownLine } = await lineOf(orderId);
+    const ownLines = await material('purchaseOrderLines', (grant) => ({
+      ...grant,
+      scope: {
+        kind: 'filter',
+        version: 1,
+        collection: grant.collection,
+        root: {
+          kind: 'condition',
+          path: ['id'],
+          operator: '$eq',
+          value: ownLine,
+        },
+      },
+    }));
+    expect(ownLines.limitedAccess).toBe(true);
+    expect(ownLines.earlierPrices).toEqual([]);
+
+    // A hidden price or quantity is left out of the earlier lines.
+    const [noFigures] = (
+      await material(
+        'purchaseOrderLines',
+        only('id', 'purchaseOrderId', 'modelId'),
+      )
+    ).earlierPrices as Record<string, unknown>[];
+    expect(noFigures).toHaveProperty('orderNo');
+    for (const field of ['quantity', 'unitPrice', 'at'])
+      expect(noFigures).not.toHaveProperty(field);
+    expect(
+      (await material('purchaseOrderLines', only('id', 'purchaseOrderId')))
+        .earlierPrices,
+    ).toEqual([]);
   });
 
   it('keeps disposal revision instructions without reusing restricted evidence', () => {
