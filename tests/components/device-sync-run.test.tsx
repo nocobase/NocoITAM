@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   ask: vi.fn(),
   resume: vi.fn(),
   settleError: null as Error | null,
+  settlePending: false,
   askError: null as Error | null,
   plan: null as unknown,
   inbox: { open: [] as unknown[], handled: [] as unknown[] },
@@ -59,7 +60,7 @@ vi.mock('../../client/lib/itam/agents.js', () => ({
   }),
   useSettleFollowUp: () => ({
     mutate: state.settle,
-    isPending: false,
+    isPending: state.settlePending,
     isError: state.settleError !== null,
     error: state.settleError,
   }),
@@ -781,7 +782,15 @@ it('closes a settled follow-up once, and again only when asked', () => {
   );
   fireEvent.click(screen.getByRole('button', { name: 'listFeedback.retry' }));
   expect(state.settle).toHaveBeenCalledTimes(2);
+  // While that runs the last reason is gone, and it cannot be asked again.
   state.settleError = null;
+  state.settlePending = true;
+  rerender(block());
+  const busy = screen.getByRole('button', { name: 'listFeedback.retry' });
+  expect(busy).toBeDisabled();
+  fireEvent.click(busy);
+  expect(state.settle).toHaveBeenCalledTimes(2);
+  state.settlePending = false;
 });
 
 it('says why a follow-up asked for again was not started', () => {

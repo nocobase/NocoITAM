@@ -87,6 +87,7 @@ import {
   useManagedDevices,
   type DeviceCheck,
   type ExemptDevice,
+  type LinkedRecord,
   type ReviewView,
   type UnmanagedDevice,
   type UnregisteredDevice,
@@ -491,6 +492,23 @@ interface Unlinked {
   readonly record: ItamRecord;
   /** Why the link failed; undefined while it is first tried. */
   readonly error?: unknown;
+}
+
+/** The links that failed, by whether the record is that device's after all. */
+function failedLinks(
+  unlinked: readonly Unlinked[],
+  records: readonly LinkedRecord[] | undefined,
+  linked: boolean,
+): readonly Unlinked[] {
+  return unlinked.filter(
+    ({ row, record, error }) =>
+      error !== undefined &&
+      linked ===
+        (records ?? []).some(
+          (one) =>
+            one.id === row.id && one.linkedDevice.id === String(record.id),
+        ),
+  );
 }
 
 /** The record lists' own empty state. */
@@ -1643,6 +1661,17 @@ function RecordsView({
       onUnlinked?.((current) => [...others(current), { row, record, error }]);
     }
   };
+  // Failed links whose record turned out to be the device's already: done, and
+  // off the list for good. Only left out while the link stands, one unlinked
+  // by hand later came back as a failure, its record no longer to register.
+  useEffect(() => {
+    const settled = failedLinks(unlinked, linkedRecords.data, true);
+    if (view !== 'unregistered' || settled.length === 0) return;
+    onUnlinked?.((current) =>
+      current.filter((entry) => !settled.includes(entry)),
+    );
+    setDone({ kind: 'registered', record: settled[settled.length - 1].record });
+  }, [view, unlinked, linkedRecords.data, onUnlinked]);
   if (review.isLoading) return <Skeleton className='h-40 w-full rounded-xl' />;
   const registerDialog = (
     <DeviceCreateDialog
@@ -1670,29 +1699,14 @@ function RecordsView({
     />
   );
   // Under the tab's own list alone: the two lists that register share them.
-  const tried =
+  const toRetry =
     view === 'unregistered'
-      ? unlinked.filter((entry) => entry.error !== undefined)
+      ? failedLinks(unlinked, linkedRecords.data, false)
       : [];
-  const isLinked = (entry: Unlinked) =>
-    (linkedRecords.data ?? []).some(
-      (one) =>
-        one.id === entry.row.id &&
-        one.linkedDevice.id === String(entry.record.id),
-    );
-  const failedLinks = tried.filter((entry) => !isLinked(entry));
-  const registered = [
-    ...tried.filter(isLinked).map(({ record }) => ({
-      kind: 'registered' as const,
-      record,
-      differs: false,
-    })),
-    ...(done ? [done] : []),
-  ];
   // What was just registered, with the way to it: the row itself is gone.
   const notice = (
     <>
-      {failedLinks.map(({ row, record, error }) => (
+      {toRetry.map(({ row, record, error }) => (
         <Alert key={row.id} variant='destructive'>
           <CircleAlert aria-hidden />
           <AlertDescription className='space-y-2'>
@@ -1721,8 +1735,8 @@ function RecordsView({
           </AlertDescription>
         </Alert>
       ))}
-      {registered.map((done) => (
-        <p key={String(done.record.id)} className='text-sm'>
+      {done ? (
+        <p className='text-sm'>
           {t(
             done.kind === 'registered'
               ? 'deviceSync.review.registered'
@@ -1741,7 +1755,7 @@ function RecordsView({
             </span>
           ) : null}
         </p>
-      ))}
+      ) : null}
     </>
   );
   const conflicts =

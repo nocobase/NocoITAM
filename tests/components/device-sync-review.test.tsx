@@ -1048,6 +1048,44 @@ describe('MDM 核对 → what the reader may do', () => {
     ).toBeNull();
   });
 
+  // Unlinked by hand afterwards: a record like any other, to be registered
+  // again, and nothing said of the request that failed before.
+  it('forgets the failed request once its serial linked the device', async () => {
+    state.views = { unregistered: [record('m1')] };
+    showView('unregistered');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'deviceSync.review.register' }),
+    );
+    state.fails = new Error('It broke');
+    state.views = {
+      unregistered: [],
+      linked: [{ ...record('m1'), linkedDevice: { id: 'new-1' } }],
+    };
+    await act(() =>
+      (
+        state.create!.onCreated as (
+          created: Record<string, unknown>,
+        ) => Promise<void>
+      )({ id: 'new-1', deviceNo: 'DE-000099' }),
+    );
+    state.fails = undefined;
+    fireEvent.click(screen.getByRole('button', { name: 'deviceSync.unlink' }));
+    expect(state.action).toHaveBeenLastCalledWith({
+      kind: 'unlink',
+      managedId: 'm1',
+    });
+    // The lists as read again.
+    state.views = { unregistered: [record('m1')], linked: [] };
+    fireEvent.click(screen.getByRole('tab', { name: /views\.checks/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /views\.unregistered/ }));
+    expect(
+      screen.queryByText(/deviceSync\.review\.registeredNotLinked/),
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'deviceSync.review.register' }),
+    ).toBeInTheDocument();
+  });
+
   // Registered, its link refused: not done, and no second device.
   it('links the device already registered when its link failed', async () => {
     state.views = { unregistered: [record('m1')] };

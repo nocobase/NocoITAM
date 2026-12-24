@@ -530,11 +530,29 @@ it('shows a spinner while Asset Steward is choosing', () => {
 });
 
 // Each button under its own operation's grant (2026-12-24).
+/** The plan with a seat to assign as well, so each kind has its button. */
+const withSeat = (hireDate: string): OnboardingPlan => {
+  const base = plan(hireDate);
+  return {
+    ...base,
+    lines: base.lines.map((line) =>
+      line.key === 'softwareProduct:sp1'
+        ? {
+            ...line,
+            shortfall: 0,
+            proposals: [
+              { type: 'seat', id: 'e1', label: 'Figma Organization' },
+            ],
+          }
+        : line,
+    ),
+  };
+};
 const names = () =>
   screen.queryAllByRole('button').map((button) => button.textContent);
 
 it('offers nothing to hand over to whoever may only read the plan', () => {
-  state.plan = plan('2099-01-10');
+  state.plan = withSeat('2099-01-10');
   state.denied = [
     'devices.assign',
     'devices.reserve',
@@ -547,6 +565,8 @@ it('offers nothing to hand over to whoever may only read the plan', () => {
   expect(screen.getByText('DE-000001 / Mac')).toBeInTheDocument();
   expect(screen.queryByText('onboarding.reserve')).toBeNull();
   expect(screen.queryByText('onboarding.issue')).toBeNull();
+  expect(screen.getByText('Figma Organization')).toBeInTheDocument();
+  expect(screen.queryByText('onboarding.seat')).toBeNull();
   expect(screen.queryByText('onboarding.waive')).toBeNull();
   expect(screen.queryByRole('button', { name: 'common.more' })).toBeNull();
   expect(names().filter((name) => name.includes('onboarding.runAll'))).toEqual(
@@ -558,10 +578,17 @@ it.each([
   ['2099-01-10', 'devices.reserve', 'onboarding.reserve', 'onboarding.issue'],
   ['2000-01-10', 'devices.assign', 'onboarding.assign', 'onboarding.issue'],
   ['2099-01-10', 'stockItems.issue', 'onboarding.issue', 'onboarding.reserve'],
+  [
+    '2099-01-10',
+    'entitlements.assignSeat',
+    'onboarding.seat',
+    'onboarding.reserve',
+  ],
+  ['2099-01-10', 'stockItems.issue', 'onboarding.issue', 'onboarding.seat'],
 ])(
   'joining %s, leaves out only what %s allows',
   (hireDate, denied, gone, kept) => {
-    state.plan = plan(hireDate.startsWith('2000') ? today() : hireDate);
+    state.plan = withSeat(hireDate.startsWith('2000') ? today() : hireDate);
     state.denied = [denied];
     show();
     expect(names()).not.toContain(gone);

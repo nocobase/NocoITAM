@@ -43,6 +43,8 @@ import { useDeviceReview } from '@/lib/itam/device-sync';
 import { relativeTime } from '@/lib/itam/format';
 import { PLANS_PATH, type Plan } from '@/lib/itam/plans';
 
+import { PendingButton } from '#components/pending-button';
+
 import { AiShortcut } from './ai-shortcut.js';
 import { PlanCard, PlanDecision } from './plan-card.js';
 import { failureText } from '@/lib/itam/failure-text';
@@ -255,6 +257,8 @@ function FollowUpReviewCard({
   // the plan's own refresh would race it.
   const settle = useSettleFollowUp();
   const settleOnce = settle.mutate;
+  // Asked for by hand: its button stays, busy, while the request runs.
+  const [retrying, setRetrying] = useState(false);
   const ask = useAskFollowUp();
   const resume = useResumeFollowUp();
   const waiting = run.status === 'pending';
@@ -436,21 +440,26 @@ function FollowUpReviewCard({
           </section>
         ) : null}
       </CollapsibleContent>
-      {waiting && settle.error ? (
+      {waiting && (settle.error || (retrying && settle.isPending)) ? (
         <div className='flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-3 text-sm'>
-          <p role='alert' className='text-destructive'>
-            {failureText(settle.error)}
-          </p>
-          {/* Tried by itself once; again only when asked. */}
+          {settle.error ? (
+            <p role='alert' className='text-destructive'>
+              {failureText(settle.error)}
+            </p>
+          ) : null}
+          {/* Tried by itself once; again only when asked, one at a time. */}
           {settles ? (
-            <Button
+            <PendingButton
               variant='outline'
-              size='sm'
-              onClick={() => settle.mutate(run)}
+              busy={settle.isPending}
+              onClick={() => {
+                setRetrying(true);
+                settle.mutate(run);
+              }}
             >
               <RefreshCw data-icon='inline-start' />
               {t('listFeedback.retry')}
-            </Button>
+            </PendingButton>
           ) : null}
         </div>
       ) : null}
