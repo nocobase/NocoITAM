@@ -1,6 +1,6 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { useParams } from 'react-router';
 
 import { FieldValue } from '@/components/itam/cells';
@@ -11,6 +11,7 @@ import { useApi, useItamList, type ItamRecord } from '@/lib/itam/api';
 import { DEVICES_PATH } from '@/lib/itam/device-api';
 import { STOCK_PATH } from '@/lib/itam/stock';
 import { text } from '@/lib/itam/format';
+import { useServerPage } from '@/lib/itam/paging';
 import { masterDataByName } from '@/lib/itam/master-data';
 import { masterTarget, type RelatedTarget } from '@/lib/itam/related-targets';
 import { useOpenRecord } from '@/lib/itam/record-drawer';
@@ -57,13 +58,14 @@ export function RelatedListTab({
   const openRecord = useOpenRecord();
   const api = useApi();
   const target = explicitTarget ?? masterTarget(collection!);
-  const [page, setPage] = useState(1);
+  const filter = { ...target.listFilter, [filterField]: filterValue ?? id };
+  const paging = useServerPage(JSON.stringify([target.path, filter]));
   const list = useItamList<ItamRecord>(target.path, {
-    page,
-    pageSize: 20,
+    page: paging.page,
+    pageSize: paging.pageSize,
     sort: target.defaultSort ?? target.nameField,
     order: target.defaultOrder,
-    filter: { ...target.listFilter, [filterField]: filterValue ?? id },
+    filter,
   });
   const rows = useMemo(() => list.data?.data ?? [], [list.data]);
   // Device counts are grouped by the listed collection's foreign key.
@@ -201,14 +203,16 @@ export function RelatedListTab({
             relatedCounts.data?.[column.key]?.[row.id] ?? 0,
         })),
       ]}
-      rows={rows}
+      rows={list.data?.data}
       loading={list.isLoading}
+      error={list.error}
+      onRetry={() => void list.refetch()}
       onRowClick={(row) => openRecord(target.routeFor(row))}
       pagination={{
-        page,
-        pageSize: 20,
+        page: paging.page,
+        pageSize: paging.pageSize,
         total: list.data?.total ?? 0,
-        onPageChange: setPage,
+        onPageChange: paging.setPage,
       }}
     />
   );

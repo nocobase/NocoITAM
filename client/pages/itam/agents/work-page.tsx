@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 
 import { Page, PageHeader } from '@/components/itam/page-header';
+import { QueryState } from '@/components/itam/query-state';
 import { RecordLink } from '@/components/itam/record-link';
 import { StatusBadge } from '@/components/status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,13 +59,13 @@ export function WorkPage({ work }: { readonly work: WorkName }): ReactElement {
       {error ? (
         <p className='text-sm text-destructive'>{error.message}</p>
       ) : null}
-      {overview.error ? (
-        <p className='text-sm text-destructive'>{overview.error.message}</p>
-      ) : !agent ? (
-        <Skeleton className='h-64 w-full rounded-xl' />
-      ) : (
-        <WorkBody agent={agent} name={name} />
-      )}
+      <QueryState query={overview}>
+        {agent ? (
+          <WorkBody agent={agent} name={name} />
+        ) : (
+          <Skeleton className='h-64 w-full rounded-xl' />
+        )}
+      </QueryState>
     </Page>
   );
 }
@@ -324,61 +325,61 @@ function AdviceRuns(): ReactElement {
           </TabsList>
         </Tabs>
       </div>
-      {runs.isLoading ? (
-        <Skeleton className='h-24 w-full rounded-lg' />
-      ) : runs.error ? (
-        <p className='text-sm text-destructive'>{runs.error.message}</p>
-      ) : !runs.data?.length ? (
-        <p className='rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground'>
-          {t('agentWork.noRuns')}
-        </p>
-      ) : (
-        <ul className='divide-y rounded-lg border bg-card'>
-          {runs.data.map((run) => (
-            // ui-component-exception: a work's short run log, drawn as the other works' runs
-            <li
-              key={run.id}
-              className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm'
-            >
-              <div className='min-w-0 flex-1 space-y-0.5'>
-                <RecordLink
-                  to={`/people/${encodeURIComponent(run.personId)}`}
-                  className='font-medium'
-                >
-                  {run.personName ?? run.personId}
-                </RecordLink>
-                {run.status === 'ready' && run.summary ? (
-                  <p className='truncate text-muted-foreground'>
-                    {run.summary}
-                  </p>
-                ) : null}
-              </div>
-              <StatusBadge
-                tone={
-                  run.status === 'ready'
-                    ? 'success'
-                    : run.status === 'running'
-                      ? 'info'
-                      : 'warning'
-                }
+      <QueryState query={runs}>
+        {runs.isLoading ? (
+          <Skeleton className='h-24 w-full rounded-lg' />
+        ) : !runs.data?.length ? (
+          <p className='rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground'>
+            {t('agentWork.noRuns')}
+          </p>
+        ) : (
+          <ul className='divide-y rounded-lg border bg-card'>
+            {runs.data.map((run) => (
+              // ui-component-exception: a work's short run log, drawn as the other works' runs
+              <li
+                key={run.id}
+                className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm'
               >
-                {t(
-                  run.status === 'ready'
-                    ? 'agentWork.onboardingAdvice.ready'
-                    : `agentWork.status.${run.status}`,
-                )}
-              </StatusBadge>
-              <span className='w-20 text-right text-muted-foreground tabular-nums'>
-                {relativeTime(
-                  run.createdAt,
-                  i18n.language,
-                  t('comments.justNow'),
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+                <div className='min-w-0 flex-1 space-y-0.5'>
+                  <RecordLink
+                    to={`/people/${encodeURIComponent(run.personId)}`}
+                    className='font-medium'
+                  >
+                    {run.personName ?? run.personId}
+                  </RecordLink>
+                  {run.status === 'ready' && run.summary ? (
+                    <p className='truncate text-muted-foreground'>
+                      {run.summary}
+                    </p>
+                  ) : null}
+                </div>
+                <StatusBadge
+                  tone={
+                    run.status === 'ready'
+                      ? 'success'
+                      : run.status === 'running'
+                        ? 'info'
+                        : 'warning'
+                  }
+                >
+                  {t(
+                    run.status === 'ready'
+                      ? 'agentWork.onboardingAdvice.ready'
+                      : `agentWork.status.${run.status}`,
+                  )}
+                </StatusBadge>
+                <span className='w-20 text-right text-muted-foreground tabular-nums'>
+                  {relativeTime(
+                    run.createdAt,
+                    i18n.language,
+                    t('comments.justNow'),
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
     </section>
   );
 }
@@ -418,25 +419,27 @@ function Runs({ agent }: { readonly agent: AgentName }): ReactElement {
           </TabsList>
         </Tabs>
       </div>
-      {runs.isLoading ? (
-        <Skeleton className='h-24 w-full rounded-lg' />
-      ) : !runs.data?.length ? (
-        <p className='rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground'>
-          {t('agentWork.noRuns')}
-        </p>
-      ) : (
-        <ul className='divide-y rounded-lg border bg-card'>
-          {runs.data.map((run) => (
-            <RunRow
-              key={run.id}
-              run={run}
-              language={i18n.language}
-              // Replaced by a review the approver redid in their words.
-              redone={runs.data.some((other) => other.revisesId === run.id)}
-            />
-          ))}
-        </ul>
-      )}
+      <QueryState query={runs}>
+        {runs.isLoading ? (
+          <Skeleton className='h-24 w-full rounded-lg' />
+        ) : !runs.data?.length ? (
+          <p className='rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground'>
+            {t('agentWork.noRuns')}
+          </p>
+        ) : (
+          <ul className='divide-y rounded-lg border bg-card'>
+            {runs.data.map((run) => (
+              <RunRow
+                key={run.id}
+                run={run}
+                language={i18n.language}
+                // Replaced by a review the approver redid in their words.
+                redone={runs.data.some((other) => other.revisesId === run.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </QueryState>
     </section>
   );
 }

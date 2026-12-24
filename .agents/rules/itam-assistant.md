@@ -333,7 +333,9 @@ triage.tsx`, under the description) fills only what is still empty,
   repair. 改为报废 records `quoteDecision`, completes the repair as
   `scrapped` (改为报废, its own ending beside `cancelled`) with the device
   to pending disposal, and opens a disposal
-  filled from the quote. A new quote clears the decision; completing
+  filled from the quote, so it is offered only with disposals `create`
+  (2026-12-24, on a new repair's advice too): refused after the repair
+  closed, it left the repair ended with no disposal. A new quote clears the decision; completing
   defaults its cost to the quote.
 - **Work agents** (2026-10-16, after
   NocoCRM's): agents that work on a record without being asked in a

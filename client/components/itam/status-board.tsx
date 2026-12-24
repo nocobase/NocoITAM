@@ -10,6 +10,7 @@ import { useDragPan } from '@/hooks/use-drag-pan';
 import { useItamList, type ItamRecord } from '@/lib/itam/api';
 import { cn } from '@/lib/utils';
 import { CountPill } from './count-pill.js';
+import { QueryState } from './query-state.js';
 
 /** Cards a column reads at first, and how many each 加载更多 adds. */
 const PAGE = 20;
@@ -102,27 +103,31 @@ export function createStatusBoard(
         {/* Room under the last card for the ask box floating over the
             board's foot (page-header.tsx). */}
         <div className='flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 [:root[data-ask-dock]_&]:pb-16'>
-          {list.isLoading ? (
-            <Skeleton className='h-24 w-full rounded-lg' />
-          ) : rows.length === 0 ? (
-            <p className='mx-1 rounded-xl border border-dashed border-border py-5 text-center text-xs text-muted-foreground'>
-              {t('common.empty')}
-            </p>
-          ) : (
-            <BoardCards
-              entries={rows.map((row) => ({ spec: config, row }))}
-              onOpen={({ row }) => void navigate(`/${config.route}/${row.id}`)}
-            />
-          )}
-          {rows.length < total ? (
-            <Button
-              variant='ghost'
-              disabled={list.isFetching}
-              onClick={() => setPageSize((current) => current + PAGE)}
-            >
-              {t('common.loadMore')}
-            </Button>
-          ) : null}
+          <QueryState query={list}>
+            {list.isLoading ? (
+              <Skeleton className='h-24 w-full rounded-lg' />
+            ) : rows.length === 0 ? (
+              <p className='mx-1 rounded-xl border border-dashed border-border py-5 text-center text-xs text-muted-foreground'>
+                {t('common.empty')}
+              </p>
+            ) : (
+              <BoardCards
+                entries={rows.map((row) => ({ spec: config, row }))}
+                onOpen={({ row }) =>
+                  void navigate(`/${config.route}/${row.id}`)
+                }
+              />
+            )}
+            {rows.length < total ? (
+              <Button
+                variant='ghost'
+                disabled={list.isFetching}
+                onClick={() => setPageSize((current) => current + PAGE)}
+              >
+                {t('common.loadMore')}
+              </Button>
+            ) : null}
+          </QueryState>
         </div>
       </section>
     );

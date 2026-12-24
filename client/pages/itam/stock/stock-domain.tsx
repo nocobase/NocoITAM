@@ -436,7 +436,9 @@ export function StockHoldersTab({
   const [pendingTakeBack, setPendingTakeBack] = useState<ItamRecord>();
   const holderTypes =
     kind === 'component' ? ['device'] : ['person', 'location'];
-  const movementPage = useServerPage();
+  const movementPage = useServerPage(
+    [id, view, holderType, movementType].join('|'),
+  );
   // One log for both views: 当前持有 is the issues with something still out,
   // which the server nets against later returns.
   const movements = useQuery({
@@ -658,6 +660,8 @@ export function StockHoldersTab({
         rows={movements.data?.data}
         pagination={movementPage.pagination(movements.data?.total)}
         loading={movements.isLoading}
+        error={movements.error}
+        onRetry={() => void movements.refetch()}
         rowActions={
           permissions.issue
             ? (row) => {

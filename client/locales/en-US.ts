@@ -2288,6 +2288,9 @@ const messages = {
       serialFromPlatform:
         'From MDM; the device is linked by this serial once saved',
       registered: 'Registered and linked to MDM by its serial:',
+      registeredNotLinked:
+        '{{device}} is on the register, but its MDM record {{record}} could not be linked to it.',
+      retryLink: 'Retry link',
       registerNotes: {
         source: 'Registered from {{source}}',
         user: 'primary user {{user}}',
@@ -3204,6 +3207,7 @@ const messages = {
     ageUnknown: 'Unknown',
     title: 'Reports',
     exportCsv: 'Export CSV',
+    exportFailed: 'The CSV could not be exported: {{reason}}',
     from: 'From',
     to: 'To',
     noRows: 'No rows',

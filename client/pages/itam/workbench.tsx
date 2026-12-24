@@ -1,3 +1,4 @@
+import { resolveListState } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import {
   ArrowRight,
@@ -40,6 +41,7 @@ import {
 import { DifferenceTag } from '@/components/itam/difference-tag';
 import { DocumentTypeBadge } from '@/components/itam/document-type-badge';
 import { Page } from '@/components/itam/page-header';
+import { QueryState } from '@/components/itam/query-state';
 import { SegmentedControl } from '@/components/itam/segmented-control';
 import { WorkScopeToggle } from '@/components/itam/work-scope-toggle';
 import { Badge } from '@/components/ui/badge';
@@ -126,7 +128,8 @@ function usePinned(ref: RefObject<HTMLElement | null>): boolean {
 export default function WorkbenchPage(): ReactElement {
   const { t } = useTranslation();
   const cards = useWorkCards();
-  const loading = useMyWork().isLoading;
+  const work = useMyWork();
+  const loading = work.isLoading;
   const [chosen, setChosen] = useState<WorkView>(readView);
   // A phone reads the list (2026-11-03): a column of the board took two
   // thirds of the screen, the next cut off at the edge and each one's empty
@@ -212,26 +215,28 @@ export default function WorkbenchPage(): ReactElement {
           )}
         </div>
       </div>
-      {view === 'board' ? (
-        // The board is the window's height less the header and the pinned
-        // bar, and scrolls with the page (2026-10-17): scrolled past the
-        // band, it has the rest of the window, each column scrolling its
-        // own cards and the sideways scrollbar at its foot — as the status
-        // boards do.
-        <div
-          className='scroll-shown -mx-1 flex min-h-80 shrink-0 cursor-grab gap-3 overflow-x-auto px-1 pb-2 data-[panning]:cursor-grabbing data-[panning]:select-none'
-          style={{
-            height: `calc(100dvh - var(--spacing) * 22 - ${String(bar)}px)`,
-          }}
-          {...pan}
-        >
-          {columns}
-        </div>
-      ) : (
-        // 列表: every column a section down the page, its cards across, so
-        // nothing hides past the right edge (2026-10-17).
-        <div className='space-y-4'>{columns}</div>
-      )}
+      <QueryState query={work}>
+        {view === 'board' ? (
+          // The board is the window's height less the header and the pinned
+          // bar, and scrolls with the page (2026-10-17): scrolled past the
+          // band, it has the rest of the window, each column scrolling its
+          // own cards and the sideways scrollbar at its foot — as the status
+          // boards do.
+          <div
+            className='scroll-shown -mx-1 flex min-h-80 shrink-0 cursor-grab gap-3 overflow-x-auto px-1 pb-2 data-[panning]:cursor-grabbing data-[panning]:select-none'
+            style={{
+              height: `calc(100dvh - var(--spacing) * 22 - ${String(bar)}px)`,
+            }}
+            {...pan}
+          >
+            {columns}
+          </div>
+        ) : (
+          // 列表: every column a section down the page, its cards across, so
+          // nothing hides past the right edge (2026-10-17).
+          <div className='space-y-4'>{columns}</div>
+        )}
+      </QueryState>
     </Page>
   );
 }
@@ -1146,8 +1151,13 @@ function AttentionBand(): ReactElement | null {
   // asked for (2026-11-03): fourteen of them pushed the board off a phone's
   // screen. Two columns show them all.
   const folded = expanded ? 0 : Math.max(0, rows.length - ATTENTION_FOLDED);
-  // Nothing at risk, no band (2026-10-22).
-  if (!reminders.isLoading && found.length === 0) return null;
+  // Nothing at risk, no band (2026-10-22); nor for a reader who may not see
+  // the risks. A check that failed is not "nothing at risk" (2026-12-24).
+  const failed =
+    reminders.error &&
+    resolveListState({ data: entries, error: reminders.error }, 1) !==
+      'forbidden';
+  if (!reminders.isLoading && !failed && found.length === 0) return null;
   return (
     // A band across the top (2026-10-17): risks rather than to-dos, so it
     // takes no column of the board. On white (2026-10-22; the columns'
@@ -1163,106 +1173,108 @@ function AttentionBand(): ReactElement | null {
       <h2 className='mb-1 px-1.5 text-sm font-semibold'>
         {t('workbench.attention')}
       </h2>
-      {reminders.isLoading ? (
-        <Skeleton className='h-12 w-full rounded-lg' />
-      ) : (
-        <>
-          {/* Rows (2026-10-22, chosen over cards): two to a line on a
+      <QueryState query={reminders}>
+        {reminders.isLoading ? (
+          <Skeleton className='h-12 w-full rounded-lg' />
+        ) : (
+          <>
+            {/* Rows (2026-10-22, chosen over cards): two to a line on a
               wide screen, one on a narrow, each the number, the rule and the
               first record it found, a hairline between them. */}
-          <div className='grid grid-cols-1 gap-x-8 lg:grid-cols-2'>
-            {/* The entitlements and the joiner's late order first, then
+            <div className='grid grid-cols-1 gap-x-8 lg:grid-cols-2'>
+              {/* The entitlements and the joiner's late order first, then
                 the devices and the stock worst first (2026-10-28), read
                 down the left column and on down the right; the left holds
                 the odd one. One column on a narrow screen. */}
-            {(
-              [
-                ['left', rows.slice(0, Math.ceil(rows.length / 2))],
-                ['right', rows.slice(Math.ceil(rows.length / 2))],
-              ] as const
-            ).map(([side, column]) =>
-              column.length === 0 ? null : (
-                <div key={side} className='flex min-w-0 flex-col'>
-                  {column.map((entry) => (
-                    <Link
-                      key={entry.kind}
+              {(
+                [
+                  ['left', rows.slice(0, Math.ceil(rows.length / 2))],
+                  ['right', rows.slice(Math.ceil(rows.length / 2))],
+                ] as const
+              ).map(([side, column]) =>
+                column.length === 0 ? null : (
+                  <div key={side} className='flex min-w-0 flex-col'>
+                    {column.map((entry) => (
+                      <Link
+                        key={entry.kind}
 
-                      to={REMINDER_ROUTES[entry.kind]}
-                      title={t(`workbench.reminderCaptions.${entry.kind}`, {
-                        subscriptionExpiryDays:
-                          thresholds?.subscriptionExpiryDays ?? 7,
-                        maintenanceExpiryDays:
-                          thresholds?.maintenanceExpiryDays ?? 30,
-                        idleSeatPercent: Math.round(
-                          (thresholds?.idleSeatRatio ?? 0.3) * 100,
-                        ),
-                      })}
-                      // A risk row says what is at risk without being opened
-                      // (2026-10-05). Only a critical rule is red; severity is the
-                      // rule's, not today's. A hairline between rows, none above
-                      // the first of a column nor under the last (2026-10-22).
-                      className={cn(
-                        'flex min-w-0 items-baseline gap-2 border-t border-border/60 px-1.5 py-1.5 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                        // None above a column's first; below `lg` the right
-                        // column runs on from the left, so it keeps its own.
-                        side === 'left'
-                          ? 'first:border-t-0'
-                          : 'lg:first:border-t-0',
-                        // Folded away in one column; two columns show it.
-                        folded > 0 &&
-                          rows.indexOf(entry) >= ATTENTION_FOLDED &&
-                          'max-lg:hidden',
-                      )}
-                    >
-                      <span
+                        to={REMINDER_ROUTES[entry.kind]}
+                        title={t(`workbench.reminderCaptions.${entry.kind}`, {
+                          subscriptionExpiryDays:
+                            thresholds?.subscriptionExpiryDays ?? 7,
+                          maintenanceExpiryDays:
+                            thresholds?.maintenanceExpiryDays ?? 30,
+                          idleSeatPercent: Math.round(
+                            (thresholds?.idleSeatRatio ?? 0.3) * 100,
+                          ),
+                        })}
+                        // A risk row says what is at risk without being opened
+                        // (2026-10-05). Only a critical rule is red; severity is the
+                        // rule's, not today's. A hairline between rows, none above
+                        // the first of a column nor under the last (2026-10-22).
                         className={cn(
-                          // From the left, under the heading (2026-12-21).
-                          'w-6 shrink-0 text-sm font-semibold tabular-nums',
-                          SEVERITY_TEXT[entry.severity],
+                          'flex min-w-0 items-baseline gap-2 border-t border-border/60 px-1.5 py-1.5 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                          // None above a column's first; below `lg` the right
+                          // column runs on from the left, so it keeps its own.
+                          side === 'left'
+                            ? 'first:border-t-0'
+                            : 'lg:first:border-t-0',
+                          // Folded away in one column; two columns show it.
+                          folded > 0 &&
+                            rows.indexOf(entry) >= ATTENTION_FOLDED &&
+                            'max-lg:hidden',
                         )}
                       >
-                        {entry.count}
-                      </span>
-                      {/* Cut short rather than run into the next column
+                        <span
+                          className={cn(
+                            // From the left, under the heading (2026-12-21).
+                            'w-6 shrink-0 text-sm font-semibold tabular-nums',
+                            SEVERITY_TEXT[entry.severity],
+                          )}
+                        >
+                          {entry.count}
+                        </span>
+                        {/* Cut short rather than run into the next column
                     (2026-10-26: Russian labels are twice as long). The
                     records after it give way first, whole (2026-11-04):
                     without room for a useful piece of them they wrap to a
                     second line this one-line box clips, where squeezed they
                     ran under the label. The whole label shows on hover. */}
-                      <span className='flex h-[1lh] min-w-0 flex-1 flex-wrap items-baseline gap-x-3 overflow-hidden text-sm'>
-                        <span
-                          className='max-w-full truncate'
-                          title={label(entry.kind)}
-                        >
-                          {label(entry.kind)}
+                        <span className='flex h-[1lh] min-w-0 flex-1 flex-wrap items-baseline gap-x-3 overflow-hidden text-sm'>
+                          <span
+                            className='max-w-full truncate'
+                            title={label(entry.kind)}
+                          >
+                            {label(entry.kind)}
+                          </span>
+                          <PreviewLine entry={entry} />
                         </span>
-                        <PreviewLine entry={entry} />
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              ),
-            )}
-          </div>
-          {rows.length > ATTENTION_FOLDED ? (
-            // ui-component-exception: an inline Show more / less text row under the list on phones
-            <button
-              type='button'
-              // Under the rows' hairline, as a row of its own.
-              className='block w-full border-t border-border/60 py-2 text-center text-xs text-link lg:hidden'
-              aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded
-                ? t('common.showLess')
-                : t('workbench.attentionShowMore', { count: folded })}
-            </button>
-          ) : null}
-          {/* A rule that found nothing is left out (2026-10-22; listed
+                      </Link>
+                    ))}
+                  </div>
+                ),
+              )}
+            </div>
+            {rows.length > ATTENTION_FOLDED ? (
+              // ui-component-exception: an inline Show more / less text row under the list on phones
+              <button
+                type='button'
+                // Under the rows' hairline, as a row of its own.
+                className='block w-full border-t border-border/60 py-2 text-center text-xs text-link lg:hidden'
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded
+                  ? t('common.showLess')
+                  : t('workbench.attentionShowMore', { count: folded })}
+              </button>
+            ) : null}
+            {/* A rule that found nothing is left out (2026-10-22; listed
               dimmed as 0 from 2026-10-06), and with nothing found the band
               is not drawn at all. */}
-        </>
-      )}
+          </>
+        )}
+      </QueryState>
     </section>
   );
 }

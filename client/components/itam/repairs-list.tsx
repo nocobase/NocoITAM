@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react';
 
 import { EmptyState } from '@/components/itam/empty-state';
 import { Pagination } from '@/components/itam/pagination';
+import { QueryState } from '@/components/itam/query-state';
 import { DocumentCard, DocumentList } from '@/components/itam/document-card';
 import { RepairCompleteDialog } from '@/components/itam/repair-complete';
 import { RepairResultBadge } from '@/components/itam/status-badge';
@@ -37,7 +38,7 @@ export function RepairsList({
   // its number; the card only completes a repair in progress.
   const permissions = useCollectionPermissions('repairs', ['complete']);
   const filter = deviceId ? { deviceId } : vendorId ? { vendorId } : {};
-  const paging = useServerPage();
+  const paging = useServerPage(JSON.stringify(filter));
   const list = useItamList<ItamRecord>(REPAIRS_PATH, {
     filter,
     page: paging.page,
@@ -58,56 +59,61 @@ export function RepairsList({
 
   return (
     <div className='space-y-3'>
-      {list.data && rows.length === 0 ? (
-        <EmptyState title={t('repairs.empty')} />
-      ) : (
-        <DocumentList>
-          {rows.map((row) => (
-            <DocumentCard
-              key={row.id}
-              icon={Wrench}
-              tone='repair'
-              to={`/repairs/${text(row.id)}`}
-              number={text(row.repairNo)}
-              title={text(row.faultDescription) || null}
-              kind={t(`enums.repairMethod.${text(row.method)}`, {
-                defaultValue: text(row.method),
-              })}
-              status={<RepairResultBadge result={row.result} />}
-              details={[
-                // The device is implied on its own page; the vendor list
-                // names it.
-                !deviceId && row.deviceId
-                  ? names.devices?.get(text(row.deviceId))
-                  : '',
-                row.actualReturnAt
-                  ? `${formatDate(row.sentAt)} → ${formatDate(row.actualReturnAt)}`
-                  : formatDate(row.sentAt),
-                row.result === 'inProgress' && row.expectedReturnAt
-                  ? t('repairs.expectedBack', {
-                      date: formatDate(row.expectedReturnAt),
-                    })
-                  : '',
-                row.vendorId ? names.vendors?.get(text(row.vendorId)) : '',
-              ]}
-              amount={
-                row.cost !== null && row.cost !== undefined
-                  ? formatMoney(row.cost, text(row.currency))
-                  : null
-              }
-              action={
-                completable &&
-                permissions.complete &&
-                row.result === 'inProgress' ? (
-                  <Button variant='outline' onClick={() => setCompleting(row)}>
-                    {t('repairs.complete')}
-                  </Button>
-                ) : undefined
-              }
-            />
-          ))}
-        </DocumentList>
-      )}
+      <QueryState query={list}>
+        {list.data && rows.length === 0 ? (
+          <EmptyState title={t('repairs.empty')} />
+        ) : (
+          <DocumentList>
+            {rows.map((row) => (
+              <DocumentCard
+                key={row.id}
+                icon={Wrench}
+                tone='repair'
+                to={`/repairs/${text(row.id)}`}
+                number={text(row.repairNo)}
+                title={text(row.faultDescription) || null}
+                kind={t(`enums.repairMethod.${text(row.method)}`, {
+                  defaultValue: text(row.method),
+                })}
+                status={<RepairResultBadge result={row.result} />}
+                details={[
+                  // The device is implied on its own page; the vendor list
+                  // names it.
+                  !deviceId && row.deviceId
+                    ? names.devices?.get(text(row.deviceId))
+                    : '',
+                  row.actualReturnAt
+                    ? `${formatDate(row.sentAt)} → ${formatDate(row.actualReturnAt)}`
+                    : formatDate(row.sentAt),
+                  row.result === 'inProgress' && row.expectedReturnAt
+                    ? t('repairs.expectedBack', {
+                        date: formatDate(row.expectedReturnAt),
+                      })
+                    : '',
+                  row.vendorId ? names.vendors?.get(text(row.vendorId)) : '',
+                ]}
+                amount={
+                  row.cost !== null && row.cost !== undefined
+                    ? formatMoney(row.cost, text(row.currency))
+                    : null
+                }
+                action={
+                  completable &&
+                  permissions.complete &&
+                  row.result === 'inProgress' ? (
+                    <Button
+                      variant='outline'
+                      onClick={() => setCompleting(row)}
+                    >
+                      {t('repairs.complete')}
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ))}
+          </DocumentList>
+        )}
+      </QueryState>
       {pagination ? <Pagination {...pagination} /> : null}
       {completing ? (
         <RepairCompleteDialog

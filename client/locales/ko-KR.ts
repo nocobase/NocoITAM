@@ -2218,6 +2218,9 @@ const koKR: AppResource = {
       serialFromPlatform:
         'MDM에서 가져옴. 저장하면 이 일련번호로 기기가 연결됩니다',
       registered: '자산 대장에 등록하고 일련번호로 MDM에 연결했습니다:',
+      registeredNotLinked:
+        '{{device}}은(는) 자산 대장에 등록되었지만 MDM 레코드 {{record}}에 연결하지 못했습니다.',
+      retryLink: '연결 다시 시도',
       registerNotes: {
         source: '{{source}}에서 등록',
         user: '주 사용자 {{user}}',
@@ -3118,6 +3121,7 @@ const koKR: AppResource = {
     ageUnknown: '알 수 없음',
     title: '보고서',
     exportCsv: 'CSV 내보내기',
+    exportFailed: 'CSV를 내보내지 못했습니다: {{reason}}',
     from: '시작',
     to: '종료',
     noRows: '데이터가 없습니다',

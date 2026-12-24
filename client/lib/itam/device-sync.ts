@@ -315,7 +315,7 @@ export interface ExemptDevice extends UnmanagedDevice, Exemption {}
  * A platform record linked by hand, and its device (2026-10-16), or
  * registered from lately (2026-10-22).
  */
-interface LinkedRecord extends UnregisteredDevice {
+export interface LinkedRecord extends UnregisteredDevice {
   readonly how?: 'linked' | 'registered';
   readonly linkedDevice: {
     readonly id: string;

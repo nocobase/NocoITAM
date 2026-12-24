@@ -19,6 +19,8 @@ const state = vi.hoisted(() => ({
   ask: vi.fn(),
   resume: vi.fn(),
   settleError: null as Error | null,
+  settlePending: false,
+  askError: null as Error | null,
   plan: null as unknown,
   inbox: { open: [] as unknown[], handled: [] as unknown[] },
   others: [] as unknown[],
@@ -31,7 +33,8 @@ vi.mock('@nocobase/i18n/client', () => ({
     i18n: { language: 'en-US' },
   }),
 }));
-vi.mock('@tanstack/react-query', () => ({
+vi.mock('@tanstack/react-query', async (original) => ({
+  ...(await original<object>()),
   useQuery: (options: { enabled?: boolean }) => ({
     data: options.enabled ? state.plan : undefined,
   }),
@@ -42,7 +45,8 @@ vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutate: state.decide, isPending: false }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
-vi.mock('@nocobase/app-client', () => ({
+vi.mock('@nocobase/app-client', async (original) => ({
+  ...(await original<object>()),
   useOverlayBackDismiss: () => ({}),
   useToaster: () => ({ show: vi.fn() }),
 }));
@@ -56,14 +60,21 @@ vi.mock('../../client/lib/itam/agents.js', () => ({
   }),
   useSettleFollowUp: () => ({
     mutate: state.settle,
-    isPending: false,
+    isPending: state.settlePending,
     isError: state.settleError !== null,
     error: state.settleError,
   }),
-  useAskFollowUp: () => ({ mutate: state.ask, isPending: false }),
+  useAskFollowUp: () => ({
+    mutate: state.ask,
+    isPending: false,
+    error: state.askError,
+  }),
   useResumeFollowUp: () => ({ mutate: state.resume, isPending: false }),
 }));
-vi.mock('../../client/lib/itam/api.js', () => ({ useApi: () => ({}) }));
+vi.mock('../../client/lib/itam/api.js', () => ({
+  apiErrorBody: () => undefined,
+  useApi: () => ({}),
+}));
 vi.mock('../../client/lib/itam/device-sync.js', () => ({
   useDeviceReview: (view: string) => ({ data: state.review?.[view] }),
 }));
@@ -726,4 +737,70 @@ it('waits for the notes before closing, and shows a failed close', () => {
     screen.getByRole('button', { name: 'deviceSyncRun.setAside' }),
   ).toBeInTheDocument();
   state.settleError = null;
+});
+
+// Tried once by itself however often the inbox is read again (2026-12-24);
+// refused, it says why and is tried again only when asked.
+it('closes a settled follow-up once, and again only when asked', () => {
+  state.settle.mockReset();
+  state.plan = null;
+  const settled = () =>
+    run({
+      result: {
+        items: [
+          {
+            key: 'r1|unregistered',
+            kind: 'unregistered' as const,
+            subject: 'r1',
+            label: 'r1',
+          },
+        ],
+        planId: null,
+        notes: ['r1: register it by hand'],
+        noteItems: ['r1|unregistered'],
+        summary: '',
+      },
+    });
+  state.review = { checks: [], unregistered: [], unmanaged: [] };
+  const block = () => {
+    // A new object each time, as each read of the inbox gives.
+    state.inbox = { open: [settled()], handled: [] };
+    return (
+      <MemoryRouter>
+        <DeviceSyncFollowUpBlock />
+      </MemoryRouter>
+    );
+  };
+  const { rerender } = render(block());
+  expect(state.settle).toHaveBeenCalledTimes(1);
+  state.settleError = new Error('Some of it is still to be settled');
+  rerender(block());
+  rerender(block());
+  expect(state.settle).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Some of it is still to be settled',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'listFeedback.retry' }));
+  expect(state.settle).toHaveBeenCalledTimes(2);
+  // While that runs the last reason is gone, and it cannot be asked again.
+  state.settleError = null;
+  state.settlePending = true;
+  rerender(block());
+  const busy = screen.getByRole('button', { name: 'listFeedback.retry' });
+  expect(busy).toBeDisabled();
+  fireEvent.click(busy);
+  expect(state.settle).toHaveBeenCalledTimes(2);
+  state.settlePending = false;
+});
+
+it('says why a follow-up asked for again was not started', () => {
+  state.askError = new Error('No model is set up');
+  state.inbox = { open: [run()], handled: [] };
+  render(
+    <MemoryRouter>
+      <DeviceSyncFollowUpBlock />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent('No model is set up');
+  state.askError = null;
 });

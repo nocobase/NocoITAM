@@ -92,6 +92,8 @@ export const useCanManageModels = (): boolean =>
 export function useAssistantModels(enabled: boolean): {
   readonly data: AssistantModels | undefined;
   readonly error: Error | null;
+  readonly isFetching: boolean;
+  readonly refetch: () => unknown;
   readonly save: (
     picked: readonly string[],
     start: string | null,
@@ -99,7 +101,7 @@ export function useAssistantModels(enabled: boolean): {
 } {
   const api = useApi();
   const client = useQueryClient();
-  const { data, error } = useQuery({
+  const { data, error, isFetching, refetch } = useQuery({
     queryKey: QUERY,
     enabled,
     queryFn: async () => {
@@ -173,5 +175,5 @@ export function useAssistantModels(enabled: boolean): {
     },
     [api, client, data],
   );
-  return { data, error, save };
+  return { data, error, isFetching, refetch, save };
 }

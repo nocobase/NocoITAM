@@ -5,6 +5,8 @@ import { useSearchParams } from 'react-router';
 
 import { ReportInsight } from '@/components/itam/ai/report-insight';
 import { Page, PageHeader } from '@/components/itam/page-header';
+import { QueryState } from '@/components/itam/query-state';
+import { failureText } from '@/lib/itam/failure-text';
 import { ReportFilterBar } from '@/components/itam/report-filters';
 import { ReportSectionCard } from '@/components/itam/report-section';
 import { StatCards } from '@/components/itam/stat-cards';
@@ -77,6 +79,14 @@ export default function ReportsPage(): ReactElement {
   const settings = useItamSettings();
   const currency = settings.data?.general.currency;
   const report = useReport(name, filters);
+  // The export that failed, said while that report and its filters show.
+  const shown = JSON.stringify([name, filters]);
+  const [exportFailure, setExportFailure] = useState<{
+    readonly of: string;
+    readonly error: unknown;
+  }>();
+  const exportError =
+    exportFailure?.of === shown ? failureText(exportFailure.error) : undefined;
   const [downloading, setDownloading] = useState(false);
 
   const totals = Object.entries(report.data?.totals ?? {}).filter(
@@ -172,9 +182,12 @@ export default function ReportsPage(): ReactElement {
                 disabled={!report.data || downloading}
                 onClick={() => {
                   setDownloading(true);
-                  void downloadReportCsv(api, name, filters).finally(() =>
-                    setDownloading(false),
-                  );
+                  setExportFailure(undefined);
+                  downloadReportCsv(api, name, filters)
+                    .catch((error: unknown) =>
+                      setExportFailure({ of: shown, error }),
+                    )
+                    .finally(() => setDownloading(false));
                 }}
               >
                 <Download data-icon='inline-start' />
@@ -183,52 +196,60 @@ export default function ReportsPage(): ReactElement {
             </div>
           </div>
 
+          {exportError ? (
+            <p role='alert' className='text-sm text-destructive'>
+              {t('reports.exportFailed', { reason: exportError })}
+            </p>
+          ) : null}
+
           <ReportFilterBar
             report={name}
             value={filters}
             onChange={setFilters}
           />
 
-          {report.isLoading ? (
-            <div className='space-y-3'>
-              <Skeleton className='h-20 w-full' />
-              <Skeleton className='h-56 w-full' />
-            </div>
-          ) : null}
-
-          {report.data ? (
-            <>
-              {totals.length > 0 ? (
-                <StatCards
-                  cards={totals.map(([key, value]) => ({
-                    key,
-                    label: t(`reports.totals.${key}`, { defaultValue: key }),
-                    value: MONEY.has(key)
-                      ? formatMoney(value, currency)
-                      : RATIOS.has(key)
-                        ? `${Math.round(Number(value) * 100)}%`
-                        : text(value),
-                  }))}
-                />
-              ) : null}
-              <div className='grid gap-4 @5xl:grid-cols-2'>
-                {sections.map((section) => {
-                  const chart = reportChartOf(name, section.key);
-                  return (
-                    <ReportSectionCard
-                      key={section.key}
-                      section={section}
-                      chart={chart}
-                      currency={currency}
-                      enumGroups={SECTION_ENUMS[section.key]}
-                      // A list of records needs the width; a chart pairs up.
-                      className={chart ? undefined : '@5xl:col-span-2'}
-                    />
-                  );
-                })}
+          <QueryState query={report}>
+            {report.isLoading ? (
+              <div className='space-y-3'>
+                <Skeleton className='h-20 w-full' />
+                <Skeleton className='h-56 w-full' />
               </div>
-            </>
-          ) : null}
+            ) : null}
+
+            {report.data ? (
+              <>
+                {totals.length > 0 ? (
+                  <StatCards
+                    cards={totals.map(([key, value]) => ({
+                      key,
+                      label: t(`reports.totals.${key}`, { defaultValue: key }),
+                      value: MONEY.has(key)
+                        ? formatMoney(value, currency)
+                        : RATIOS.has(key)
+                          ? `${Math.round(Number(value) * 100)}%`
+                          : text(value),
+                    }))}
+                  />
+                ) : null}
+                <div className='grid gap-4 @5xl:grid-cols-2'>
+                  {sections.map((section) => {
+                    const chart = reportChartOf(name, section.key);
+                    return (
+                      <ReportSectionCard
+                        key={section.key}
+                        section={section}
+                        chart={chart}
+                        currency={currency}
+                        enumGroups={SECTION_ENUMS[section.key]}
+                        // A list of records needs the width; a chart pairs up.
+                        className={chart ? undefined : '@5xl:col-span-2'}
+                      />
+                    );
+                  })}
+                </div>
+              </>
+            ) : null}
+          </QueryState>
         </div>
       </div>
     </Page>

@@ -2268,6 +2268,9 @@ const deDE: AppResource = {
       serialFromPlatform:
         'Aus dem MDM; das Gerät wird nach dem Speichern über diese Seriennummer verknüpft',
       registered: 'Erfasst und über die Seriennummer mit dem MDM verknüpft:',
+      registeredNotLinked:
+        '{{device}} ist erfasst, konnte aber nicht mit dem MDM-Datensatz {{record}} verknüpft werden.',
+      retryLink: 'Verknüpfung erneut versuchen',
       registerNotes: {
         source: 'Erfasst aus {{source}}',
         user: 'Hauptnutzer {{user}}',
@@ -3200,6 +3203,7 @@ const deDE: AppResource = {
     ageUnknown: 'Unbekannt',
     title: 'Berichte',
     exportCsv: 'CSV exportieren',
+    exportFailed: 'Die CSV-Datei konnte nicht exportiert werden: {{reason}}',
     from: 'Von',
     to: 'Bis',
     noRows: 'Keine Zeilen',

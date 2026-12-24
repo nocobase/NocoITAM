@@ -913,13 +913,17 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
               onOpenChange={(open) => {
                 if (!open) setDialog(undefined);
               }}
-              onReplace={({ description }) => {
-                setDisposalInitial({
-                  reason: 'uneconomicalRepair',
-                  description,
-                });
-                setDialog('requestDisposal');
-              }}
+              onReplace={
+                disposalPermissions.create
+                  ? ({ description }) => {
+                      setDisposalInitial({
+                        reason: 'uneconomicalRepair',
+                        description,
+                      });
+                      setDialog('requestDisposal');
+                    }
+                  : undefined
+              }
             />
           </Suspense>
         </ChunkBoundary>

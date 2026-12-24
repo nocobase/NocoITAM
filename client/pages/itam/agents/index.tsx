@@ -8,6 +8,7 @@ import { useState, type ReactElement } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { FadingText } from '#components/long-text';
+import { QueryState } from '@/components/itam/query-state';
 import { Page, PageHeader } from '@/components/itam/page-header';
 import {
   Alert,
@@ -97,17 +98,17 @@ function Overview(): ReactElement {
         <h2 className='text-sm font-medium text-muted-foreground'>
           {t('agentsPage.workTitle')}
         </h2>
-        {overview.isLoading ? (
-          <Skeleton className='h-40 w-full rounded-xl' />
-        ) : overview.error ? (
-          <p className='text-sm text-destructive'>{overview.error.message}</p>
-        ) : (
-          <div className={GRID}>
-            {(overview.data ?? []).map((agent) => (
-              <WorkCard key={agent.agent} agent={agent} />
-            ))}
-          </div>
-        )}
+        <QueryState query={overview}>
+          {overview.isLoading ? (
+            <Skeleton className='h-40 w-full rounded-xl' />
+          ) : (
+            <div className={GRID}>
+              {(overview.data ?? []).map((agent) => (
+                <WorkCard key={agent.agent} agent={agent} />
+              ))}
+            </div>
+          )}
+        </QueryState>
       </section>
     </Page>
   );

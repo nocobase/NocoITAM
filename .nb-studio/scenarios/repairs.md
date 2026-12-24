@@ -17,6 +17,12 @@ function: Repairs
     "permission": true
   },
   {
+    "key": "repairs.scrapNeedsDisposal",
+    "title": "Scrapping instead of repairing needs permission to create disposals",
+    "expected": "A repair owner without permission to create disposals sees Keep repairing but no scrap option, and the repair stays in progress. With the permission, the repair closes and its disposal form opens.",
+    "permission": true
+  },
+  {
     "key": "repairs.edit",
     "title": "A technician changes a repair to internal service",
     "expected": "The repair no longer names an external vendor."

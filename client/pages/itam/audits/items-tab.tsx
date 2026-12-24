@@ -11,6 +11,7 @@ import { ReferenceLink } from '@/components/itam/cells';
 import { ConfirmDialog } from '@/components/itam/confirm-dialog';
 import { EmptyState } from '@/components/itam/empty-state';
 import { Pagination } from '@/components/itam/pagination';
+import { QueryState } from '@/components/itam/query-state';
 import { FieldInput } from '@/components/itam/field-input';
 import { DeviceStatusBadge } from '@/components/itam/status-badge';
 import { Badge } from '@/components/ui/badge';
@@ -436,254 +437,264 @@ export default function AuditItemsTab(): ReactElement {
           {t('audits.previewNotice', { count: rows.length })}
         </p>
       ) : null}
-      {items.data && rows.length === 0 ? (
-        <EmptyState
-          title={t(
-            status === 'notStarted'
-              ? 'audits.noScopeDevices'
-              : 'audits.noItems',
-          )}
-        />
-      ) : (
-        <ul className='divide-y divide-border rounded-lg border border-border bg-card text-sm'>
-          {paged.rows.map((row) => {
-            const difference =
-              AUDIT_DIFFERENCES.includes(text(row.result)) &&
-              row.resolution === 'unresolved';
-            return (
-              // ui-component-exception: a counted device with its result and the actions that settle it, paged by the tab itself
-              <li
-                key={row.id}
-                className='flex flex-wrap items-center justify-between gap-2 px-3 py-2'
-              >
-                <div className='space-y-0.5'>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    {row.deviceId ? (
-                      <ReferenceLink
-                        collection='devices'
-                        route='devices'
-                        id={row.deviceId}
-                        names={
-                          new Map([
-                            [
-                              text(row.deviceId),
-                              deviceLabel({
-                                deviceNo: row.deviceNo,
-                                name: row.deviceName,
-                              }),
-                            ],
-                          ])
-                        }
-                      />
-                    ) : (
-                      <span className='font-medium'>{text(row.label)}</span>
-                    )}
-                    {row.bookStatus ? (
-                      <DeviceStatusBadge status={row.bookStatus} />
-                    ) : null}
-                    {/* A preview row has not been counted, nor can it be.
+      <QueryState query={items}>
+        {items.data && rows.length === 0 ? (
+          <EmptyState
+            title={t(
+              status === 'notStarted'
+                ? 'audits.noScopeDevices'
+                : 'audits.noItems',
+            )}
+          />
+        ) : (
+          <ul className='divide-y divide-border rounded-lg border border-border bg-card text-sm'>
+            {paged.rows.map((row) => {
+              const difference =
+                AUDIT_DIFFERENCES.includes(text(row.result)) &&
+                row.resolution === 'unresolved';
+              return (
+                // ui-component-exception: a counted device with its result and the actions that settle it, paged by the tab itself
+                <li
+                  key={row.id}
+                  className='flex flex-wrap items-center justify-between gap-2 px-3 py-2'
+                >
+                  <div className='space-y-0.5'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      {row.deviceId ? (
+                        <ReferenceLink
+                          collection='devices'
+                          route='devices'
+                          id={row.deviceId}
+                          names={
+                            new Map([
+                              [
+                                text(row.deviceId),
+                                deviceLabel({
+                                  deviceNo: row.deviceNo,
+                                  name: row.deviceName,
+                                }),
+                              ],
+                            ])
+                          }
+                        />
+                      ) : (
+                        <span className='font-medium'>{text(row.label)}</span>
+                      )}
+                      {row.bookStatus ? (
+                        <DeviceStatusBadge status={row.bookStatus} />
+                      ) : null}
+                      {/* A preview row has not been counted, nor can it be.
                         While counting, the buttons on the right carry the
                         result instead of a tag here. */}
-                    {row.preview || (counting && row.deviceId)
-                      ? null
-                      : resultBadge(row)}
-                    {row.resolution !== 'unresolved' &&
-                    row.result !== 'matched' ? (
-                      <Badge variant='outline'>
-                        {t(`enums.auditResolution.${text(row.resolution)}`, {
-                          defaultValue: text(row.resolution),
-                        })}
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <div className='flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground'>
-                    {/* The separator belongs between the parts, not before
+                      {row.preview || (counting && row.deviceId)
+                        ? null
+                        : resultBadge(row)}
+                      {row.resolution !== 'unresolved' &&
+                      row.result !== 'matched' ? (
+                        <Badge variant='outline'>
+                          {t(`enums.auditResolution.${text(row.resolution)}`, {
+                            defaultValue: text(row.resolution),
+                          })}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <div className='flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground'>
+                      {/* The separator belongs between the parts, not before
                         the first one: an account-less item starts at its
                         counter, with nothing on its left. */}
-                    <Separated
-                      parts={[
-                        row.bookLocationId
-                          ? `${t('fields.bookLocation')}: ${names.locations?.get(text(row.bookLocationId)) ?? ''}`
-                          : null,
-                        // Where the books say the device went: to a person, a
-                        // place or another device, each with its own icon, so
-                        // the counter sees what kind of holder to look for.
-                        row.bookAssigneeType && row.bookAssigneeId ? (
-                          <span
-                            key='bookAssignee'
-                            className='inline-flex items-center gap-1'
-                          >
-                            {t('fields.bookAssignee')}:
+                      <Separated
+                        parts={[
+                          row.bookLocationId
+                            ? `${t('fields.bookLocation')}: ${names.locations?.get(text(row.bookLocationId)) ?? ''}`
+                            : null,
+                          // Where the books say the device went: to a person, a
+                          // place or another device, each with its own icon, so
+                          // the counter sees what kind of holder to look for.
+                          row.bookAssigneeType && row.bookAssigneeId ? (
+                            <span
+                              key='bookAssignee'
+                              className='inline-flex items-center gap-1'
+                            >
+                              {t('fields.bookAssignee')}:
+                              <HolderCell
+                                holderType={text(row.bookAssigneeType)}
+                                holderId={text(row.bookAssigneeId)}
+                                names={
+                                  names[
+                                    collectionOfHolder(
+                                      text(row.bookAssigneeType),
+                                    )
+                                  ]
+                                }
+                              />
+                            </span>
+                          ) : null,
+                          // Finishing the task marks what nobody counted as not
+                          // found, with a time and no counter.
+                          row.countedById
+                            ? `${t('fields.countedBy')}: ${names.users?.get(text(row.countedById)) ?? ''}`
+                            : null,
+                          row.countedAt
+                            ? formatDate(row.countedAt, true)
+                            : null,
+                          // A matching item is settled the moment it is counted;
+                          // only a difference has a resolution time of its own.
+                          row.resolvedAt &&
+                          AUDIT_DIFFERENCES.includes(text(row.result))
+                            ? `${t('fields.resolvedAt')}: ${formatDate(row.resolvedAt, true)}`
+                            : null,
+                          row.notes ? text(row.notes) : null,
+                        ]}
+                      />
+                    </div>
+                    {/* What the count found reads on a line of its own: it is
+                      the answer to the line above it, not more of it. */}
+                    {row.actualLocationId ||
+                    row.actualAssigneeId ||
+                    row.actualStatus ? (
+                      <div className='flex flex-wrap items-center gap-x-1 text-xs text-foreground'>
+                        {row.actualLocationId
+                          ? `${t('fields.actualLocation')}: ${names.locations?.get(text(row.actualLocationId)) ?? ''}`
+                          : ''}
+                        {row.actualAssigneeId ? (
+                          <span className='inline-flex items-center gap-1'>
+                            {row.actualLocationId ? '·' : null}
+                            {t('fields.actualAssignee')}:
                             <HolderCell
-                              holderType={text(row.bookAssigneeType)}
-                              holderId={text(row.bookAssigneeId)}
+                              holderType={
+                                text(row.actualAssigneeType) || 'person'
+                              }
+                              holderId={text(row.actualAssigneeId)}
                               names={
                                 names[
-                                  collectionOfHolder(text(row.bookAssigneeType))
+                                  collectionOfHolder(
+                                    text(row.actualAssigneeType) || 'person',
+                                  )
                                 ]
                               }
                             />
                           </span>
-                        ) : null,
-                        // Finishing the task marks what nobody counted as not
-                        // found, with a time and no counter.
-                        row.countedById
-                          ? `${t('fields.countedBy')}: ${names.users?.get(text(row.countedById)) ?? ''}`
-                          : null,
-                        row.countedAt ? formatDate(row.countedAt, true) : null,
-                        // A matching item is settled the moment it is counted;
-                        // only a difference has a resolution time of its own.
-                        row.resolvedAt &&
-                        AUDIT_DIFFERENCES.includes(text(row.result))
-                          ? `${t('fields.resolvedAt')}: ${formatDate(row.resolvedAt, true)}`
-                          : null,
-                        row.notes ? text(row.notes) : null,
-                      ]}
-                    />
+                        ) : null}
+                        {row.actualStatus ? (
+                          <span className='inline-flex items-center gap-1'>
+                            {row.actualLocationId || row.actualAssigneeId
+                              ? '·'
+                              : null}
+                            {t('fields.actualStatus')}:
+                            <DeviceStatusBadge status={row.actualStatus} />
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
-                  {/* What the count found reads on a line of its own: it is
-                      the answer to the line above it, not more of it. */}
-                  {row.actualLocationId ||
-                  row.actualAssigneeId ||
-                  row.actualStatus ? (
-                    <div className='flex flex-wrap items-center gap-x-1 text-xs text-foreground'>
-                      {row.actualLocationId
-                        ? `${t('fields.actualLocation')}: ${names.locations?.get(text(row.actualLocationId)) ?? ''}`
-                        : ''}
-                      {row.actualAssigneeId ? (
-                        <span className='inline-flex items-center gap-1'>
-                          {row.actualLocationId ? '·' : null}
-                          {t('fields.actualAssignee')}:
-                          <HolderCell
-                            holderType={
-                              text(row.actualAssigneeType) || 'person'
-                            }
-                            holderId={text(row.actualAssigneeId)}
-                            names={
-                              names[
-                                collectionOfHolder(
-                                  text(row.actualAssigneeType) || 'person',
-                                )
-                              ]
-                            }
-                          />
-                        </span>
-                      ) : null}
-                      {row.actualStatus ? (
-                        <span className='inline-flex items-center gap-1'>
-                          {row.actualLocationId || row.actualAssigneeId
-                            ? '·'
-                            : null}
-                          {t('fields.actualStatus')}:
-                          <DeviceStatusBadge status={row.actualStatus} />
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  {counting && row.deviceId ? (
-                    <>
-                      {/* Already counted as matching: the tag says so, and
+                  <div className='flex items-center gap-1.5'>
+                    {counting && row.deviceId ? (
+                      <>
+                        {/* Already counted as matching: the tag says so, and
                           counting it again changes nothing. Recording a
                           difference stays, for a count to correct. */}
-                      {/* The three answers a count can give, and which one
+                        {/* The three answers a count can give, and which one
                           it gave: the chosen one is filled in, green when
                           nothing is wrong. */}
+                        <Button
+                          variant='outline'
+                          className={
+                            row.result === 'matched'
+                              ? 'border-transparent bg-success text-success-foreground hover:bg-success hover:text-success-foreground'
+                              : undefined
+                          }
+                          disabled={run.isPending}
+                          onClick={() =>
+                            run.mutate({
+                              operation: 'count',
+                              body: {
+                                items: [{ itemId: row.id, result: 'matched' }],
+                              },
+                            })
+                          }
+                        >
+                          <Check data-icon='inline-start' />
+                          {t('enums.auditResult.matched')}
+                        </Button>
+                        <Button
+                          variant={
+                            row.result === 'notFound'
+                              ? 'destructive'
+                              : 'outline'
+                          }
+                          disabled={run.isPending}
+                          onClick={() =>
+                            run.mutate({
+                              operation: 'count',
+                              body: {
+                                items: [{ itemId: row.id, result: 'notFound' }],
+                              },
+                            })
+                          }
+                        >
+                          <SearchX data-icon='inline-start' />
+                          {t('enums.auditResult.notFound')}
+                        </Button>
+                        <Button
+                          variant={
+                            row.result === 'mismatch'
+                              ? 'destructive'
+                              : 'outline'
+                          }
+                          onClick={() => {
+                            run.reset();
+                            // Recording it again starts from what was
+                            // recorded: the counter is correcting an answer,
+                            // not giving a new one from nothing.
+                            setCountValues({
+                              result: 'mismatch',
+                              actualLocationId: row.actualLocationId ?? null,
+                              actualAssigneeId: row.actualAssigneeId ?? null,
+                              actualAssigneeType:
+                                row.actualAssigneeType ?? 'person',
+                              actualStatus: row.actualStatus ?? null,
+                              notes: row.notes ?? '',
+                            });
+                            setCountItem(row);
+                          }}
+                        >
+                          <TriangleAlert data-icon='inline-start' />
+                          {t('audits.recordDifference')}
+                        </Button>
+                      </>
+                    ) : null}
+                    {resolving && difference ? (
                       <Button
                         variant='outline'
-                        className={
-                          row.result === 'matched'
-                            ? 'border-transparent bg-success text-success-foreground hover:bg-success hover:text-success-foreground'
-                            : undefined
-                        }
-                        disabled={run.isPending}
-                        onClick={() =>
-                          run.mutate({
-                            operation: 'count',
-                            body: {
-                              items: [{ itemId: row.id, result: 'matched' }],
-                            },
-                          })
-                        }
-                      >
-                        <Check data-icon='inline-start' />
-                        {t('enums.auditResult.matched')}
-                      </Button>
-                      <Button
-                        variant={
-                          row.result === 'notFound' ? 'destructive' : 'outline'
-                        }
-                        disabled={run.isPending}
-                        onClick={() =>
-                          run.mutate({
-                            operation: 'count',
-                            body: {
-                              items: [{ itemId: row.id, result: 'notFound' }],
-                            },
-                          })
-                        }
-                      >
-                        <SearchX data-icon='inline-start' />
-                        {t('enums.auditResult.notFound')}
-                      </Button>
-                      <Button
-                        variant={
-                          row.result === 'mismatch' ? 'destructive' : 'outline'
-                        }
                         onClick={() => {
                           run.reset();
-                          // Recording it again starts from what was
-                          // recorded: the counter is correcting an answer,
-                          // not giving a new one from nothing.
-                          setCountValues({
-                            result: 'mismatch',
-                            actualLocationId: row.actualLocationId ?? null,
-                            actualAssigneeId: row.actualAssigneeId ?? null,
-                            actualAssigneeType:
-                              row.actualAssigneeType ?? 'person',
-                            actualStatus: row.actualStatus ?? null,
-                            notes: row.notes ?? '',
+                          setResolveValues({
+                            resolution:
+                              row.result === 'unregistered'
+                                ? 'register'
+                                : row.result === 'notFound'
+                                  ? 'markLost'
+                                  : 'updateToActual',
+                            // What the counter called it, to be kept or
+                            // changed while it is registered.
+                            ...(row.result === 'unregistered'
+                              ? { name: text(row.label) }
+                              : {}),
                           });
-                          setCountItem(row);
+                          setResolveItem(row);
                         }}
                       >
-                        <TriangleAlert data-icon='inline-start' />
-                        {t('audits.recordDifference')}
+                        {t('audits.resolve')}
                       </Button>
-                    </>
-                  ) : null}
-                  {resolving && difference ? (
-                    <Button
-                      variant='outline'
-                      onClick={() => {
-                        run.reset();
-                        setResolveValues({
-                          resolution:
-                            row.result === 'unregistered'
-                              ? 'register'
-                              : row.result === 'notFound'
-                                ? 'markLost'
-                                : 'updateToActual',
-                          // What the counter called it, to be kept or
-                          // changed while it is registered.
-                          ...(row.result === 'unregistered'
-                            ? { name: text(row.label) }
-                            : {}),
-                        });
-                        setResolveItem(row);
-                      }}
-                    >
-                      {t('audits.resolve')}
-                    </Button>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {paged.pagination ? <Pagination {...paged.pagination} /> : null}
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {paged.pagination ? <Pagination {...paged.pagination} /> : null}
+      </QueryState>
 
       <ConfirmDialog
         open={Boolean(countItem)}

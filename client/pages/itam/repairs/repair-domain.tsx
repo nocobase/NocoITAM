@@ -89,6 +89,7 @@ function RepairCreate({
   readonly onCreated: (record: ItamRecord) => void;
 }): ReactElement {
   const navigate = useNavigate();
+  const disposals = useCollectionPermissions('disposals', ['create']);
   const [replacing, setReplacing] = useState<{
     readonly deviceId: string;
     readonly description: string;
@@ -99,7 +100,7 @@ function RepairCreate({
         open={open && !replacing}
         onOpenChange={onOpenChange}
         onCreated={onCreated}
-        onReplace={setReplacing}
+        onReplace={disposals.create ? setReplacing : undefined}
       />
       {replacing ? (
         <DisposalCreateDialog
@@ -225,6 +226,10 @@ function QuoteDecision({
     'complete',
     'delete',
   ]);
+  // 改为报废 closes the repair before its disposal is written, so who may not
+  // write one is not offered it (2026-12-24): refused only then, the repair
+  // was closed already.
+  const disposals = useCollectionPermissions('disposals', ['create']);
   const currentUserId = useCurrentUserId();
   const [confirming, setConfirming] = useState(false);
   const [disposing, setDisposing] = useState(false);
@@ -263,7 +268,7 @@ function QuoteDecision({
       <QuoteAdvice
         repair={record}
         canDecide={canDecide}
-        onReplace={() => setConfirming(true)}
+        onReplace={disposals.create ? () => setConfirming(true) : undefined}
       />
       <ConfirmDialog
         open={confirming}
