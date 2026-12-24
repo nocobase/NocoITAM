@@ -4,6 +4,7 @@ import type { ServiceContainer } from '@nocobase/service-provider';
 import { z } from 'zod';
 
 import type { ActorScope } from './ai-bridge.js';
+import { websiteSchema } from '../../routes/itam/master-data-schemas.js';
 import { ForbiddenError } from '../../routes/itam/http.js';
 import { compileAuthzScope, unrestricted } from './authz-filter.js';
 import { itamChangesToken } from './changes.js';
@@ -259,10 +260,7 @@ export const AI_WRITE_SCHEMAS = {
     eosDate: date.optional(),
     deliveryMethod: z.enum(['onPremise', 'saas', 'both']).optional(),
     description: z.string().trim().min(1).max(20000).optional(),
-    website: z
-      .url({ protocol: /^https?$/ })
-      .max(500)
-      .optional(),
+    website: websiteSchema.optional(),
     attributes: z
       .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
       .optional()

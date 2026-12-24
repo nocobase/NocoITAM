@@ -2632,6 +2632,8 @@ const deDE: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'Lineare Abschreibung braucht eine Nutzungsdauer',
       Required: 'Erforderlich',
+      'Enter a valid HTTP or HTTPS URL':
+        'Geben Sie eine gültige HTTP- oder HTTPS-URL ein',
       'Invalid input': 'Ungültige Eingabe',
       'Unauthorized fields': 'Nicht berechtigte Felder',
     },

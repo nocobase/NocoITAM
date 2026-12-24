@@ -2460,6 +2460,7 @@ const zhCN: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         '直线折旧必须填写使用年限',
       Required: '必填',
+      'Enter a valid HTTP or HTTPS URL': '请填写有效的 HTTP 或 HTTPS 网址',
       'Invalid input': '输入无效',
       'Unauthorized fields': '包含无权修改的字段',
     },

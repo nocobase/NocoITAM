@@ -2434,6 +2434,7 @@ const zhTW: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         '直線法折舊必須填寫耐用年限',
       Required: '必填',
+      'Enter a valid HTTP or HTTPS URL': '請填寫有效的 HTTP 或 HTTPS 網址',
       'Invalid input': '輸入無效',
       'Unauthorized fields': '包含無權修改的欄位',
     },

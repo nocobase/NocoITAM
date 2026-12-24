@@ -1,14 +1,26 @@
 import { z, type ZodTypeAny } from 'zod';
 
+import { websiteForSave } from '../../providers/itam/web-address.js';
+
 /** Input validation for master-data create and update bodies. */
 const text = z.string().trim().min(1).max(255);
 const optionalText = z.string().trim().max(512).nullable().optional();
-const optionalWebsite = z
+export const websiteSchema = z
   .string()
   .trim()
-  .max(512)
-  .pipe(z.union([z.literal(''), z.url({ protocol: /^https?$/ })]))
-  .nullish();
+  .transform((value, ctx) => {
+    if (!value) return value;
+    const address = websiteForSave(value);
+    if (!address) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter a valid HTTP or HTTPS URL',
+      });
+      return z.NEVER;
+    }
+    return address;
+  });
+const optionalWebsite = websiteSchema.nullish();
 const optionalLong = z.string().max(20000).nullable().optional();
 const optionalId = z.string().min(1).max(64).nullable().optional();
 const optionalInt = z.number().int().min(0).nullable().optional();

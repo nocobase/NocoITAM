@@ -2578,6 +2578,7 @@ const viVN: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'Khấu hao đường thẳng cần có thời gian sử dụng',
       Required: 'Bắt buộc',
+      'Enter a valid HTTP or HTTPS URL': 'Nhập URL HTTP hoặc HTTPS hợp lệ',
       'Invalid input': 'Dữ liệu nhập không hợp lệ',
       'Unauthorized fields': 'Trường không được phép',
     },

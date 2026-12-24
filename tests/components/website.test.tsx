@@ -20,6 +20,11 @@ it('shows old addresses as plain text and links web URLs', () => {
     rerender(<FieldValue field={field} value={address} />);
     expect(screen.queryByRole('link')).toBeNull();
   }
+  rerender(<FieldValue field={field} value='example.com:8443' />);
+  expect(screen.getByRole('link')).toHaveAttribute(
+    'href',
+    'https://example.com:8443/',
+  );
   rerender(<FieldValue field={field} value='www.dell.com' />);
   expect(screen.getByRole('link')).toHaveAttribute(
     'href',

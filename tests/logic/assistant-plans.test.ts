@@ -242,6 +242,14 @@ describe('the assistant’s commands and plans', () => {
   });
 
   it('checks website protocols for assisted updates and master data writes', async () => {
+    expect(
+      AI_WRITE_SCHEMAS.itam_update_master_record.parse({
+        title: 'Fill',
+        id: 'a',
+        collection: 'softwareProducts',
+        website: 'example.com:8443',
+      }).website,
+    ).toBe('https://example.com:8443');
     for (const website of [
       'ftp://example.org',
       'data:text/plain,hi',

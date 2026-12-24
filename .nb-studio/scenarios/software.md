@@ -5,6 +5,11 @@ function: Software products
 ```json
 [
   {
+    "key": "software.website",
+    "title": "An operator saves a software product website suggested by AI",
+    "expected": "A suggested hostname without a protocol appears as an HTTPS link on the saved product."
+  },
+  {
     "key": "software.create",
     "title": "An operator adds a software product",
     "expected": "The directory lists the new software product under the supplied name."

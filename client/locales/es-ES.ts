@@ -2630,6 +2630,8 @@ const esES: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'La amortización lineal necesita una vida útil',
       Required: 'Obligatorio',
+      'Enter a valid HTTP or HTTPS URL':
+        'Introduce una URL HTTP o HTTPS válida',
       'Invalid input': 'Entrada no válida',
       'Unauthorized fields': 'Campos no autorizados',
     },

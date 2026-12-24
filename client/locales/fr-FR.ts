@@ -2624,6 +2624,8 @@ const frFR: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'L’amortissement linéaire nécessite une durée d’utilité',
       Required: 'Obligatoire',
+      'Enter a valid HTTP or HTTPS URL':
+        'Saisissez une URL HTTP ou HTTPS valide',
       'Invalid input': 'Saisie non valide',
       'Unauthorized fields': 'Champs non autorisés',
     },

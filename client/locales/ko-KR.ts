@@ -2563,6 +2563,8 @@ const koKR: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         '정액법 감가상각에는 내용연수가 필요합니다',
       Required: '필수',
+      'Enter a valid HTTP or HTTPS URL':
+        '유효한 HTTP 또는 HTTPS URL을 입력하세요',
       'Invalid input': '잘못된 입력입니다',
       'Unauthorized fields': '변경 권한이 없는 필드가 포함되어 있습니다',
     },

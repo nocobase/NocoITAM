@@ -1,3 +1,4 @@
+import { webAddress } from '../../../server/providers/itam/web-address.js';
 import {
   isAssetTypeField,
   isEntitlementKindField,
@@ -229,19 +230,9 @@ export function FieldValue({
       // without its scheme and www, the whole of it on hover, in a new tab.
       // Editing in place goes through the row's edit button.
       const raw = text(value);
-      let url: URL;
-      try {
-        // Older records may store a hostname without a scheme.
-        const address = raw.trim();
-        url = new URL(
-          /^[a-z][a-z0-9+.-]*:/i.test(address) ? address : `https://${address}`,
-        );
-      } catch {
-        return <span className='break-all'>{raw}</span>;
-      }
-      if (!['http:', 'https:'].includes(url.protocol))
-        return <span className='break-all'>{raw}</span>;
-      const href = url.href;
+      const address = webAddress(raw);
+      if (!address) return <span className='break-all'>{raw}</span>;
+      const href = new URL(address).href;
       const shown = raw
         .replace(/^https?:\/\//i, '')
         .replace(/^www\./i, '')

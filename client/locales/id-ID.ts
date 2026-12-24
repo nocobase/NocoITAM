@@ -2609,6 +2609,8 @@ const idID: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'Penyusutan garis lurus memerlukan masa manfaat',
       Required: 'Wajib diisi',
+      'Enter a valid HTTP or HTTPS URL':
+        'Masukkan URL HTTP atau HTTPS yang valid',
       'Invalid input': 'Masukan tidak valid',
       'Unauthorized fields': 'Kolom tidak diizinkan',
     },

@@ -2641,6 +2641,7 @@ const messages = {
       'usefulLifeMonths is required for straight-line depreciation':
         'Straight-line depreciation needs a useful life',
       Required: 'Required',
+      'Enter a valid HTTP or HTTPS URL': 'Enter a valid HTTP or HTTPS URL',
       'Invalid input': 'Invalid input',
       'Unauthorized fields': 'Unauthorized fields',
     },

@@ -2588,6 +2588,8 @@ const jaJP: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         '定額法による減価償却には耐用年数が必要です',
       Required: '必須',
+      'Enter a valid HTTP or HTTPS URL':
+        '有効な HTTP または HTTPS の URL を入力してください',
       'Invalid input': '入力が無効です',
       'Unauthorized fields': '変更権限のないフィールドが含まれています',
     },

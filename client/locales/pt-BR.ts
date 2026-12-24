@@ -2618,6 +2618,7 @@ const ptBR: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'A depreciação linear precisa de uma vida útil',
       Required: 'Obrigatório',
+      'Enter a valid HTTP or HTTPS URL': 'Insira uma URL HTTP ou HTTPS válida',
       'Invalid input': 'Entrada inválida',
       'Unauthorized fields': 'Campos não autorizados',
     },
