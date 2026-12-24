@@ -231,7 +231,11 @@ export function FieldValue({
       const raw = text(value);
       let url: URL;
       try {
-        url = new URL(raw);
+        // Older records may store a hostname without a scheme.
+        const address = raw.trim();
+        url = new URL(
+          /^[a-z][a-z0-9+.-]*:/i.test(address) ? address : `https://${address}`,
+        );
       } catch {
         return <span className='break-all'>{raw}</span>;
       }

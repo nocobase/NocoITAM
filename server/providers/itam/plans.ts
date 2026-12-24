@@ -21,6 +21,7 @@ import {
   type AiWriteFailure,
   type AiWriteTool,
 } from './ai-writes.js';
+import { compileAuthzScope, outputFields } from './authz-filter.js';
 import type { Row } from './collection-query.js';
 import { dbDateTime } from './dates.js';
 import { nameOf, referenceNames, referenceOf } from './reference-names.js';
@@ -252,12 +253,18 @@ export function createPlanService(container: ServiceContainer): PlanService {
 
   /** Each location's whole path by name, joined by ›. */
   async function locationPaths(
+    scope: ActorScope,
     ids: readonly string[],
   ): Promise<Map<string, string>> {
     const paths = new Map<string, string>();
     if (!ids.length) return paths;
-    const rows = await query()
+    const access = await scope.may('locations', 'read');
+    if (!access || outputFields(['id', 'name', 'path'], access).length !== 3)
+      return paths;
+    const readable = query()
       .selectFrom('locations')
+      .where((eb) => compileAuthzScope(eb, access.scope));
+    const rows = await readable
       .select(['id', 'path'])
       .where('id', 'in', [...new Set(ids)])
       .execute<{ id: unknown; path: unknown }>();
@@ -273,12 +280,12 @@ export function createPlanService(container: ServiceContainer): PlanService {
       ]),
     );
     const all = [...new Set([...parts.values()].flat())];
+    if (!all.length) return paths;
     const names = new Map(
       (
-        await query()
-          .selectFrom('locations')
+        await readable
           .select(['id', 'name'])
-          .where('id', 'in', all.length ? all : ['__none__'])
+          .where('id', 'in', all)
           .execute<{ id: unknown; name: unknown }>()
       ).map((row) => [
         String(row.id),
@@ -286,7 +293,13 @@ export function createPlanService(container: ServiceContainer): PlanService {
       ]),
     );
     for (const [id, chain] of parts)
-      paths.set(id, chain.map((part) => names.get(part) ?? part).join(' › '));
+      paths.set(
+        id,
+        chain
+          .map((part) => names.get(part))
+          .filter(Boolean)
+          .join(' › '),
+      );
     return paths;
   }
 
@@ -339,12 +352,12 @@ export function createPlanService(container: ServiceContainer): PlanService {
       ),
     ];
     const names = await referenceNames(database(), lookups, {
-      readable: async (collection) =>
-        collection === 'user' || Boolean(await scope.may(collection, 'read')),
+      read: (collection) => scope.may(collection, 'read'),
     }).catch(() => undefined);
     // A location by its whole path, 上海总部 › 3 楼, as the pickers and the
     // step's title name it (2026-10-22).
     const places = await locationPaths(
+      scope,
       lookups.flatMap((row) =>
         typeof row.locationId === 'string' ? [row.locationId] : [],
       ),

@@ -11,6 +11,18 @@ function: Asset Steward and AI reviews
     "permission": true
   },
   {
+    "key": "assistant.scopedPlanLabels",
+    "title": "An operator reviews a proposed device correction or return",
+    "expected": "The plan names only readable devices and locations. Hidden devices look like missing ones, and location paths omit hidden ancestors.",
+    "permission": true
+  },
+  {
+    "key": "assistant.fieldRefusal",
+    "title": "An operator confirms an update to a field they cannot edit",
+    "expected": "The plan identifies the field that the operator cannot edit and leaves the record unchanged.",
+    "permission": true
+  },
+  {
     "key": "assistant.relatedRecords",
     "title": "A reader asks Asset Steward about linked records",
     "expected": "The response includes only readable detail rows, fields, and reference names.",

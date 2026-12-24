@@ -7,7 +7,7 @@ function: Manufacturers
   {
     "key": "manufacturers.webLinks",
     "title": "An editor manages website and support addresses",
-    "expected": "Only HTTP and HTTPS addresses can be saved as links. Older addresses with other protocols remain readable as plain text."
+    "expected": "Only HTTP and HTTPS addresses can be saved as links. Older hostnames without a scheme open over HTTPS. Addresses with other protocols remain readable as plain text."
   },
   {
     "key": "manufacturers.create",

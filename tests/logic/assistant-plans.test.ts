@@ -14,6 +14,7 @@ import {
   readerFor,
 } from '../../server/providers/itam-agents/reads.js';
 import { addDays, today } from '../../server/providers/itam/dates.js';
+import { UnauthorizedFieldsError } from '../../server/providers/itam/errors.js';
 import { planServiceToken } from '../../server/providers/itam/plans.js';
 import { agentCommandRoutes } from '../../server/routes/itam/agent-commands.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
@@ -131,6 +132,112 @@ describe('the assistant’s commands and plans', () => {
       expect(absent).toMatchObject({ ok: false, code: 'NOT_FOUND' });
       expect(await check(id)).toEqual(absent);
       expect(await check('$unknown')).toEqual(absent);
+    }
+  });
+
+  it('keeps hidden and missing devices unnamed on correction and batch return cards', async () => {
+    const visible = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'VISIBLE',
+    });
+    const hidden = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'HIDDEN',
+    });
+    await post(`itam/devices/${visible.id}/assign`, {
+      targetType: 'person',
+      targetId: personId,
+    });
+    const ids = [visible.id, hidden.id, 'missing'];
+    const response = await app.request('/api/assistant/plans', {
+      user: visible.id,
+      role: 'scoped',
+      ...json({
+        title: 'Check names',
+        steps: [
+          ...ids.map((deviceId) => ({
+            op: 'correct_device_status',
+            params: { deviceId, status: 'lost', reason: 'Missing' },
+          })),
+          {
+            op: 'return_devices',
+            params: {
+              items: ids.map((deviceId) => ({ deviceId, locationId })),
+            },
+          },
+        ],
+      }),
+    });
+    expect(response.status).toBe(201);
+    type Field = { field: string; name?: string; items?: Field[][] };
+    const { steps } = await data<{ steps: { check: { fields: Field[] } }[] }>(
+      response,
+    );
+    const label = (fields: Field[]) =>
+      fields.find((f) => f.field === 'deviceId')?.name;
+    const expected = [expect.stringMatching(/^DE-/), undefined, undefined];
+    expect(steps.slice(0, 3).map((step) => label(step.check.fields))).toEqual(
+      expected,
+    );
+    const items = steps[3].check.fields.find(
+      (f) => f.field === 'items',
+    )!.items!;
+    expect(items.map(label)).toEqual(expected);
+    expect(items[0].find((f) => f.field === 'locationId')).not.toHaveProperty(
+      'name',
+    );
+  });
+
+  it('omits hidden ancestors and their ids from a readable location path', async () => {
+    const floor = await create('master/locations', {
+      name: '3F',
+      type: 'floor',
+      parentId: locationId,
+    });
+    const response = await app.request('/api/assistant/plans', {
+      role: 'scoped',
+      user: floor.id,
+      ...json({
+        title: 'Register',
+        steps: [
+          {
+            op: 'create_record',
+            params: {
+              collection: 'devices',
+              input: {
+                modelId,
+                locationId: floor.id,
+                ownership: 'owned',
+                serialNo: 'PLAN',
+              },
+            },
+          },
+        ],
+      }),
+    });
+    expect(response.status).toBe(201);
+    const { steps } = await data<{
+      steps: { check: { fields: { field: string; name?: string }[] } }[];
+    }>(response);
+    expect(
+      steps[0].check.fields.find((f) => f.field === 'locationId')?.name,
+    ).toBe('3F');
+  });
+
+  it('returns a field permission refusal without logging a system failure', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(() => refuse(new UnauthorizedFieldsError(['website']))).toThrow(
+        JSON.stringify({
+          code: 'FORBIDDEN',
+          message: 'Input fields are not authorized: website',
+        }),
+      );
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
     }
   });
 

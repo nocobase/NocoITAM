@@ -32,6 +32,7 @@ import {
   BusinessRuleError,
   DuplicateValueError,
   RecordNotFoundError,
+  UnauthorizedFieldsError,
   ValidationError,
 } from './errors.js';
 import {
@@ -342,7 +343,10 @@ function describeFailure(error: unknown): AiWriteFailure {
     return { code: error.rule, message: error.message };
   if (error instanceof RecordNotFoundError)
     return { code: 'NOT_FOUND', message: error.message };
-  if (error instanceof ForbiddenError)
+  if (
+    error instanceof ForbiddenError ||
+    error instanceof UnauthorizedFieldsError
+  )
     return { code: 'FORBIDDEN', message: error.message };
   console.error('Unexpected ITAM agent write failure', error);
   return {
