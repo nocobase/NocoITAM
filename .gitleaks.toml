@@ -9,7 +9,9 @@ id = "generic-api-key"
 [[rules.allowlists]]
 description = "UUIDv5 file ID for the seeded Logitech MX Keys photo"
 condition = "AND"
-paths = ['^database/main/seeds/202609150001_seed_itam_manufacturers_models\.ts$']
+# `gitleaks git` reports repository-relative paths, `gitleaks dir` the paths
+# it was given, so the seed matches with or without leading directories.
+paths = ['(?:^|/)database/main/seeds/202609150001_seed_itam_manufacturers_models\.ts$']
 regexTarget = "line"
 regexes = ['''^\s*'mx-keys\.jpg':\s*'27d4635a-c65a-5532-af12-77a98e59f77c',\s*$''']
 

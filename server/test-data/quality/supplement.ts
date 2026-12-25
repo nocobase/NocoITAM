@@ -26,6 +26,7 @@ export const PRODUCT = 'dept-product';
 export const KIT = 'kit-product-designer';
 export const AIR = 'model-macbook-air-13-m3';
 export const KEYBOARD = 'model-mx-keys';
+export const MEMORY = 'model-ddr5-32gb-sodimm';
 
 export async function createReaderRole(app: Application) {
   const fields = {
@@ -109,6 +110,21 @@ export async function createSubscription(app: Application, ownerId: string) {
       unrestricted('entitlements', 'create'),
     );
   return String(subscription.id);
+}
+
+export async function createComponent(app: Application, ownerId: string) {
+  const component = await app.container.resolve(stockServiceToken).create(
+    {
+      name: qualityMarker('component', 'support'),
+      kind: 'component',
+      modelId: MEMORY,
+      locationId: 'loc-hq',
+      totalQuantity: 4,
+    },
+    { actorId: ownerId, sourceType: 'qualitySeed' },
+    unrestricted('stockItems', 'create'),
+  );
+  return String(component.id);
 }
 
 export interface Delivery {

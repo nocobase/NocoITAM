@@ -787,7 +787,12 @@ describe('repairs, audits and disposals', () => {
         method: 'DELETE',
         ...who,
       });
-    expect((await remove(manager)).status).not.toBe(200);
+    const refused = await remove(manager);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({
+      code: 'BUSINESS_RULE',
+      rule: 'INVALID_STATUS',
+    });
     const impact = await data<{
       level: string;
       parts: { collection: string }[];
@@ -1028,12 +1033,14 @@ describe('repairs, audits and disposals', () => {
     expect(listed.map((row: Record<string, unknown>) => row.id)).toEqual([
       second.id,
     ]);
-    // An employee who may not read disposals gets nothing, not an error.
-    const asEmployee = await app.request(
-      `/api/itam/disposals/for-device/${device.id}`,
-      { headers: { 'x-test-user': 'ann', 'x-test-role': 'employee' } },
-    );
-    expect([200, 403]).toContain(asEmployee.status);
+    // Like every disposal route, it needs a sign-in and the read grant.
+    const path = `/api/itam/disposals/for-device/${device.id}`;
+    const asEmployee = await app.request(path, {
+      headers: { 'x-test-user': 'ann', 'x-test-role': 'employee' },
+    });
+    expect(asEmployee.status).toBe(403);
+    expect(await asEmployee.json()).toMatchObject({ code: 'FORBIDDEN' });
+    expect((await app.request(path)).status).toBe(401);
   });
 
   it('numbers repairs RP-000001 onwards and lists them by number', async () => {
