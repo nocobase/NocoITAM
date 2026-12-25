@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -28,6 +28,7 @@ const test = createAppTest({
   connections: ['main'],
   server: { env: { APP_TEST_DATA: 'quality' } },
   config: {
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     ...(!process.env.NOCOBASE_TEST_DB_DIALECT ||
     process.env.NOCOBASE_TEST_DB_DIALECT === 'sqlite'
       ? { database: { connections: { main: { filename: ':memory:' } } } }

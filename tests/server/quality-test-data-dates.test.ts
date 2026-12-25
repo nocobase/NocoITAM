@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { afterAll, expect, vi } from 'vitest';
 import { DEFAULT_ADMIN_CREDENTIALS } from '@nocobase/app-plugin-authentication/testing';
 import { createAppTest } from '@nocobase/app-testing/server';
@@ -24,6 +25,7 @@ const test = createAppTest({
   connections: ['main'],
   server: { env: { APP_TEST_DATA: 'quality' } },
   config: {
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     ...(!process.env.NOCOBASE_TEST_DB_DIALECT ||
     process.env.NOCOBASE_TEST_DB_DIALECT === 'sqlite'
       ? { database: { connections: { main: { filename: ':memory:' } } } }
