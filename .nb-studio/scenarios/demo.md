@@ -5,6 +5,12 @@ function: Demo mode
 ```json
 [
   {
+    "key": "demo.import",
+    "title": "A visitor tries to import CSV data",
+    "expected": "Demo mode explains that changes cannot be saved before any rows are processed. The original records remain unchanged.",
+    "permission": true
+  },
+  {
     "key": "demo.sampleAccounts",
     "title": "An administrator installs sample data outside Demo Mode",
     "expected": "User management shows all newly created sample accounts as disabled. The sample purchase draft still lists the former employee as its owner.",

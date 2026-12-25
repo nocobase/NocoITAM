@@ -437,18 +437,17 @@ export function createItamImports(dependencies: {
       ...(typeof field === 'string' ? { field } : {}),
     };
   };
-  const issuesOf = (error: unknown): RecordImportIssue[] => [
-    writeIssue(error) ?? {
-      writeFailed: true,
-      message: 'Could not save this row.',
-    },
-  ];
+  const issuesOf = (error: unknown): RecordImportIssue[] => {
+    const issue = writeIssue(error);
+    if (issue) return [issue];
+    console.error('Unexpected ITAM import validation failure', error);
+    return [{ writeFailed: true, message: 'Could not save this row.' }];
+  };
 
   /**
    * Writes a new row in a transaction that is then rolled back: the
-   * service's own checks run as on the real write, and nothing stays. A
-   * refusal is the row's issue; anything else (the database failing) is
-   * the request's.
+   * service's own checks run as on the real write, and nothing stays. Only domain
+   * refusals may contribute text to the row report.
    */
   class Rollback extends Error {}
   const trial = async (

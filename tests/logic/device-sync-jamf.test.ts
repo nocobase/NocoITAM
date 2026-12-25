@@ -168,6 +168,24 @@ describe('Jamf Pro', () => {
     expect(pages[2]![1]!.ownership).toBe('personal');
   });
 
+  it('shares the page limit between computer and mobile inventories', async () => {
+    let calls = 0;
+    const source = createJamfSource(config, {
+      pageSize: 1,
+      fetch: async () => {
+        calls++;
+        if (calls === 1) return reply(200, { access_token: 'token' });
+        // 10,000 full computer pages leave no room for a mobile page.
+        return reply(200, {
+          totalCount: 10000,
+          results: calls <= 10001 ? [{ id: String(calls) }] : [],
+        });
+      },
+    });
+    await expect(collect(source)).rejects.toMatchObject({ code: 'PAGE_LIMIT' });
+    expect(calls).toBe(10001);
+  });
+
   it('names a refused sign-in and a missing privilege', async () => {
     const refused = createJamfSource(
       { url: 'https://acme.jamfcloud.com', clientId: 'a', clientSecret: 'b' },

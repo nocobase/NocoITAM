@@ -10,6 +10,11 @@ function: CSV import and export
     "expected": "The imported key can be revealed on the entitlement with View key permission. The preview, validation report, and import results omit its value."
   },
   {
+    "key": "importExport.writeFailure",
+    "title": "An operator reviews an import with a failed write",
+    "expected": "The row report explains validation mistakes and shows a generic save failure for system errors without exposing database details."
+  },
+  {
     "key": "importExport.updateByGrant",
     "title": "An operator updates devices from a CSV file",
     "expected": "Only readable matches within the update scope change. Rows with unauthorized fields are rejected, and an operator with only Create cannot overwrite an existing device.",

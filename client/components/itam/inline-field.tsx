@@ -2,7 +2,7 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
-import type { FieldDefinition } from '@/lib/itam/fields';
+import { invalidWebsite, type FieldDefinition } from '@/lib/itam/fields';
 import { isDemoReadOnlyError } from '@/lib/itam/demo-errors';
 import { errorMessage, text } from '@/lib/itam/format';
 import { cn } from '@/lib/utils';
@@ -79,6 +79,10 @@ export function InlineField({
     }
     if (JSON.stringify(draft ?? null) === JSON.stringify(value ?? null)) {
       setEditing(false);
+      return;
+    }
+    if (invalidWebsite(field, draft)) {
+      setError(t('serverErrors.messages.Enter a valid HTTP or HTTPS URL'));
       return;
     }
     savingRef.current = true;
@@ -176,6 +180,7 @@ export function InlineField({
               });
             return;
           }
+          if (error) setError(undefined);
           setDraft(next);
         }}
         autoFocus

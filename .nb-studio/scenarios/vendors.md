@@ -5,6 +5,11 @@ function: Vendors
 ```json
 [
   {
+    "key": "vendors.website",
+    "title": "An operator saves a vendor website without a protocol",
+    "expected": "After reopening the vendor, the website link opens over HTTPS with the supplied host and port."
+  },
+  {
     "key": "vendors.edit",
     "title": "An operator renames a vendor",
     "expected": "The vendor detail shows the new name after reopening.",

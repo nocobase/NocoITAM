@@ -10,6 +10,11 @@ function: Software entitlements
     "expected": "Only one active assignment appears, even when both operators choose the same person."
   },
   {
+    "key": "entitlements.console",
+    "title": "An operator opens an internal license console",
+    "expected": "The console link keeps the internal hostname and port and uses HTTPS when the protocol was omitted."
+  },
+  {
     "key": "entitlements.visibleSeats",
     "title": "A reader checks assigned seats on a license",
     "expected": "The license opens and shows only readable seats and holders. Hidden accounts are omitted.",

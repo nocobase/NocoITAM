@@ -2752,6 +2752,8 @@ const ruRU: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'Для линейной амортизации нужен срок полезного использования',
       Required: 'Обязательно',
+      'Enter a valid HTTP or HTTPS URL':
+        'Введите корректный URL с протоколом HTTP или HTTPS',
       'Invalid input': 'Недопустимые данные',
       'Unauthorized fields': 'Недоступные поля',
     },
@@ -2898,6 +2900,8 @@ const ruRU: AppResource = {
           'Недостаточно прав: Intune требуется DeviceManagementManagedDevices.Read.All с согласием администратора; Jamf Pro — Read Computers и Read Mobile Devices',
         UNAVAILABLE:
           'Не удалось связаться с платформой; повторная попытка будет сегодня ночью',
+        RESPONSE_TOO_LARGE: 'Ответ MDM превышает допустимый размер',
+        PAGE_LIMIT: 'Синхронизация MDM превысила лимит страниц',
         INVALID_RESPONSE: 'Платформа вернула ответ в неожиданном формате',
         INTERRUPTED: 'Приложение остановилось во время этой синхронизации',
       },

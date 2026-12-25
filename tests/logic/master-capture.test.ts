@@ -211,8 +211,13 @@ describe('AI 整理 for a new model or software product', () => {
     ).toEqual({
       name: 'Other',
       deliveryMethod: 'both',
-      website: 'https://other.example/',
+      website: 'https://other.example',
     });
+    const bare = await match('softwareProducts', {
+      name: 'Other',
+      website: 'other.example:8443',
+    });
+    expect(bare.values.website).toBe('https://other.example:8443');
   });
 
   it('fills the category’s fields, each by its type', async () => {

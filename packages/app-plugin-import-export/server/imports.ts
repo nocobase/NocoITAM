@@ -687,7 +687,9 @@ export async function commitImport<Access>(
 ): Promise<RecordImportReport> {
   const writeProblem = (error: unknown) => {
     const issue = definition.writeIssue?.(error);
-    return issue ? rejected(issue) : writeFailed();
+    if (issue) return rejected(issue);
+    console.error('Unexpected import write failure', error);
+    return writeFailed();
   };
   // The application's rules are checked by the writes themselves here.
   const { rows, groups } = await analyse(

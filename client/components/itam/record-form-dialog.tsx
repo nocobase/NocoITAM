@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { apiErrorBody, type ItamRecord } from '@/lib/itam/api';
 import { isDemoReadOnlyError } from '@/lib/itam/demo-errors';
 import {
+  invalidWebsite,
   resolveFormField,
   changeFormField,
   type FieldDefinition,
@@ -212,6 +213,12 @@ export function RecordFormDialog({
   // Its one notification is supplied by the Demo Mode plugin.
   const visibleError = isDemoReadOnlyError(error) ? undefined : error;
   const body = apiErrorBody(visibleError);
+  const [showWebsiteErrors, setShowWebsiteErrors] = useState(false);
+  const invalidAddresses = resolved.filter(
+    (field) =>
+      (!recordId || values[field.key] !== initial?.[field.key]) &&
+      invalidWebsite(field, values[field.key]),
+  );
   const fieldErrors = new Map<string, string>();
   // An issue only becomes a field's message when the form actually shows
   // that field. A rejection about something else — a value passed through
@@ -231,6 +238,12 @@ export function RecordFormDialog({
     if (shownFields.has(body.field)) fieldErrors.set(body.field, body.message);
     else unattached.push(body.message);
   }
+  if (showWebsiteErrors)
+    for (const field of invalidAddresses)
+      fieldErrors.set(
+        field.key,
+        t('serverErrors.messages.Enter a valid HTTP or HTTPS URL'),
+      );
   const generalError = !visibleError
     ? undefined
     : unattached.length > 0
@@ -259,6 +272,13 @@ export function RecordFormDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (missing || replacement || submittingRef.current) return;
+    if (invalidAddresses.length) {
+      setShowWebsiteErrors(true);
+      event.currentTarget
+        .querySelector<HTMLInputElement>('#form-' + invalidAddresses[0].key)
+        ?.focus();
+      return;
+    }
     const payload: Record<string, unknown> = {};
     // Editing (a recordId is set) sends only what changed; creating sends
     // every value, including presets passed through `initial`.

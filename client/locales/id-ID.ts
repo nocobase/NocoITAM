@@ -2611,6 +2611,8 @@ const idID: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'Penyusutan garis lurus memerlukan masa manfaat',
       Required: 'Wajib diisi',
+      'Enter a valid HTTP or HTTPS URL':
+        'Masukkan URL HTTP atau HTTPS yang valid',
       'Invalid input': 'Masukan tidak valid',
       'Unauthorized fields': 'Kolom tidak diizinkan',
     },
@@ -2756,6 +2758,8 @@ const idID: AppResource = {
           'Izin tidak ada: Intune memerlukan DeviceManagementManagedDevices.Read.All dengan persetujuan admin; Jamf Pro memerlukan Read Computers dan Read Mobile Devices',
         UNAVAILABLE:
           'Platform tidak dapat dijangkau; akan dicoba lagi malam ini',
+        RESPONSE_TOO_LARGE: 'Respons MDM melebihi batas ukuran',
+        PAGE_LIMIT: 'Sinkronisasi MDM melebihi batas halaman',
         INVALID_RESPONSE: 'Platform menjawab dalam bentuk yang tidak terduga',
         INTERRUPTED: 'Aplikasi berhenti selama sinkronisasi ini',
       },

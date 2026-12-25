@@ -1,3 +1,4 @@
+import { websiteForSave } from '../../../server/providers/itam/web-address.js';
 import type { ItamSettings } from './api.js';
 
 /**
@@ -348,5 +349,19 @@ export function isAssetTypeField(field: FieldDefinition): boolean {
     field.options?.some((option) =>
       /^(enums\.(appliesTo|requestAssetType))\./.test(option.label),
     ) ?? false
+  );
+}
+
+/** The entitlement console also uses a URL control but has its own input policy. */
+export function invalidWebsite(
+  field: FieldDefinition,
+  value: unknown,
+): boolean {
+  return (
+    field.type === 'url' &&
+    (field.key === 'website' || field.key === 'supportUrl') &&
+    typeof value === 'string' &&
+    !!value.trim() &&
+    !websiteForSave(value.trim())
   );
 }

@@ -2565,6 +2565,8 @@ const koKR: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         '정액법 감가상각에는 내용연수가 필요합니다',
       Required: '필수',
+      'Enter a valid HTTP or HTTPS URL':
+        '유효한 HTTP 또는 HTTPS URL을 입력하세요',
       'Invalid input': '잘못된 입력입니다',
       'Unauthorized fields': '변경 권한이 없는 필드가 포함되어 있습니다',
     },
@@ -2706,6 +2708,8 @@ const koKR: AppResource = {
         PERMISSION_MISSING:
           '권한이 부족합니다. Intune에는 관리자 동의를 받은 DeviceManagementManagedDevices.Read.All이, Jamf Pro에는 Read Computers와 Read Mobile Devices가 필요합니다',
         UNAVAILABLE: '플랫폼에 연결할 수 없습니다. 오늘 밤에 다시 시도합니다',
+        RESPONSE_TOO_LARGE: 'MDM 응답 크기가 한도를 초과했습니다',
+        PAGE_LIMIT: 'MDM 동기화 페이지 수가 한도를 초과했습니다',
         INVALID_RESPONSE: '플랫폼이 예상하지 못한 형식으로 응답했습니다',
         INTERRUPTED: '동기화 중에 애플리케이션이 중지되었습니다',
       },

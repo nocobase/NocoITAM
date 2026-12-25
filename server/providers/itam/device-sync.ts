@@ -495,7 +495,12 @@ export function createDeviceSyncService(deps: {
         error instanceof SourceError ? error.code : 'UNAVAILABLE';
       deps.log?.(`Device sync from ${source} failed`, error);
       await finish(id, {
-        status: pagesRead > 0 ? 'partial' : 'failed',
+        status:
+          pagesRead > 0 &&
+          code !== 'RESPONSE_TOO_LARGE' &&
+          code !== 'PAGE_LIMIT'
+            ? 'partial'
+            : 'failed',
         seen,
         added,
         linked,
