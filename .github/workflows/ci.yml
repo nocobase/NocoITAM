@@ -39,7 +39,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
-      - run: pnpm test --maxWorkers=4 --passWithNoTests=false
+      - run: pnpm test --maxWorkers=2 --passWithNoTests=false
       - if: github.event_name == 'pull_request'
         run: pnpm build --target linux-x64 --node-version 24
         env:
