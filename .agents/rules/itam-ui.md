@@ -425,7 +425,8 @@ one there.
 A record's page tells a record that is not there (404), one the reader is
 refused (403) and a read that failed apart, the last with a retry, and keeps
 the record on screen under a line when only a refresh failed
-(`client/components/itam/record-read.tsx`, 2026-12-25). A 404 or 403 on a
+(`recordFailure` in `client/lib/itam/record-failure.ts`,
+`client/components/itam/record-read.tsx`, 2026-12-25). A 404 or 403 on a
 refresh does replace the page: the record is gone, or no longer the reader's.
 
 `formatMoney` and `formatNumber` follow the page's language on their own

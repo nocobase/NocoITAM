@@ -50,9 +50,9 @@ import {
 import { FieldLabel } from '@/components/itam/field-label';
 import { ExtendedFields } from '@/components/itam/extended-fields';
 import { InlineField } from '@/components/itam/inline-field';
+import { recordFailure } from '@/lib/itam/record-failure';
 import {
   RecordUnavailable,
-  recordFailure,
   StaleRecordNotice,
 } from '@/components/itam/record-read';
 import { RepairCompleteButton } from '@/components/itam/repair-complete';

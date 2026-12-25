@@ -23,9 +23,9 @@ import { ExtendedFields } from '@/components/itam/extended-fields';
 import { FieldLabel } from '@/components/itam/field-label';
 import { InlineField } from '@/components/itam/inline-field';
 import { RecordImage } from '@/components/itam/record-image';
+import { recordFailure } from '@/lib/itam/record-failure';
 import {
   RecordUnavailable,
-  recordFailure,
   StaleRecordNotice,
 } from '@/components/itam/record-read';
 import { Button } from '@/components/ui/button';
