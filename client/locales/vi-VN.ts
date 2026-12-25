@@ -476,6 +476,8 @@ const viVN: AppResource = {
       productKeyCleared: 'đã xóa',
       seatKeySet: 'đã đặt',
       seatKeySetFor: 'đã đặt · {{target}}',
+      seatKeyReplaced: 'đã thay',
+      seatKeyReplacedFor: 'đã thay · {{target}}',
       seatKeyCleared: 'đã xóa',
       seatKeyClearedFor: 'đã xóa · {{target}}',
       approvalRequested: 'Đang chờ quyết định',

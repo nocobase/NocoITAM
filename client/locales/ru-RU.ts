@@ -510,6 +510,8 @@ const ruRU: AppResource = {
       productKeyCleared: 'очищен',
       seatKeySet: 'задан',
       seatKeySetFor: 'задан · {{target}}',
+      seatKeyReplaced: 'заменён',
+      seatKeyReplacedFor: 'заменён · {{target}}',
       seatKeyCleared: 'очищен',
       seatKeyClearedFor: 'очищен · {{target}}',
       approvalRequested: 'Ожидает решения',

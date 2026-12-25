@@ -466,6 +466,8 @@ const zhTW: AppResource = {
       productKeyCleared: '已清除',
       seatKeySet: '已設定',
       seatKeySetFor: '已設定 · {{target}}',
+      seatKeyReplaced: '已更換',
+      seatKeyReplacedFor: '已更換 · {{target}}',
       seatKeyCleared: '已清除',
       seatKeyClearedFor: '已清除 · {{target}}',
       approvalRequested: '等待簽核',

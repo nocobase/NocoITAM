@@ -133,6 +133,38 @@ test('entitlement views and counts retain server filters while readers can query
       data: { name: string }[];
     };
   };
+  const { reader: limited } = await signInReader(testApp, {
+    entitlements: ['name'],
+    entitlementSeats: [
+      'id',
+      'holderType',
+      'holderId',
+      'entitlementId',
+      'releasedAt',
+    ],
+  });
+  await connection.query
+    .insertInto('entitlementSeats')
+    .values({
+      id: 'seat',
+      entitlementId: 'a',
+      holderType: 'person',
+      assignedAt: new Date(),
+      productKey: keys.seal('entitlementSeats', 'seat', 'Example seat'),
+    })
+    .execute();
+  const seatResponse = await limited.fetch('/itam/entitlements/a/seats');
+  expect(seatResponse.status).toBe(200);
+  const seats = (await seatResponse.json()).data.seats;
+  expect(seats).toHaveLength(1);
+  expect(seats[0]).not.toHaveProperty('productKey');
+  expect(seats[0]).not.toHaveProperty('hasProductKey');
+  const limitedRows = await list(limited);
+  expect(limitedRows.data).toHaveLength(2);
+  for (const row of limitedRows.data) {
+    expect(row).not.toHaveProperty('hasProductKey');
+    expect(row).not.toHaveProperty('productKey');
+  }
   const baseline = await list(reader);
   expect(baseline).toMatchObject({
     total: 2,
@@ -214,6 +246,11 @@ test('entitlement views and counts retain server filters while readers can query
   // accepts the same client filters as the HTTP list.
   const { availability, readerFor, search } =
     await import('../../server/providers/itam-agents/reads.js');
+  const restricted = await search(readerFor(app.container, limited.user.id), {
+    collection: 'entitlements',
+  });
+  expect(restricted).toMatchObject({ total: 2 });
+  expect(JSON.stringify(restricted)).not.toContain('hasProductKey');
   const agent = readerFor(app.container, reader.user.id);
   const softwareProductId = 'sp-figma';
   expect(await availability(agent, { softwareProductId })).toMatchObject({

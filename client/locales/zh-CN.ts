@@ -469,6 +469,8 @@ const zhCN: AppResource = {
       productKeyCleared: '已清空',
       seatKeySet: '已设置',
       seatKeySetFor: '已设置 · {{target}}',
+      seatKeyReplaced: '已更换',
+      seatKeyReplacedFor: '已更换 · {{target}}',
       seatKeyCleared: '已清空',
       seatKeyClearedFor: '已清空 · {{target}}',
       approvalRequested: '等待审批',

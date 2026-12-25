@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import {
@@ -14,6 +14,7 @@ const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: randomUUID() },
   },
@@ -373,4 +374,30 @@ test('both shipped roles can import, update, batch create and export', async ({
       notes: 'after-' + key,
     });
   }
+});
+
+test('imports a product key without echoing it in any CSV response', async ({
+  testApp,
+  connection,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const key = randomUUID();
+  const csv = `name,softwareProductId,kind,licensingModel,seatCount,productKey\nImported,sp-figma,perpetual,perUser,2,${key}`;
+  for (const step of ['preview', 'validate', 'commit']) {
+    const report = await run(admin, csv, step, 'entitlements');
+    expect(JSON.stringify(report)).not.toContain(key);
+    if (step !== 'preview')
+      expect(report).toMatchObject({ creates: 1, errors: 0 });
+  }
+  const row = await connection.query
+    .selectFrom('entitlements')
+    .select(['id', 'productKey'])
+    .where('name', '=', 'Imported')
+    .executeTakeFirstOrThrow<{ id: string; productKey: string }>();
+  expect(row.productKey).not.toContain(key);
+  expect(
+    await data(
+      await post(admin, '/itam/entitlements/' + row.id + '/reveal-key', {}),
+    ),
+  ).toEqual({ productKey: key });
 });

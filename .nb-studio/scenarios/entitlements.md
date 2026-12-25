@@ -29,7 +29,7 @@ function: Software entitlements
   {
     "key": "entitlements.productKeyByGrant",
     "title": "Only a person holding View key reveals a product key",
-    "expected": "IT support and the IT Asset Manager can reveal and copy an entitlement's product key. A person whose set reads entitlements without View key sees the entitlement with the key masked and no reveal control, and a direct key request is refused.",
+    "expected": "IT support and the IT Asset Manager can reveal and copy an entitlement's product key. A person whose set reads entitlements without View key sees the entitlement with the key masked and no reveal control, and a direct key request is refused. Without read access to the product key field, lists, details, exports, and assistant results give no indication of whether a key exists.",
     "permission": true
   },
   {
@@ -83,7 +83,7 @@ function: Software entitlements
   {
     "key": "entitlements.key",
     "title": "An operator retrieves a seat's own key",
-    "expected": "The key displayed for that seat matches the assigned key.",
+    "expected": "The key displayed for that seat matches the assigned key. A reader without access to the product key field sees no indication of whether the seat has a key.",
     "permission": true
   },
   {
@@ -110,7 +110,7 @@ function: Software entitlements
   {
     "key": "entitlements.updateKey",
     "title": "An operator updates an individual seat key",
-    "expected": "Revealing the selected seat shows the replacement key.",
+    "expected": "Revealing the selected seat shows the replacement key. History distinguishes setting, replacing, and clearing a key without showing its value.",
     "permission": true
   },
   {

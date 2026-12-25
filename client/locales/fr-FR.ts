@@ -478,6 +478,8 @@ const frFR: AppResource = {
       productKeyCleared: 'effacée',
       seatKeySet: 'définie',
       seatKeySetFor: 'définie · {{target}}',
+      seatKeyReplaced: 'remplacée',
+      seatKeyReplacedFor: 'remplacée · {{target}}',
       seatKeyCleared: 'effacée',
       seatKeyClearedFor: 'effacée · {{target}}',
       approvalRequested: 'En attente d’une décision',

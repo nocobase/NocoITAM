@@ -509,6 +509,8 @@ const messages = {
       productKeyCleared: 'cleared',
       seatKeySet: 'set',
       seatKeySetFor: 'set · {{target}}',
+      seatKeyReplaced: 'replaced',
+      seatKeyReplacedFor: 'replaced · {{target}}',
       seatKeyCleared: 'cleared',
       seatKeyClearedFor: 'cleared · {{target}}',
       approvalRequested: 'Waiting for a decision',

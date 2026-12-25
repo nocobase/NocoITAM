@@ -479,6 +479,8 @@ const idID: AppResource = {
       productKeyCleared: 'dihapus',
       seatKeySet: 'ditetapkan',
       seatKeySetFor: 'ditetapkan · {{target}}',
+      seatKeyReplaced: 'diganti',
+      seatKeyReplacedFor: 'diganti · {{target}}',
       seatKeyCleared: 'dihapus',
       seatKeyClearedFor: 'dihapus · {{target}}',
       approvalRequested: 'Menunggu keputusan',

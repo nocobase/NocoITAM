@@ -433,7 +433,7 @@ export function previewImport<Access>(
   }
   return {
     columns: table.columns,
-    sample: table.rows.slice(0, 20),
+    sample: fields.some((field) => field.writeOnly) ? [] : table.rows.slice(0, 20),
     total: table.rows.length,
     fields,
     mapping,
@@ -631,9 +631,11 @@ const failedGroup = (
 
 /** Counts records: a document of a grouped import once, however many rows it spans. */
 const summarise = (
+  fields: readonly RecordImportField[],
   rows: readonly RecordImportRow[],
   groups?: readonly GroupedRecord[],
 ): RecordImportReport => {
+  const hidden = fields.filter(field => field.writeOnly);
   const statusOf = (line: number | undefined) =>
     line === undefined ? undefined : rows[rowIndex(line)]?.status;
   const records = groups
@@ -648,7 +650,11 @@ const summarise = (
       (status) => status === 'update' || status === 'updated',
     ).length,
     errors: rows.filter((row) => row.status === 'error').length,
-    rows,
+    rows: hidden.length ? rows.map(row => {
+      const values = {...row.values};
+      for (const field of hidden) delete values[field.key];
+      return {...row, values};
+    }) : rows,
   };
 };
 
@@ -668,7 +674,7 @@ export async function validateImport<Access>(
     labels,
     { check: true },
   );
-  return summarise(rows, groups);
+  return summarise(definition.fields, rows, groups);
 }
 
 /** Writes every row that passes, and reports each one. */
@@ -718,6 +724,7 @@ export async function commitImport<Access>(
       }
     }
     return summarise(
+      definition.fields,
       [...done.values()].sort((a, b) => a.line - b.line),
       groups,
     );
@@ -740,5 +747,5 @@ export async function commitImport<Access>(
       done.push({ ...row, status: 'error', problems: [writeProblem(error)] });
     }
   }
-  return summarise(done);
+  return summarise(definition.fields, done);
 }

@@ -472,6 +472,8 @@ const koKR: AppResource = {
       productKeyCleared: '지워짐',
       seatKeySet: '설정됨',
       seatKeySetFor: '설정됨 · {{target}}',
+      seatKeyReplaced: '변경됨',
+      seatKeyReplacedFor: '변경됨 · {{target}}',
       seatKeyCleared: '지워짐',
       seatKeyClearedFor: '지워짐 · {{target}}',
       approvalRequested: '승인 대기',

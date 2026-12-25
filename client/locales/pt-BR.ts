@@ -475,6 +475,8 @@ const ptBR: AppResource = {
       productKeyCleared: 'removida',
       seatKeySet: 'definida',
       seatKeySetFor: 'definida · {{target}}',
+      seatKeyReplaced: 'substituída',
+      seatKeyReplacedFor: 'substituída · {{target}}',
       seatKeyCleared: 'removida',
       seatKeyClearedFor: 'removida · {{target}}',
       approvalRequested: 'Aguardando uma decisão',

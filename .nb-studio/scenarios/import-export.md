@@ -5,6 +5,11 @@ function: CSV import and export
 ```json
 [
   {
+    "key": "importExport.entitlementKey",
+    "title": "An operator imports a software product key",
+    "expected": "The imported key can be revealed on the entitlement with View key permission. The preview, validation report, and import results omit its value."
+  },
+  {
     "key": "importExport.updateByGrant",
     "title": "An operator updates devices from a CSV file",
     "expected": "Only readable matches within the update scope change. Rows with unauthorized fields are rejected, and an operator with only Create cannot overwrite an existing device.",

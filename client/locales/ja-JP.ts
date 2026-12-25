@@ -475,6 +475,8 @@ const jaJP: AppResource = {
       productKeyCleared: 'クリア済み',
       seatKeySet: '設定済み',
       seatKeySetFor: '設定済み · {{target}}',
+      seatKeyReplaced: '変更済み',
+      seatKeyReplacedFor: '変更済み · {{target}}',
       seatKeyCleared: 'クリア済み',
       seatKeyClearedFor: 'クリア済み · {{target}}',
       approvalRequested: '承認待ち',

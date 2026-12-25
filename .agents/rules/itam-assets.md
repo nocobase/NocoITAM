@@ -75,6 +75,14 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   the entitlement page's notice offers 全部收回 for those seats while any
   is held. There is no usage data to weigh beyond that (dropped
   2026-09-25).
+- Product keys (2026-12-25) depend on the deployment's `secrets.keys`.
+  Back up the corresponding master keys securely and separately with every
+  database backup. Losing them makes the encrypted keys unrecoverable.
+  Use the entitlement service for every write, including imports and fixtures.
+  Keep table and row ID bindings in sync with the migration and rotation stores.
+  Register stores in `register()`, since the secrets CLI skips `boot()`.
+  Only field readers see a presence flag. Only the audited reveal operation
+  returns plaintext. CSV fields carrying keys must be marked `writeOnly`.
 - Software entitlements are one collection, `entitlements`, with
   `kind = perpetual | subscription` (merged 2026-09-20, migration
   `202609200002_merge_entitlements`); seats live in `entitlementSeats`

@@ -428,6 +428,11 @@ export default class ItamProvider extends ServiceProvider<Application> {
 
   public override register(): void {
     const container = this.app.container;
+    // The secrets CLI registers providers without booting the HTTP server.
+    if (container.has(secretsServiceToken))
+      registerProductKeyStores(container.resolve(secretsServiceToken), () =>
+        container.resolve(databaseManagerToken).connection(),
+      );
     registerItamApprovalFunctions(container);
     container.singleton(settingsServiceToken, () =>
       createSettingsService(container.resolve(databaseManagerToken)),
@@ -1056,11 +1061,6 @@ export default class ItamProvider extends ServiceProvider<Application> {
             this.app.container.resolve(databaseManagerToken).connection(),
           ),
         );
-    if (this.app.container.has(secretsServiceToken))
-      registerProductKeyStores(
-        this.app.container.resolve(secretsServiceToken),
-        () => this.app.container.resolve(databaseManagerToken).connection(),
-      );
     // ITAM's notifications in the template's notification templates
     // directory (template 1.0.0-beta.92, notification-templates.ts): read
     // only, previews rendered on synthetic values in the server's languages.

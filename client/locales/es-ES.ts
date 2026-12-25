@@ -479,6 +479,8 @@ const esES: AppResource = {
       productKeyCleared: 'borrada',
       seatKeySet: 'establecida',
       seatKeySetFor: 'establecida · {{target}}',
+      seatKeyReplaced: 'sustituida',
+      seatKeyReplacedFor: 'sustituida · {{target}}',
       seatKeyCleared: 'borrada',
       seatKeyClearedFor: 'borrada · {{target}}',
       approvalRequested: 'Esperando una decisión',

@@ -484,6 +484,8 @@ const deDE: AppResource = {
       productKeyCleared: 'geleert',
       seatKeySet: 'festgelegt',
       seatKeySetFor: 'festgelegt · {{target}}',
+      seatKeyReplaced: 'ersetzt',
+      seatKeyReplacedFor: 'ersetzt · {{target}}',
       seatKeyCleared: 'geleert',
       seatKeyClearedFor: 'geleert · {{target}}',
       approvalRequested: 'Wartet auf eine Entscheidung',
