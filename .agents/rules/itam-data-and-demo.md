@@ -9,6 +9,8 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   is reported at start-up, and re-running a seed never rewrites present
   rows, so after editing one run `pnpm --silent data:reset --demo`
   (`scripts/data-reset.ts`): it wipes the ITAM tables, every
+  approval of the Approvals plugin (2026-12-25; the flows stay, but a
+  document names its record by a number that is used again), every
   conversation with an agent, every inbox notice (2026-12-21) and the ITAM seed history, re-runs the seeds and regenerates the demo, keeping users,
   sessions, permission sets and the AI setup (`KEPT_SETTINGS`). It is a script, not a `pnpm nocobase app`
   command, because since `@nocobase/app-cli` 1.0 (template beta.49) every

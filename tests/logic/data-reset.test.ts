@@ -6,6 +6,7 @@ import { databaseManagerToken } from '@nocobase/db';
 import { describe, expect, it } from 'vitest';
 
 import {
+  APPROVAL_DOCUMENT_TABLES,
   ITAM_TABLES,
   KEPT_TABLES,
   resetData,
@@ -156,13 +157,62 @@ test(
         table,
         filled: true,
       });
+    // An approval as the plugin keeps it.
+    const document = { approvalKey: 'disposal', title: 'DP-000001' };
+    const times = { createdAt: now, updatedAt: now };
+    const approval: Record<string, Record<string, unknown>> = {
+      approvalFlowDocuments: {
+        ...document,
+        ...times,
+        id: 1,
+        refKey: 'DP-000001',
+        applicantId: actor.id,
+        status: 'running',
+        lifecycle: 'document',
+        data: '{}',
+      },
+      approvalFlowRuns: {
+        ...document,
+        id: 1,
+        versionId: 1,
+        documentId: 1,
+        recordVersion: 1,
+        seq: 1,
+        latest: true,
+        initiatorId: actor.id,
+        status: 'running',
+        cursor: '{}',
+        initialData: '{}',
+        startedAt: now,
+      },
+      approvalFlowTasks: {
+        ...times,
+        id: 1,
+        runId: 1,
+        nodeRunId: 1,
+        approvalKey: 'disposal',
+        nodeKey: 'approve',
+        kind: 'approve',
+        status: 'pending',
+      },
+    };
+    for (const [table, row] of Object.entries(approval))
+      await query.insertInto(table).values(row).execute();
+    const flows = await count('approvalFlowSettings');
     const kits = await count('onboardingKits');
 
     await resetData(app, false);
 
-    for (const table of [...wiped, 'disposals', 'devices'])
+    for (const table of [
+      ...wiped,
+      ...APPROVAL_DOCUMENT_TABLES,
+      'disposals',
+      'devices',
+    ])
       expect({ table, rows: await count(table) }).toEqual({ table, rows: 0 });
     expect(await count('deviceSyncConnections')).toBe(1);
+    expect(flows).toBeGreaterThan(0);
+    expect(await count('approvalFlowSettings')).toBe(flows);
     // The seeds wrote the kits again, without the edit.
     expect(await count('onboardingKits')).toBe(kits);
     expect(

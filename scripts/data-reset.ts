@@ -26,8 +26,8 @@ import ItamProvider, {
 /**
  * Development only: wipe ITAM data and re-run the seeds.
  *
- * Deletes every ITAM table, every conversation with an agent, every inbox
- * notice and the ITAM seed history, then runs the seeds again so edited seed
+ * Deletes every ITAM table, every approval, every conversation with an agent,
+ * every inbox notice and the ITAM seed history, then runs the seeds again so edited seed
  * files take effect. The AI setup, the MDM connections (`KEPT_TABLES`), users,
  * sessions and permission sets stay. `--demo` generates the demo data
  * afterwards as the first user.
@@ -123,6 +123,22 @@ export const KEPT_TABLES = [
   'itamResourceGrantJournal',
 ] as const;
 
+/**
+ * The Approvals plugin's documents and what hangs on them, children first.
+ * The flows, their versions and settings stay.
+ */
+export const APPROVAL_DOCUMENT_TABLES = [
+  'approvalFlowEffectRuns',
+  'approvalFlowTransitions',
+  'approvalFlowEvents',
+  'approvalFlowRequests',
+  'approvalFlowTasks',
+  'approvalFlowNodeRuns',
+  'approvalFlowRuns',
+  'approvalFlowAttachments',
+  'approvalFlowDocuments',
+] as const;
+
 /** The Agents plugin's conversations and what hangs on them, children first. */
 const CONVERSATION_TABLES = [
   'agConversationLinks',
@@ -193,6 +209,14 @@ export async function resetData(
       .execute<{ id: string }>();
     for (const table of ITAM_TABLES)
       await database.query().deleteFrom(table).allowAllRows().execute();
+    // A document names its record by number, and the numbers start over
+    // (2026-12-25): one left behind would belong to a new order or disposal.
+    for (const table of APPROVAL_DOCUMENT_TABLES)
+      await database
+        .query()
+        .deleteFrom(table as never)
+        .allowAllRows()
+        .execute();
     await database
       .query()
       .deleteFrom('itamSettings')
@@ -259,7 +283,7 @@ export async function resetData(
       .where('key' as never, 'in', sets as never)
       .execute();
     console.log(
-      `Wiped ${ITAM_TABLES.length} ITAM tables, every conversation and notice, the settings but the AI and MDM setup, the seed history, ${accounts.length} demo accounts and ${sets.length} permission sets.`,
+      `Wiped ${ITAM_TABLES.length} ITAM tables, every approval, conversation and notice, the settings but the AI and MDM setup, the seed history, ${accounts.length} demo accounts and ${sets.length} permission sets.`,
     );
   } finally {
     await database.destroy();
