@@ -790,12 +790,9 @@ describe('grouped imports', () => {
     });
     const report = await validateImport(
       definition,
-      [
-        'order,on,item',
-        'PO-1,,Pen',
-        'PO-1,someday,Ruler',
-        'PO-2,,Cap',
-      ].join('\n'),
+      ['order,on,item', 'PO-1,,Pen', 'PO-1,someday,Ruler', 'PO-2,,Cap'].join(
+        '\n',
+      ),
       { orderKey: 'order', orderedOn: 'on', item: 'item' },
       access,
     );

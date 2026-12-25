@@ -397,20 +397,19 @@ async function runReport(
         .executeTakeFirst<{ devices: unknown; proceeds: unknown }>();
       // Aggregate equal dates first. The age buckets use elapsed 365-day
       // years, including the current time of day, on every SQL dialect.
-      const purchases = await devices()
-        .select('purchaseDate')
-        .select((eb) => [eb.fn.countAll().as('count')])
-        .groupBy('purchaseDate')
+      const purchases = await devices(true)
+        .select(['purchaseDate', 'status'])
+        .select((eb) => [
+          eb.fn.countAll().as('count'),
+          ...(canSeeCost ? [eb.fn.sum('purchasePrice').as('price')] : []),
+        ])
+        .groupBy(['purchaseDate', 'status'])
         .execute<Row>();
       // What was paid stays paid when the device goes (2026-12-25), as the
       // cost report counts it.
-      const purchaseSpend = canSeeCost
-        ? await devices(true)
-            .select((eb) => [eb.fn.sum('purchasePrice').as('total')])
-            .where('purchaseDate', '>=', scope.from)
-            .where('purchaseDate', '<=', scope.to)
-            .executeTakeFirst<{ total: unknown }>()
-        : undefined;
+      const purchaseSpend = purchases
+        .filter((row) => inPeriod(row.purchaseDate, scope))
+        .reduce((sum, row) => sum + num(row.price), 0);
       // Repairs require a device and block its deletion. Only a restricted
       // reader needs the device ID subquery to narrow the repair total.
       let repairs = from('repairs');
@@ -453,7 +452,7 @@ async function runReport(
       const byDepartment = await distribution('departmentId', 'departments');
       const byLocation = await distribution('locationId', 'locations');
       const ages = groupBy(
-        purchases,
+        purchases.filter((row) => row.status !== 'disposed'),
         (row) => ageBucket(row.purchaseDate, today),
         (row) => num(row.count),
       );
@@ -559,7 +558,7 @@ async function runReport(
           utilization: total === 0 ? 0 : round(inUse / total),
           createdInPeriod: num(created?.count),
           disposedInPeriod: num(disposals?.devices),
-          purchaseSpend: canSeeCost ? round(num(purchaseSpend?.total)) : null,
+          purchaseSpend: canSeeCost ? round(purchaseSpend) : null,
           repairSpend: repairCost ? round(num(repairSpend?.total)) : null,
           disposalProceeds: can('disposals', 'proceeds')
             ? round(num(disposals?.proceeds))
