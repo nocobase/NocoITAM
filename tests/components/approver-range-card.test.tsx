@@ -22,7 +22,9 @@ vi.mock('@nocobase/i18n/client', () => ({
         ? `${key}:${options.names}`
         : options?.name !== undefined
           ? `${key}:${options.name}`
-          : key,
+          : key === 'common.listSeparator'
+            ? '、'
+            : key,
     i18n: { language: 'zh-CN' },
   }),
 }));
