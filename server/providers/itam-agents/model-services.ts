@@ -37,20 +37,26 @@ const PROVIDERS: Record<string, string> = {
 const DASHSCOPE_CHINA = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 
 /**
- * What a log may hold of a failure: its messages and stacks with the key
- * taken out, and none of the error's own properties, where a client or a
- * driver keeps the request it was sending.
+ * What a log may hold of a failure: its names, messages and stacks with the
+ * key taken out, its causes until one comes round again, and none of the
+ * error's own properties, where a client or a driver keeps the request it
+ * was sending.
  */
-function withoutSecret(error: unknown, secret: string): Error {
+function withoutSecret(
+  error: unknown,
+  secret: string,
+  seen: ReadonlySet<unknown> = new Set(),
+): Error {
   const clean = (text: string) => text.replaceAll(secret, '[redacted]');
   if (!(error instanceof Error)) return new Error(clean(String(error)));
+  const met = new Set(seen).add(error);
   const safe = new Error(
     clean(error.message),
-    error.cause === undefined
+    error.cause === undefined || met.has(error.cause)
       ? undefined
-      : { cause: withoutSecret(error.cause, secret) },
+      : { cause: withoutSecret(error.cause, secret, met) },
   );
-  safe.name = error.name;
+  safe.name = clean(error.name);
   if (error.stack) safe.stack = clean(error.stack);
   return safe;
 }
