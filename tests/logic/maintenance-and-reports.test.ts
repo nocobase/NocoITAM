@@ -10,6 +10,7 @@ import {
 import { addDays, today } from '../../server/providers/itam/dates.js';
 import { REPORT_NAMES } from '../../server/providers/itam/reports.js';
 import { agentCommandRoutes } from '../../server/routes/itam/agent-commands.js';
+import { disposalRoutes } from '../../server/routes/itam/disposals.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
 import { entitlementRoutes } from '../../server/routes/itam/entitlements.js';
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
@@ -65,6 +66,7 @@ describe('maintenance, reminders, workbench and reports', () => {
       agentCommandRoutes,
       masterDataRoutes,
       deviceRoutes,
+      disposalRoutes,
       stockRoutes,
       workbenchRoutes,
       reportRoutes,
@@ -1509,6 +1511,110 @@ describe('maintenance, reminders, workbench and reports', () => {
         .find((section) => section.key === 'byAge')
         ?.rows.reduce((sum, row) => sum + Number(row.count), 0),
     ).toBe(2);
+  });
+
+  it('narrows the overview’s repairs and disposals to its filters', async () => {
+    const other = await create('master/locations', {
+      name: 'Branch',
+      type: 'other',
+    });
+    const made: Record<string, string> = {};
+    for (const [serialNo, at] of [
+      ['HERE-1', locationId],
+      ['HERE-2', locationId],
+      ['AWAY-1', String(other.id)],
+    ] as const)
+      made[serialNo] = String(
+        (await create('devices', { modelId, locationId: at, serialNo })).id,
+      );
+    const query = () => app.db.database.query();
+    for (const [serialNo, cost] of [
+      ['HERE-1', 100],
+      ['AWAY-1', 40],
+    ] as const) {
+      const repair = await create('repairs', {
+        deviceId: made[serialNo],
+        method: 'internal',
+        faultDescription: 'Broken',
+        faultCategory: 'keyboard',
+        expectedReturnAt: '2030-01-01',
+      });
+      await query()
+        .updateTable('repairs')
+        .set({ cost, actualReturnAt: '2025-06-01' })
+        .where('id', '=', String(repair.id))
+        .execute();
+    }
+    const disposal = await create('disposals', {
+      description: 'Worn out',
+      recipientName: 'A buyer',
+      method: 'sale',
+      reason: 'endOfLife',
+      dataWipe: 'notRequired',
+      deviceIds: Object.values(made),
+    });
+    await query()
+      .updateTable('disposals')
+      .set({ status: 'executed', disposedAt: '2025-06-01', proceeds: 300 })
+      .where('id', '=', String(disposal.id))
+      .execute();
+    const totals = async (filter = '') =>
+      (
+        await data<{ totals: Record<string, number> }>(
+          await get(
+            `reports/overview?from=2025-01-01&to=2025-12-31${filter}`,
+            manager,
+          ),
+        )
+      ).totals;
+    expect(await totals()).toMatchObject({
+      repairSpend: 140,
+      disposedInPeriod: 3,
+      disposalProceeds: 300,
+    });
+    // The lot's proceeds split by device, so the two add up to the whole.
+    expect(await totals(`&locationId=${locationId}`)).toMatchObject({
+      repairSpend: 100,
+      disposedInPeriod: 2,
+      disposalProceeds: 200,
+    });
+    expect(await totals(`&locationId=${String(other.id)}`)).toMatchObject({
+      repairSpend: 40,
+      disposedInPeriod: 1,
+      disposalProceeds: 100,
+    });
+  });
+
+  it('counts on a record’s page only what the reader may see', async () => {
+    await create('devices', { modelId, locationId, serialNo: 'COUNTED' });
+    const stats = async (path: string, who: typeof manager | object) => {
+      const response = await app.request(
+        `/api/itam/master/${path}/stats`,
+        who as typeof manager,
+      );
+      expect(response.status).toBe(200);
+      return data<{
+        counts: Record<string, number>;
+        devicesByStatus: Record<string, number>;
+      }>(response);
+    };
+    const paths = [
+      `categories/${categoryId}`,
+      `models/${modelId}`,
+      `locations/${locationId}`,
+    ];
+    for (const path of paths)
+      expect((await stats(path, manager)).devicesByStatus).toMatchObject({
+        inStock: 1,
+      });
+    const restricted = { user: 'tester', role: 'outsideAssets' as const };
+    for (const path of [paths[0], paths[2]]) {
+      const seen = await stats(path, restricted);
+      expect(seen.devicesByStatus).toEqual({});
+      expect(seen.counts.models ?? 0).toBe(0);
+      expect(seen.counts.stockItems).toBe(0);
+      expect(seen.counts.stockQuantity ?? 0).toBe(0);
+    }
   });
 
   it('answers "my work" by role and builds the reports', async () => {

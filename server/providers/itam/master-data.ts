@@ -265,8 +265,15 @@ export interface MasterDataService {
     id: string,
     connection?: DatabaseConnection,
   ): Promise<DeleteImpact>;
-  /** Counts shown at the top of a detail page, plus the ancestors of a tree node. */
-  stats(collection: string, id: string): Promise<MasterDataStats>;
+  /**
+   * Counts shown at the top of a detail page, of the records `read` lets the
+   * reader see, plus the ancestors of a tree node.
+   */
+  stats(
+    collection: string,
+    id: string,
+    read: ReadDecision,
+  ): Promise<MasterDataStats>;
   /**
    * Renames a department's position (2026-10-22), held or not: the people
    * holding it and its own kit move to the new name with it.
@@ -2050,8 +2057,26 @@ export function createMasterDataService(
       return (await this.get('departments', departmentId, conditions))!;
     },
 
-    async stats(collection, id) {
+    async stats(collection, id, read) {
       require(collection);
+      // Counted as the tabs list them (2026-12-25): a record the reader may
+      // not see, or whose link to this one is hidden, is not counted.
+      const access = await readSet(read, [
+        collection,
+        'categories',
+        'departments',
+        'locations',
+        'models',
+        'softwareProducts',
+        'stockItems',
+        'entitlements',
+        'devices',
+        'people',
+        'purchaseOrders',
+        'repairs',
+        'disposals',
+      ]);
+      const { within } = access;
       // A tree node counts what its descendants hold too (2026-10-21, one
       // rule for categories, locations and departments), as its tabs list
       // it; its children stay its own.
@@ -2059,7 +2084,14 @@ export function createMasterDataService(
         collection === 'categories' ||
         collection === 'locations' ||
         collection === 'departments'
-          ? [...(await subtreeIds(database, collection, [id]))]
+          ? [
+              ...(await subtreeIds(
+                database,
+                collection,
+                [id],
+                access.get(collection),
+              )),
+            ]
           : [id];
       const count = async (
         table: string,
@@ -2075,7 +2107,10 @@ export function createMasterDataService(
           .query()
           .selectFrom(table)
           .select((eb) => [eb.fn.countAll().as('total')])
-          .where(field, 'in', [...ids]);
+          .where(field, 'in', [...ids])
+          .where(
+            within(table, undefined, field, ...(extra ? [extra.field] : [])),
+          );
         if (extra) query = query.where(extra.field, extra.op, extra.value);
         const row = await query.executeTakeFirst<{ total: unknown }>();
         return Number(row?.total ?? 0);
@@ -2088,6 +2123,7 @@ export function createMasterDataService(
           .selectFrom('stockItems')
           .select((eb) => [eb.fn.sum('totalQuantity').as('total')])
           .where(field, 'in', scope)
+          .where(within('stockItems', undefined, field, 'totalQuantity'))
           .executeTakeFirst<{ total: unknown }>();
         return Number(row?.total ?? 0);
       };
@@ -2098,6 +2134,7 @@ export function createMasterDataService(
           .selectFrom('devices')
           .select((eb) => ['status', eb.fn.countAll().as('total')])
           .where(field, 'in', scope)
+          .where(within('devices', undefined, field, 'status'))
           .where('status', '!=', 'disposed')
           .groupBy('status')
           .execute<{ status: string; total: unknown }>();
@@ -2179,7 +2216,7 @@ export function createMasterDataService(
           break;
         case 'people': {
           // What the person holds: devices, accessory holdings, entitlements.
-          const held = await this.personHoldings(id);
+          const held = await this.personHoldings(id, undefined, read);
           counts.devices = held.devices.length;
           counts.accessories = held.stock.length;
           counts.entitlements = held.entitlementSeats.length;
@@ -2192,6 +2229,7 @@ export function createMasterDataService(
       }
       let attributeUsage: Record<string, number> | undefined;
       if (collection === 'categories') {
+        // Every record, seen or not: a field any of them fills must stay.
         attributeUsage = await attributeUsageOf(id);
       }
       const ancestors: { id: string; name: string }[] = [];

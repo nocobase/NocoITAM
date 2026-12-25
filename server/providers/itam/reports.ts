@@ -12,7 +12,11 @@ import type { HistoryEventRecord } from './history.js';
 import { entitlementPurchaseCosts } from './entitlements.js';
 import { stockUnitPrices } from './stock.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
-import type { DatabaseManager, SelectQuery } from '@nocobase/db';
+import type {
+  ExpressionBuilder,
+  DatabaseManager,
+  SelectQuery,
+} from '@nocobase/db';
 import {
   createServiceToken,
   type ServiceToken,
@@ -173,22 +177,43 @@ async function runReport(
     return query;
   }
 
+  /** A device under the caller's record filter and the report's scope. */
+  const inScope =
+    (scope: Scope, conditions: DatabaseAuthorizationConditions) =>
+    (eb: ExpressionBuilder) =>
+      eb.and([
+        compileAuthzScope(eb, conditions.scope),
+        ...(scope.locationIds
+          ? [eb('locationId', 'in', [...scope.locationIds])]
+          : []),
+        ...(scope.departmentIds
+          ? [eb('departmentId', 'in', [...scope.departmentIds])]
+          : []),
+        ...(scope.categoryId ? [eb('categoryId', '=', scope.categoryId)] : []),
+      ]);
+
   /** Non-disposed devices under the caller's filter and the report scope. */
   const scopedDevices = (
     scope: Scope,
     conditions: DatabaseAuthorizationConditions,
     includeDisposed = false,
   ): SelectQuery => {
-    let query = database
+    const query = database
       .query()
       .selectFrom('devices')
-      .where((eb) => compileAuthzScope(eb, conditions.scope));
-    if (!includeDisposed) query = query.where('status', '!=', 'disposed');
-    query = filterOrganization(query, scope);
-    if (scope.categoryId)
-      query = query.where('categoryId', '=', scope.categoryId);
-    return query;
+      .where(inScope(scope, conditions));
+    return includeDisposed ? query : query.where('status', '!=', 'disposed');
   };
+
+  /** Records of a device in the report's scope, disposed ones included. */
+  const ofScopedDevice =
+    (scope: Scope, conditions: DatabaseAuthorizationConditions) =>
+    (eb: ExpressionBuilder) =>
+      eb(
+        'deviceId',
+        'in',
+        eb.selectFrom('devices').select('id').where(inScope(scope, conditions)),
+      );
 
   if (!REPORT_NAMES.includes(name))
     throw new ValidationError('Unknown report', 'name');
@@ -353,6 +378,48 @@ async function runReport(
       const today = new Date();
       const devices = (includeDisposed = false) =>
         scopedDevices(scope, conditions, includeDisposed);
+      // Under a filter (2026-12-25) a disposal counts for the devices of it
+      // that match, and brings in their share of its proceeds: it is sold as
+      // one lot, so each device of it stands for the same part.
+      const disposedWithin = async (executed: () => SelectQuery) => {
+        const lots = await executed()
+          .select(['id', 'deviceCount', 'proceeds'])
+          .execute<Row>();
+        const matching = await database
+          .query()
+          .selectFrom('disposalDevices')
+          .select('disposalId')
+          .select((eb) => [eb.fn.countAll().as('count')])
+          .where((eb) =>
+            eb(
+              'disposalId',
+              'in',
+              eb
+                .selectFrom('disposals')
+                .select('id')
+                .where('status', '=', 'executed')
+                .where('disposedAt', '>=', scope.from)
+                .where('disposedAt', '<=', scope.to),
+            ),
+          )
+          .where(ofScopedDevice(scope, conditions))
+          .groupBy('disposalId')
+          .execute<Row>();
+        const counts = new Map(
+          matching.map((row) => [String(row.disposalId), num(row.count)]),
+        );
+        let disposed = 0;
+        let proceeds = 0;
+        for (const lot of lots) {
+          const count = counts.get(String(lot.id)) ?? 0;
+          disposed += count;
+          if (count > 0)
+            proceeds +=
+              (num(lot.proceeds) * count) /
+              Math.max(num(lot.deviceCount), count);
+        }
+        return { devices: disposed, proceeds };
+      };
       const statuses = await devices(true)
         .select('status')
         .select((eb) => [
@@ -386,15 +453,22 @@ async function runReport(
         )
         .select((eb) => [eb.fn.countAll().as('count')])
         .executeTakeFirst<Row>();
-      const disposals = await from('disposals')
-        .select((eb) => [
-          eb.fn.sum('deviceCount').as('devices'),
-          eb.fn.sum('proceeds').as('proceeds'),
-        ])
-        .where('status', '=', 'executed')
-        .where('disposedAt', '>=', scope.from)
-        .where('disposedAt', '<=', scope.to)
-        .executeTakeFirst<{ devices: unknown; proceeds: unknown }>();
+      const executed = () =>
+        from('disposals')
+          .where('status', '=', 'executed')
+          .where('disposedAt', '>=', scope.from)
+          .where('disposedAt', '<=', scope.to);
+      const filtered = Boolean(
+        scope.locationIds || scope.departmentIds || scope.categoryId,
+      );
+      const disposals = filtered
+        ? await disposedWithin(executed)
+        : await executed()
+            .select((eb) => [
+              eb.fn.sum('deviceCount').as('devices'),
+              eb.fn.sum('proceeds').as('proceeds'),
+            ])
+            .executeTakeFirst<{ devices: unknown; proceeds: unknown }>();
       // Aggregate equal dates first. The age buckets use elapsed 365-day
       // years, including the current time of day, on every SQL dialect.
       const purchases = await devices(true)
@@ -416,6 +490,7 @@ async function runReport(
       if (conditions.scope !== true || !device()) {
         repairs = repairs.where(within('devices', 'deviceId'));
       }
+      if (filtered) repairs = repairs.where(ofScopedDevice(scope, conditions));
       const repairSpend = await repairs
         .select((eb) => [eb.fn.sum('cost').as('total')])
         .where('actualReturnAt', '>=', scope.from)

@@ -329,7 +329,11 @@ export const masterDataRoutes: AppApiRouteContribution<Application> =
               404,
             );
           }
-          return context.json({ data: await masterData.stats(collection, id) });
+          return context.json({
+            data: await masterData.stats(collection, id, (name) =>
+              maybeDecide(context, name, 'read'),
+            ),
+          });
         } catch (error) {
           return errorResponse(context, error);
         }
