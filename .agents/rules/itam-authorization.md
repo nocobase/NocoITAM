@@ -30,8 +30,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   (2026-12-25), the same on SQLite and PostgreSQL: text matching ignores
   case, `$dateBetween` leaves its end out, and a condition that does not suit
   its column (`fieldKind` in `collections.ts`) or carries an invalid value
-  matches nothing. An operator it does not know still throws; when the plugin
-  adds one, add it here.
+  matches nothing: a fraction or more than 32 bits for an `integer` column,
+  a date db would not store. An operator it does not know still throws; when
+  the plugin adds one, add it here.
 - A Collection owns `read`, `create`, `update` and `delete` and nothing else.
   This application's own operations (`assign`, `issue`, `approve`, `export`…)
   are resources declared in `server/providers/itam/authz-resources.ts`

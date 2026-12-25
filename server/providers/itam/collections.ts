@@ -883,49 +883,59 @@ export const ITAM_COLLECTIONS: readonly ItamCollectionDefinition[] = [
 
 /** What a column holds, as far as comparing it goes. */
 export type FieldKind =
-  'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'datetimeTz' | 'json';
+  | 'text'
+  | 'integer'
+  | 'number'
+  | 'boolean'
+  | 'date'
+  | 'datetime'
+  | 'datetimeTz'
+  | 'json';
 
 /**
  * The columns that do not hold text, by kind. A scope is compiled without
  * the database at hand (`authz-filter.ts`), and PostgreSQL refuses to compare
- * a date with an empty text. One name means one kind across the Collections,
- * except `requestedAt`; `tests/logic/authz-filter.test.ts` holds this to the
- * migrated tables, so a new column that is missing here fails there.
+ * a date with an empty text or an integer with 1.5. One name means one kind
+ * across the Collections, except `requestedAt`;
+ * `tests/logic/authz-filter.test.ts` holds this to the migrated tables, so a
+ * new column that is missing here fails there.
  */
 const FIELDS_BY_KIND: Readonly<
   Record<Exclude<FieldKind, 'text'>, readonly string[]>
 > = {
-  number: [
-    'amount',
-    'annualCost',
+  integer: [
     'assignedCount',
     'auditCycleDays',
-    'bookValue',
-    'bookValueTotal',
-    'cost',
     'countedCount',
-    'depreciatedAmount',
     'deviceCount',
     'differenceCount',
-    'estimatedTotal',
     'expectedCount',
-    'expenses',
     'lifecycleVersion',
     'minimumQuantity',
-    'proceeds',
-    'purchasePrice',
     'quantity',
-    'quoteAmount',
     'receivedQuantity',
     'replacementMonths',
-    'residualRate',
     'seatCount',
     'sort',
     'totalQuantity',
-    'unitPrice',
     'usedQuantity',
     'usefulLifeMonths',
     'warrantyMonths',
+  ],
+  number: [
+    'amount',
+    'annualCost',
+    'bookValue',
+    'bookValueTotal',
+    'cost',
+    'depreciatedAmount',
+    'estimatedTotal',
+    'expenses',
+    'proceeds',
+    'purchasePrice',
+    'quoteAmount',
+    'residualRate',
+    'unitPrice',
   ],
   boolean: ['assignableToPerson', 'autoRenew', 'requiresSerial'],
   date: [

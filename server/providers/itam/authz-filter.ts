@@ -1,11 +1,13 @@
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
-import type {
-  ComparisonOperator,
-  Expression,
-  ExpressionBuilder,
-  FilterAst,
-  FilterNode,
-  SqlBool,
+import {
+  normalizeTemporalValue,
+  RepositoryError,
+  type ComparisonOperator,
+  type Expression,
+  type ExpressionBuilder,
+  type FilterAst,
+  type FilterNode,
+  type SqlBool,
 } from '@nocobase/db';
 
 import { fieldKind, type FieldKind } from './collections.js';
@@ -25,32 +27,33 @@ import { UnauthorizedFieldsError } from './errors.js';
  * plugin checks that an operator exists, not that it suits the column, so a
  * rule can ask whether a number contains some text: db refuses that query,
  * and here such a condition matches no row, which narrows and never widens.
- * An operator not listed here throws.
+ * An operator not listed here throws; the lists are Maps, so a name every
+ * object answers to (`toString`) is not mistaken for one.
  */
-const comparisons: Readonly<Record<string, ComparisonOperator>> = {
-  $eq: '=',
-  $ne: '!=',
-  $gt: '>',
-  $gte: '>=',
-  $lt: '<',
-  $lte: '<=',
-};
+const comparisons: ReadonlyMap<string, ComparisonOperator> = new Map([
+  ['$eq', '='],
+  ['$ne', '!='],
+  ['$gt', '>'],
+  ['$gte', '>='],
+  ['$lt', '<'],
+  ['$lte', '<='],
+]);
 
-const dateComparisons: Readonly<Record<string, ComparisonOperator>> = {
-  $dateOn: '=',
-  $dateNotOn: '!=',
-  $dateBefore: '<',
-  $dateAfter: '>',
-  $dateNotBefore: '>=',
-  $dateNotAfter: '<=',
-};
+const dateComparisons: ReadonlyMap<string, ComparisonOperator> = new Map([
+  ['$dateOn', '='],
+  ['$dateNotOn', '!='],
+  ['$dateBefore', '<'],
+  ['$dateAfter', '>'],
+  ['$dateNotBefore', '>='],
+  ['$dateNotAfter', '<='],
+]);
 
-const textPatterns: Readonly<Record<string, (text: string) => string>> = {
-  $includes: (text) => `%${text}%`,
-  $notIncludes: (text) => `%${text}%`,
-  $startsWith: (text) => `${text}%`,
-  $endsWith: (text) => `%${text}`,
-};
+const textPatterns: ReadonlyMap<string, (text: string) => string> = new Map([
+  ['$includes', (text) => `%${text}%`],
+  ['$notIncludes', (text) => `%${text}%`],
+  ['$startsWith', (text) => `${text}%`],
+  ['$endsWith', (text) => `%${text}`],
+]);
 
 type ScopeCondition = Extract<FilterNode, { kind: 'condition' }>;
 
@@ -106,11 +109,13 @@ function compileCondition(
   }
   if (operator === '$in') {
     const values = Array.isArray(value)
-      ? value.filter((item) => isComparable(kind, item))
+      ? value
+          .filter((item) => isComparable(kind, item))
+          .map((item) => operand(kind, item))
       : [];
     return values.length > 0 ? eb(column, 'in', values) : nothing();
   }
-  const pattern = textPatterns[operator];
+  const pattern = textPatterns.get(operator);
   if (pattern) {
     if (kind !== 'text' || typeof value !== 'string') return nothing();
     // Both sides are folded, as the lists' own search does: SQLite's LIKE
@@ -134,7 +139,7 @@ function compileCondition(
     // The end is left out, as db's Repository leaves it out.
     return eb.and([eb(column, '>=', value[0]), eb(column, '<', value[1])]);
   }
-  const dateComparison = dateComparisons[operator];
+  const dateComparison = dateComparisons.get(operator);
   if (dateComparison) {
     // "On a day" is for dates; a moment is compared with before and after.
     const daysOnly = operator === '$dateOn' || operator === '$dateNotOn';
@@ -143,7 +148,7 @@ function compileCondition(
       ? eb(column, dateComparison, value)
       : nothing();
   }
-  const comparison = comparisons[operator];
+  const comparison = comparisons.get(operator);
   if (!comparison) {
     throw new TypeError(`Unsupported scope operator: ${operator}`);
   }
@@ -154,23 +159,51 @@ function compileCondition(
   }
   if (!isComparable(kind, value)) return nothing();
   if (kind === 'text' && node.mode === 'insensitive') {
-    return eb(eb.fn.lower(column), comparison, eb.fn.lower(eb.val(value)));
+    return eb(
+      eb.fn.lower(column),
+      comparison,
+      eb.fn.lower(eb.val(operand(kind, value))),
+    );
   }
-  return eb(column, comparison, value);
+  return eb(column, comparison, operand(kind, value));
 }
 
-const isTemporal = (kind: FieldKind): boolean =>
+type TemporalKind = Extract<FieldKind, 'date' | 'datetime' | 'datetimeTz'>;
+
+const isTemporal = (kind: FieldKind): kind is TemporalKind =>
   kind === 'date' || kind === 'datetime' || kind === 'datetimeTz';
 
-const TEMPORAL_VALUE: Readonly<
-  Record<'date' | 'datetime' | 'datetimeTz', RegExp>
-> = {
-  date: /^(\d{4}-\d{2}-\d{2})$/u,
-  datetime:
-    /^(\d{4}-\d{2}-\d{2})[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?$/u,
-  datetimeTz:
-    /^(\d{4}-\d{2}-\d{2})[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/u,
-};
+/**
+ * Whether db would store the value in such a column. A comparison does not
+ * ask: it hands what db cannot read to the database as it is, which
+ * PostgreSQL fails and SQLite compares as text.
+ */
+function isTemporalValue(kind: TemporalKind, value: string): boolean {
+  try {
+    normalizeTemporalValue({ name: kind, type: kind }, value);
+    return true;
+  } catch (error) {
+    if (error instanceof RepositoryError) return false;
+    throw error;
+  }
+}
+
+/** What an `integer` column holds: 32 bits, signed. */
+const isInteger = (value: number): boolean =>
+  Number.isInteger(value) && value >= -(2 ** 31) && value < 2 ** 31;
+
+/**
+ * The value as it is bound. A number is compared with text as the text it
+ * reads as: SQLite is given every number as a real one, and would compare
+ * `5.0`. A number written as text loses the spaces around it, since
+ * PostgreSQL does not read every kind of space.
+ */
+function operand(kind: FieldKind, value: unknown): unknown {
+  if (kind === 'text') return String(value);
+  return typeof value === 'string' && (kind === 'integer' || kind === 'number')
+    ? value.trim()
+    : value;
+}
 
 /**
  * Whether a column of this kind can be compared with the value at all. SQLite
@@ -180,7 +213,13 @@ const TEMPORAL_VALUE: Readonly<
 function isComparable(kind: FieldKind, value: unknown): boolean {
   switch (kind) {
     case 'text':
-      return typeof value === 'string' || typeof value === 'number';
+      return typeof value === 'string' || Number.isFinite(value);
+    case 'integer':
+      return typeof value === 'number'
+        ? isInteger(value)
+        : typeof value === 'string' &&
+            /^[+-]?\d+$/u.test(value.trim()) &&
+            isInteger(Number(value));
     case 'number':
       return typeof value === 'number'
         ? Number.isFinite(value)
@@ -190,16 +229,8 @@ function isComparable(kind: FieldKind, value: unknown): boolean {
       return typeof value === 'boolean';
     case 'date':
     case 'datetime':
-    case 'datetimeTz': {
-      if (typeof value !== 'string') return false;
-      const day = TEMPORAL_VALUE[kind].exec(value)?.[1];
-      if (!day) return false;
-      const parsed = new Date(`${day}T00:00:00Z`);
-      return (
-        Number.isFinite(parsed.getTime()) &&
-        parsed.toISOString().startsWith(day)
-      );
-    }
+    case 'datetimeTz':
+      return typeof value === 'string' && isTemporalValue(kind, value);
     case 'json':
       return false;
   }

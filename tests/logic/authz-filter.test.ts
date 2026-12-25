@@ -22,6 +22,8 @@ const DEVICES = [
     notes: null,
     purchaseDate: '2026-01-10',
     purchasePrice: 900,
+    usefulLifeMonths: 36,
+    serialNo: '5',
     updatedAt: '2026-01-10T08:00:00.000',
   },
   {
@@ -31,6 +33,8 @@ const DEVICES = [
     notes: '',
     purchaseDate: '2026-02-10',
     purchasePrice: 1000,
+    usefulLifeMonths: 48,
+    serialNo: 'X5',
     updatedAt: '2026-02-10T08:00:00.000',
   },
   {
@@ -40,6 +44,8 @@ const DEVICES = [
     notes: 'spare',
     purchaseDate: null,
     purchasePrice: null,
+    usefulLifeMonths: null,
+    serialNo: null,
     updatedAt: '2026-03-10T08:00:00.000',
   },
 ];
@@ -81,7 +87,28 @@ beforeAll(async () => {
       })
       .execute();
   }
+  for (const disposal of DISPOSALS) {
+    await db
+      .query()
+      .insertInto('disposals')
+      .values({
+        ...disposal,
+        disposalNo: disposal.id,
+        method: 'scrap',
+        reason: 'endOfLife',
+        status: 'draft',
+        ownerId: 'mia',
+        createdAt: at,
+        updatedAt: at,
+      })
+      .execute();
+  }
 });
+
+const DISPOSALS = [
+  { id: 'a', statusChangedAt: '2026-01-10T08:00:00.000Z' },
+  { id: 'b', statusChangedAt: '2026-02-10T08:00:00.000Z' },
+];
 
 afterAll(async () => {
   await app?.destroy();
@@ -126,8 +153,9 @@ describe('a scope as a WHERE clause', () => {
       datetime: 'datetime',
       datetimeTz: 'datetimeTz',
       json: 'json',
-      integer: 'number',
-      bigInt: 'number',
+      integer: 'integer',
+      // None yet: one needs a kind, and a range, of its own.
+      bigInt: 'bigInt',
       decimal: 'number',
       float: 'number',
       double: 'number',
@@ -191,6 +219,20 @@ describe('a scope as a WHERE clause', () => {
     ['name', '$eq', 'sales tablet', ['b']],
     ['purchasePrice', '$gt', 900, ['b']],
     ['purchasePrice', '$lte', 900, ['a']],
+    ['purchasePrice', '$lt', 900.5, ['a']],
+    ['usefulLifeMonths', '$eq', 36, ['a']],
+    ['usefulLifeMonths', '$gte', '36', ['a', 'b']],
+    // Pasted with a non-breaking space.
+    ['usefulLifeMonths', '$eq', '36\u00a0', ['a']],
+    ['purchasePrice', '$eq', '900\u00a0', ['a']],
+    ['usefulLifeMonths', '$lte', 2147483647, ['a', 'b']],
+    ['usefulLifeMonths', '$gt', -2147483648, ['a', 'b']],
+    // A member the column cannot hold is left out of the list.
+    ['usefulLifeMonths', '$in', [36, 1.5, 2147483648], ['a']],
+    // The number is compared as the text it reads as.
+    ['serialNo', '$eq', 5, ['a']],
+    ['serialNo', '$ne', 5, ['b']],
+    ['serialNo', '$in', [5], ['a']],
   ])('compiles %s %s %j', async (field, operator, value, expected) => {
     expect(await devices(field, operator, value)).toEqual(expected);
   });
@@ -200,6 +242,9 @@ describe('a scope as a WHERE clause', () => {
       await devices('name', '$eq', 'SALES TABLET', { mode: 'insensitive' }),
     ).toEqual(['b']);
     expect(await devices('name', '$eq', 'SALES TABLET')).toEqual([]);
+    expect(
+      await devices('serialNo', '$eq', 5, { mode: 'insensitive' }),
+    ).toEqual(['a']);
   });
 
   it('reads yes and no', async () => {
@@ -240,6 +285,20 @@ describe('a scope as a WHERE clause', () => {
     ['name', '$isFalsy', undefined],
     ['name', '$in', 'sales tablet'],
     ['attributes', '$eq', '{}'],
+    // Values an integer column cannot be compared with.
+    ['usefulLifeMonths', '$gt', 1.5],
+    ['usefulLifeMonths', '$ne', '1.5'],
+    ['usefulLifeMonths', '$lt', 2147483648],
+    ['usefulLifeMonths', '$gt', '-2147483649'],
+    ['usefulLifeMonths', '$ne', Number.NaN],
+    ['purchasePrice', '$ne', Number.POSITIVE_INFINITY],
+    ['name', '$ne', Number.NaN],
+    ['name', '$in', [Number.POSITIVE_INFINITY]],
+    // Dates and moments that do not exist.
+    ['purchaseDate', '$ne', '0999-12-31'],
+    ['purchaseDate', '$dateAfter', '0000-01-01'],
+    ['updatedAt', '$dateAfter', '0999-12-31T00:00:00'],
+    ['updatedAt', '$ne', '2026-01-10T08:00:00+25:00'],
   ])('lets nothing through for %s %s %j', async (field, operator, value) => {
     expect(await devices(field, operator, value)).toEqual([]);
   });
@@ -255,6 +314,38 @@ describe('a scope as a WHERE clause', () => {
         items: [condition('id', '$in', ['a']), condition('name', '$anyOf', [])],
       }),
     ).rejects.toThrow('Unsupported scope operator');
+  });
+
+  it.each<[string, unknown, string[]]>([
+    // An instant, whatever offset it is written with.
+    ['$dateAfter', '2026-01-10T08:00:00Z', ['b']],
+    ['$dateNotAfter', '2026-01-10T22:00:00+14:00', ['a']],
+    // Offsets and years no instant has, and a time without an offset.
+    ['$ne', '2026-01-10T08:00:00+25:00', []],
+    ['$dateAfter', '2026-01-10T08:00:00+14:30', []],
+    ['$dateAfter', '2026-01-10T08:00:00-00:00', []],
+    ['$dateAfter', '0999-12-31T00:00:00Z', []],
+    ['$dateAfter', '2026-01-10T08:00:00', []],
+    ['$dateBetween', ['2026-01-01T00:00:00+25:00', '2026-12-31T00:00:00Z'], []],
+  ])('compares an instant with %s %j', async (operator, value, expected) => {
+    expect(
+      await idsIn('disposals', condition('statusChangedAt', operator, value)),
+    ).toEqual(expected);
+  });
+
+  // Names every object answers to are not operators.
+  it.each([
+    'toString',
+    'valueOf',
+    'constructor',
+    '__proto__',
+    'hasOwnProperty',
+  ])('refuses the operator %s', async (operator) => {
+    for (const field of ['name', 'purchasePrice', 'purchaseDate']) {
+      await expect(devices(field, operator, 'sales')).rejects.toThrow(
+        `Unsupported scope operator: ${operator}`,
+      );
+    }
   });
 
   it('limits a list that joins another table to sort by its name', async () => {
