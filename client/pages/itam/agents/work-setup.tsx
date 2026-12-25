@@ -34,6 +34,7 @@ import {
 } from '@/lib/itam/agents';
 
 import { useModelLabel } from './lib.js';
+import { failureText } from '@/lib/itam/failure-text';
 
 /**
  * How a work is set up (2026-12-11, after NocoCRM's work-agent-setup.tsx),
@@ -96,8 +97,8 @@ export function WorkSetupForm({
   });
   return (
     <div className='grid gap-5'>
-      {save.error ? (
-        <p className='text-sm text-destructive'>{save.error.message}</p>
+      {failureText(save.error) ? (
+        <p className='text-sm text-destructive'>{failureText(save.error)}</p>
       ) : null}
       <Field>
         <FieldLabel>{t('agentWork.model')}</FieldLabel>

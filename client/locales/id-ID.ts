@@ -137,6 +137,9 @@ const idID: AppResource = {
     assigneeDevice: 'Perangkat (rak, kotak cadangan, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Catatan telah dihapus',
     listSeparator: ', ',

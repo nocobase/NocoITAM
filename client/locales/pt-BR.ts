@@ -137,6 +137,9 @@ const ptBR: AppResource = {
     assigneeDevice: 'Dispositivo (rack, caixa de peças, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Registro excluído',
     listSeparator: ', ',

@@ -13,7 +13,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
-import { formatMoney, text } from '@/lib/itam/format';
+import { formatMoney, formatNumber, text } from '@/lib/itam/format';
 import type { ReportChartSpec } from '@/lib/itam/report-charts';
 import type { ReportSection } from '@/lib/itam/workbench';
 import { cn } from '@/lib/utils';
@@ -124,9 +124,7 @@ function SectionChart({
     return raw && raw !== '—' ? raw : t('reports.unassigned');
   };
   const format = (value: unknown): string =>
-    spec.money
-      ? formatMoney(value, currency)
-      : Number(value ?? 0).toLocaleString();
+    spec.money ? formatMoney(value, currency) : formatNumber(value ?? 0);
 
   if (spec.kind === 'bars') {
     const limit = spec.limit ?? 10;

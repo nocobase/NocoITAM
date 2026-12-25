@@ -44,7 +44,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useApi, useItamSettings, type ItamRecord } from '@/lib/itam/api';
-import { errorMessage, formatMoney, text } from '@/lib/itam/format';
+import { formatMoney, text } from '@/lib/itam/format';
 import {
   useCollectionPermissions,
   useCurrentUserId,
@@ -76,6 +76,7 @@ import { DOCUMENT_ACCEPT } from '@/lib/itam/receipt';
 import { CaptureNotice } from './po-capture';
 import { ReceiptDialog } from './receipt-dialog';
 import { CellText } from '@/components/itam/cell-text';
+import { failureText } from '@/lib/itam/failure-text';
 
 export interface LineDraft {
   readonly key: string;
@@ -672,8 +673,8 @@ export function PurchaseOrderLinesCard({
     <Card className='@container py-0'>
       <CardContent className='space-y-3 p-4'>
         {renderToolbar()}
-        {save.error ? (
-          <p className='text-sm text-destructive'>{errorMessage(save.error)}</p>
+        {failureText(save.error) ? (
+          <p className='text-sm text-destructive'>{failureText(save.error)}</p>
         ) : null}
         {/* What 解析单据 said, the lines it could not place — each with
             its picker and 创建型号 — and where to adjust, as in AI 整理. */}

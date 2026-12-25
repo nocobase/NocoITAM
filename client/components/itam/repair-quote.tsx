@@ -29,6 +29,7 @@ import { CURRENCIES } from '@/lib/itam/currencies';
 import { DEVICES_PATH } from '@/lib/itam/device-api';
 import { errorMessage, formatMoney, text, todayIso } from '@/lib/itam/format';
 import { REPAIRS_PATH, REPAIR_RECOMMENDATIONS } from '@/lib/itam/operations';
+import { failureText } from '@/lib/itam/failure-text';
 
 type Recommendation = (typeof REPAIR_RECOMMENDATIONS)[number];
 
@@ -408,6 +409,7 @@ export function QuoteAdvice({
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['itam'] }),
   });
+  const failure = failureText(decide.error);
   const open = repair.result === 'inProgress' && !decision;
   return (
     <div className='space-y-1.5 text-sm'>
@@ -448,7 +450,7 @@ export function QuoteAdvice({
             pastReplacement ? t('repairs.quote.pastReplacement') : '',
           ]
             .filter(Boolean)
-            .join('；')}
+            .join(t('common.clauseSeparator'))}
         </p>
       ) : null}
       {/* Folded as every long field is (2026-10-23): three lines that
@@ -479,6 +481,11 @@ export function QuoteAdvice({
             </Button>
           ) : null}
         </div>
+      ) : null}
+      {failure ? (
+        <p role='alert' className='text-destructive'>
+          {failure}
+        </p>
       ) : null}
     </div>
   );

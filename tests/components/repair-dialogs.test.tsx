@@ -6,7 +6,10 @@ import { expect, it, vi } from 'vitest';
 
 import { DeviceReturnDialog } from '../../client/components/itam/device-return-dialog.js';
 import { RepairCompleteDialog } from '../../client/components/itam/repair-complete.js';
-import { RepairQuoteDialog } from '../../client/components/itam/repair-quote.js';
+import {
+  QuoteAdvice,
+  RepairQuoteDialog,
+} from '../../client/components/itam/repair-quote.js';
 import enUS from '../../client/locales/en-US.js';
 
 vi.mock('@nocobase/app-client', async (original) => ({

@@ -180,6 +180,8 @@ function MasterCreateForm({
       .join(' '),
   );
   const [result, setResult] = useState<MasterCapture>();
+  // A change asked for and not sent yet, which closing would lose too.
+  const [instruction, setInstruction] = useState('');
   // Fields the assistant filled without being sure; a field leaves the set
   // when somebody changes it.
   const [marks, setMarks] = useState<ReadonlySet<string>>(() => new Set());
@@ -255,6 +257,8 @@ function MasterCreateForm({
       if (field.key === 'categoryId')
         return names.categories?.get(text(value)) ?? text(value);
       if (field.type === 'date') return formatDate(value);
+      if (field.type === 'boolean')
+        return t(value ? 'common.yes' : 'common.no');
       return text(value);
     };
     const same = (a: unknown, b: unknown) =>
@@ -293,7 +297,7 @@ function MasterCreateForm({
     <>
       <RecordFormDialog
         open={open}
-        otherInput={material}
+        otherInput={{ material, instruction }}
         onOpenChange={close}
         title={
           record
@@ -399,6 +403,8 @@ function MasterCreateForm({
             <CaptureNotes
               capture={capture}
               result={result}
+              instruction={instruction}
+              onInstruction={setInstruction}
               onCreateManufacturer={
                 mayCreateManufacturer
                   ? () => setCreatingManufacturer(true)
@@ -548,15 +554,19 @@ function MaterialPane({
 function CaptureNotes({
   capture,
   result,
+  instruction,
+  onInstruction: setInstruction,
   onCreateManufacturer,
 }: {
   readonly capture: MasterCaptureState;
   readonly result: MasterCapture;
+  /** The change being asked for, the form's to keep. */
+  readonly instruction: string;
+  readonly onInstruction: (instruction: string) => void;
   /** Opens 新建制造商; absent for a reader who may not create one. */
   readonly onCreateManufacturer: (() => void) | undefined;
 }): ReactElement {
   const { t } = useTranslation();
-  const [instruction, setInstruction] = useState('');
   const busy = capture.busy;
   const adjusting = busy && capture.mode === 'adjust';
   const send = () => {
@@ -710,7 +720,7 @@ function CapturePrelude({
       {label}
       {rows.map((row, index) => (
         <Fragment key={row.id}>
-          {index > 0 ? '、' : null}
+          {index > 0 ? t('common.listSeparator') : null}
           {/* A new tab: following the link must not lose the form. */}
           <a
             href={resolveAppUrl(`/${route}/${row.id}`)}

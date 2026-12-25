@@ -166,8 +166,8 @@ export function DeviceSyncRunCard({
           ) : null}
         </div>
       ) : null}
-      {dismiss.error ? (
-        <p className='text-destructive'>{dismiss.error.message}</p>
+      {failureText(dismiss.error) ? (
+        <p className='text-destructive'>{failureText(dismiss.error)}</p>
       ) : null}
     </div>
   );

@@ -137,6 +137,9 @@ const ruRU: AppResource = {
     assigneeDevice: 'Устройство (стойка, ящик ЗИП и т. п.)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Запись удалена',
     listSeparator: ', ',

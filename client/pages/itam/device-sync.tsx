@@ -202,6 +202,8 @@ function ReviewTabs(): ReactElement {
   // that leaving the tab loses neither the way to link it nor the mark that
   // the record's device exists.
   const [unlinked, setUnlinked] = useState<readonly Unlinked[]>([]);
+  // What the last follow-up came to is said on the tab it was asked for.
+  const asked = followUp.variables?.tab === view;
   const main = reviews[view];
   // A list under the tab's own shows only once it has rows, so one that
   // could not be read is said here rather than left out.
@@ -283,7 +285,7 @@ function ReviewTabs(): ReactElement {
           ) : null}
         </div>
         <DeviceSyncFollowUpBlock tab={view} onCards={setCardsHere} />
-        {followUp.isSuccess && followUp.data.length === 0 ? (
+        {asked && followUp.isSuccess && followUp.data.length === 0 ? (
           <Alert>
             <Info aria-hidden />
             <AlertDescription>
@@ -291,9 +293,9 @@ function ReviewTabs(): ReactElement {
             </AlertDescription>
           </Alert>
         ) : null}
-        {followUp.error ? (
+        {asked && failureText(followUp.error) ? (
           <p role='alert' className='text-sm text-destructive'>
-            {followUp.error.message}
+            {failureText(followUp.error)}
           </p>
         ) : null}
 

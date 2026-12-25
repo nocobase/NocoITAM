@@ -83,7 +83,7 @@ function useReturnLabel(device: ItamRecord | undefined): {
             holder,
             date: formatDate(device.reservedUntil),
           });
-  return { label: `${label}（${relation}）`, relation };
+  return { label: t('common.withNote', { label, note: relation }), relation };
 }
 
 /**

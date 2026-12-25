@@ -137,6 +137,9 @@ const viVN: AppResource = {
     assigneeDevice: 'Thiết bị (tủ rack, hộp dự phòng, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Hồ sơ đã bị xóa',
     listSeparator: ', ',

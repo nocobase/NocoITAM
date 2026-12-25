@@ -73,30 +73,44 @@ export function relativeTime(
 }
 
 /**
+ * The language the page is shown in, which the i18n runtime writes on the
+ * document (2026-12-25): a formatter called without one groups as the page
+ * around it does, not as the browser does.
+ */
+function interfaceLanguage(): string | undefined {
+  return typeof document === 'undefined'
+    ? undefined
+    : document.documentElement.lang || undefined;
+}
+
+/**
  * A number in the interface language's digits and grouping (2026-12-18):
  * 1,234 in English. Grouping is forced from 1000 up, because some languages
  * (Spanish) leave four digits ungrouped by default. What is not a number
  * reads as it was stored.
  */
-export function formatNumber(value: unknown, language?: string): string {
-  if (value === null || value === undefined || value === '') return '';
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return text(value);
-  return new Intl.NumberFormat(language || undefined, {
-    useGrouping: 'always',
-  }).format(amount);
-}
-
-/** An amount with two decimals, grouped for `language` (the browser's without one). */
-export function formatMoney(
+export function formatNumber(
   value: unknown,
-  currency?: string | null,
-  language?: string,
+  language: string | undefined = interfaceLanguage(),
 ): string {
   if (value === null || value === undefined || value === '') return '';
   const amount = Number(value);
   if (!Number.isFinite(amount)) return text(value);
-  const formatted = amount.toLocaleString(language || undefined, {
+  return new Intl.NumberFormat(language, {
+    useGrouping: 'always',
+  }).format(amount);
+}
+
+/** An amount with two decimals, grouped as the interface language does. */
+export function formatMoney(
+  value: unknown,
+  currency?: string | null,
+  language: string | undefined = interfaceLanguage(),
+): string {
+  if (value === null || value === undefined || value === '') return '';
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return text(value);
+  const formatted = amount.toLocaleString(language, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     useGrouping: 'always',

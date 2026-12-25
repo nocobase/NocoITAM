@@ -879,6 +879,7 @@ function DeviceLine({
           </Label>
           <ReferenceSelect
             id={`batch-location-${lineId}`}
+            required
             reference={{ collection: 'locations' }}
             value={draft.locationId}
             onChange={(locationId) => onChange({ locationId })}
@@ -891,6 +892,7 @@ function DeviceLine({
           </Label>
           <ReferenceSelect
             id={`batch-owner-${lineId}`}
+            required
             reference={{ collection: 'users' }}
             value={owner}
             onChange={(ownerId) => onChange({ ownerId })}
@@ -1152,6 +1154,7 @@ function StockLine({
             </Label>
             <ReferenceSelect
               id={`batch-stock-item-${lineId}`}
+              required
               reference={{
                 collection: 'stockItems',
                 filter: {
@@ -1213,6 +1216,7 @@ function StockLine({
             </Label>
             <ReferenceSelect
               id={`batch-stock-location-${lineId}`}
+              required
               reference={{ collection: 'locations' }}
               value={draft.locationId}
               onChange={(locationId) => onChange({ locationId })}
@@ -1225,6 +1229,7 @@ function StockLine({
             </Label>
             <ReferenceSelect
               id={`batch-stock-owner-${lineId}`}
+              required
               reference={{ collection: 'users' }}
               value={plan.owner}
               onChange={(ownerId) => onChange({ ownerId })}
@@ -1338,6 +1343,7 @@ function EntitlementLine({
           </Label>
           <ReferenceSelect
             id={`batch-entitlement-${lineId}`}
+            required
             reference={{
               collection: 'entitlements',
               filter: {

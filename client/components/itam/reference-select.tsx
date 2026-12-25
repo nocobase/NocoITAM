@@ -34,6 +34,8 @@ export interface ReferenceSelectProps {
   readonly onChange: (value: string | null, record?: ItamRecord) => void;
   readonly placeholder?: string;
   readonly disabled?: boolean;
+  /** The form needs an answer: it is changed for another, never emptied. */
+  readonly required?: boolean;
   /** Excluded from the options (a record cannot be its own parent). */
   readonly excludeId?: string;
   readonly id?: string;
@@ -60,6 +62,7 @@ export function ReferenceSelect({
   onChange,
   placeholder,
   disabled,
+  required = false,
   excludeId,
   id,
   className,
@@ -71,11 +74,14 @@ export function ReferenceSelect({
 }: ReferenceSelectProps): ReactElement {
   const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen);
+  const [search, setSearch] = useState(initialSearch);
   const changeOpen = (next: boolean) => {
+    // What the last search was for is done with; the wording the field
+    // starts from is not.
+    if (next) setSearch(initialSearch);
     setOpen(next);
     onOpenChange?.(next);
   };
-  const [search, setSearch] = useState(initialSearch);
   const path = referencePath(reference.collection);
   // Trees (categories, locations, departments) are shown whole and indented
   // by depth; flat collections page through search results.
@@ -119,7 +125,7 @@ export function ReferenceSelect({
           {selectedLabel ?? placeholder ?? t('common.select')}
         </span>
         <span className='flex items-center gap-1'>
-          {value && !disabled ? (
+          {value && !disabled && !required ? (
             <X
               className='size-3.5 opacity-60 hover:opacity-100'
               aria-label={t('common.clear')}
@@ -152,6 +158,7 @@ export function ReferenceSelect({
             <ReferenceOptions
               reference={reference}
               value={value}
+              required={required}
               onChange={onChange}
               excludeId={excludeId}
               tree={tree}

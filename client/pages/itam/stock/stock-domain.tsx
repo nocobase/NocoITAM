@@ -709,7 +709,8 @@ export function StockHoldersTab({
         {pendingTakeBack ? (
           <div className='text-sm'>
             <span className='text-muted-foreground'>
-              {t('stock.destination')}：
+              {t('stock.destination')}
+              {t('common.colon')}
             </span>
             <HolderLink
               holderType={text(pendingTakeBack.holderType)}

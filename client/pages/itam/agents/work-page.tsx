@@ -29,6 +29,7 @@ import { ReceiptAgentCard } from '../settings/receipt-agent-card.js';
 import { useCanSetUpAi, useWorkText, workState } from './lib.js';
 import { StateTag, WorkSwitch } from './shared.js';
 import { WorkSetupForm } from './work-setup.js';
+import { failureText } from '@/lib/itam/failure-text';
 
 /**
  * A work's page (`/agents/<slug>`, 2026-12-11, after NocoCRM's agent
@@ -243,8 +244,8 @@ function Triggers({
           </li>
         ))}
       </ul>
-      {save.error ? (
-        <p className='text-destructive'>{save.error.message}</p>
+      {failureText(save.error) ? (
+        <p className='text-destructive'>{failureText(save.error)}</p>
       ) : null}
     </div>
   );

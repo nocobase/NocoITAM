@@ -522,7 +522,7 @@ function CategoryCreateForm({
             {t('categoryCapture.duplicates')}
             {duplicates.map((row, index) => (
               <Fragment key={row.id}>
-                {index > 0 ? '、' : null}
+                {index > 0 ? t('common.listSeparator') : null}
                 <a
                   href={resolveAppUrl(`/categories?selected=${row.id}`)}
                   target='_blank'

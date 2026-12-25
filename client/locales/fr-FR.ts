@@ -138,6 +138,9 @@ const frFR: AppResource = {
     assigneeDevice: 'Appareil (baie, boîte de pièces de rechange, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: ' ; ',
+    withNote: '{{label}} ({{note}})',
     colon: ' : ',
     missingRecord: 'Fiche supprimée',
     listSeparator: ', ',

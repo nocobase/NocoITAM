@@ -37,7 +37,8 @@ const state = vi.hoisted(() => ({
     isPending: false,
     isSuccess: false,
     data: undefined as unknown[] | undefined,
-    error: null,
+    variables: undefined as { tab: string } | undefined,
+    error: null as Error | null,
   },
 }));
 
@@ -211,6 +212,7 @@ describe('MDM 核对 → 只在台账', () => {
       isPending: false,
       isSuccess: false,
       data: undefined,
+      variables: undefined,
       error: null,
     };
   });
@@ -232,7 +234,12 @@ describe('MDM 核对 → 只在台账', () => {
 
   it('shows the reader’s follow-ups, and says when nothing was new', () => {
     state.ai = true;
-    state.followUp = { ...state.followUp, isSuccess: true, data: [{}] };
+    state.followUp = {
+      ...state.followUp,
+      isSuccess: true,
+      variables: { tab: 'unmanaged' },
+      data: [{}],
+    };
     const { unmount } = show();
     // The cards are the page's 等你决定, a run just asked for among them.
     expect(screen.getByText('follow-up block')).toBeInTheDocument();
@@ -243,6 +250,39 @@ describe('MDM 核对 → 只在台账', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'deviceSync.review.followUpNothing',
     );
+  });
+
+  it('says what a follow-up came to on its own tab only', () => {
+    state.ai = true;
+    state.followUp = {
+      ...state.followUp,
+      isSuccess: true,
+      variables: { tab: 'unmanaged' },
+      data: [],
+    };
+    const { unmount } = show();
+    expect(
+      screen.getByText('deviceSync.review.followUpNothing'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('tab', { name: /deviceSync.review.views.checks/ }),
+    );
+    expect(
+      screen.queryByText('deviceSync.review.followUpNothing'),
+    ).not.toBeInTheDocument();
+    unmount();
+    state.followUp = {
+      ...state.followUp,
+      isSuccess: false,
+      data: undefined,
+      error: new Error('No model answered'),
+    };
+    show();
+    expect(screen.getByText('No model answered')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('tab', { name: /deviceSync.review.views.checks/ }),
+    );
+    expect(screen.queryByText('No model answered')).not.toBeInTheDocument();
   });
 
   it('marks a device 不需要纳管 with a reason', () => {

@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatDate, formatMoney, text } from '@/lib/itam/format';
+import { formatDate, formatMoney, formatNumber, text } from '@/lib/itam/format';
 import type { ReportSection } from '@/lib/itam/workbench';
 
 const MONEY = new Set([
@@ -73,7 +73,7 @@ export function ReportTable({
     if (group)
       return t(`enums.${group}.${text(value)}`, { defaultValue: text(value) });
     return typeof value === 'number' ? (
-      <span className='tabular-nums'>{value.toLocaleString()}</span>
+      <span className='tabular-nums'>{formatNumber(value)}</span>
     ) : (
       text(value)
     );

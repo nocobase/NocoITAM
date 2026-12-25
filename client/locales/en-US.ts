@@ -171,6 +171,9 @@ const messages = {
     assigneeDevice: 'Device (rack, spares box, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Record deleted',
     listSeparator: ', ',

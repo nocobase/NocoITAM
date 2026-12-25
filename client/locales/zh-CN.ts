@@ -138,6 +138,9 @@ const zhCN: AppResource = {
     assigneeDevice: '设备 (机柜、备件箱等)',
   },
   common: {
+    phraseSeparator: '，',
+    clauseSeparator: '；',
+    withNote: '{{label}}（{{note}}）',
     colon: '：',
     missingRecord: '记录已删除',
     listSeparator: '、',

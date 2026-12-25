@@ -100,6 +100,8 @@ export function ExtendedFields({
                 <span>
                   {value === undefined || value === null || value === '' ? (
                     <span className='text-muted-foreground'>—</span>
+                  ) : entry.type === 'boolean' ? (
+                    t(value ? 'common.yes' : 'common.no')
                   ) : (
                     text(value)
                   )}

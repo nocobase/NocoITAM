@@ -279,6 +279,7 @@ export function KitItems({
                         : {}),
                     }}
                     value={row.id}
+                    required
                     onChange={(next) => update(index, { id: next })}
                     placeholder={t(`onboardingKits.pick.${row.type}`)}
                   />

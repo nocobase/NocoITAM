@@ -18,9 +18,10 @@ import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 import { ConfirmDialog } from './confirm-dialog.js';
-import { errorMessage } from '@/lib/itam/format';
+
 import { IMAGE_REPOSITORY, useRecordImageUrl } from '@/lib/itam/images';
 import { cn } from '@/lib/utils';
+import { failureText } from '@/lib/itam/failure-text';
 
 /** The full-size picture in a dialog, with its credit. */
 function PictureLightbox({
@@ -107,7 +108,7 @@ export function RecordImage({
       const { record } = await repository.uploadOne({ file });
       await onChange(record);
     } catch (cause) {
-      setError(errorMessage(cause));
+      setError(failureText(cause));
     } finally {
       setBusy(false);
     }

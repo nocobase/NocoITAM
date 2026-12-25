@@ -380,7 +380,7 @@ export function describeEvent(
           label('notes'),
         ]
           .filter(Boolean)
-          .join(label('reason') && label('notes') ? '，' : '')
+          .join(t('common.phraseSeparator'))
       : label('reason') || label('notes');
   const key = summaryKey();
   const said = t(key, {

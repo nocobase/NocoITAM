@@ -456,6 +456,7 @@ function PurchaseOrderActions({
           </Label>
           <ReferenceSelect
             id='submit-approver'
+            required
             reference={{
               collection: 'approvers',
               // The range the order was created under (2026-11-23).

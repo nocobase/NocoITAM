@@ -137,6 +137,9 @@ const jaJP: AppResource = {
     assigneeDevice: 'デバイス (ラック、予備品ボックスなど)',
   },
   common: {
+    phraseSeparator: '、',
+    clauseSeparator: '；',
+    withNote: '{{label}}（{{note}}）',
     colon: '：',
     missingRecord: 'レコードは削除されました',
     listSeparator: '、',

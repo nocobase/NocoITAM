@@ -136,6 +136,9 @@ const koKR: AppResource = {
     assigneeDevice: '기기 (랙, 예비품 상자 등)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: '레코드가 삭제되었습니다',
     listSeparator: ', ',

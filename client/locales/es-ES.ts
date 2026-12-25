@@ -138,6 +138,9 @@ const esES: AppResource = {
     assigneeDevice: 'Dispositivo (rack, caja de repuestos, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Registro eliminado',
     listSeparator: ', ',

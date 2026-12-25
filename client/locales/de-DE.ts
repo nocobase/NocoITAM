@@ -138,6 +138,9 @@ const deDE: AppResource = {
     assigneeDevice: 'Gerät (Rack, Ersatzteilbox, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Datensatz gelöscht',
     listSeparator: ', ',

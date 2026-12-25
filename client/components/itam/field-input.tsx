@@ -566,6 +566,7 @@ function FieldControl({
         value={value ? text(value) : null}
         onChange={onChange}
         disabled={disabled}
+        required={field.required}
         excludeId={excludeId}
         defaultOpen={autoFocus}
         onOpenChange={(open) => {

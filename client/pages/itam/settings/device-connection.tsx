@@ -236,7 +236,10 @@ function ConnectionDialog({
       {result ? (
         result.ok ? (
           <p className='flex items-center gap-1.5 text-sm'>
-            <CircleCheck aria-hidden='true' className='size-4 text-success' />
+            <CircleCheck
+              aria-hidden='true'
+              className='size-4 text-success-foreground'
+            />
             {t('settings.deviceSync.connection.testOk', {
               count: result.devices,
             })}

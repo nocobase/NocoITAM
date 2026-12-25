@@ -136,6 +136,9 @@ const zhTW: AppResource = {
     assigneeDevice: '設備 (機櫃、備品箱等)',
   },
   common: {
+    phraseSeparator: '，',
+    clauseSeparator: '；',
+    withNote: '{{label}}（{{note}}）',
     colon: '：',
     missingRecord: '記錄已刪除',
     listSeparator: '、',
