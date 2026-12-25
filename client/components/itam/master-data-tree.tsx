@@ -94,7 +94,7 @@ export function MasterDataTree({
       }),
   });
   const list = useItamList<ItamRecord>(masterDataPath(collection.name), {
-    pageSize: 200,
+    pageSize: 'all',
     sort: 'sort',
   });
   const countField = COUNT_FIELD[collection.name];

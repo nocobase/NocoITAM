@@ -19,11 +19,15 @@ import {
   InfoSection,
   InfoRow,
 } from '@/components/itam/detail-page';
-import { EmptyState } from '@/components/itam/empty-state';
 import { ExtendedFields } from '@/components/itam/extended-fields';
 import { FieldLabel } from '@/components/itam/field-label';
 import { InlineField } from '@/components/itam/inline-field';
 import { RecordImage } from '@/components/itam/record-image';
+import {
+  RecordUnavailable,
+  recordFailure,
+  StaleRecordNotice,
+} from '@/components/itam/record-read';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -186,7 +190,9 @@ function DomainDetail({
   const nameOf = (collection: string, value: unknown) =>
     value ? names[collection]?.get(text(value)) : undefined;
 
-  if (record.isLoading) {
+  // Pending, not only loading: a read waiting for the network is no missing
+  // record.
+  if (record.isPending) {
     return (
       <section className='mx-auto w-full max-w-7xl space-y-4 p-6'>
         <Skeleton className='h-8 w-1/3' />
@@ -194,21 +200,14 @@ function DomainDetail({
       </section>
     );
   }
-  if (record.error || !data) {
+  const failure = recordFailure(record);
+  if (failure || !data) {
     return (
-      <section className='mx-auto w-full max-w-7xl p-6'>
-        <EmptyState
-          title={t('common.notFound')}
-          action={
-            <Button
-              variant='outline'
-              onClick={() => void navigate(`/${domain.route}`)}
-            >
-              {t('common.backToList')}
-            </Button>
-          }
-        />
-      </section>
+      <RecordUnavailable
+        failure={failure ?? 'notFound'}
+        query={record}
+        onBack={() => void navigate(`/${domain.route}`)}
+      />
     );
   }
 
@@ -418,7 +417,12 @@ function DomainDetail({
             }
           },
         }}
-        notice={Notice ? <Notice record={data} /> : undefined}
+        notice={
+          <>
+            <StaleRecordNotice query={record} />
+            {Notice ? <Notice record={data} /> : null}
+          </>
+        }
         decisions={Decisions ? <Decisions record={data} /> : undefined}
         aside={Aside ? <Aside record={data} /> : undefined}
         subtitle={domain.subtitle?.(data, nameOf, t)}

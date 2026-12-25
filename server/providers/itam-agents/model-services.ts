@@ -36,6 +36,25 @@ const PROVIDERS: Record<string, string> = {
 // DashScope keys are usually the China region's.
 const DASHSCOPE_CHINA = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 
+/**
+ * What a log may hold of a failure: its messages and stacks with the key
+ * taken out, and none of the error's own properties, where a client or a
+ * driver keeps the request it was sending.
+ */
+function withoutSecret(error: unknown, secret: string): Error {
+  const clean = (text: string) => text.replaceAll(secret, '[redacted]');
+  if (!(error instanceof Error)) return new Error(clean(String(error)));
+  const safe = new Error(
+    clean(error.message),
+    error.cause === undefined
+      ? undefined
+      : { cause: withoutSecret(error.cause, secret) },
+  );
+  safe.name = error.name;
+  if (error.stack) safe.stack = clean(error.stack);
+  return safe;
+}
+
 export async function provisionModelServices(
   app: Application,
   agents: Agents,
@@ -97,7 +116,10 @@ export async function provisionModelServices(
       app.container
         .resolve(loggingToken)
         .getLogger('itam-agents')
-        .warn({ service: name, error }, 'model service not created');
+        .warn(
+          { service: name, err: withoutSecret(error, apiKey) },
+          'model service not created',
+        );
     }
   }
   return made;

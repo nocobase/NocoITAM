@@ -95,6 +95,7 @@ vi.mock('../../client/lib/itam/ask.js', () => ({
     upload: vi.fn(),
     remove: vi.fn(),
     clear: vi.fn(),
+    restore: vi.fn(),
   }),
 }));
 

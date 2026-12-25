@@ -84,7 +84,7 @@ export function ReferenceSelect({
   // A chosen tree node reads with its ancestors: 技术部 › 研发.
   const treeNodes = useItamList<ItamRecord>(
     path,
-    { pageSize: 500 },
+    { pageSize: 'all' },
     { enabled: tree && Boolean(value) },
   );
   const selectedLabel = value

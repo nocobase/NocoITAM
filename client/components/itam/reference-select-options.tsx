@@ -52,7 +52,7 @@ export default function ReferenceOptions({
   const path = referencePath(reference.collection);
   const options = useItamList<ItamRecord>(path, {
     q: search,
-    pageSize: tree ? 500 : 20,
+    pageSize: tree ? 'all' : 20,
     sort: tree ? 'sort' : undefined,
     filter: reference.filter,
   });
@@ -128,7 +128,7 @@ export default function ReferenceOptions({
   // joined on receiving is told apart by its term.
   const locations = useItamList<ItamRecord>(
     referencePath('locations'),
-    { pageSize: 500 },
+    { pageSize: 'all' },
     { enabled: reference.collection === 'stockItems' },
   );
   const detailOf = (row: ItamRecord): string => {

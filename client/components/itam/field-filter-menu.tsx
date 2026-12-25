@@ -8,7 +8,7 @@ import {
   FilterMenu,
 } from '#components/filter-menu';
 import {
-  listQueryParams,
+  readList,
   useApi,
   type ItamRecord,
   type ListQuery,
@@ -62,18 +62,14 @@ export function FieldFilterMenu({
       const path = referencePath(collection);
       const query: ListQuery = {
         q: tree ? '' : (searched[field.key] ?? '').trim(),
-        pageSize: tree ? 500 : 20,
+        pageSize: tree ? 'all' : 20,
         sort: tree ? 'sort' : undefined,
         filter: field.reference!.filter,
       };
       return {
         // The key the reference pickers use, so the two share what was read.
         queryKey: ['itam', path, 'list', query],
-        queryFn: () =>
-          api.request<ListResponse<ItamRecord>>({
-            path,
-            query: listQueryParams(query),
-          }),
+        queryFn: () => readList(api, path, query),
         enabled: opened,
         placeholderData: (previous: ListResponse<ItamRecord> | undefined) =>
           previous,

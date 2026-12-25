@@ -18,6 +18,9 @@ import { AssistantPage } from '../../client/pages/itam/agents/assistant-page.js'
 import { WorkPage } from '../../client/pages/itam/agents/work-page.js';
 import AuditItemsTab from '../../client/pages/itam/audits/items-tab.js';
 import DeviceSyncReviewPage from '../../client/pages/itam/device-sync.js';
+import DeviceDetailPage from '../../client/pages/itam/devices/device-detail.js';
+import { DomainDetailPage } from '../../client/pages/itam/domain-detail.js';
+import { masterDomain } from '../../client/pages/itam/master/master-domain.js';
 import { RelatedListTab } from '../../client/pages/itam/master/related-list-tab.js';
 import ReportsPage from '../../client/pages/itam/reports/reports.js';
 import { StockHoldersTab } from '../../client/pages/itam/stock/stock-domain.js';
@@ -59,10 +62,18 @@ const answer = (call: Call): unknown => {
       ),
     };
   if (path === 'itam/settings')
-    return { data: { general: { currency: 'USD' }, ai: {} } };
+    return {
+      data: {
+        general: { currency: 'USD' },
+        thresholds: { warrantyDays: 30 },
+        ai: {},
+      },
+    };
   if (path === 'itam/workbench/reminders' || path.endsWith('/review'))
     return { data: [] };
   if (path === 'itam/workbench/my-work') return { data: [] };
+  if (path.endsWith('/stats'))
+    return { data: { counts: {}, devicesByStatus: {} } };
   if (path.startsWith('itam/reports/'))
     return query.format === 'csv'
       ? 'a,b'
@@ -80,6 +91,8 @@ const answer = (call: Call): unknown => {
       ],
     };
   if (/\/(?:items|runs|counts)$/.test(path)) return { data: [] };
+  if (/^itam\/(?:master\/\w+|devices)\/r1$/.test(path))
+    return { data: { ...row, id: 'r1' } };
   if (path.includes('-of/')) return { data: [row] };
   return state.total
     ? { data: [row], total: state.total }
@@ -318,6 +331,67 @@ describe('需要关注', () => {
       expect(
         screen.queryByRole('region', { name: 'workbench.attention' }),
       ).toBeNull(),
+    );
+  });
+});
+
+// A record's page said "not found" whatever went wrong (2026-12-25).
+describe.each([
+  ['a device', <DeviceDetailPage key='d' />, 'itam/devices/r1'],
+  [
+    'any other record',
+    <DomainDetailPage key='v' domain={masterDomain('vendors')} />,
+    'itam/master/vendors/r1',
+  ],
+])('the page of %s', (_name, element, path) => {
+  const reads = (call: Call) => call.path === path;
+
+  it('says the record is not there, with no retry', async () => {
+    state.fail = (call) => (reads(call) ? 404 : undefined);
+    show(element);
+    expect(await screen.findByText('common.notFound')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'listFeedback.retry' }),
+    ).toBeNull();
+  });
+
+  it('says the record is refused, with no retry', async () => {
+    state.fail = (call) => (reads(call) ? 403 : undefined);
+    show(element);
+    expect(
+      await screen.findByText('listFeedback.forbidden'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('common.notFound')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'listFeedback.retry' }),
+    ).toBeNull();
+  });
+
+  it('says the read failed, and reads again when asked', async () => {
+    state.fail = (call) => (reads(call) ? 500 : undefined);
+    show(element);
+    expect(await screen.findByText('common.loadFailed')).toBeInTheDocument();
+    expect(screen.queryByText('common.notFound')).toBeNull();
+    state.fail = undefined;
+    fireEvent.click(screen.getByRole('button', { name: 'listFeedback.retry' }));
+    expect(await screen.findByText('Row one')).toBeInTheDocument();
+    expect(screen.queryByText('common.loadFailed')).toBeNull();
+  });
+
+  it('keeps the record on screen when reading it again fails', async () => {
+    const client = newClient();
+    render(page(element, '/r1', client));
+    expect(await screen.findByText('Row one')).toBeInTheDocument();
+    state.fail = (call) => (reads(call) ? 500 : undefined);
+    await client.invalidateQueries({ queryKey: ['itam'] });
+    expect(
+      await screen.findByText('listFeedback.refreshFailed'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Row one')).toBeInTheDocument();
+    state.fail = undefined;
+    fireEvent.click(screen.getByRole('button', { name: 'listFeedback.retry' }));
+    await waitFor(() =>
+      expect(screen.queryByText('listFeedback.refreshFailed')).toBeNull(),
     );
   });
 });

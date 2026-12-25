@@ -135,7 +135,7 @@ export function DeviceCreateDialog({
   // The category's warranty stands in when the model states none, as it
   // does on the server (2026-10-23); the same tree the path reads, cached.
   const categories = useItamList<ItamRecord>(masterDataPath('categories'), {
-    pageSize: 500,
+    pageSize: 'all',
   });
   return (
     <RecordFormDialog

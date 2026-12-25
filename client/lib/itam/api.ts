@@ -26,7 +26,11 @@ export type ItamRecord = Readonly<Record<string, unknown>> & {
 
 export interface ListQuery {
   readonly page?: number;
-  readonly pageSize?: number;
+  /**
+   * Rows a page. `all` reads every page (`readList`): for a tree, which is
+   * wrong with a node missing, never for a list a reader pages through.
+   */
+  readonly pageSize?: number | 'all';
   readonly sort?: string;
   readonly order?: 'asc' | 'desc';
   readonly q?: string;
@@ -89,7 +93,7 @@ export function listQueryParams(query: ListQuery): ApiQuery {
     string | number | readonly string[] | undefined
   > = {
     page: query.page,
-    pageSize: query.pageSize,
+    pageSize: query.pageSize === 'all' ? MAX_PAGE_SIZE : query.pageSize,
     sort: query.sort,
     order: query.order,
     q: query.q || undefined,
@@ -109,6 +113,40 @@ export function listQueryParams(query: ListQuery): ApiQuery {
   return params;
 }
 
+/** The most rows the server answers with at once (`list-limits.ts`). */
+const MAX_PAGE_SIZE = 200;
+
+/**
+ * Reads a list as `query` asks: one page, or with `pageSize: 'all'` every
+ * page put together (2026-12-25; a tree past its first 200 nodes used to
+ * lose the rest, with their children and counts).
+ */
+export async function readList<T extends ItamRecord = ItamRecord>(
+  api: ApiClient,
+  path: string,
+  query: ListQuery,
+): Promise<ListResponse<T>> {
+  const read = (page?: number) =>
+    api.request<ListResponse<T>>({
+      path,
+      query: listQueryParams(page ? { ...query, page } : query),
+    });
+  if (query.pageSize !== 'all') return read();
+  const first = await read(1);
+  const rest = await Promise.all(
+    Array.from(
+      { length: Math.max(Math.ceil(first.total / MAX_PAGE_SIZE) - 1, 0) },
+      (_, index) => read(index + 2),
+    ),
+  );
+  // A node added or moved while the pages were read may be on two of them.
+  const rows = new Map(
+    [first, ...rest].flatMap((page) => page.data).map((row) => [row.id, row]),
+  );
+  const data = [...rows.values()];
+  return { data, total: data.length, page: 1, pageSize: data.length };
+}
+
 export const masterDataPath = (collection: string): string =>
   `itam/master/${collection}`;
 
@@ -124,8 +162,7 @@ export function useItamList<T extends ItamRecord = ItamRecord>(
   const api = useApi();
   return useQuery({
     queryKey: ['itam', path, 'list', query],
-    queryFn: () =>
-      api.request<ListResponse<T>>({ path, query: listQueryParams(query) }),
+    queryFn: () => readList<T>(api, path, query),
     enabled: options.enabled ?? true,
     placeholderData: (previous) => previous,
   });

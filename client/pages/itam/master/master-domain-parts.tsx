@@ -95,7 +95,7 @@ function TreePanes({
   // is gone — deleted from its row — the pane empties instead of showing a
   // record that no longer exists.
   const nodes = useItamList<ItamRecord>(masterDataPath(collection.name), {
-    pageSize: 200,
+    pageSize: 'all',
     sort: 'sort',
   }).data?.data;
   const gone =
@@ -248,7 +248,7 @@ export function RelatedCountCell({
 /** Every category, for the kind a record filed under one reads from it. */
 function useCategoryKinds() {
   return useItamList<ItamRecord>(masterDataPath('categories'), {
-    pageSize: 500,
+    pageSize: 'all',
   });
 }
 
