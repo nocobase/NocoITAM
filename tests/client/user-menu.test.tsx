@@ -15,7 +15,9 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import { DropdownMenuItem } from '#components/ui/dropdown-menu';
 import { UserMenu } from '../../client/layouts/components/user-menu.js';
-import { renderAuthenticatedClient } from '../helpers/authenticated-client.js';
+import { createAuthenticatedClientRenderer } from '../helpers/authenticated-client.js';
+
+const renderAuthenticatedClient = createAuthenticatedClientRenderer();
 
 // jsdom has no media queries; the real account menu includes the theme provider.
 beforeEach(() => {

@@ -1,4 +1,7 @@
-import type { DatabaseManager } from '@nocobase/db';
+import type {
+  DatabaseDriverRuntimeContext,
+  DatabaseManager,
+} from '@nocobase/db';
 import {
   createServiceToken,
   type ServiceToken,
@@ -1485,6 +1488,29 @@ export function createDemoService(dependencies: {
         const { settings, all, track, DATED, instant, officeHours, dayEnds } =
           await configureDemo();
 
+        // Each story day used to make 27 round trips, most finding no rows.
+        // QueryAdapter has no UNION ALL. Compile its selects to keep connection
+        // naming and bound values, and let Knex combine them in one read.
+        type Client = ReturnType<DatabaseDriverRuntimeContext['getClient']>;
+        const client = await database.connection().client<Client>();
+        const sources = DATED.map(([table, column]) => {
+          const { sql } = database
+            .query()
+            .selectFrom(table)
+            .select(['id', `${column} as stamp`])
+            .compile();
+          return client.raw(sql);
+        });
+        const datedRows = (since: string): PromiseLike<Row[]> =>
+          client.unionAll(
+            sources.map((source, slot) =>
+              client.raw(
+                'select ? as slot, d.* from (?) as d where stamp >= ?',
+                [slot, source, since],
+              ),
+            ),
+          );
+
         let clock:
           | { readonly since: string; readonly sinceMs: number; base: number }
           | undefined;
@@ -1493,26 +1519,20 @@ export function createDemoService(dependencies: {
           const { since, sinceMs, base } = clock;
           clock = undefined;
           let latest = base;
-          for (const [table, column] of DATED) {
-            const rows = await database
+          const rows = await datedRows(since);
+          for (const row of rows) {
+            const [table, column] = DATED[Number(row.slot)];
+            const at = Math.min(
+              base + Math.max(0, instant(row.stamp) - sinceMs) * 1000,
+              Date.now() - 60_000,
+            );
+            latest = Math.max(latest, at);
+            await database
               .query()
-              .selectFrom(table)
-              .select(['id', column])
-              .where(column, '>=', since)
-              .execute<Row>();
-            for (const row of rows) {
-              const at = Math.min(
-                base + Math.max(0, instant(row[column]) - sinceMs) * 1000,
-                Date.now() - 60_000,
-              );
-              latest = Math.max(latest, at);
-              await database
-                .query()
-                .updateTable(table)
-                .set({ [column]: new Date(at) })
-                .where('id', '=', String(row.id))
-                .execute();
-            }
+              .updateTable(table)
+              .set({ [column]: new Date(at) })
+              .where('id', '=', String(row.id))
+              .execute();
           }
           const key = isoDate(new Date(base));
           dayEnds.set(key, Math.max(dayEnds.get(key) ?? 0, latest));

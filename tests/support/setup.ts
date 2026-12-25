@@ -1,6 +1,13 @@
 import { mkdtempSync } from 'node:fs';
+import { flushCompileCache } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
+import { afterAll } from 'vitest';
+
+// Vitest terminates its forks before Node's normal exit-time cache write.
+// Flush after the file so later forks can reuse compiled dependencies.
+afterAll(() => flushCompileCache());
 
 // Seeds write pictures to the file store (`APP_STORAGE_DIR`, else the
 // application's storage/ directory). Every test worker gets its own temporary

@@ -8,6 +8,15 @@ import { defineConfig } from 'vitest/config';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
+// Share only Node's compiled bytecode. Each Vitest fork still evaluates its
+// own modules and has its own globals. Leave coverage runs unmodified because
+// V8 can report imprecise coverage for deserialized functions.
+if (!process.argv.some((arg) => arg.startsWith('--coverage'))) {
+  process.env.NODE_COMPILE_CACHE ??= fileURLToPath(
+    new URL('./node_modules/.cache/vitest-node', import.meta.url),
+  );
+}
+
 // Application change (ITAM, 2026-10-25): NOCOBASE_TEST_DB_DIALECT=postgres or
 // mysql runs the database tests on a server (tests/support/test-database.ts),
 // which applies the application's two hundred migrations far slower than an
