@@ -644,6 +644,52 @@ describe('devices', () => {
       .where('id', '=', id)
       .executeTakeFirstOrThrow<Record<string, unknown>>();
 
+  it('asks a leased or borrowed device who lent it and when it goes back', async () => {
+    const { id } = await createDevice();
+    const edit = async (input: Record<string, unknown>) => {
+      const response = await app.request(`/api/itam/devices/${id}`, {
+        ...json(input),
+        method: 'PATCH',
+        ...manager,
+      });
+      return {
+        status: response.status,
+        body: (await response.json()) as { field?: string },
+      };
+    };
+    const made = await app.request('/api/itam/master/vendors', {
+      ...json({ name: 'Lessor', types: ['lessor'] }),
+      ...manager,
+    });
+    const vendor = ((await made.json()) as { data: { id: string } }).data;
+    expect(await edit({ ownership: 'leased' })).toMatchObject({
+      status: 400,
+      body: { field: 'lenderVendorId' },
+    });
+    expect(
+      await edit({ ownership: 'borrowed', lenderVendorId: vendor.id }),
+    ).toMatchObject({ status: 400, body: { field: 'returnDueDate' } });
+    const lent = { lenderVendorId: vendor.id, returnDueDate: '2030-01-01' };
+    expect((await edit({ ownership: 'leased', ...lent })).status).toBe(200);
+    // Neither is emptied while the device is lent; both may change.
+    for (const field of ['lenderVendorId', 'returnDueDate'])
+      expect(await edit({ [field]: null })).toMatchObject({
+        status: 400,
+        body: { field },
+      });
+    expect((await edit({ returnDueDate: '2031-01-01' })).status).toBe(200);
+    expect((await edit({ ownership: 'owned' })).status).toBe(200);
+    // One that never had them is still edited, and filled in one at a time.
+    await app.db.database
+      .query()
+      .updateTable('devices')
+      .set({ ownership: 'leased', lenderVendorId: null, returnDueDate: null })
+      .where('id', '=', id)
+      .execute();
+    expect((await edit({ notes: 'Kept' })).status).toBe(200);
+    expect((await edit({ lenderVendorId: vendor.id })).status).toBe(200);
+  });
+
   it('drops with a corrected status what the ordinary move drops', async () => {
     const correct = (id: string, status: string) =>
       post(`/${id}/correct-status`, { status, reason: 'Counted' });

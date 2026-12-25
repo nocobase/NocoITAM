@@ -291,6 +291,14 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
 - **采购支出 counts disposed devices** (2026-12-25), in the overview as in the
   cost report: the money was spent whatever became of the device. The
   overview's other figures leave them out.
+- **A leased or borrowed device names its lender and return date**
+  (2026-12-25): an edit neither makes a device one without both nor empties
+  either (`LENDING_FIELDS` in `devices.ts`); one that never had them is still
+  edited. On the device page picking 租赁 or 借用 opens a small form that saves
+  the three together.
+- **The overview's filters cover repairs and disposals** (2026-12-25): both
+  count the devices that match, by where the device is now. A disposal is one
+  lot, so its proceeds are split evenly over its devices.
 - **A serial belongs to one device** (2026-10-16): create, batch create,
   receiving and edit refuse a serial another device has, compared as MDM
   matching compares them — trimmed, ignoring case (`normalizeSerial`) — and

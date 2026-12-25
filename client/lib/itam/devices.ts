@@ -8,7 +8,7 @@ import {
 } from './fields.js';
 
 /** The lender and the date to return to them only exist for leased and borrowed devices. */
-const whenLent = (values: Readonly<Record<string, unknown>>): boolean =>
+export const whenLent = (values: Readonly<Record<string, unknown>>): boolean =>
   values.ownership === 'leased' || values.ownership === 'borrowed';
 
 /** Device metadata shared by the list, detail page and dialogs. */

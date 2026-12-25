@@ -476,6 +476,11 @@ export function departmentMismatch(row: Row): boolean {
   );
 }
 
+/** What a leased or borrowed device has to say besides being one. */
+const LENDING_FIELDS = ['lenderVendorId', 'returnDueDate'] as const;
+const isLent = (ownership: unknown): boolean =>
+  ownership === 'leased' || ownership === 'borrowed';
+
 export function createDeviceService(
   database: DatabaseManager,
   history: HistoryService,
@@ -982,10 +987,7 @@ export function createDeviceService(
     if (await serialTaken(connection, serialNo))
       throw new DuplicateValueError('serialNo', serialNo ?? '');
     const ownership = input.ownership ?? 'owned';
-    if (
-      (ownership === 'leased' || ownership === 'borrowed') &&
-      (!input.lenderVendorId || !input.returnDueDate)
-    ) {
+    if (isLent(ownership) && LENDING_FIELDS.some((field) => !input[field])) {
       throw new ValidationError(
         'Leased and borrowed devices need a lender and a return date',
         'lenderVendorId',
@@ -1582,6 +1584,21 @@ export function createDeviceService(
               throw new ValidationError(
                 'This category requires a serial number',
                 'serialNo',
+              );
+          }
+          // As on create, a leased or borrowed device says who lent it and
+          // when it goes back: it does not become one without both, nor lose
+          // either. One that never had them can still be edited.
+          const lent = { ...device, ...values } as Row;
+          if (isLent(lent.ownership)) {
+            const lost = LENDING_FIELDS.find(
+              (field) =>
+                !lent[field] && (!isLent(device.ownership) || device[field]),
+            );
+            if (lost)
+              throw new ValidationError(
+                'Leased and borrowed devices need a lender and a return date',
+                lost,
               );
           }
           // A changed purchase date (or model) moves the planned

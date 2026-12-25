@@ -55,6 +55,7 @@ import {
   RecordUnavailable,
   StaleRecordNotice,
 } from '@/components/itam/record-read';
+import { RecordFormDialog } from '@/components/itam/record-form-dialog';
 import { RepairCompleteButton } from '@/components/itam/repair-complete';
 import { ReferenceSelect } from '@/components/itam/reference-select';
 import { ReplacementDate, WarrantyDate } from '@/components/itam/warranty-date';
@@ -102,11 +103,12 @@ import {
   DEVICE_FIELDS,
   DEVICE_STATUSES,
   OPERATION_FROM,
+  whenLent,
   type AssigneeType,
 } from '@/lib/itam/devices';
 import { attachmentCount, useAttachmentGroups } from '@/lib/itam/attachments';
 import { useDeviceRelatedCount } from '@/lib/itam/holdings';
-import type { FieldDefinition } from '@/lib/itam/fields';
+import { resolveFormField, type FieldDefinition } from '@/lib/itam/fields';
 import {
   defaultLoanReturnDate,
   deviceLabel,
@@ -150,6 +152,11 @@ type DialogKind =
   | 'retire'
   | 'correctStatus'
   | 'delete';
+
+/** 归属 with what a leased or borrowed device says besides. */
+const LENDING_FORM = DEVICE_FIELDS.filter((field) =>
+  ['ownership', 'lenderVendorId', 'returnDueDate'].includes(field.key),
+);
 
 /** The dialogs another page may open here through `?do=`. */
 const LINKED_DIALOGS = [
@@ -216,6 +223,8 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
   // The person a platform says has the device, offered by MDM's
   // 分配给 / 调拨给 (device sync, 2026-10-15).
   const [suggested, setSuggested] = useState<string>();
+  /** The 归属 picked that asks for a lender and a return date. */
+  const [lending, setLending] = useState<string>();
   // MDM 核对 settles a difference here (2026-10-21): `?do=` names the
   // dialog to open and `&to=` the person the platform reports, read once
   // the device is loaded and then dropped from the address.
@@ -396,6 +405,14 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
         cause: error,
       });
     }
+  };
+
+  // Leased and borrowed say who lent the device and when it goes back: the
+  // three are saved together, from a form (2026-12-25).
+  const askLending = (ownership: unknown) => {
+    mutations.update.reset();
+    setLending(text(ownership));
+    return Promise.resolve();
   };
 
   const renderActions = () => {
@@ -698,7 +715,7 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
                       }
                     >
                       <InlineField
-                        field={field}
+                        field={resolveFormField(field, data)}
                         value={
                           field.currencyField
                             ? {
@@ -741,7 +758,11 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
                                   value as { currency?: unknown }
                                 ).currency,
                               })
-                            : saveField(field.key, value)
+                            : field.key === 'ownership' &&
+                                whenLent({ ownership: value }) &&
+                                !(data.lenderVendorId && data.returnDueDate)
+                              ? askLending(value)
+                              : saveField(field.key, value)
                         }
                       />
                     </InfoRow>
@@ -854,6 +875,28 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
       {renderDetail()}
 
       {renderAssignment()}
+      {lending ? (
+        <RecordFormDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setLending(undefined);
+          }}
+          title={t('fields.ownership')}
+          fields={LENDING_FORM}
+          initial={{
+            ownership: lending,
+            lenderVendorId: data.lenderVendorId,
+            returnDueDate: data.returnDueDate,
+          }}
+          recordId={id}
+          submitting={mutations.update.isPending}
+          error={mutations.update.error}
+          onSubmit={async (values) => {
+            await mutations.update.mutateAsync({ id, input: values });
+            setLending(undefined);
+          }}
+        />
+      ) : null}
       {dialog === 'return' ? (
         <DeviceReturnDialog
           currentLocationId={text(data.locationId) || null}
