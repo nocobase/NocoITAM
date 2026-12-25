@@ -433,7 +433,9 @@ export function previewImport<Access>(
   }
   return {
     columns: table.columns,
-    sample: fields.some((field) => field.writeOnly) ? [] : table.rows.slice(0, 20),
+    sample: fields.some((field) => field.writeOnly)
+      ? []
+      : table.rows.slice(0, 20),
     total: table.rows.length,
     fields,
     mapping,
@@ -635,7 +637,7 @@ const summarise = (
   rows: readonly RecordImportRow[],
   groups?: readonly GroupedRecord[],
 ): RecordImportReport => {
-  const hidden = fields.filter(field => field.writeOnly);
+  const hidden = fields.filter((field) => field.writeOnly);
   const statusOf = (line: number | undefined) =>
     line === undefined ? undefined : rows[rowIndex(line)]?.status;
   const records = groups
@@ -650,11 +652,13 @@ const summarise = (
       (status) => status === 'update' || status === 'updated',
     ).length,
     errors: rows.filter((row) => row.status === 'error').length,
-    rows: hidden.length ? rows.map(row => {
-      const values = {...row.values};
-      for (const field of hidden) delete values[field.key];
-      return {...row, values};
-    }) : rows,
+    rows: hidden.length
+      ? rows.map((row) => {
+          const values = { ...row.values };
+          for (const field of hidden) delete values[field.key];
+          return { ...row, values };
+        })
+      : rows,
   };
 };
 

@@ -294,6 +294,12 @@ test('exposes costs only to full readers and links receipt, kit, handover and ap
     'annualCost',
   ])
     expect(subscription).not.toHaveProperty(field);
+  const exported = await get(
+    '/importExport/exports/entitlements?columns=name,productKey,hasProductKey',
+    reader,
+  );
+  expect(exported.columns).toEqual(['name']);
+  expect(exported.rows).toContainEqual({ name: subscription.name });
   const reveal = async (session: typeof support) =>
     session.fetch(entitlement + '/reveal-key', {
       method: 'POST',
@@ -307,6 +313,14 @@ test('exposes costs only to full readers and links receipt, kit, handover and ap
   expect((await reveal(reader)).status).toBe(403);
   const key = (await (await reveal(support)).json()).data.productKey;
   expect(key).toBeTruthy();
+  const stored = await testApp.application.container
+    .resolve(databaseManagerToken)
+    .query()
+    .selectFrom('entitlements')
+    .select('productKey')
+    .where('id', '=', values.entitlementId)
+    .executeTakeFirstOrThrow<{ productKey: string }>();
+  expect(stored.productKey).not.toContain(key);
   expect(JSON.stringify(manifest)).not.toContain(key);
 
   for (const item of entities.stockItems.filter(
