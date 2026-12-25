@@ -5,6 +5,11 @@ function: Locations
 ```json
 [
   {
+    "key": "locations.concurrentDelete",
+    "title": "An operator deletes a location while another registers stock there",
+    "expected": "The location remains listed if the stock is saved. Stock cannot be saved against a deleted location."
+  },
+  {
     "key": "locations.create",
     "title": "An operator adds a location",
     "expected": "The directory lists the new location under the supplied name.",

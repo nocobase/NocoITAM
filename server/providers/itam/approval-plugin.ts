@@ -27,6 +27,7 @@ import { dateDocument, near } from './approval-dates.js';
 import { approvalServiceToken, type ApprovalSubject } from './approvals.js';
 import { parseDbDateTime } from './dates.js';
 import { disposalServiceToken } from './disposals.js';
+import { lockRows } from './locks.js';
 import { BusinessRuleError } from './errors.js';
 import { procurementServiceToken } from './procurement.js';
 
@@ -202,12 +203,15 @@ export function pluginApprovals(
   const ask = async (
     move: ApprovalMove,
     operation: () => Promise<unknown>,
+    documentId?: string,
   ): Promise<void> => {
     const running: { move: ApprovalMove; refusal?: unknown } = { move };
     try {
       await runningMove.run(running, operation);
     } catch (error) {
-      throw running.refusal ?? asRule(error);
+      throw (
+        running.refusal ?? (await asRule(error, move, connection, documentId))
+      );
     }
   };
 
@@ -226,8 +230,10 @@ export function pluginApprovals(
   ): Promise<void> => {
     const actor = { id: move.actorId };
     if (!returned)
-      await ask(move, () =>
-        engine().withdraw({ documentId, actor, requestId: randomUUID() }),
+      await ask(
+        move,
+        () => engine().withdraw({ documentId, actor, requestId: randomUUID() }),
+        documentId,
       );
     await ask(move, () =>
       engine().cancel({ documentId, actor, requestId: randomUUID() }),
@@ -279,6 +285,9 @@ export function pluginApprovals(
       {
         ...moveOf(approval, 'submit', applicantId),
         apply: async (transaction) => {
+          await lockRows(transaction, NUMBERED[approval.subjectType].table, [
+            approval.subjectId,
+          ]);
           if (approval.status !== 'pending') return;
           const waiting = await transaction.query
             .selectFrom('approvals')
@@ -478,6 +487,53 @@ export function pluginApprovals(
       }
       return failed;
     },
+    async loadForDelete(connection, subject, id, load) {
+      if (connection.dialect === 'sqlite') return load();
+      // The plugin claims the run revision before act, withdraw, cancel
+      // and terminate invoke the ITAM hook. Never wait for that run while
+      // holding the order or disposal that the hook needs.
+      const [number] = await numbersOf(connection, subject, [id]);
+      if (!number) return load();
+      const versions = () =>
+        connection.query
+          .selectFrom('approvalFlowRuns')
+          .innerJoin(
+            'approvalFlowDocuments',
+            'approvalFlowDocuments.id',
+            'approvalFlowRuns.documentId',
+          )
+          .select([
+            'approvalFlowRuns.id as id',
+            'approvalFlowRuns.revision as revision',
+          ])
+          .where(
+            'approvalFlowDocuments.approvalKey',
+            '=',
+            APPROVAL_KEYS[subject],
+          )
+          .where('approvalFlowDocuments.refKey', '=', number)
+          .orderBy('approvalFlowRuns.id', 'asc')
+          .execute<{ id: string | number; revision: number }>();
+      const before = await versions();
+      await lockRows(
+        connection,
+        'approvalFlowRuns',
+        before.map((row) => String(row.id)),
+      );
+      const record = await load();
+      // A submission can introduce a new run while we wait for the record.
+      // Refuse a stale delete instead of acquiring another lock out of order.
+      const after = await versions();
+      if (
+        before.length !== after.length ||
+        before.some(
+          (row, i) =>
+            row.id !== after[i]?.id || row.revision !== after[i]?.revision,
+        )
+      )
+        throw changedMeanwhile();
+      return record;
+    },
     async forget(connection, subjectIds) {
       if (subjectIds.length === 0) return;
       const idsOf = (rows: readonly { id: string | number }[]) =>
@@ -539,14 +595,17 @@ export function pluginApprovals(
             }),
           );
         default: {
-          if (!taskId) return refuse(direct, move);
+          if (!taskId) return refuse(direct, move, documentId);
           const action = move.action === 'approved' ? 'approve' : 'reject';
-          return ask(move, () =>
-            engine().act(taskId, action, actor, {
-              requestId,
-              revision,
-              ...(move.comment ? { comment: move.comment } : {}),
-            }),
+          return ask(
+            move,
+            () =>
+              engine().act(taskId, action, actor, {
+                requestId,
+                revision,
+                ...(move.comment ? { comment: move.comment } : {}),
+              }),
+            documentId,
           );
         }
       }
@@ -631,8 +690,29 @@ const changedMeanwhile = () =>
     'CONFLICT',
   );
 
+// Withdrawal returns the document before cancellation moves the business
+// record back to draft. Check the original document even if it was resubmitted.
+async function documentRefusal(
+  connection: DatabaseConnection,
+  documentId: string,
+) {
+  const document = await connection.query
+    .selectFrom('approvalFlowDocuments')
+    .select('status')
+    .where('id', '=', documentId)
+    .executeTakeFirst<{ status: string }>();
+  return document?.status === 'running'
+    ? changedMeanwhile()
+    : new BusinessRuleError('No pending approval', 'NOT_PENDING');
+}
+
 /** What the plugin refuses, in the shape ITAM's routes and pages know. */
-function asRule(error: unknown): unknown {
+async function asRule(
+  error: unknown,
+  move: ApprovalMove,
+  connection: () => DatabaseConnection,
+  documentId?: string,
+): Promise<unknown> {
   if (!(error instanceof ApprovalFlowsError)) return error;
   switch (error.code) {
     case 'APPROVAL_DISABLED':
@@ -646,9 +726,24 @@ function asRule(error: unknown): unknown {
         'The approver is not available; choose someone else',
         'APPROVER_UNAVAILABLE',
       );
+    case 'DOCUMENT_NOT_FOUND':
+    case 'TASK_NOT_FOUND':
     case 'DOCUMENT_CHANGED':
     case 'TASK_NOT_PENDING':
-    case 'INVALID_DOCUMENT_STATE':
+    case 'INVALID_DOCUMENT_STATE': {
+      // The plugin may refuse before the hook runs. After rollback, check
+      // whether the open approval actually ended or was only revised.
+      if (move.action === 'submit') return changedMeanwhile();
+      if (documentId) return documentRefusal(connection(), documentId);
+      const current = await connection()
+        .query.selectFrom(NUMBERED[move.subjectType].table)
+        .select('status')
+        .where('id', '=', move.subjectId)
+        .executeTakeFirst<{ status: string }>();
+      return current?.status === 'pendingApproval'
+        ? changedMeanwhile()
+        : new BusinessRuleError('No pending approval', 'NOT_PENDING');
+    }
     case 'APPROVAL_BUSY':
       return changedMeanwhile();
     default:
@@ -667,11 +762,13 @@ const isNotSubmitter = (error: unknown): boolean =>
 async function refuse(
   direct: ApprovalEnginePort,
   move: ApprovalMove,
+  documentId?: string,
 ): Promise<void> {
   await direct.run({
     ...move,
     apply: async (connection) => {
       await move.apply(connection);
+      if (documentId) throw await documentRefusal(connection, documentId);
       throw changedMeanwhile();
     },
   });
@@ -765,6 +862,10 @@ export function registerItamApprovalFunctions(
         const subjectId =
           subject && (await idOf(context.transaction, subject, number));
         const running = runningMove.getStore();
+        if (running && !subjectId && subject === running.move.subjectType) {
+          running.refusal = changedMeanwhile();
+          throw running.refusal;
+        }
         if (
           running &&
           subjectId &&

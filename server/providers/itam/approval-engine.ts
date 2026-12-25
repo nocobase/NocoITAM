@@ -50,6 +50,13 @@ export interface ApprovalNotAdopted {
 
 export interface ApprovalEnginePort {
   run(move: ApprovalMove): Promise<void>;
+  /** Lock existing approval runs before the scoped, locking business read. */
+  loadForDelete<T>(
+    connection: DatabaseConnection,
+    subject: ApprovalSubject,
+    id: string,
+    load: () => Promise<T>,
+  ): Promise<T>;
   /**
    * Gives every approval of ITAM's without a document of the plugin's —
    * asked before the plugin decided them, or written by the demo — the one
@@ -81,6 +88,7 @@ export function directApprovals(database: DatabaseManager): ApprovalEnginePort {
     run: async (move) => {
       await database.transaction((connection) => move.apply(connection));
     },
+    loadForDelete: (_connection, _subject, _id, load) => load(),
     adoptExisting: () => Promise.resolve([]),
     forget: () => Promise.resolve(),
   };

@@ -5,6 +5,11 @@ function: Stocktakes
 ```json
 [
   {
+    "key": "audits.concurrentDelete",
+    "title": "An operator starts a stocktake while another deletes it",
+    "expected": "A started stocktake retains its device snapshot. If deletion wins, no stocktake or device snapshot remains."
+  },
+  {
     "key": "audits.visibleItems",
     "title": "A reader checks the devices in a stocktake",
     "expected": "Both the preview and the started stocktake open without revealing restricted items or device details. An empty preview explains that access may be limited.",

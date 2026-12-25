@@ -1,4 +1,8 @@
 // @vitest-environment node
+import {
+  overlappingWrites,
+  queuedWrites,
+} from '../support/overlapping-writes.js';
 import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -175,6 +179,149 @@ describe('repairs, audits and disposals', () => {
 
   afterEach(async () => {
     await app.destroy();
+  });
+
+  it('reports the submitted field for missing references, including concurrent deletion', async () => {
+    const source = await createDevice();
+    const task = await data<{ id: string }>(
+      await post('audits', {
+        name: 'Count',
+        scope: { deviceIds: [source.id] },
+        plannedStart: '2026-09-01',
+        plannedEnd: '2026-09-30',
+        executorIds: ['ann'],
+      }),
+    );
+    expect((await post(`audits/${task.id}/start`)).status).toBe(200);
+    const check = async (
+      response: Response,
+      field: string,
+      message: string,
+    ) => {
+      expect(response.status).toBe(400);
+      expect
+        .soft(await response.json())
+        .toMatchObject({ code: 'VALIDATION', field, message });
+    };
+    await check(
+      await post('devices', {
+        modelId: fixture.modelId,
+        locationId: fixture.locationId,
+        serialNo: 'SN-INVALID',
+        assignTo: { targetType: 'person', targetId: 'missing' },
+      }),
+      'targetId',
+      'person not found',
+    );
+    // Both inputs reference vendors. Only the lender is missing.
+    await check(
+      await post('devices', {
+        modelId: fixture.modelId,
+        locationId: fixture.locationId,
+        serialNo: 'SN-LEASED',
+        ownership: 'leased',
+        returnDueDate: '2030-01-01',
+        vendorId: fixture.vendorId,
+        lenderVendorId: 'missing',
+      }),
+      'lenderVendorId',
+      'Referenced record not found',
+    );
+    const cases: [string, string, (id: string) => Promise<Response>][] = [
+      [
+        'targetId',
+        'device not found',
+        (targetId) =>
+          post(`devices/${source.id}/assign`, {
+            targetType: 'device',
+            targetId,
+          }),
+      ],
+      [
+        'deviceId',
+        'Device not found',
+        (deviceId) =>
+          post('repairs', {
+            deviceId,
+            method: 'internal',
+            expectedReturnAt: '2030-01-01',
+            faultDescription: 'Broken',
+            faultCategory: 'other',
+          }),
+      ],
+      [
+        'deviceIds',
+        'Device not found',
+        (id) =>
+          post('disposals', {
+            recipientName: 'Recycler',
+            method: 'scrap',
+            reason: 'damaged',
+            description: 'Broken',
+            deviceIds: [id],
+            dataWipe: 'notRequired',
+          }),
+      ],
+      [
+        'holderId',
+        'device not found',
+        (holderId) =>
+          post(`entitlements/${fixture.licenseId}/assign-seats`, {
+            seats: [{ holderType: 'device', holderId }],
+          }),
+      ],
+      [
+        'holderId',
+        'device not found',
+        (holderId) =>
+          post(`stock/${fixture.componentId}/issue`, {
+            holderType: 'device',
+            holderId,
+            quantity: 1,
+          }),
+      ],
+      [
+        'deviceId',
+        'Device not found',
+        (deviceId) =>
+          post(`audits/${task.id}/count`, {
+            items: [{ deviceId, result: 'matched' }],
+          }),
+      ],
+    ];
+    for (const [field, message, write] of cases)
+      await check(await write('missing'), field, message);
+    if (app.db.database.connection().dialect === 'postgres') {
+      const snapshot = await data<{ id: string }>(
+        await post('audits', {
+          name: 'Snapshot',
+          scope: { locationIds: [fixture.locationId] },
+          plannedStart: '2026-09-01',
+          plannedEnd: '2026-09-30',
+          executorIds: ['ann'],
+        }),
+      );
+      cases.push([
+        'scope',
+        'Device not found',
+        () => post(`audits/${snapshot.id}/start`),
+      ]);
+      for (const [field, message, write] of cases) {
+        const { id } = await createDevice();
+        const [removed, refused] = await queuedWrites(
+          app.db.database,
+          { table: 'devices', id },
+          () =>
+            app.request('/api/itam/devices/' + id, {
+              method: 'DELETE',
+              ...manager,
+            }),
+          () => write(id),
+        );
+        expect(removed!.status).toBe(200);
+        await check(refused!, field, message);
+      }
+    }
   });
 
   it('projects old device changes and repair events for each viewer before paging', async () => {
@@ -1389,6 +1536,154 @@ describe('repairs, audits and disposals', () => {
       plannedStart: '2026-12-13',
       plannedEnd: '2026-12-15',
     });
+  });
+
+  const remove = (path: string) =>
+    app.request('/api/itam/' + path, { method: 'DELETE', ...manager });
+  const draftDisposal = async (deviceId: string) =>
+    data<{ id: string }>(
+      await post('disposals', {
+        method: 'scrap',
+        reason: 'endOfLife',
+        description: 'Retired',
+        deviceIds: [deviceId],
+        recipientName: 'GreenLoop',
+        dataWipe: 'wiped',
+        wipeMethod: 'erase',
+      }),
+    );
+
+  it('keeps a submitted disposal and its approval together during concurrent deletion', async () => {
+    const { id } = await draftDisposal((await createDevice()).id);
+    const path = 'disposals/' + id;
+    const responses = await overlappingWrites(
+      app,
+      'approvals',
+      () => post(path + '/submit', { approverId: 'ann' }),
+      () => remove(path),
+    );
+    // SQLite may let deletion acquire its single connection first.
+    if (responses[1]!.ok) {
+      expect(responses.map((r) => r.status)).toEqual([404, 200]);
+      expect((await get(path)).status).toBe(404);
+      expect(
+        await app.db.database
+          .query()
+          .selectFrom('approvals')
+          .select('id')
+          .where('subjectId', '=', id)
+          .execute(),
+      ).toEqual([]);
+      return;
+    }
+    expect(responses.map((r) => r.status)).toEqual([200, 422]);
+    expect(await data(await get(path))).toMatchObject({
+      status: 'pendingApproval',
+    });
+    expect(
+      await app.db.database
+        .query()
+        .selectFrom('approvals')
+        .select('status')
+        .where('subjectId', '=', id)
+        .execute(),
+    ).toEqual([{ status: 'pending' }]);
+  });
+
+  it('keeps the audit and its snapshot together during concurrent start and deletion', async () => {
+    const device = await createDevice();
+    const { id } = await data<{ id: string }>(
+      await post('audits', {
+        name: 'Count',
+        scope: { locationIds: [fixture.locationId] },
+        plannedStart: '2026-10-01',
+        plannedEnd: '2026-10-05',
+        executorIds: ['ann'],
+      }),
+    );
+    const path = 'audits/' + id;
+    const responses = await overlappingWrites(
+      app,
+      'audit_items',
+      () => post(path + '/start'),
+      () => remove(path),
+    );
+    // SQLite may let deletion acquire its single connection first.
+    if (responses[1]!.ok) {
+      expect(responses.map((r) => r.status)).toEqual([404, 200]);
+      expect((await get(path)).status).toBe(404);
+      expect(
+        await app.db.database
+          .query()
+          .selectFrom('auditItems')
+          .select('id')
+          .where('auditTaskId', '=', id)
+          .execute(),
+      ).toEqual([]);
+      return;
+    }
+    expect(responses.map((r) => r.status)).toEqual([200, 422]);
+    expect(await data(await get(path))).toMatchObject({ status: 'inProgress' });
+    expect(
+      await app.db.database
+        .query()
+        .selectFrom('auditItems')
+        .select('deviceId')
+        .where('auditTaskId', '=', id)
+        .execute(),
+    ).toEqual([{ deviceId: device.id }]);
+  });
+
+  it('skips a seat released by a concurrent reclaim during disposal approval', async () => {
+    const device = await createDevice();
+    const license = 'entitlements/' + fixture.licenseId;
+    expect(
+      (
+        await post(license + '/assign-seats', {
+          seats: [{ holderType: 'device', holderId: device.id }],
+        })
+      ).status,
+    ).toBe(200);
+    const { seats } = await data<{ seats: { id: string }[] }>(
+      await get(license + '/seats'),
+    );
+    const { id } = await draftDisposal(device.id);
+    const path = 'disposals/' + id;
+    expect((await post(path + '/submit', { approverId: 'ann' })).status).toBe(
+      200,
+    );
+    const responses = await overlappingWrites(
+      app,
+      'entitlement_seats',
+      () => post(license + '/reclaim-seats', { seatIds: [seats[0]!.id] }),
+      () => post(path + '/decide', { decision: 'approved' }, approver),
+    );
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(await data(await get(license + '/seats'))).toMatchObject({
+      seats: [],
+    });
+  });
+
+  it('reclaims only the remaining components after a concurrent return', async () => {
+    const device = await createDevice();
+    const stock = 'stock/' + fixture.componentId;
+    const holder = { holderType: 'device', holderId: device.id };
+    expect(
+      (await post(stock + '/issue', { ...holder, quantity: 2 })).status,
+    ).toBe(200);
+    const { id } = await draftDisposal(device.id);
+    const path = 'disposals/' + id;
+    expect((await post(path + '/submit', { approverId: 'ann' })).status).toBe(
+      200,
+    );
+    const responses = await overlappingWrites(
+      app,
+      'stock_movements',
+      () => post(stock + '/take-back', { ...holder, quantity: 1 }),
+      () => post(path + '/decide', { decision: 'approved' }, approver),
+    );
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(await data(await get(stock))).toMatchObject({ usedQuantity: 0 });
   });
 
   it('deletes an audit not started yet rather than cancelling it', async () => {

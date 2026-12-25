@@ -2,6 +2,7 @@ import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-autho
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 
 import { compileAuthzScope, outputFields, pickFields } from './authz-filter.js';
+import { lockRows } from './locks.js';
 import { decodeRow, type Row } from './collection-query.js';
 import type { ItamCollectionDefinition } from './collections.js';
 import { BusinessRuleError, RecordNotFoundError } from './errors.js';
@@ -76,6 +77,8 @@ export function createRecordHelpers(
   };
 
   const load: RecordHelpers['load'] = async (id, conditions, connection) => {
+    // State checks and child writes must agree with deletion on the same parent.
+    if (connection) await lockRows(connection, table, [id]);
     const row = await (connection ? connection.query : database.query())
       .selectFrom(table)
       .selectAll()

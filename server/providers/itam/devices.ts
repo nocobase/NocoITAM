@@ -1,3 +1,5 @@
+import { protectReferences } from './references.js';
+import { lockRows, lockReferences } from './locks.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
@@ -201,7 +203,11 @@ export interface DeviceService {
     conditions: DatabaseAuthorizationConditions,
     connection?: DatabaseConnection,
   ): Promise<Row>;
-  deleteImpact(id: string, options?: DeleteOptions): Promise<DeleteImpact>;
+  deleteImpact(
+    id: string,
+    options?: DeleteOptions,
+    connection?: DatabaseConnection,
+  ): Promise<DeleteImpact>;
   delete(
     id: string,
     context: OperationContext,
@@ -529,6 +535,8 @@ export function createDeviceService(
     conditions: DatabaseAuthorizationConditions,
     connection?: DatabaseConnection,
   ): Promise<Row> => {
+    if (connection)
+      await lockRows(connection, 'devices', [id], 'no key update');
     const row = await (connection ? connection.query : database.query())
       .selectFrom('devices')
       .selectAll()
@@ -570,6 +578,13 @@ export function createDeviceService(
         'targetId',
       );
     }
+    await lockReferences(
+      connection,
+      table,
+      [targetId],
+      'targetId',
+      `${targetType} not found`,
+    );
     const target = await connection.query
       .selectFrom(table)
       .selectAll()
@@ -591,6 +606,7 @@ export function createDeviceService(
     id: string,
     values: Row,
   ): Promise<void> => {
+    await protectReferences(connection, 'devices', values);
     await connection.query
       .updateTable('devices')
       .set({ ...values, updatedAt: new Date() })
@@ -1056,6 +1072,7 @@ export function createDeviceService(
     // Created through the lifecycle, which starts it in stock and opens its
     // log (2026-10-19); `values` keeps the state for the caller and the
     // event below, but only the runtime writes it.
+    await protectReferences(connection, 'devices', values);
     const { status: _state, ...record } = values;
     await lifecycles
       .create(DEVICE_LIFECYCLE, record as JsonObject, {
@@ -1600,7 +1617,8 @@ export function createDeviceService(
       );
     },
 
-    async deleteImpact(id, options = {}) {
+    async deleteImpact(id, options = {}, connection) {
+      const querySource = connection?.query ?? database.query();
       const references = [] as {
         collection: string;
         field: string;
@@ -1610,8 +1628,7 @@ export function createDeviceService(
       // are its own record, and go with it; what else names it still stops
       // it.
       const parts = [] as typeof references;
-      const allocationCount = await database
-        .query()
+      const allocationCount = await querySource
         .selectFrom('allocations')
         .select((eb) => [eb.fn.countAll().as('total')])
         .where('subjectType', '=', 'device')
@@ -1624,7 +1641,7 @@ export function createDeviceService(
           count: Number(allocationCount?.total),
         });
       }
-      const device = await findRaw(id);
+      const device = await findRaw(id, connection);
       if (device?.purchaseOrderId) {
         (options.unrestricted ? parts : references).push({
           collection: 'purchaseOrders',
@@ -1632,8 +1649,7 @@ export function createDeviceService(
           count: 1,
         });
       }
-      const children = await database
-        .query()
+      const children = await querySource
         .selectFrom('devices')
         .select((eb) => [eb.fn.countAll().as('total')])
         .where('assigneeType', '=', 'device')
@@ -1668,8 +1684,7 @@ export function createDeviceService(
         },
       ];
       for (const reference of referencing) {
-        let query = database
-          .query()
+        let query = querySource
           .selectFrom(reference.collection)
           .select((eb) => [eb.fn.countAll().as('total')])
           .where(reference.field, '=', id);
@@ -1692,16 +1707,11 @@ export function createDeviceService(
     },
 
     async delete(id, context, conditions, options = {}) {
-      // The impact check runs outside the transaction: SQLite holds one
-      // connection, so a manager-level query inside would wait forever.
-      const impact = await this.deleteImpact(id, options);
-      if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
       await database.transaction(async (connection) => {
+        await lockRows(connection, 'devices', [id]);
         await load(id, conditions, connection);
-        // Root's delete takes the device's own record with it (2026-10-30):
-        // where it went, its receipt on the order it came in on (so the
-        // order may go next), and its attachments' links. A device anyone
-        // else may delete has none of them.
+        const impact = await this.deleteImpact(id, options, connection);
+        if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
         await connection.query
           .deleteFrom('allocations')
           .where('subjectType', '=', 'device')

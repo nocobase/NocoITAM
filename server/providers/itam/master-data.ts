@@ -1,3 +1,5 @@
+import { REFERENCES, protectReferences } from './references.js';
+import { lockRows } from './locks.js';
 import {
   relatedFields,
   readSet,
@@ -258,7 +260,11 @@ export interface MasterDataService {
     /** How it reached the record, e.g. `ai` for 完善 (2026-10-20). */
     origin?: HistoryOrigin,
   ): Promise<Row>;
-  deleteImpact(collection: string, id: string): Promise<DeleteImpact>;
+  deleteImpact(
+    collection: string,
+    id: string,
+    connection?: DatabaseConnection,
+  ): Promise<DeleteImpact>;
   /** Counts shown at the top of a detail page, plus the ancestors of a tree node. */
   stats(collection: string, id: string): Promise<MasterDataStats>;
   /**
@@ -366,96 +372,6 @@ export interface MasterDataService {
 
 export const masterDataServiceToken: ServiceToken<MasterDataService> =
   createServiceToken<MasterDataService>('itam/master-data-service');
-
-/**
- * Which records point at a master-data record, per collection; any hit
- * blocks deletion. A person is only blocked by what is still open (an
- * unreleased seat, a holding, a device assigned to them)
- * and allocation history that name them — a leaver is marked as left, not
- * deleted. Purchase orders and disposals name their 负责人 by user id,
- * which is not a person id, so they cannot be matched and do not block.
- */
-const REFERENCES: Readonly<
-  Record<
-    string,
-    readonly {
-      collection: string;
-      field: string;
-      /** Extra conditions; `null` means IS NULL. */
-      where?: readonly { field: string; value: string | null }[];
-    }[]
-  >
-> = {
-  manufacturers: [
-    { collection: 'models', field: 'manufacturerId' },
-    { collection: 'softwareProducts', field: 'manufacturerId' },
-    { collection: 'entitlements', field: 'manufacturerId' },
-    { collection: 'devices', field: 'manufacturerId' },
-    { collection: 'stockItems', field: 'manufacturerId' },
-  ],
-  vendors: [
-    { collection: 'devices', field: 'vendorId' },
-    { collection: 'devices', field: 'lenderVendorId' },
-    { collection: 'purchaseOrders', field: 'vendorId' },
-    { collection: 'repairs', field: 'vendorId' },
-    { collection: 'disposals', field: 'recipientVendorId' },
-  ],
-  categories: [
-    { collection: 'categories', field: 'parentId' },
-    { collection: 'models', field: 'categoryId' },
-    { collection: 'softwareProducts', field: 'categoryId' },
-    { collection: 'entitlements', field: 'categoryId' },
-    { collection: 'devices', field: 'categoryId' },
-    { collection: 'stockItems', field: 'categoryId' },
-  ],
-  models: [
-    { collection: 'devices', field: 'modelId' },
-    { collection: 'stockItems', field: 'modelId' },
-    { collection: 'purchaseOrderLines', field: 'modelId' },
-  ],
-  softwareProducts: [
-    { collection: 'entitlements', field: 'softwareProductId' },
-    { collection: 'purchaseOrderLines', field: 'softwareProductId' },
-  ],
-  locations: [
-    { collection: 'locations', field: 'parentId' },
-    { collection: 'devices', field: 'locationId' },
-    { collection: 'people', field: 'locationId' },
-    { collection: 'stockItems', field: 'locationId' },
-  ],
-  departments: [
-    { collection: 'departments', field: 'parentId' },
-    { collection: 'people', field: 'departmentId' },
-    { collection: 'onboardingKits', field: 'departmentId' },
-    { collection: 'devices', field: 'departmentId' },
-    { collection: 'purchaseOrders', field: 'departmentId' },
-  ],
-  people: [
-    {
-      collection: 'devices',
-      field: 'assigneeId',
-      where: [{ field: 'assigneeType', value: 'person' }],
-    },
-    {
-      collection: 'stockHoldings',
-      field: 'holderId',
-      where: [{ field: 'holderType', value: 'person' }],
-    },
-    {
-      collection: 'entitlementSeats',
-      field: 'holderId',
-      where: [
-        { field: 'holderType', value: 'person' },
-        { field: 'releasedAt', value: null },
-      ],
-    },
-    {
-      collection: 'allocations',
-      field: 'targetId',
-      where: [{ field: 'targetType', value: 'person' }],
-    },
-  ],
-};
 
 const UNIQUE_FIELDS: Readonly<Record<string, readonly string[]>> = {
   manufacturers: ['name'],
@@ -957,6 +873,7 @@ export function createMasterDataService(
             asText(input.imageFileId) ?? '',
           ]);
 
+        await protectReferences(connection, collection, values);
         await connection.query.insertInto(collection).values(values).execute();
         await history.log(
           {
@@ -1131,6 +1048,7 @@ export function createMasterDataService(
       delete values.createdById;
 
       await database.transaction(async (connection) => {
+        await protectReferences(connection, collection, values);
         if (
           collection === 'models' &&
           input.imageFileId &&
@@ -2266,12 +2184,12 @@ export function createMasterDataService(
       return { counts, devicesByStatus, ancestors, attributeUsage };
     },
 
-    async deleteImpact(collection, id) {
+    async deleteImpact(collection, id, connection) {
+      const querySource = connection?.query ?? database.query();
       require(collection);
       const references: DeleteReference[] = [];
       for (const reference of REFERENCES[collection] ?? []) {
-        let query = database
-          .query()
+        let query = querySource
           .selectFrom(reference.collection)
           .select((eb) => [eb.fn.countAll().as('total')])
           .where(reference.field, '=', id);
@@ -2294,18 +2212,18 @@ export function createMasterDataService(
 
     async delete(collection, id, actorId, conditions) {
       require(collection);
-      const existing = await database
-        .query()
-        .selectFrom(collection)
-        .selectAll()
-        .where('id', '=', id)
-        .where((eb) => compileAuthzScope(eb, conditions.scope))
-        .executeTakeFirst();
-      if (!existing) throw new RecordNotFoundError(collection, id);
-      const impact = await this.deleteImpact(collection, id);
-      if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
-
       await database.transaction(async (connection) => {
+        await lockRows(connection, collection, [id]);
+        const existing = await connection.query
+          .selectFrom(collection)
+          .selectAll()
+          .where('id', '=', id)
+          .where((eb) => compileAuthzScope(eb, conditions.scope))
+          .executeTakeFirst();
+        if (!existing) throw new RecordNotFoundError(collection, id);
+        const impact = await this.deleteImpact(collection, id, connection);
+        if (impact.level === 'blocked') throw new DeleteBlockedError(impact);
+
         await connection.query
           .deleteFrom(collection)
           .where('id', '=', id)

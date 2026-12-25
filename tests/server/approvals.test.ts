@@ -16,6 +16,7 @@ import { expect, vi } from 'vitest';
 import { approvalEnginePortToken } from '../../server/providers/itam/approval-engine.js';
 import { createStandaloneServer } from '../../server/standalone.js';
 import type { QualityManifest } from '../../server/test-data/quality/seed.js';
+import { queuedWrites } from '../support/overlapping-writes.js';
 
 // Purchase orders and disposals are decided by the approvals plugin
 // (server/providers/itam/approval-plugin.ts): the real application, its real
@@ -261,6 +262,17 @@ test('decides a disposal in the approvals plugin and tells each person once', as
       })
     ).status,
   ).toBe(200);
+  // A later request starts after approval and gets the lifecycle refusal.
+  expect(await f.post('support', `${url}/withdraw`)).toMatchObject({
+    status: 422,
+    body: { rule: 'INVALID_STATUS' },
+  });
+  expect(
+    await f.post('manager', `${url}/decide`, { decision: 'approved' }),
+  ).toMatchObject({
+    status: 422,
+    body: { rule: 'INVALID_STATUS' },
+  });
   expect(await f.statusOf('disposals', id)).toBe('approved');
   expect(await f.documentsOf(id)).toEqual(['approved']);
   expect(
@@ -271,7 +283,7 @@ test('decides a disposal in the approvals plugin and tells each person once', as
   expect(notified).not.toHaveBeenCalled();
 }, 60_000);
 
-test('tells the owner of an order approved without a comment', async ({
+test('tells the owner once for concurrent approvals without a comment', async ({
   testApp,
 }) => {
   const f = await fixture(testApp);
@@ -284,9 +296,25 @@ test('tells the owner of an order approved without a comment', async ({
       })
     ).status,
   ).toBe(200);
-  expect(
-    (await f.post('manager', `${url}/decide`, { decision: 'approved' })).status,
-  ).toBe(200);
+  const approve = () =>
+    f.post('manager', `${url}/decide`, { decision: 'approved' });
+  // Sign-in and SQLite scheduling can otherwise turn this into two serial
+  // requests. Both must see the pending order before either starts its flow.
+  const port = testApp.application.container.resolve(approvalEnginePortToken);
+  const run = port.run.bind(port);
+  let arrived = 0;
+  const gate = vi.spyOn(port, 'run').mockImplementation(async (move) => {
+    arrived++;
+    await vi.waitFor(() => expect(arrived).toBe(2));
+    return run(move);
+  });
+  const results = await Promise.all([approve(), approve()]).finally(() =>
+    gate.mockRestore(),
+  );
+  expect(results.sort((a, b) => a.status - b.status)).toMatchObject([
+    { status: 200 },
+    { status: 422, body: { rule: 'NOT_PENDING' } },
+  ]);
   expect(await f.statusOf('purchaseOrders', id)).toBe('approved');
 
   // In the inbox itself: the channel refuses a message without a body.
@@ -576,3 +604,209 @@ test('brings past approvals into the plugin as they were', async ({
   expect(await engine.adoptExisting()).toMatchObject([{ subjectId }]);
   expect(await f.documentsOf(subjectId)).toHaveLength(before.length + 4);
 }, 60_000);
+
+for (const [table, path, physical] of [
+  ['purchaseOrders', 'purchase-orders', 'purchase_orders'],
+  ['disposals', 'disposals', 'disposals'],
+] as const) {
+  async function submitted(f: Awaited<ReturnType<typeof fixture>>) {
+    const sample = (await f.rows('devices')).find(
+      (r) => r.modelId && r.locationId,
+    )!;
+    let id: string;
+    if (table === 'purchaseOrders') {
+      const order = (await f.rows(table)).find(
+        (r) => r.departmentId && r.vendorId,
+      )!;
+
+      const created = await f.post('support', '/itam/purchase-orders', {
+        reason: 'newHire',
+        vendorId: order.vendorId,
+        departmentId: order.departmentId,
+      });
+      expect(created.status).toBe(201);
+      id = String(created.body.data!.id);
+      expect(
+        (
+          await f.post(
+            'support',
+            '/itam/purchase-orders/' + id + '/lines',
+            {
+              lines: [
+                {
+                  itemType: 'device',
+                  modelId: sample.modelId,
+                  quantity: 1,
+                  unitPrice: 10,
+                },
+              ],
+            },
+            'PUT',
+          )
+        ).status,
+      ).toBe(200);
+    } else {
+      const device = await f.post('support', '/itam/devices', {
+        modelId: sample.modelId,
+        locationId: sample.locationId,
+        serialNo: randomUUID(),
+      });
+      expect(device.status).toBe(201);
+      const created = await f.post('support', '/itam/disposals', {
+        method: 'scrap',
+        reason: 'damaged',
+        description: 'Broken',
+        deviceIds: [device.body.data!.id],
+        recipientName: 'Recycler',
+        dataWipe: 'notRequired',
+      });
+      expect(created.status).toBe(201);
+      id = String(created.body.data!.id);
+    }
+    const url = '/itam/' + path + '/' + id;
+    expect(
+      (
+        await f.post('support', url + '/submit', {
+          approverId: f.idOf('manager'),
+        })
+      ).status,
+    ).toBe(200);
+    return { id, url };
+  }
+
+  for (const action of ['withdraw', 'approve'] as const) {
+    test(`refuses a concurrent ${action} between the two withdrawal steps for ${table}`, async ({
+      testApp,
+    }) => {
+      const f = await fixture(testApp);
+      const { id, url } = await submitted(f);
+      const engine = testApp.application.container.resolve(approvalEngineToken);
+      // Pause the competing request once it has found the running document.
+      // Let it finish after the real return commits but before cancellation.
+      const ready = Promise.withResolvers<void>();
+      const returned = Promise.withResolvers<void>();
+      const withdraw = engine.withdraw.bind(engine);
+      const act = engine.act.bind(engine);
+      const pause = () => {
+        ready.resolve();
+        return returned.promise;
+      };
+      const gate =
+        action === 'withdraw'
+          ? vi
+              .spyOn(engine, 'withdraw')
+              .mockImplementationOnce(async (input) => {
+                await pause();
+                return withdraw(input);
+              })
+          : vi.spyOn(engine, 'act').mockImplementationOnce(async (...args) => {
+              await pause();
+              return act(...args);
+            });
+      const takeBack = () => f.post('support', url + '/withdraw');
+      const other =
+        action === 'withdraw'
+          ? takeBack()
+          : f.post('manager', url + '/decide', { decision: 'approved' });
+      const cancel = engine.cancel.bind(engine);
+      const finish = vi
+        .spyOn(engine, 'cancel')
+        .mockImplementationOnce(async (input) => {
+          expect(await f.documentsOf(id)).toEqual(['returned']);
+          expect(await f.statusOf(table, id)).toBe('pendingApproval');
+          returned.resolve();
+          await other;
+          return cancel(input);
+        });
+      try {
+        await Promise.race([
+          ready.promise,
+          other.then(() => {
+            throw new Error(
+              'The competing request did not reach the approval engine',
+            );
+          }),
+        ]);
+        const winner = await takeBack();
+        expect(winner.status).toBe(200);
+        expect(await other).toMatchObject({
+          status: 422,
+          body: { rule: 'NOT_PENDING' },
+        });
+        expect(await f.statusOf(table, id)).toBe('draft');
+        expect(await f.documentsOf(id)).toEqual(['withdrawn']);
+      } finally {
+        returned.resolve();
+        gate.mockRestore();
+        finish.mockRestore();
+      }
+    }, 60_000);
+  }
+  test(`keeps ${table} consistent during concurrent approval and deletion`, async ({
+    testApp,
+  }) => {
+    const f = await fixture(testApp);
+    const postgres = f.connection.dialect === 'postgres';
+    for (const deleteFirst of postgres ? [true, false] : [true]) {
+      const { id, url } = await submitted(f);
+      const number = await f.numberOf(id);
+      const document = (await f.rows('approvalFlowDocuments')).find(
+        (r) => r.refKey === number && r.status === 'running',
+      )!;
+      const run = (await f.rows('approvalFlowRuns')).find(
+        (r) => String(r.documentId) === String(document.id),
+      )!;
+      const remove = () => f.post('administrator', url, {}, 'DELETE');
+      const approve = () =>
+        f.post('manager', url + '/decide', { decision: 'approved' });
+      const db = testApp.application.container.resolve(databaseManagerToken);
+      // SQLite uses one connection, so exercise the serial delete-first case.
+      const [first, second] = postgres
+        ? await queuedWrites(
+            db,
+            { table: physical, id },
+            deleteFirst ? remove : approve,
+            deleteFirst ? approve : remove,
+          )
+        : [await remove(), await approve()];
+      expect(first!.status).toBe(200);
+      if (!deleteFirst) {
+        expect(second).toMatchObject({
+          status: 422,
+          body: { rule: 'CONFLICT' },
+        });
+        expect(await f.statusOf(table, id)).toBe('approved');
+        expect(await f.documentsOf(id)).toEqual(['approved']);
+        expect(
+          (await f.rows('approvals')).filter((r) => r.subjectId === id),
+        ).toMatchObject([{ status: 'approved' }]);
+        continue;
+      }
+
+      expect(second).toMatchObject(
+        postgres
+          ? { status: 422, body: { rule: 'NOT_PENDING' } }
+          : { status: 404 },
+      );
+      expect(await f.statusOf(table, id)).toBeUndefined();
+      expect(
+        (await f.rows('approvals')).filter((r) => r.subjectId === id),
+      ).toHaveLength(0);
+      expect(
+        (await f.rows('approvalFlowDocuments')).filter(
+          (r) => r.refKey === number,
+        ),
+      ).toHaveLength(0);
+      expect(
+        (await f.rows('approvalFlowRuns')).filter(
+          (r) => String(r.documentId) === String(document.id),
+        ),
+      ).toHaveLength(0);
+      expect(
+        (await f.rows('approvalFlowTasks')).filter(
+          (r) => String(r.runId) === String(run.id),
+        ),
+      ).toHaveLength(0);
+    }
+  }, 60_000);
+}

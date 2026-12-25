@@ -5,6 +5,11 @@ function: Software entitlements
 ```json
 [
   {
+    "key": "entitlements.lastSeat",
+    "title": "Operators assign the last seat at the same time",
+    "expected": "Only one active assignment appears, even when both operators choose the same person."
+  },
+  {
     "key": "entitlements.visibleSeats",
     "title": "A reader checks assigned seats on a license",
     "expected": "The license opens and shows only readable seats and holders. Hidden accounts are omitted.",
