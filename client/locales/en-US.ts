@@ -2790,6 +2790,8 @@ const messages = {
         PAGE_LIMIT: 'MDM sync exceeds the page limit',
         INVALID_RESPONSE: 'The platform answered in an unexpected form',
         INTERRUPTED: 'The application stopped during this sync',
+        INTERNAL:
+          'Something went wrong in the application during this sync; its log has the details',
       },
       lastSuccess: 'Last complete sync {{date}}',
       retained_one:

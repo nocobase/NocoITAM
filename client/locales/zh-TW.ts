@@ -2573,6 +2573,7 @@ const zhTW: AppResource = {
         PAGE_LIMIT: 'MDM 同步超過總頁數上限',
         INVALID_RESPONSE: 'MDM 傳回的內容無法識別',
         INTERRUPTED: '同步過程中應用程式停止了',
+        INTERNAL: '同步時應用程式內部發生錯誤，詳情請見應用程式日誌',
       },
       lastSuccess: '最近一次完整同步：{{date}}',
       retained_one:

@@ -2784,6 +2784,8 @@ const esES: AppResource = {
         PAGE_LIMIT: 'La sincronización de MDM supera el límite de páginas',
         INVALID_RESPONSE: 'La plataforma ha respondido de forma inesperada',
         INTERRUPTED: 'La aplicación se detuvo durante esta sincronización',
+        INTERNAL:
+          'Se produjo un error en la aplicación durante esta sincronización; los detalles están en su registro',
       },
       lastSuccess: 'Última sincronización completa: {{date}}',
       retained_one:

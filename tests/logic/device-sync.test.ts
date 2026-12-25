@@ -280,6 +280,18 @@ describe('device sync', () => {
     });
   });
 
+  it('keeps an unexpected error out of the run', async () => {
+    async function* broken(): AsyncIterable<readonly ObservedDevice[]> {
+      yield [observed('a')];
+      throw new Error('insert into "managed_devices" failed');
+    }
+    expect(await sync.ingest('intune', broken(), 'schedule')).toMatchObject({
+      status: 'partial',
+      failureCode: 'INTERNAL',
+      failure: null,
+    });
+  });
+
   it('counts each source for the settings page, personal devices apart', async () => {
     await device('LINK-ME');
     await sync.ingest(

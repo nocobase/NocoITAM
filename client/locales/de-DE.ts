@@ -2786,6 +2786,8 @@ const deDE: AppResource = {
         INVALID_RESPONSE: 'Die Plattform hat in unerwarteter Form geantwortet',
         INTERRUPTED:
           'Die Anwendung wurde während dieser Synchronisierung beendet',
+        INTERNAL:
+          'Bei dieser Synchronisierung ist in der Anwendung ein Fehler aufgetreten; Details stehen im Anwendungsprotokoll',
       },
       lastSuccess: 'Letzte vollständige Synchronisierung {{date}}',
       retained_one:

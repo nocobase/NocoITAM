@@ -2780,6 +2780,8 @@ const frFR: AppResource = {
         INVALID_RESPONSE: 'La plateforme a répondu sous une forme inattendue',
         INTERRUPTED:
           'L’application s’est arrêtée pendant cette synchronisation',
+        INTERNAL:
+          'Une erreur s’est produite dans l’application pendant cette synchronisation ; les détails figurent dans son journal',
       },
       lastSuccess: 'Dernière synchronisation complète le {{date}}',
       retained_one:

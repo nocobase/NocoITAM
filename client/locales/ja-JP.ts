@@ -2739,6 +2739,8 @@ const jaJP: AppResource = {
         PAGE_LIMIT: 'MDM 同期のページ数が上限を超えました',
         INVALID_RESPONSE: 'MDM から想定外の形式で応答がありました',
         INTERRUPTED: '同期中にアプリケーションが停止しました',
+        INTERNAL:
+          '同期中にアプリケーション内部でエラーが発生しました。詳細はアプリケーションログを確認してください',
       },
       lastSuccess: '最後に完了した同期：{{date}}',
       retained_one:

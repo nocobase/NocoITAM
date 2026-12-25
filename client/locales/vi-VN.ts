@@ -2728,6 +2728,8 @@ const viVN: AppResource = {
         PAGE_LIMIT: 'Đồng bộ MDM vượt quá giới hạn số trang',
         INVALID_RESPONSE: 'Nền tảng trả về dữ liệu không đúng dạng mong đợi',
         INTERRUPTED: 'Ứng dụng đã dừng trong lần đồng bộ này',
+        INTERNAL:
+          'Ứng dụng gặp lỗi trong lần đồng bộ này; xem chi tiết trong nhật ký ứng dụng',
       },
       lastSuccess: 'Lần đồng bộ đầy đủ gần nhất {{date}}',
       retained_one:

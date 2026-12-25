@@ -56,7 +56,8 @@ export type SourceFailureCode =
   | 'RESPONSE_TOO_LARGE'
   | 'PAGE_LIMIT'
   | 'INVALID_RESPONSE'
-  | 'INTERRUPTED';
+  | 'INTERRUPTED'
+  | 'INTERNAL';
 
 export class SourceError extends Error {
   constructor(

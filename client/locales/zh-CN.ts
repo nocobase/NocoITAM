@@ -2599,6 +2599,7 @@ const zhCN: AppResource = {
         PAGE_LIMIT: 'MDM 同步超过总页数上限',
         INVALID_RESPONSE: 'MDM 返回的内容无法识别',
         INTERRUPTED: '同步过程中应用停止了',
+        INTERNAL: '同步时应用内部出错，详情见应用日志',
       },
       lastSuccess: '最近一次完整同步：{{date}}',
       retained_one:

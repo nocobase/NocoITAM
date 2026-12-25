@@ -2710,6 +2710,8 @@ const koKR: AppResource = {
         PAGE_LIMIT: 'MDM 동기화 페이지 수가 한도를 초과했습니다',
         INVALID_RESPONSE: '플랫폼이 예상하지 못한 형식으로 응답했습니다',
         INTERRUPTED: '동기화 중에 애플리케이션이 중지되었습니다',
+        INTERNAL:
+          '동기화 중 애플리케이션 내부 오류가 발생했습니다. 자세한 내용은 애플리케이션 로그를 확인하세요',
       },
       lastSuccess: '마지막 전체 동기화 {{date}}',
       retained_one:

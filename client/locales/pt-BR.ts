@@ -2769,6 +2769,8 @@ const ptBR: AppResource = {
         PAGE_LIMIT: 'A sincronização do MDM excede o limite de páginas',
         INVALID_RESPONSE: 'A plataforma respondeu em um formato inesperado',
         INTERRUPTED: 'O aplicativo parou durante esta sincronização',
+        INTERNAL:
+          'Ocorreu um erro no aplicativo durante esta sincronização; os detalhes estão no log do aplicativo',
       },
       lastSuccess: 'Última sincronização completa em {{date}}',
       retained_one:

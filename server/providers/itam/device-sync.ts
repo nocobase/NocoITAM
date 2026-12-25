@@ -491,8 +491,10 @@ export function createDeviceSyncService(deps: {
         gone: gone.updatedCount ?? 0,
       });
     } catch (error) {
-      const code: SourceFailureCode =
-        error instanceof SourceError ? error.code : 'UNAVAILABLE';
+      // Anything else failed here, not on the platform. Its message may be a
+      // database's own, so it goes to the log and not to the run.
+      const known = error instanceof SourceError ? error : undefined;
+      const code: SourceFailureCode = known?.code ?? 'INTERNAL';
       deps.log?.(`Device sync from ${source} failed`, error);
       await finish(id, {
         status:
@@ -505,7 +507,7 @@ export function createDeviceSyncService(deps: {
         added,
         linked,
         failureCode: code,
-        failure: error instanceof Error ? error.message : String(error),
+        failure: known?.message ?? null,
       });
     }
     await database

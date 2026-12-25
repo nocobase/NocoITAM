@@ -2760,6 +2760,8 @@ const idID: AppResource = {
         PAGE_LIMIT: 'Sinkronisasi MDM melebihi batas halaman',
         INVALID_RESPONSE: 'Platform menjawab dalam bentuk yang tidak terduga',
         INTERRUPTED: 'Aplikasi berhenti selama sinkronisasi ini',
+        INTERNAL:
+          'Terjadi kesalahan di aplikasi selama sinkronisasi ini; detailnya ada di log aplikasi',
       },
       lastSuccess: 'Sinkronisasi lengkap terakhir {{date}}',
       retained_one:
