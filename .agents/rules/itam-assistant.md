@@ -257,7 +257,8 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   tool delivered it, so the same server checks (`/capture/match`, a receipt
   run's `/draft`) still decide what the form takes; and Asset Steward choosing a
   joiner's equipment (`createAssistantRunner` in `onboarding-advisor.ts`).
-  A purchase reading is given the models and products on the books to pick
+  A purchase reading is given the models and products on the books (all pages,
+  2,000 of each at most: `listAll`, 2026-12-25) to pick
   ids from. Documents are read as text on the server (`document-text.ts`:
   exceljs, mammoth, unpdf); a picture is not read.
 - **The AI working language** (2026-10-20, `ai-language.ts`): everything

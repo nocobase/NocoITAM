@@ -2,7 +2,7 @@ import type { ServiceContainer } from '@nocobase/service-provider';
 
 import { scopeFor } from './ai-bridge.js';
 import { asText, type Row } from './collection-query.js';
-import { createDomainAccess } from './domains.js';
+import { createDomainAccess, listAll } from './domains.js';
 import { BusinessRuleError } from './errors.js';
 
 /**
@@ -53,13 +53,12 @@ async function categoryBook(
   );
   if (!conditions)
     throw new BusinessRuleError('Not allowed to read categories', 'FORBIDDEN');
-  const rows = (
-    await createDomainAccess(container).list(
-      'categories',
-      { pageSize: 500, sort: 'sort' },
-      conditions,
-    )
-  ).data;
+  const rows = await listAll(
+    createDomainAccess(container),
+    'categories',
+    { sort: 'sort' },
+    conditions,
+  );
   const byId = new Map(rows.map((row) => [String(row.id), row]));
   const path = (row: Row): string => {
     const names: string[] = [];

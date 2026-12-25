@@ -79,3 +79,28 @@ export function createDomainAccess(container: ServiceContainer): DomainAccess {
     },
   };
 }
+
+/**
+ * Every row of a list, page after page (2026-12-25): a page holds 200 at
+ * most, whatever is asked for. `limit` is for what goes into a prompt, which
+ * has to end somewhere.
+ */
+export async function listAll(
+  domains: DomainAccess,
+  collection: string,
+  options: Omit<ListOptions, 'page' | 'pageSize'>,
+  conditions: DatabaseAuthorizationConditions,
+  limit = Infinity,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let page = 1; ; page++) {
+    const { data, total } = await domains.list(
+      collection,
+      { ...options, page, pageSize: 200 },
+      conditions,
+    );
+    rows.push(...data);
+    if (data.length === 0 || rows.length >= Math.min(total, limit))
+      return rows.slice(0, limit);
+  }
+}
