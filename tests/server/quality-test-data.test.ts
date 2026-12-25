@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
@@ -37,6 +37,7 @@ const test = createAppTest({
   connections: ['main'],
   server: { env: { APP_TEST_DATA: 'quality' } },
   config: {
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     // This fixture starts one server and reuses its connection. Keep the
     // SQLite migration and seed writes in memory on shared test machines.
     ...(!process.env.NOCOBASE_TEST_DB_DIALECT ||
@@ -286,8 +287,19 @@ test('exposes costs only to full readers and links receipt, kit, handover and ap
   const subscription = await get(entitlement, reader);
   expect(subscription).toMatchObject({ kind: 'subscription', seatCount: 2 });
   expect(subscription.startDate < subscription.expiryDate).toBe(true);
-  for (const field of ['productKey', 'unitPrice', 'annualCost'])
+  for (const field of [
+    'productKey',
+    'hasProductKey',
+    'unitPrice',
+    'annualCost',
+  ])
     expect(subscription).not.toHaveProperty(field);
+  const exported = await get(
+    '/importExport/exports/entitlements?columns=name,productKey,hasProductKey',
+    reader,
+  );
+  expect(exported.columns).toEqual(['name']);
+  expect(exported.rows).toContainEqual({ name: subscription.name });
   const reveal = async (session: typeof support) =>
     session.fetch(entitlement + '/reveal-key', {
       method: 'POST',
@@ -301,6 +313,14 @@ test('exposes costs only to full readers and links receipt, kit, handover and ap
   expect((await reveal(reader)).status).toBe(403);
   const key = (await (await reveal(support)).json()).data.productKey;
   expect(key).toBeTruthy();
+  const stored = await testApp.application.container
+    .resolve(databaseManagerToken)
+    .query()
+    .selectFrom('entitlements')
+    .select('productKey')
+    .where('id', '=', values.entitlementId)
+    .executeTakeFirstOrThrow<{ productKey: string }>();
+  expect(stored.productKey).not.toContain(key);
   expect(JSON.stringify(manifest)).not.toContain(key);
 
   for (const item of entities.stockItems.filter(

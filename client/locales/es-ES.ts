@@ -479,6 +479,8 @@ const esES: AppResource = {
       productKeyCleared: 'borrada',
       seatKeySet: 'establecida',
       seatKeySetFor: 'establecida · {{target}}',
+      seatKeyReplaced: 'sustituida',
+      seatKeyReplacedFor: 'sustituida · {{target}}',
       seatKeyCleared: 'borrada',
       seatKeyClearedFor: 'borrada · {{target}}',
       approvalRequested: 'Esperando una decisión',
@@ -1484,6 +1486,8 @@ const esES: AppResource = {
     revealKey: 'Mostrar la clave',
     hideKey: 'Ocultar la clave',
     keyCopied: 'Copiada',
+    checkMasterKey:
+      'No se puede mostrar la clave de producto. Pide al administrador que revise la clave maestra del servidor.',
     revealFailed: 'No se ha podido mostrar la clave',
     seatKey: 'Clave del puesto',
     seatAccountHint: 'Elija una persona, introduzca una cuenta o ambas cosas',

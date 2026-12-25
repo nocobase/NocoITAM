@@ -484,6 +484,8 @@ const deDE: AppResource = {
       productKeyCleared: 'geleert',
       seatKeySet: 'festgelegt',
       seatKeySetFor: 'festgelegt · {{target}}',
+      seatKeyReplaced: 'ersetzt',
+      seatKeyReplacedFor: 'ersetzt · {{target}}',
       seatKeyCleared: 'geleert',
       seatKeyClearedFor: 'geleert · {{target}}',
       approvalRequested: 'Wartet auf eine Entscheidung',
@@ -1494,6 +1496,8 @@ const deDE: AppResource = {
     revealKey: 'Schlüssel anzeigen',
     hideKey: 'Schlüssel ausblenden',
     keyCopied: 'Kopiert',
+    checkMasterKey:
+      'Der Produktschlüssel kann nicht angezeigt werden. Bitte die Administration, den Hauptschlüssel des Servers zu prüfen.',
     revealFailed: 'Schlüssel konnte nicht angezeigt werden',
     seatKey: 'Platzschlüssel',
     seatAccountHint:

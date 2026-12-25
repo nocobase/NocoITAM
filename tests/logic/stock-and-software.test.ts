@@ -1,5 +1,10 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { randomBytes } from 'node:crypto';
+import {
+  createSecretsService,
+  secretsServiceToken,
+} from '@nocobase/app-server/secrets';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   annualCost,
@@ -133,6 +138,12 @@ describe('stock and software entitlements', () => {
 
   beforeEach(async () => {
     app = await createTestApp({ seeds: true });
+    app.container.instance(
+      secretsServiceToken,
+      createSecretsService({
+        keys: [{ version: 1, key: randomBytes(32).toString('hex') }],
+      }),
+    );
     for (const routes of [
       masterDataRoutes,
       deviceRoutes,
@@ -1044,6 +1055,121 @@ describe('stock and software entitlements', () => {
       ),
     );
     expect(log.some((row) => row.event?.summary?.includes('Li Na'))).toBe(true);
+  });
+
+  it('compares key edits privately and keeps other edits available without the original master key', async () => {
+    const { id } = await data<{ id: string }>(
+      await post('entitlements', {
+        kind: 'perpetual',
+        softwareProductId: fixture.productId,
+        name: 'Key test',
+        licensingModel: 'perUser',
+        seatCount: 1,
+      }),
+    );
+    const path = 'entitlements/' + id;
+    const edit = (body: Record<string, unknown>) =>
+      app.request('/api/itam/' + path, {
+        ...json(body),
+        method: 'PATCH',
+        ...manager,
+      });
+    const query = app.db.database.query();
+    for (const productKey of [
+      'first-private',
+      'first-private',
+      'second-private',
+      null,
+    ]) {
+      const response = await edit({ productKey });
+      expect(response.status).toBe(200);
+      expect(await response.text()).not.toContain('-private');
+    }
+    const events = await query
+      .selectFrom('historyEvents')
+      .selectAll()
+      .where('subjectId', '=', id)
+      .where('type', '=', 'productKey')
+      .execute<{ summary: string }>();
+    expect(events.map((event) => event.summary).sort()).toEqual([
+      'Shared key cleared',
+      'Shared key replaced',
+      'Shared key set',
+    ]);
+    expect(JSON.stringify(events)).not.toContain('-private');
+    await edit({ productKey: 'shared-private' });
+    expect(
+      (
+        await post(path + '/assign-seats', {
+          seats: [{ holderId: fixture.personId, productKey: 'seat-private' }],
+        })
+      ).ok,
+    ).toBe(true);
+    const seat = await query
+      .selectFrom('entitlementSeats')
+      .select(['id', 'productKey'])
+      .where('entitlementId', '=', id)
+      .executeTakeFirstOrThrow<{ id: string; productKey: string }>();
+    expect(seat.productKey).not.toContain('seat-private');
+    const seatId = seat.id;
+    for (const productKey of ['seat-private', 'new-private']) {
+      expect((await post(path + '/seat-key', { seatId, productKey })).ok).toBe(
+        true,
+      );
+    }
+    const seatEvents = await query
+      .selectFrom('historyEvents')
+      .selectAll()
+      .where('subjectId', '=', id)
+      .where('type', '=', 'seatKey')
+      .execute<{ summary: string }>();
+    expect(seatEvents).toHaveLength(1);
+    expect(seatEvents[0]?.summary).toContain('replaced');
+    expect(JSON.stringify(seatEvents)).not.toContain('-private');
+    expect(await data(await post(path + '/reveal-key', { seatId }))).toEqual({
+      productKey: 'new-private',
+    });
+    const service = app.container.resolve(secretsServiceToken);
+    const missing = createSecretsService({});
+    const fresh = createSecretsService({
+      keys: [{ version: 1, key: randomBytes(32).toString('hex') }],
+    });
+    const useKeys = (replacement: typeof service) => {
+      vi.spyOn(service, 'open').mockImplementation(replacement.open);
+      vi.spyOn(service, 'seal').mockImplementation(replacement.seal);
+    };
+    for (const replacement of [missing, fresh]) {
+      useKeys(replacement);
+      for (const body of [{}, { seatId }]) {
+        const result = await post(path + '/reveal-key', body);
+        expect(result.status).toBe(422);
+        expect(await result.json()).toMatchObject({
+          rule: 'entitlements.productKeyUnavailable',
+        });
+      }
+      expect((await edit({ notes: 'still editable' })).ok).toBe(true);
+      for (const url of [path, 'entitlements', path + '/seats']) {
+        const result = await app.request('/api/itam/' + url, manager);
+        expect(result.ok).toBe(true);
+        expect(await result.text()).not.toContain('-private');
+      }
+    }
+    for (const target of [{}, { seatId }]) {
+      const write = (productKey: string | null) =>
+        'seatId' in target
+          ? post(path + '/seat-key', { ...target, productKey })
+          : edit({ productKey });
+      const read = async () => data(await post(path + '/reveal-key', target));
+      useKeys(missing);
+      expect((await write('replacement-private')).status).toBe(422);
+      useKeys(fresh);
+      expect((await post(path + '/reveal-key', target)).status).toBe(422);
+      expect((await write('replacement-private')).ok).toBe(true);
+      expect(await read()).toEqual({ productKey: 'replacement-private' });
+      useKeys(missing);
+      expect((await write(null)).ok).toBe(true);
+      expect(await read()).toEqual({ productKey: null });
+    }
   });
 
   it('manages perpetual seats and compliance', async () => {

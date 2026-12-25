@@ -101,6 +101,10 @@ Add a model service with its key on **System settings → AI → Model services*
 
 The [NocoITAM documentation](https://docs.nocobase.com/apps/itam/) covers the first steps, the demo accounts, roles, the agents, configuration (AI, MDM, databases), deployment and development.
 
+**Protect product keys before upgrading.** Stop older writers and verify the same `secrets.keys` (or `SECRETS_KEYS`) on every instance. Back up the database and securely retain the corresponding master key versions separately. Losing a master key makes the product keys encrypted with it unrecoverable. Protect earlier backups too, as they may contain plaintext.
+
+Startup encrypts existing shared and seat keys in one transaction. If keys need encryption and no usable master key is configured, the upgrade stops without changing them. Restore the configuration and restart. Plaintext cannot identify a valid but unintended master key, so verify the key before the first upgrade. Rollback is blocked while product keys exist. To rotate, configure the new version first while retaining the previous versions, run `pnpm nocobase secrets rotate`, then verify both stores with `pnpm nocobase secrets status` before retiring old versions from the running service.
+
 For production, see [Deploy to a server](https://docs.nocobase.com/apps/itam/get-started#install); to change the code or move to a newer version, see [Development](https://docs.nocobase.com/apps/itam/development) and [Upgrading](https://docs.nocobase.com/apps/itam/upgrading).
 
 ## License

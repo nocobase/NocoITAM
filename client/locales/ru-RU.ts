@@ -510,6 +510,8 @@ const ruRU: AppResource = {
       productKeyCleared: 'очищен',
       seatKeySet: 'задан',
       seatKeySetFor: 'задан · {{target}}',
+      seatKeyReplaced: 'заменён',
+      seatKeyReplacedFor: 'заменён · {{target}}',
       seatKeyCleared: 'очищен',
       seatKeyClearedFor: 'очищен · {{target}}',
       approvalRequested: 'Ожидает решения',
@@ -1567,6 +1569,8 @@ const ruRU: AppResource = {
     revealKey: 'Показать ключ',
     hideKey: 'Скрыть ключ',
     keyCopied: 'Скопировано',
+    checkMasterKey:
+      'Не удалось показать ключ продукта. Попросите администратора проверить мастер-ключ сервера.',
     revealFailed: 'Не удалось показать ключ',
     seatKey: 'Ключ места',
     seatAccountHint:

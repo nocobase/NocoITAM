@@ -4,7 +4,9 @@ import {
   resolveRecords,
 } from '../../server/providers/itam-agents/context.js';
 import { historyServiceToken } from '../../server/providers/index.js';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { secretsServiceToken } from '@nocobase/app-server/secrets';
+import { productKeys } from '../../server/providers/itam/product-keys.js';
 import { expect } from 'vitest';
 import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import {
@@ -19,6 +21,7 @@ const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: randomUUID() },
   },
@@ -85,6 +88,9 @@ test('entitlement views and counts retain server filters while readers can query
     entitlements: ['name', 'currency', 'productKey'],
   });
 
+  const keys = productKeys(() =>
+    testApp.application.container.resolve(secretsServiceToken),
+  );
   // The keys and prices put the two records in the opposite order to their names.
   const common = {
     kind: 'subscription',
@@ -102,7 +108,7 @@ test('entitlement views and counts retain server filters while readers can query
         softwareProductId: 'sp-figma',
         name: 'Alpha',
         complianceStatus: 'overAllocated',
-        productKey: 'Example Z',
+        productKey: keys.seal('entitlements', 'a', 'Example Z'),
         unitPrice: 20,
         annualCost: 240,
       },
@@ -112,7 +118,7 @@ test('entitlement views and counts retain server filters while readers can query
         softwareProductId: 'sp-microsoft-365',
         name: 'Beta',
         complianceStatus: 'idle',
-        productKey: 'Example A',
+        productKey: keys.seal('entitlements', 'b', 'Example A'),
         unitPrice: 10,
         annualCost: 120,
       },
@@ -127,6 +133,38 @@ test('entitlement views and counts retain server filters while readers can query
       data: { name: string }[];
     };
   };
+  const { reader: limited } = await signInReader(testApp, {
+    entitlements: ['name'],
+    entitlementSeats: [
+      'id',
+      'holderType',
+      'holderId',
+      'entitlementId',
+      'releasedAt',
+    ],
+  });
+  await connection.query
+    .insertInto('entitlementSeats')
+    .values({
+      id: 'seat',
+      entitlementId: 'a',
+      holderType: 'person',
+      assignedAt: new Date(),
+      productKey: keys.seal('entitlementSeats', 'seat', 'Example seat'),
+    })
+    .execute();
+  const seatResponse = await limited.fetch('/itam/entitlements/a/seats');
+  expect(seatResponse.status).toBe(200);
+  const seats = (await seatResponse.json()).data.seats;
+  expect(seats).toHaveLength(1);
+  expect(seats[0]).not.toHaveProperty('productKey');
+  expect(seats[0]).not.toHaveProperty('hasProductKey');
+  const limitedRows = await list(limited);
+  expect(limitedRows.data).toHaveLength(2);
+  for (const row of limitedRows.data) {
+    expect(row).not.toHaveProperty('hasProductKey');
+    expect(row).not.toHaveProperty('productKey');
+  }
   const baseline = await list(reader);
   expect(baseline).toMatchObject({
     total: 2,
@@ -208,6 +246,11 @@ test('entitlement views and counts retain server filters while readers can query
   // accepts the same client filters as the HTTP list.
   const { availability, readerFor, search } =
     await import('../../server/providers/itam-agents/reads.js');
+  const restricted = await search(readerFor(app.container, limited.user.id), {
+    collection: 'entitlements',
+  });
+  expect(restricted).toMatchObject({ total: 2 });
+  expect(JSON.stringify(restricted)).not.toContain('hasProductKey');
   const agent = readerFor(app.container, reader.user.id);
   const softwareProductId = 'sp-figma';
   expect(await availability(agent, { softwareProductId })).toMatchObject({

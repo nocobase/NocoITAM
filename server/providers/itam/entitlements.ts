@@ -1,3 +1,5 @@
+import type { SecretsService } from '@nocobase/app-server/secrets';
+import { productKeys } from './product-keys.js';
 import { protectReferences } from './references.js';
 import { lockRows, lockReferences } from './locks.js';
 import {
@@ -347,6 +349,7 @@ export function createEntitlementService(
   database: DatabaseManager,
   history: HistoryService,
   settings: SettingsService,
+  secrets: () => SecretsService,
   /** Where a key read is recorded; the change log holds changes, not reads. */
   auditRead: (entry: {
     readonly entitlementId: string;
@@ -354,6 +357,7 @@ export function createEntitlementService(
     readonly actorId: string;
   }) => void = () => {},
 ): EntitlementService {
+  const keys = productKeys(secrets);
   const definition = ENTITLEMENTS_COLLECTION;
 
   const load = async (
@@ -401,9 +405,10 @@ export function createEntitlementService(
   ): Row => {
     const fields = outputFields(definition.fields, conditions);
     const picked = pickFields(row, fields) as Record<string, unknown>;
-    if ('productKey' in picked)
+    if ('productKey' in picked) {
       picked.productKey = picked.productKey ? '••••••••' : null;
-    picked.hasProductKey = Boolean(row.productKey);
+      picked.hasProductKey = Boolean(row.productKey);
+    }
     return picked;
   };
 
@@ -607,6 +612,7 @@ export function createEntitlementService(
     const now = new Date();
     const values = {
       ...input,
+      productKey: keys.seal('entitlements', id, asText(raw.productKey)),
       id,
       seatCount: seatsUnlimited(input) ? null : Number(input.seatCount),
       assignedCount: 0,
@@ -994,10 +1000,19 @@ export function createEntitlementService(
             'seatCount',
           );
         await protectReferences(connection, 'entitlements', input);
+        const { productKey: nextKey, ...logged } = input;
+        const before = asText(record.productKey);
+        const after = asText(nextKey) ?? null;
+        const changed =
+          'productKey' in input &&
+          keys.changed('entitlements', id, before, after);
         await connection.query
           .updateTable('entitlements')
           .set({
-            ...input,
+            ...logged,
+            ...(changed
+              ? { productKey: keys.seal('entitlements', id, after) }
+              : {}),
             ...(unlimited ? { seatCount: null } : {}),
             updatedAt: new Date(),
           })
@@ -1006,7 +1021,6 @@ export function createEntitlementService(
         // The key never reaches the change log: masking both sides made one
         // key look like any other, so replacing a key recorded nothing at
         // all. It gets an event of its own instead, like a seat's key.
-        const { productKey: nextKey, ...logged } = input;
         await history.logChanges(
           { subjectType: 'entitlements', subjectId: id },
           record,
@@ -1014,28 +1028,25 @@ export function createEntitlementService(
           context,
           connection,
         );
-        if ('productKey' in input) {
-          const before = asText(record.productKey) ?? '';
-          const after = asText(nextKey) ?? '';
-          if (before !== after)
-            await history.record(
-              {
-                subjectType: 'entitlements',
-                subjectId: id,
-                type: 'productKey',
-                summary: after
-                  ? before
-                    ? 'Shared key replaced'
-                    : 'Shared key set'
-                  : 'Shared key cleared',
-                payload: {
-                  cleared: !after,
-                  replaced: Boolean(before && after),
-                },
-                ...context,
+        if (changed) {
+          await history.record(
+            {
+              subjectType: 'entitlements',
+              subjectId: id,
+              type: 'productKey',
+              summary: after
+                ? before
+                  ? 'Shared key replaced'
+                  : 'Shared key set'
+                : 'Shared key cleared',
+              payload: {
+                cleared: !after,
+                replaced: Boolean(before && after),
               },
-              connection,
-            );
+              ...context,
+            },
+            connection,
+          );
         }
       });
     },
@@ -1254,15 +1265,16 @@ export function createEntitlementService(
             );
             label = account ? `${holder} (${account})` : holder;
           }
+          const seatId = crypto.randomUUID();
           await connection.query
             .insertInto('entitlementSeats')
             .values({
-              id: crypto.randomUUID(),
+              id: seatId,
               entitlementId: id,
               holderType,
               holderId,
               account,
-              productKey: seatKey,
+              productKey: keys.seal('entitlementSeats', seatId, seatKey),
               assignedAt: new Date(),
               releasedAt: null,
               actorId: context.actorId,
@@ -1473,9 +1485,11 @@ export function createEntitlementService(
         ...(seatId ? { seatId } : {}),
         actorId: context.actorId,
       });
-      return typeof source.productKey === 'string' && source.productKey
-        ? source.productKey
-        : null;
+      return keys.reveal(
+        seatId ? 'entitlementSeats' : 'entitlements',
+        seatId ?? id,
+        asText(source.productKey),
+      );
     },
 
     setSeatKey: (id, seatId, productKey, context, conditions) =>
@@ -1489,9 +1503,11 @@ export function createEntitlementService(
           .executeTakeFirst<Row>();
         if (!seat) throw new RecordNotFoundError('entitlementSeats', seatId);
         const next = (productKey ?? '').trim() || null;
+        const before = asText(seat.productKey);
+        if (!keys.changed('entitlementSeats', seatId, before, next)) return;
         await connection.query
           .updateTable('entitlementSeats')
-          .set({ productKey: next })
+          .set({ productKey: keys.seal('entitlementSeats', seatId, next) })
           .where('id', '=', seatId)
           .execute();
         // The key itself never reaches the log; only that it changed, and
@@ -1509,11 +1525,14 @@ export function createEntitlementService(
             subjectId: id,
             type: 'seatKey',
             summary: next
-              ? `Seat key set for ${holder}`
+              ? before
+                ? `Seat key replaced for ${holder}`
+                : `Seat key set for ${holder}`
               : `Seat key cleared for ${holder}`,
             payload: {
               seatId,
               cleared: next === null,
+              replaced: Boolean(before && next),
               ...(holder ? { targetLabel: holder } : {}),
               // Who the seat belongs to, so the timeline can link the name.
               ...(seat.holderId

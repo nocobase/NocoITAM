@@ -1,3 +1,4 @@
+import { ApiClientError } from '@nocobase/app-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
@@ -33,6 +34,12 @@ vi.mock('../../client/lib/itam/api.js', async (original) => ({
     request: async (request: { path: string; json?: unknown }) => {
       state.requests.push(request);
       const id = /entitlements\/([^/]+)\//.exec(request.path)?.[1] ?? '';
+      if (id === 'unavailable')
+        throw new ApiClientError('Unavailable', {
+          status: 422,
+          payload: { rule: 'entitlements.productKeyUnavailable' },
+        });
+      if (id === 'offline') throw new Error('Offline');
       await state.gates[id];
       const { seatId } = (request.json ?? {}) as { seatId?: string };
       return {
@@ -157,3 +164,19 @@ it("does not show or mark as copied an answer that arrives on another entitlemen
     screen.queryByRole('button', { name: 'entitlements.keyCopied' }),
   ).toBeNull();
 });
+
+it.each(['entitlements.revealKey', 'actions.copy'])(
+  'distinguishes a master key problem from other failures for %s',
+  async (name) => {
+    const { rerender } = render(
+      wrap(<ProductKeyValue entitlementId='unavailable' hasKey />),
+    );
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(
+      await screen.findByText('entitlements.checkMasterKey'),
+    ).toBeVisible();
+    rerender(wrap(<ProductKeyValue entitlementId='offline' hasKey />));
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(await screen.findByText('entitlements.revealFailed')).toBeVisible();
+  },
+);

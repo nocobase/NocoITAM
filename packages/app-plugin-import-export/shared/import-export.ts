@@ -8,6 +8,8 @@ export interface RecordImportField {
   /** The key the value is written under, which the client also labels. */
   readonly key: string;
   readonly type: RecordImportFieldType;
+  /** A write-only text field. Omit it from reports and skip raw file samples before mapping. */
+  readonly writeOnly?: boolean;
   readonly required?: boolean;
   /**
    * For `reference`: the collection whose record the cell names. The

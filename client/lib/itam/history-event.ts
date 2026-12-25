@@ -303,7 +303,9 @@ export function describeEvent(
       payload.cleared === true ||
       (payload.cleared === undefined && /cleared/i.test(row.summary));
     return (
-      base + (cleared ? 'Cleared' : 'Set') + (label('targetLabel') ? 'For' : '')
+      base +
+      (cleared ? 'Cleared' : payload.replaced === true ? 'Replaced' : 'Set') +
+      (label('targetLabel') ? 'For' : '')
     );
   }
   function entitlementKey() {

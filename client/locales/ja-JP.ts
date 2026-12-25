@@ -475,6 +475,8 @@ const jaJP: AppResource = {
       productKeyCleared: 'クリア済み',
       seatKeySet: '設定済み',
       seatKeySetFor: '設定済み · {{target}}',
+      seatKeyReplaced: '変更済み',
+      seatKeyReplacedFor: '変更済み · {{target}}',
       seatKeyCleared: 'クリア済み',
       seatKeyClearedFor: 'クリア済み · {{target}}',
       approvalRequested: '承認待ち',
@@ -1468,6 +1470,8 @@ const jaJP: AppResource = {
     revealKey: 'キーを表示',
     hideKey: 'キーを隠す',
     keyCopied: 'コピーしました',
+    checkMasterKey:
+      'プロダクトキーを表示できません。管理者にサーバーのマスターキーの確認を依頼してください。',
     revealFailed: 'キーを表示できませんでした',
     seatKey: 'シートキー',
     seatAccountHint: '従業員とアカウントの少なくとも一方を入力してください',

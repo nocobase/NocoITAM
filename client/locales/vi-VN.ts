@@ -476,6 +476,8 @@ const viVN: AppResource = {
       productKeyCleared: 'đã xóa',
       seatKeySet: 'đã đặt',
       seatKeySetFor: 'đã đặt · {{target}}',
+      seatKeyReplaced: 'đã thay',
+      seatKeyReplacedFor: 'đã thay · {{target}}',
       seatKeyCleared: 'đã xóa',
       seatKeyClearedFor: 'đã xóa · {{target}}',
       approvalRequested: 'Đang chờ quyết định',
@@ -1470,6 +1472,8 @@ const viVN: AppResource = {
     revealKey: 'Hiện khóa',
     hideKey: 'Ẩn khóa',
     keyCopied: 'Đã sao chép',
+    checkMasterKey:
+      'Không thể hiển thị khóa sản phẩm. Hãy yêu cầu quản trị viên kiểm tra khóa chính của máy chủ.',
     revealFailed: 'Không thể hiển thị khóa',
     seatKey: 'Khóa của suất',
     seatAccountHint: 'Chọn một người, nhập một tài khoản, hoặc cả hai',

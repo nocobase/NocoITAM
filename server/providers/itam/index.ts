@@ -1,3 +1,4 @@
+import { registerProductKeyStores } from './product-keys.js';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
 import {
   createDeviceSyncFollowUp,
@@ -427,6 +428,11 @@ export default class ItamProvider extends ServiceProvider<Application> {
 
   public override register(): void {
     const container = this.app.container;
+    // The secrets CLI registers providers without booting the HTTP server.
+    if (container.has(secretsServiceToken))
+      registerProductKeyStores(container.resolve(secretsServiceToken), () =>
+        container.resolve(databaseManagerToken).connection(),
+      );
     registerItamApprovalFunctions(container);
     container.singleton(settingsServiceToken, () =>
       createSettingsService(container.resolve(databaseManagerToken)),
@@ -537,6 +543,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
         container.resolve(databaseManagerToken),
         container.resolve(historyServiceToken),
         container.resolve(settingsServiceToken),
+        () => container.resolve(secretsServiceToken),
         (entry) => {
           if (!container.has(loggingToken)) return;
           container

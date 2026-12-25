@@ -282,7 +282,7 @@ export const IMPORT_SPECS: Readonly<Record<string, ImportSpec>> = {
       en('billingModel', ['perSeat', 'flat']),
       en('billingCycle', ['month', 'quarter', 'year']),
       num('seatCount', ['seats']),
-      text('productKey'),
+      { ...text('productKey'), writeOnly: true },
       date('startDate', ['effectiveDate']),
       date('expiryDate'),
       date('maintenanceExpiryDate'),

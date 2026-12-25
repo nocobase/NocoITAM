@@ -509,6 +509,8 @@ const messages = {
       productKeyCleared: 'cleared',
       seatKeySet: 'set',
       seatKeySetFor: 'set · {{target}}',
+      seatKeyReplaced: 'replaced',
+      seatKeyReplacedFor: 'replaced · {{target}}',
       seatKeyCleared: 'cleared',
       seatKeyClearedFor: 'cleared · {{target}}',
       approvalRequested: 'Waiting for a decision',
@@ -1520,6 +1522,8 @@ const messages = {
     revealKey: 'Show key',
     hideKey: 'Hide key',
     keyCopied: 'Copied',
+    checkMasterKey:
+      'Cannot reveal the product key. Ask an administrator to check the master key on the server.',
     revealFailed: 'Could not reveal the key',
     seatKey: 'Seat key',
     seatAccountHint: 'Choose a person, enter an account, or both',

@@ -32,6 +32,9 @@ it('translates counted events in both languages without rewriting comments', asy
       runtime.getFixedT('test'),
       'deviceStatus',
     );
+  expect(describe('seatKey', '', { replaced: true, targetLabel: 'Alex' })).toBe(
+    '已更换 · Alex',
+  );
   expect(describe('statusChange', '', null)).toBe('');
   expect(describe('statusChange', '', { reason: 'note' })).toBe('');
   // The type label already says 席位增加: the summary is the count alone.

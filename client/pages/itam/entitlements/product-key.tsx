@@ -17,7 +17,7 @@ import {
 } from '@/lib/itam/field-actions-slot';
 
 import { Button } from '@/components/ui/button';
-import { useApi } from '@/lib/itam/api';
+import { apiErrorBody, useApi } from '@/lib/itam/api';
 import { ENTITLEMENTS_PATH } from '@/lib/itam/entitlements';
 import { useCollectionPermissions } from '@/lib/itam/permissions';
 
@@ -123,6 +123,7 @@ function OneProductKey({
         onClick={(event: MouseEvent) => {
           event.stopPropagation();
           if (revealed === undefined) {
+            copy.reset();
             reveal.mutate();
             return;
           }
@@ -148,6 +149,7 @@ function OneProductKey({
         disabled={copy.isPending}
         onClick={(event: MouseEvent) => {
           event.stopPropagation();
+          reveal.reset();
           copy.mutate();
         }}
         onDoubleClick={stop}
@@ -177,7 +179,10 @@ function OneProductKey({
           did not answer, not a reason to take the key away. */}
       {reveal.error || copy.error ? (
         <span className='text-xs text-destructive'>
-          {t('entitlements.revealFailed')}
+          {apiErrorBody(reveal.error ?? copy.error)?.rule ===
+          'entitlements.productKeyUnavailable'
+            ? t('entitlements.checkMasterKey')
+            : t('entitlements.revealFailed')}
         </span>
       ) : null}
     </span>
