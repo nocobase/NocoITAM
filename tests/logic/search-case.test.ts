@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { databaseManagerToken } from '@nocobase/db';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
 import { masterDataRoutes } from '../../server/routes/itam/master-data.js';
@@ -28,8 +29,35 @@ const names = async (q: string) =>
     .map((row) => row.name)
     .sort();
 
-// A search ignores case on every database (2026-10-25): LIKE does on SQLite
-// and MySQL, and PostgreSQL finds the matches first (`caselessMatches`).
+it('matches literal punctuation in a model and its manufacturer', async () => {
+  const db = app.container.resolve(databaseManagerToken);
+  const model = 'MacBook Air 13 M3';
+  const row = await db
+    .query()
+    .selectFrom('models')
+    .select('manufacturerId')
+    .where('name', '=', model)
+    .executeTakeFirstOrThrow<{ manufacturerId: string }>();
+  await db
+    .query()
+    .updateTable('models')
+    .set({ code: 'Ab%_!\\' })
+    .where('name', '=', model)
+    .execute();
+  await db
+    .query()
+    .updateTable('manufacturers')
+    .set({ name: 'Maker%_!\\' })
+    .where('id', '=', row.manufacturerId)
+    .execute();
+  for (const word of ['%', '_', '\\', 'ab%_!\\', 'maker%_!\\']) {
+    const found = await names(word);
+    expect(found).toContain(model);
+    expect(found).not.toContain('ThinkPad T14 Gen 5');
+  }
+  expect(await names('mac%book')).toEqual([]);
+  expect(await names('m_ker')).toEqual([]);
+});
 it('finds records whatever the case of the words searched for', async () => {
   const exact = await names('MacBook Air');
   expect(exact).toContain('MacBook Air 13 M3');

@@ -21,6 +21,7 @@ import {
   type AiWriteFailure,
   type AiWriteTool,
 } from './ai-writes.js';
+import { compileAuthzScope, outputFields } from './authz-filter.js';
 import type { Row } from './collection-query.js';
 import { dbDateTime } from './dates.js';
 import { nameOf, referenceNames, referenceOf } from './reference-names.js';
@@ -65,6 +66,7 @@ export const PLAN_OPS = [
   ...RECORD_TOOLS.map((tool) => tool.replace(/^itam_/, '')),
 ] as [string, ...string[]];
 
+const refName = (name: string) => (name.startsWith('$') ? name : `$${name}`);
 const toolOf = (op: string): string => `itam_${op}`;
 const isRecordTool = (tool: string): tool is AiRecordTool =>
   (RECORD_TOOLS as readonly string[]).includes(tool);
@@ -218,6 +220,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
     steps: readonly PlanStepInput[],
   ): Promise<StepCheck[]> {
     const checks: StepCheck[] = [];
+    const pendingDevices = new Set<string>();
     for (const [index, step] of steps.entries()) {
       const position = index + 1;
       const tool = toolOf(step.op);
@@ -231,7 +234,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
       const params = withTitle(step.params, title);
       const screened = isRecordTool(tool)
         ? await (await records()).screenRecord(container, scope, tool, params)
-        : await screenWrite(container, scope, tool, params);
+        : await screenWrite(container, scope, tool, params, pendingDevices);
       if (!screened.ok)
         throw new PlanError(
           'PLAN_STEP_REFUSED',
@@ -240,18 +243,28 @@ export function createPlanService(container: ServiceContainer): PlanService {
           `${screened.code}${screened.field ? `: ${screened.field}` : ''}`,
         );
       checks.push(await checkOf(scope, params));
+      if (step.op === 'create_record' && step.params.collection === 'devices') {
+        pendingDevices.add(`$${position}`);
+        if (step.ref) pendingDevices.add(refName(step.ref));
+      }
     }
     return checks;
   }
 
   /** Each location's whole path by name, joined by ›. */
   async function locationPaths(
+    scope: ActorScope,
     ids: readonly string[],
   ): Promise<Map<string, string>> {
     const paths = new Map<string, string>();
     if (!ids.length) return paths;
-    const rows = await query()
+    const access = await scope.may('locations', 'read');
+    if (!access || outputFields(['id', 'name', 'path'], access).length !== 3)
+      return paths;
+    const readable = query()
       .selectFrom('locations')
+      .where((eb) => compileAuthzScope(eb, access.scope));
+    const rows = await readable
       .select(['id', 'path'])
       .where('id', 'in', [...new Set(ids)])
       .execute<{ id: unknown; path: unknown }>();
@@ -267,12 +280,12 @@ export function createPlanService(container: ServiceContainer): PlanService {
       ]),
     );
     const all = [...new Set([...parts.values()].flat())];
+    if (!all.length) return paths;
     const names = new Map(
       (
-        await query()
-          .selectFrom('locations')
+        await readable
           .select(['id', 'name'])
-          .where('id', 'in', all.length ? all : ['__none__'])
+          .where('id', 'in', all)
           .execute<{ id: unknown; name: unknown }>()
       ).map((row) => [
         String(row.id),
@@ -280,7 +293,13 @@ export function createPlanService(container: ServiceContainer): PlanService {
       ]),
     );
     for (const [id, chain] of parts)
-      paths.set(id, chain.map((part) => names.get(part) ?? part).join(' › '));
+      paths.set(
+        id,
+        chain
+          .map((part) => names.get(part))
+          .filter(Boolean)
+          .join(' › '),
+      );
     return paths;
   }
 
@@ -333,12 +352,12 @@ export function createPlanService(container: ServiceContainer): PlanService {
       ),
     ];
     const names = await referenceNames(database(), lookups, {
-      readable: async (collection) =>
-        collection === 'user' || Boolean(await scope.may(collection, 'read')),
+      read: (collection) => scope.may(collection, 'read'),
     }).catch(() => undefined);
     // A location by its whole path, 上海总部 › 3 楼, as the pickers and the
     // step's title name it (2026-10-22).
     const places = await locationPaths(
+      scope,
       lookups.flatMap((row) =>
         typeof row.locationId === 'string' ? [row.locationId] : [],
       ),
@@ -588,11 +607,7 @@ export function createPlanService(container: ServiceContainer): PlanService {
             typeof result.id === 'string' ? result.id : undefined;
           if (createdId) {
             refs.set(`$${step.position}`, createdId);
-            if (step.ref)
-              refs.set(
-                step.ref.startsWith('$') ? step.ref : `$${step.ref}`,
-                createdId,
-              );
+            if (step.ref) refs.set(refName(step.ref), createdId);
           }
           await setStep(step.id, { status: 'done', result });
         } catch (error) {

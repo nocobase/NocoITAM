@@ -50,7 +50,7 @@ export const securityHeadersHttpMiddleware = defineHttpMiddleware<Application>({
         );
       context.header(
         'Content-Security-Policy',
-        "img-src 'self' data: blob:",
+        "img-src 'self' data: blob:; object-src 'none'; base-uri 'self'",
         // Added to whatever a response set for itself rather than replacing it.
         { append: true },
       );

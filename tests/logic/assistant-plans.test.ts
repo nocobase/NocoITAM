@@ -1,5 +1,11 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  AI_WRITE_SCHEMAS,
+  refuse,
+  screenWrite,
+} from '../../server/providers/itam/ai-writes.js';
+import { unrestricted } from '../../server/providers/itam/authz-filter.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   businessContext,
@@ -8,6 +14,7 @@ import {
   readerFor,
 } from '../../server/providers/itam-agents/reads.js';
 import { addDays, today } from '../../server/providers/itam/dates.js';
+import { UnauthorizedFieldsError } from '../../server/providers/itam/errors.js';
 import { planServiceToken } from '../../server/providers/itam/plans.js';
 import { agentCommandRoutes } from '../../server/routes/itam/agent-commands.js';
 import { deviceRoutes } from '../../server/routes/itam/devices.js';
@@ -88,6 +95,218 @@ describe('the assistant’s commands and plans', () => {
 
   afterEach(async () => {
     await app.destroy();
+  });
+
+  it('does not disclose the status or existence of devices outside either grant', async () => {
+    const { id } = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'SCOPED',
+    });
+    for (const restricted of ['read', 'assign']) {
+      const may = async (collection: string, action: string) => ({
+        ...unrestricted(collection, action),
+        scope:
+          action === restricted
+            ? ({
+                kind: 'filter',
+                version: 1,
+                collection,
+                root: {
+                  kind: 'condition',
+                  path: ['id'],
+                  operator: '$eq',
+                  value: 'other',
+                },
+              } as const)
+            : (true as const),
+      });
+      const check = (deviceId: string) =>
+        screenWrite(
+          app.container,
+          { actorId: 'mia', may, decide: may },
+          'itam_assign_device',
+          { title: 'Assign', deviceId, targetId: personId },
+        );
+      const absent = await check('missing');
+      expect(absent).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+      expect(await check(id)).toEqual(absent);
+      expect(await check('$unknown')).toEqual(absent);
+    }
+  });
+
+  it('keeps hidden and missing devices unnamed on correction and batch return cards', async () => {
+    const visible = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'VISIBLE',
+    });
+    const hidden = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'HIDDEN',
+    });
+    await post(`itam/devices/${visible.id}/assign`, {
+      targetType: 'person',
+      targetId: personId,
+    });
+    const ids = [visible.id, hidden.id, 'missing'];
+    const response = await app.request('/api/assistant/plans', {
+      user: visible.id,
+      role: 'scoped',
+      ...json({
+        title: 'Check names',
+        steps: [
+          ...ids.map((deviceId) => ({
+            op: 'correct_device_status',
+            params: { deviceId, status: 'lost', reason: 'Missing' },
+          })),
+          {
+            op: 'return_devices',
+            params: {
+              items: ids.map((deviceId) => ({ deviceId, locationId })),
+            },
+          },
+        ],
+      }),
+    });
+    expect(response.status).toBe(201);
+    type Field = { field: string; name?: string; items?: Field[][] };
+    const { steps } = await data<{ steps: { check: { fields: Field[] } }[] }>(
+      response,
+    );
+    const label = (fields: Field[]) =>
+      fields.find((f) => f.field === 'deviceId')?.name;
+    const expected = [expect.stringMatching(/^DE-/), undefined, undefined];
+    expect(steps.slice(0, 3).map((step) => label(step.check.fields))).toEqual(
+      expected,
+    );
+    const items = steps[3].check.fields.find(
+      (f) => f.field === 'items',
+    )!.items!;
+    expect(items.map(label)).toEqual(expected);
+    expect(items[0].find((f) => f.field === 'locationId')).not.toHaveProperty(
+      'name',
+    );
+  });
+
+  it('omits hidden ancestors and their ids from a readable location path', async () => {
+    const floor = await create('master/locations', {
+      name: '3F',
+      type: 'floor',
+      parentId: locationId,
+    });
+    const response = await app.request('/api/assistant/plans', {
+      role: 'scoped',
+      user: floor.id,
+      ...json({
+        title: 'Register',
+        steps: [
+          {
+            op: 'create_record',
+            params: {
+              collection: 'devices',
+              input: {
+                modelId,
+                locationId: floor.id,
+                ownership: 'owned',
+                serialNo: 'PLAN',
+              },
+            },
+          },
+        ],
+      }),
+    });
+    expect(response.status).toBe(201);
+    const { steps } = await data<{
+      steps: { check: { fields: { field: string; name?: string }[] } }[];
+    }>(response);
+    expect(
+      steps[0].check.fields.find((f) => f.field === 'locationId')?.name,
+    ).toBe('3F');
+  });
+
+  it('returns a field permission refusal without logging a system failure', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(() => refuse(new UnauthorizedFieldsError(['website']))).toThrow(
+        JSON.stringify({
+          code: 'FORBIDDEN',
+          message: 'Input fields are not authorized: website',
+        }),
+      );
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('rejects an empty assisted website even alongside another valid change', () => {
+    const update = AI_WRITE_SCHEMAS.itam_update_master_record;
+    const input = {
+      title: 'Fill',
+      id: 'product',
+      collection: 'softwareProducts',
+      description: 'New description',
+    };
+    expect(update.safeParse(input).success).toBe(true);
+    for (const website of ['', '   ', null]) {
+      expect(update.safeParse({ ...input, website }).success).toBe(false);
+    }
+    expect(update.parse({ ...input, website: 'vcenter:9443' }).website).toBe(
+      'https://vcenter:9443',
+    );
+  });
+
+  it('checks website protocols for assisted updates and master data writes', async () => {
+    expect(
+      AI_WRITE_SCHEMAS.itam_update_master_record.parse({
+        title: 'Fill',
+        id: 'a',
+        collection: 'softwareProducts',
+        website: 'example.com:8443',
+      }).website,
+    ).toBe('https://example.com:8443');
+    for (const website of [
+      'ftp://example.org',
+      'data:text/plain,hi',
+      'javascript:void(0)',
+      'https://example.org',
+      'http://example.org',
+    ]) {
+      const ok = website.startsWith('http');
+      expect(
+        AI_WRITE_SCHEMAS.itam_update_master_record.safeParse({
+          title: 'Fill',
+          id: 'a',
+          collection: 'softwareProducts',
+          website,
+        }).success,
+      ).toBe(ok);
+      for (const field of ['website', 'supportUrl']) {
+        const response = await post('itam/master/manufacturers', {
+          name: field + website,
+          [field]: website,
+        });
+        expect(response.status).toBe(ok ? 201 : 400);
+      }
+    }
+  });
+
+  it('logs an unexpected write error and only reports a generic message', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('Not allowed: private SQL');
+    try {
+      expect(() => refuse(failure)).toThrow(
+        JSON.stringify({
+          code: 'SERVER_ERROR',
+          message: 'Could not complete this operation.',
+        }),
+      );
+      expect(log).toHaveBeenCalledWith(expect.any(String), failure);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('checks a plan when it is proposed, and changes nothing until it is carried out', async () => {

@@ -232,6 +232,16 @@ describe('device sync', () => {
     });
     expect((await managed()).map((row) => row.goneAt)).toEqual([null, null]);
 
+    async function* oversized() {
+      yield [observed('a')];
+      throw new SourceError('RESPONSE_TOO_LARGE', '16 MiB');
+    }
+    expect(await sync.ingest('intune', oversized(), 'schedule')).toMatchObject({
+      status: 'failed',
+      failureCode: 'RESPONSE_TOO_LARGE',
+    });
+    expect((await managed()).map((row) => row.goneAt)).toEqual([null, null]);
+
     const complete = await sync.ingest(
       'intune',
       pagesOf([observed('a')]),
@@ -430,6 +440,35 @@ describe('device sources', () => {
     for await (const page of source.pages()) pages.push(page);
     return pages;
   };
+
+  it('bounds the decoded body without relying on content-length', async () => {
+    const source = createIntuneSource(config, {
+      fetch: async () => new Response(new Uint8Array(16 * 1024 * 1024 + 1)),
+    });
+    await expect(collect(source)).rejects.toMatchObject({
+      code: 'RESPONSE_TOO_LARGE',
+    });
+  });
+
+  it('stops long Graph continuations before fetching the next page', async () => {
+    let calls = 0;
+    const source = createIntuneSource(config, {
+      fetch: async () => {
+        calls++;
+        if (calls === 1) return reply(200, { access_token: 'token' });
+        return reply(200, {
+          value: [],
+          ...(calls <= 10001
+            ? {
+                '@odata.nextLink': 'https://graph.microsoft.com/v1.0/next-page',
+              }
+            : {}),
+        });
+      },
+    });
+    await expect(collect(source)).rejects.toMatchObject({ code: 'PAGE_LIMIT' });
+    expect(calls).toBe(10001);
+  });
 
   it('reads Intune page by page through Graph, retrying what is transient', async () => {
     const requests: string[] = [];

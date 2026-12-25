@@ -2641,6 +2641,7 @@ const messages = {
       'usefulLifeMonths is required for straight-line depreciation':
         'Straight-line depreciation needs a useful life',
       Required: 'Required',
+      'Enter a valid HTTP or HTTPS URL': 'Enter a valid HTTP or HTTPS URL',
       'Invalid input': 'Invalid input',
       'Unauthorized fields': 'Unauthorized fields',
     },
@@ -2785,6 +2786,8 @@ const messages = {
           'Permission missing: Intune needs DeviceManagementManagedDevices.Read.All with admin consent; Jamf Pro needs Read Computers and Read Mobile Devices',
         UNAVAILABLE:
           'The platform could not be reached; it is tried again tonight',
+        RESPONSE_TOO_LARGE: 'MDM response exceeds the size limit',
+        PAGE_LIMIT: 'MDM sync exceeds the page limit',
         INVALID_RESPONSE: 'The platform answered in an unexpected form',
         INTERRUPTED: 'The application stopped during this sync',
       },

@@ -274,11 +274,9 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   application is developed on SQLite, which forgives what the others refuse;
   `NOCOBASE_TEST_DB_DIALECT=postgres` (or `mysql`) runs the tests on a server
   (`tests/support/test-database.ts`) and shows it. What it found:
-  - LIKE matches case exactly on PostgreSQL, and the query layer has neither
-    ILIKE nor `lower()`. A list's search goes through `listCollection`, which
-    on PostgreSQL finds each word's matches through the Repository, ignoring
-    case, first (`caselessMatches`); a search written elsewhere does the
-    same or matches case.
+  - Search (2026-12-24) uses `fn.escapedLike` with `!` as the escape and
+    `fn.lower` on both operands in `listCollection`. Escape `!`, `%` and `_`
+    in the input. Backslashes are already literal with this escape.
   - An uploaded file's id (`itamFiles.id`) is a UUID column on PostgreSQL,
     which refuses other text with an error rather than finding no row: an id
     from a request is checked with `isFileId` first. A link's `fileId` is

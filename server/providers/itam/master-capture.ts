@@ -1,3 +1,4 @@
+import { websiteForSave } from './web-address.js';
 import { matchRows, type ReadAccess } from './matching.js';
 import type { DatabaseManager } from '@nocobase/db';
 
@@ -130,7 +131,7 @@ function calendarDate(value: string | null | undefined): string | undefined {
 }
 
 /** An address a reader may open: http or https, nothing else. */
-function webAddress(value: string | null | undefined): string | undefined {
+function sourceAddress(value: string | null | undefined): string | undefined {
   const raw = clip(value, 500);
   if (!raw) return undefined;
   try {
@@ -209,7 +210,7 @@ export async function matchMasterCapture(
     if (DELIVERY_METHODS.has(delivery)) values.deliveryMethod = delivery;
     const description = clip(input.description, 20000);
     if (description) values.description = description;
-    const website = webAddress(input.website);
+    const website = websiteForSave(input.website?.trim() ?? '');
     if (website) values.website = website;
   }
 
@@ -240,7 +241,7 @@ export async function matchMasterCapture(
   const seen = new Set<string>();
   const sources: MasterCaptureSource[] = [];
   for (const source of input.sources ?? []) {
-    const url = webAddress(source.url);
+    const url = sourceAddress(source.url);
     if (!url || seen.has(url)) continue;
     seen.add(url);
     sources.push({ title: clip(source.title, 200) || url, url });

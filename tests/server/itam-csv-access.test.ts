@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
+import { deviceServiceToken } from '../../server/providers/itam/devices.js';
 import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -113,6 +114,27 @@ const run = async (
     }),
   );
 const download = '/importExport/exports/devices?columns=deviceNo,notes';
+test('CSV validation logs unexpected failures without returning SQL', async ({
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const failure = new Error('private SQL details');
+  const service = testApp.application.container.resolve(deviceServiceToken);
+  const write = vi
+    .spyOn(service, 'createWithin')
+    .mockRejectedValueOnce(failure);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const report = await run(admin, deviceCsv('E101', 'test'), 'validate');
+    expect(report.rows[0].problems).toMatchObject([{ code: 'writeFailed' }]);
+    expect(JSON.stringify(report)).not.toContain(failure.message);
+    expect(log).toHaveBeenCalledWith(expect.any(String), failure);
+  } finally {
+    write.mockRestore();
+    log.mockRestore();
+  }
+});
+
 test('CSV authorizes each write and only matches readable rows and fields', async ({
   testApp,
   connection,

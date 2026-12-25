@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { toCsv } from '../../server/csv.js';
 
@@ -241,6 +241,7 @@ describe('validate and commit', () => {
   });
 
   it('hides SQL in thrown write errors and writes the remaining rows', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { definition } = memoryImport({
       create: async (values) => {
         if (values.name === 'Bad')
@@ -254,6 +255,11 @@ describe('validate and commit', () => {
       { code: 'code', name: 'name' },
       access,
     );
+    expect(log).toHaveBeenCalledWith(
+      expect.any(String),
+      new Error('INSERT INTO products failed'),
+    );
+    log.mockRestore();
     expect(report.rows.map((row) => [row.status, row.problems])).toEqual([
       [
         'error',

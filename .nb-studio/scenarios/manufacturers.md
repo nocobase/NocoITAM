@@ -5,6 +5,16 @@ function: Manufacturers
 ```json
 [
   {
+    "key": "manufacturers.addressErrors",
+    "title": "An editor corrects a manufacturer’s website or support portal",
+    "expected": "The create form and detail editor show an HTTP or HTTPS prompt at each invalid address until it is corrected."
+  },
+  {
+    "key": "manufacturers.webLinks",
+    "title": "An editor manages website and support addresses",
+    "expected": "Website and support links without a protocol open over HTTPS, including addresses with a port. Older addresses with other protocols remain readable as plain text."
+  },
+  {
     "key": "manufacturers.create",
     "title": "An operator adds a manufacturer",
     "expected": "The directory lists the new manufacturer under the supplied name."

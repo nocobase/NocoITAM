@@ -5,6 +5,12 @@ function: Device synchronization
 ```json
 [
   {
+    "key": "mdm.incomplete",
+    "title": "An operator reviews a sync that exceeded a response or page limit",
+    "expected": "The run shows which limit stopped it. Devices on unread pages are not marked as missing.",
+    "requires": ["device"]
+  },
+  {
     "key": "mdm.connect",
     "title": "An administrator saves a management connection",
     "expected": "The saved platform is configured without disclosing its secret.",

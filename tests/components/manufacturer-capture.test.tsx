@@ -56,8 +56,8 @@ vi.mock('../../client/lib/itam/ai-chat.js', () => ({
       reading: {
         values: {
           name: 'Dell',
-          website: 'https://www.dell.com',
-          supportUrl: 'https://www.dell.com/support',
+          website: 'www.dell.com',
+          supportUrl: 'www.dell.com:8443/support',
         },
         sources: [
           { title: 'Dell Support', url: 'https://www.dell.com/support' },
@@ -119,8 +119,11 @@ it('creates a maker from its name, looked up on the web', async () => {
     task: 'manufacturer',
     material: 'Dell',
   });
+  expect(screen.getByLabelText('form-website')).toHaveValue(
+    'https://www.dell.com',
+  );
   expect(screen.getByLabelText('form-supportUrl')).toHaveValue(
-    'https://www.dell.com/support',
+    'https://www.dell.com:8443/support',
   );
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'actions.create' }));
@@ -173,7 +176,7 @@ it('refines a maker on the books', async () => {
     {
       id: 'mfr-dell',
       input: expect.objectContaining({
-        supportUrl: 'https://www.dell.com/support',
+        supportUrl: 'https://www.dell.com:8443/support',
         $origin: 'ai',
       }),
     },

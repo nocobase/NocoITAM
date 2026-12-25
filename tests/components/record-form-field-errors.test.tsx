@@ -3,6 +3,7 @@ import { renderWithApp } from '@nocobase/app-testing/client';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { InlineField } from '../../client/components/itam/inline-field.js';
 import { RecordFormDialog } from '../../client/components/itam/record-form-dialog.js';
 import type { FieldDefinition } from '../../client/lib/itam/fields.js';
 import {
@@ -384,4 +385,64 @@ it('consumes a rejected save the form shows instead of leaving it unhandled', as
   } finally {
     process.off('unhandledRejection', unhandled);
   }
+});
+
+const website = {
+  key: 'website',
+  type: 'url',
+  label: 'fields.website',
+} as const;
+const urlMessage = 'Enter a valid HTTP or HTTPS URL';
+
+it('points to each invalid web address on create and lets the editor correct it', async () => {
+  const submit = vi.fn();
+  await renderWithApp(
+    <RecordFormDialog
+      open
+      onOpenChange={() => undefined}
+      title='New manufacturer'
+      fields={[
+        website,
+        { ...website, key: 'supportUrl', label: 'fields.supportUrl' },
+      ]}
+      onSubmit={submit}
+    />,
+    { namespace: 'itam', namespaces: { itam: enUS } },
+  );
+  const inputs = screen.getAllByRole('textbox');
+  fireEvent.change(inputs[0], { target: { value: 'javascript:123' } });
+  fireEvent.change(inputs[1], { target: { value: 'not an address' } });
+  const create = screen.getByRole('button', { name: enUS.actions.create });
+  fireEvent.click(create);
+  expect(submit).not.toHaveBeenCalled();
+  for (const input of inputs)
+    expect(input.parentElement).toHaveTextContent(urlMessage);
+  fireEvent.change(inputs[0], { target: { value: 'example.org' } });
+  fireEvent.change(inputs[1], { target: { value: 'example.org:8443' } });
+  fireEvent.click(create);
+  expect(submit).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the detail editor open with an actionable error on blur and Enter', async () => {
+  const save = vi.fn();
+  await renderWithApp(
+    <InlineField
+      field={website}
+      display='Old address'
+      value='ftp://old.example'
+      onSave={save}
+    />,
+    { namespace: 'itam', namespaces: { itam: enUS } },
+  );
+  fireEvent.doubleClick(screen.getByText('Old address'));
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: 'mailto:a@example.org' } });
+  fireEvent.blur(input);
+  expect(screen.getByText(urlMessage)).toBeVisible();
+  expect(input).toHaveValue('mailto:a@example.org');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: 'example.org:8443' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
 });

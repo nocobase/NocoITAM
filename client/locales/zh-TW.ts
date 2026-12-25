@@ -2434,6 +2434,7 @@ const zhTW: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         '直線法折舊必須填寫耐用年限',
       Required: '必填',
+      'Enter a valid HTTP or HTTPS URL': '請填寫有效的 HTTP 或 HTTPS 網址',
       'Invalid input': '輸入無效',
       'Unauthorized fields': '包含無權修改的欄位',
     },
@@ -2568,6 +2569,8 @@ const zhTW: AppResource = {
         PERMISSION_MISSING:
           '缺少權限：Intune 需要 DeviceManagementManagedDevices.Read.All 並經管理員同意，Jamf Pro 需要 Read Computers 和 Read Mobile Devices',
         UNAVAILABLE: '無法連接 MDM，今晚會再試',
+        RESPONSE_TOO_LARGE: 'MDM 單次回應超過大小上限',
+        PAGE_LIMIT: 'MDM 同步超過總頁數上限',
         INVALID_RESPONSE: 'MDM 傳回的內容無法識別',
         INTERRUPTED: '同步過程中應用程式停止了',
       },

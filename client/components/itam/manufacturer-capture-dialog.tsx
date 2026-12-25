@@ -9,6 +9,7 @@ import {
   type ReactElement,
 } from 'react';
 
+import { websiteForSave } from '../../../server/providers/itam/web-address.js';
 import { CaptureFailure } from '@/components/itam/ai/capture-failure';
 import { LongText } from '#components/long-text';
 import {
@@ -134,7 +135,12 @@ function ManufacturerCaptureForm({
       const next: Record<string, unknown> = {};
       for (const key of READ_KEYS) {
         const value = text(found[key]).trim();
-        if (value) next[key] = value;
+        if (!value) continue;
+        // Keep invalid suggestions visible for correction before saving.
+        next[key] =
+          key === 'website' || key === 'supportUrl'
+            ? (websiteForSave(value) ?? value)
+            : value;
       }
       setValues((known) => ({ ...known, ...next }));
       setMarks(

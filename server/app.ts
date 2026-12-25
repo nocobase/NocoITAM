@@ -67,6 +67,7 @@ export function createApp(runtime: AppRuntimeContext): Application {
         // Sends mail where a sender is configured, and writes only `verification`,
         // which the SQL guard allows for sign-in.
         '/api/auth/request-password-reset',
+        '/api/importExport/imports/*',
         '/api/files/*',
         '/api/itamAttachments/uploadOne',
         '/api/itamAttachments/uploadMany',

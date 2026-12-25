@@ -1,8 +1,26 @@
 import { z, type ZodTypeAny } from 'zod';
 
+import { websiteForSave } from '../../providers/itam/web-address.js';
+
 /** Input validation for master-data create and update bodies. */
 const text = z.string().trim().min(1).max(255);
 const optionalText = z.string().trim().max(512).nullable().optional();
+export const websiteSchema = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    if (!value) return value;
+    const address = websiteForSave(value);
+    if (!address) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter a valid HTTP or HTTPS URL',
+      });
+      return z.NEVER;
+    }
+    return address;
+  });
+const optionalWebsite = websiteSchema.nullish();
 const optionalLong = z.string().max(20000).nullable().optional();
 const optionalId = z.string().min(1).max(64).nullable().optional();
 const optionalInt = z.number().int().min(0).nullable().optional();
@@ -28,10 +46,10 @@ const schemas: Readonly<
 > = {
   manufacturers: z.object({
     name: text,
-    website: optionalText,
+    website: optionalWebsite,
     supportPhone: optionalText,
     supportEmail: z.string().trim().email().max(255).nullable().optional(),
-    supportUrl: optionalText,
+    supportUrl: optionalWebsite,
     notes: optionalLong,
   }),
   vendors: z.object({
@@ -53,7 +71,7 @@ const schemas: Readonly<
     phone: optionalText,
     email: z.string().trim().email().max(255).nullable().optional(),
     address: optionalText,
-    website: optionalText,
+    website: optionalWebsite,
     notes: optionalLong,
   }),
   categories: z.object({
@@ -97,7 +115,7 @@ const schemas: Readonly<
     categoryId: z.string().min(1).max(64),
     deliveryMethod: z.enum(['onPremise', 'saas', 'both']),
     description: optionalLong,
-    website: optionalText,
+    website: optionalWebsite,
     notes: optionalLong,
   }),
   locations: z.object({

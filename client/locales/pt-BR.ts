@@ -2618,6 +2618,7 @@ const ptBR: AppResource = {
       'usefulLifeMonths is required for straight-line depreciation':
         'A depreciação linear precisa de uma vida útil',
       Required: 'Obrigatório',
+      'Enter a valid HTTP or HTTPS URL': 'Insira uma URL HTTP ou HTTPS válida',
       'Invalid input': 'Entrada inválida',
       'Unauthorized fields': 'Campos não autorizados',
     },
@@ -2764,6 +2765,8 @@ const ptBR: AppResource = {
           'Permissão ausente: o Intune precisa de DeviceManagementManagedDevices.Read.All com consentimento do administrador; o Jamf Pro precisa de Read Computers e Read Mobile Devices',
         UNAVAILABLE:
           'Não foi possível acessar a plataforma; será tentado novamente hoje à noite',
+        RESPONSE_TOO_LARGE: 'A resposta do MDM excede o tamanho máximo',
+        PAGE_LIMIT: 'A sincronização do MDM excede o limite de páginas',
         INVALID_RESPONSE: 'A plataforma respondeu em um formato inesperado',
         INTERRUPTED: 'O aplicativo parou durante esta sincronização',
       },
