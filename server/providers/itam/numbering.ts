@@ -1,3 +1,4 @@
+import { lockSequence } from './locks.js';
 import type { DatabaseConnection, DatabaseManager } from '@nocobase/db';
 import {
   createServiceToken,
@@ -55,14 +56,17 @@ export function createNumberingService(
   return {
     format,
     async rewind(options = {}) {
-      const query = options.connection
-        ? options.connection.query
-        : database.query();
+      if (!options.connection)
+        return database.transaction((connection) =>
+          this.rewind({ connection }),
+        );
+      const query = options.connection.query;
       const rules = await settings.get('numbering', options.connection);
       for (const [kind, { table, column }] of Object.entries(NUMBERED) as [
         NumberingKind,
         (typeof NUMBERED)[NumberingKind],
       ][]) {
+        await lockSequence(options.connection, kind);
         const rule = rules[kind];
         const current = await query
           .selectFrom('numberSequences')
@@ -95,13 +99,16 @@ export function createNumberingService(
       }
     },
     async next(kind, options = {}) {
+      if (!options.connection)
+        return database.transaction((connection) =>
+          this.next(kind, { connection }),
+        );
+      await lockSequence(options.connection, kind);
       const rule = (await settings.get('numbering', options.connection))[kind];
       // One sequence per kind: a sequence per category under the same
       // prefix handed out the same number twice (removed 2026-09-27).
       const key = kind;
-      const query = options.connection
-        ? options.connection.query
-        : database.query();
+      const query = options.connection.query;
       const now = new Date();
       const current = await query
         .selectFrom('numberSequences')

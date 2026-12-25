@@ -5,6 +5,42 @@ function: Purchase orders
 ```json
 [
   {
+    "key": "procurement.concurrentWithdrawal",
+    "title": "The owner withdraws a purchase order while another request tries to approve or withdraw it",
+    "expected": "When withdrawal wins, the purchase order returns to draft and the other request reports that the approval is no longer pending."
+  },
+  {
+    "key": "procurement.concurrentApprovalDelete",
+    "title": "An administrator deletes a pending purchase order while an approver approves it",
+    "permission": true,
+    "expected": "If the administrator deletes the purchase order first, the approval disappears and the approver sees that it is no longer pending. If approval wins, the purchase order and its approval remain visible and the administrator is asked to reload."
+  },
+  {
+    "key": "procurement.concurrentCreate",
+    "title": "Buyers create orders at the same time",
+    "expected": "Each saved order has a different order number, including the first two orders."
+  },
+  {
+    "key": "procurement.concurrentDecision",
+    "title": "Approvers decide the same request at the same time",
+    "expected": "One decision appears in the approval history. The other attempt reports that the request is no longer pending, and the owner gets one decision notification."
+  },
+  {
+    "key": "procurement.concurrentReceive",
+    "title": "Receivers record overlapping deliveries manually and by document",
+    "expected": "The order records only quantities within the ordered amount. A rejected delivery creates no assets."
+  },
+  {
+    "key": "procurement.completeTogether",
+    "title": "Receivers finish the last two lines at the same time",
+    "expected": "The order shows Completed with both lines fully received."
+  },
+  {
+    "key": "procurement.concurrentEdit",
+    "title": "A buyer edits a line while the warehouse receives it",
+    "expected": "An outdated edit cannot lower the ordered quantity below the amount received."
+  },
+  {
     "key": "procurement.approvedThisMonth",
     "title": "A buyer reviews approved purchase orders for this month",
     "expected": "The list includes approved, ordered, partially received and completed orders updated since local midnight on the first of the month and excludes earlier updates."

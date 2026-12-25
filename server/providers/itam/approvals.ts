@@ -224,7 +224,7 @@ export function createApprovalService(
       .where('id', '=', String(open.id))
       .where('status', '=', 'pending')
       .execute();
-    if (!result.updatedCount)
+    if (result.updatedCount !== 1)
       throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
     announce(connection, 'onSettled', { ...decode(open), ...changes });
   };
@@ -486,7 +486,7 @@ export function createApprovalService(
           'NOT_APPROVER',
         );
       }
-      await connection.query
+      const result = await connection.query
         .updateTable('approvals')
         .set({
           status: decision,
@@ -495,7 +495,10 @@ export function createApprovalService(
           comment: comment ?? null,
         })
         .where('id', '=', id)
+        .where('status', '=', 'pending')
         .execute();
+      if (result.updatedCount !== 1)
+        throw new BusinessRuleError('No pending approval', 'NOT_PENDING');
       await history.record(
         {
           subjectType:

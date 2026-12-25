@@ -260,7 +260,11 @@ describe('devices', () => {
       serialNo: 'SN-REFUSED',
       assignTo: { targetType: 'person', targetId: 'nobody' },
     });
-    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      code: 'VALIDATION',
+      field: 'targetId',
+    });
     const left = await app.container
       .resolve(databaseManagerToken)
       .query()

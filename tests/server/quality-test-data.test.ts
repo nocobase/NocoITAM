@@ -134,6 +134,7 @@ async function expectRefusal(
     } else if (
       kind === 'purchaseOrders' ||
       kind === 'handedOverOrder' ||
+      (kind === 'disposals' && operation.endsWith('/submit')) ||
       operation.endsWith('/withdraw') ||
       operation.endsWith('/complete')
     ) {
@@ -210,7 +211,7 @@ test('builds the quality dataset and role grants at startup', async ({
   for (const [table, count] of Object.entries({
     people: 4,
     devices: 5,
-    stockItems: 4,
+    stockItems: 5,
     entitlements: 3,
     purchaseOrders: 7,
     deliveries: 4,
@@ -219,6 +220,10 @@ test('builds the quality dataset and role grants at startup', async ({
     repairs: 2,
     disposals: 2,
     auditTasks: 2,
+    defaultAccess: 1,
+    personalApiKeys: 1,
+    systemApiKeys: 1,
+    userInvitations: 1,
   }))
     expect({ table, rows: manifest.entities[table]?.length }).toEqual({
       table,
@@ -372,6 +377,83 @@ test('exposes costs only to full readers and links receipt, kit, handover and ap
   }
 });
 
+// The records behind /components/:id, /settings/default-access/:key/edit,
+// /me/api-keys/:keyId, /settings/api-keys/:identityId and /invite/:token.
+test('opens the component and the access records without keeping a secret', async ({
+  app,
+  testApp,
+}) => {
+  const { manifest, login } = await qualityFixture(testApp);
+  const { entities, bindings } = manifest;
+  const administrator = await login('administrator');
+  const support = await login('support');
+  const get = async (session: typeof support, path: string) => {
+    const response = await session.fetch(path);
+    expect({ path, status: response.status }).toEqual({ path, status: 200 });
+    return (await response.json()).data;
+  };
+  const component = entities.stockItems.find((r) => r.kind === 'component')!;
+  expect(await get(support, '/itam/stock/' + component.id)).toMatchObject({
+    kind: 'component',
+    availableQuantity: component.totalQuantity,
+  });
+  const { key, keyId, identityId, invitationId } = bindings.values;
+  expect(await get(administrator, '/authorization/defaultAccess')).toEqual([
+    expect.objectContaining({
+      key,
+      actions: [
+        expect.objectContaining({
+          selection: { type: 'records', ids: [component.id] },
+        }),
+      ],
+    }),
+  ]);
+  const personal = await get(support, '/apiKeys/' + keyId);
+  const system = await get(administrator, '/systemApiKeys/' + identityId);
+  for (const view of [personal, system])
+    expect(view).toMatchObject({ enabled: true });
+
+  // The keys' values and the invitation's token are nowhere: the manifest
+  // and the marker row hold ids, the tables hashes.
+  const saved = await app.container
+    .resolve(databaseManagerToken)
+    .query()
+    .selectFrom('itamSettings')
+    .select('value')
+    .where('key', '=', QUALITY_MARKER)
+    .executeTakeFirstOrThrow();
+  const { access } = (
+    typeof saved.value === 'string' ? JSON.parse(saved.value) : saved.value
+  ) as { access: object };
+  expect(access).toEqual({
+    personalKeyId: keyId,
+    systemIdentityId: identityId,
+    systemKeyId: entities.systemApiKeys[0].keyId,
+    invitationId,
+  });
+  expect(JSON.stringify(manifest)).not.toMatch(/"(secret|token|inviteUrl)"/);
+
+  const post = (session: typeof support, path: string, body: object) =>
+    session.fetch(path, {
+      method: 'POST',
+      headers: {
+        origin,
+        'content-type': 'application/json',
+        'Idempotency-Key': `${Date.now()}.${randomUUID()}`,
+      },
+      body: JSON.stringify(body),
+    });
+  const resend = `/users/invitations/${invitationId}/resend`;
+  expect((await post(support, resend, {})).status).toBe(403);
+  const sent = await post(administrator, resend, {});
+  expect(sent.status).toBe(200);
+  const { inviteUrl } = (await sent.json()).data as { inviteUrl: string };
+  const token = inviteUrl.split('/invite/')[1];
+  const opened = await post(support, '/users/invitations/lookup', { token });
+  expect(opened.status).toBe(200);
+  expect((await opened.json()).data.email).toBe('quality_invitee@example.test');
+});
+
 // Reuse the seeded app so the regression check adds no database setup.
 // Count business queries only. The scheduler also uses this connection.
 test('bounds dashboard queries and only expires agent runs once', async ({
@@ -501,12 +583,46 @@ test('enforces the quality manifest for each identity and operation', async ({
     },
   );
   expect(removed.status).toBe(200);
+  // The records of the other pages a permission test deletes come back too.
+  const administrator = await login('administrator');
+  const { values } = original.bindings;
+  const component = original.entities.stockItems.find(
+    (row) => row.kind === 'component',
+  )!;
+  const deletable = [
+    '/itam/stock/' + component.id,
+    '/authorization/defaultAccess/' + values.key,
+    '/apiKeys/members/' + values.keyId,
+    '/systemApiKeys/' + values.identityId,
+    '/users/invitations/' + values.invitationId,
+  ];
+  const remove = async (session: typeof manager, path: string) =>
+    (
+      await session.fetch(path, {
+        method: 'DELETE',
+        headers: { origin, 'Idempotency-Key': `${Date.now()}.${randomUUID()}` },
+      })
+    ).status;
+  for (const path of deletable.slice(1))
+    expect({ path, status: await remove(manager, path) }).toEqual({
+      path,
+      status: 403,
+    });
+  for (const path of deletable)
+    expect({ path, ok: (await remove(administrator, path)) < 300 }).toEqual({
+      path,
+      ok: true,
+    });
   const { manifest } = await seedQualityData(app, password);
   expect(manifest.identities).toEqual(original.identities);
   expect(manifest.bindings.values.entitlementId).not.toBe(
     original.bindings.values.entitlementId,
   );
   expect(manifest.entities.devices).toEqual(original.entities.devices);
+  for (const name of ['keyId', 'identityId', 'invitationId'])
+    expect(manifest.bindings.values[name]).not.toBe(values[name]);
+  expect(manifest.bindings.values.key).toBe(values.key);
+  expect(manifest.entities.defaultAccess[0].stockItemId).not.toBe(component.id);
   const sessions = new Map<string, Awaited<ReturnType<typeof signIn>>>();
   for (const { key } of manifest.identities)
     sessions.set(key, await login(key));
@@ -539,7 +655,7 @@ test('enforces the quality manifest for each identity and operation', async ({
     const kind = kindOf(entry.id);
     for (const { key } of manifest.identities) {
       const read = await send(key, 'GET', entry.readBack!);
-      if (entry.boundary === 'personal') {
+      if (entry.entity === 'messages') {
         expect(read.status).toBe(200);
         expect((await read.text()).includes(entry.markers[0])).toBe(
           entry.read.includes(key),
@@ -561,8 +677,8 @@ test('enforces the quality manifest for each identity and operation', async ({
         mismatches.push(`${key} reading ${kind} ${entry.id}: ${read.status}`);
       else if (read.ok && !(await read.text()).includes(entry.markers[0]))
         mismatches.push(`${key} reading ${kind} ${entry.id}: no marker`);
-      if (entry.entity === 'deliveries' || entry.entity === 'notifications')
-        continue;
+      // The plugins' records are not edited through their own path.
+      if (!(kind in ENTITY_ROUTES)) continue;
       const write = await send(key, 'PATCH', entry.readBack!, {
         [ENTITY_ROUTES[kind].markerField]: entry.markers[0],
       });
@@ -596,7 +712,7 @@ test('enforces the quality manifest for each identity and operation', async ({
           key,
           method,
           path,
-          bodyFor(operation, manifest, key),
+          method === 'GET' ? undefined : bodyFor(operation, manifest, key),
         );
         await expectRefusal(response, key, kind, operation);
       }
@@ -627,6 +743,20 @@ test('enforces the quality manifest for each identity and operation', async ({
         `${entry.write.at(-1)} refused ${operation} on ${kind} ${entry.id}: ${response.status} ${await response.text()}`,
       );
   }
+  // Submitting was refused to everyone but the draft disposals' owners, who
+  // can; taken back, each is a draft again.
+  for (const { id, ownerKey } of manifest.entities.disposals)
+    for (const operation of ['submit', 'withdraw'])
+      expect(
+        (
+          await send(
+            String(ownerKey),
+            'POST',
+            `/api/itam/disposals/${id}/${operation}`,
+            bodyFor(`/${operation}`, manifest, String(ownerKey)),
+          )
+        ).status,
+      ).toBe(200);
   // Leaving revokes the operator's sign-in but keeps their open order
   // available to another operator for handover.
   const operator = manifest.entities.people.find(
@@ -668,7 +798,10 @@ test('enforces the quality manifest for each identity and operation', async ({
     const response = await send(
       entry.write.at(-1)!,
       'DELETE',
-      fill(entry.on![0].split(' ')[1], entry.id),
+      fill(
+        entry.on!.find((o) => o.startsWith('DELETE'))!.split(' ')[1],
+        entry.id,
+      ),
     );
     if (!response.ok)
       mismatches.push(

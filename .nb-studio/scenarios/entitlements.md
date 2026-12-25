@@ -5,6 +5,11 @@ function: Software entitlements
 ```json
 [
   {
+    "key": "entitlements.lastSeat",
+    "title": "Operators assign the last seat at the same time",
+    "expected": "Only one active assignment appears, even when both operators choose the same person."
+  },
+  {
     "key": "entitlements.console",
     "title": "An operator opens an internal license console",
     "expected": "The console link keeps the internal hostname and port and uses HTTPS when the protocol was omitted."

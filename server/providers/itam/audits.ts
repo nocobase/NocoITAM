@@ -1,3 +1,4 @@
+import { lockReferences, lockRows } from './locks.js';
 import {
   readSet,
   readableFields,
@@ -388,6 +389,7 @@ export function createAuditService(dependencies: {
       .where('auditTaskId', '=', String(task.id))
       .where('result', '!=', 'notCounted')
       .where('result', '!=', 'unregistered')
+      .orderBy('deviceId', 'asc')
       .execute<{ deviceId: string | null; result: string }>();
     const now = new Date();
     for (const item of items) {
@@ -600,7 +602,9 @@ export function createAuditService(dependencies: {
           reference(
             'auditItems',
             'auditTaskId',
-            await countRows(database, 'auditItems', { auditTaskId: id }),
+            await countRows(database.query(), 'auditItems', {
+              auditTaskId: id,
+            }),
           ),
         );
       return {
@@ -798,6 +802,13 @@ export function createAuditService(dependencies: {
         // the snapshot taken here rolls back with it.
         const scope = (task.scope ?? {}) as AuditScope;
         const deviceIds = await resolveScope(scope, connection);
+        await lockReferences(
+          connection,
+          'devices',
+          deviceIds,
+          'scope',
+          'Device not found',
+        );
         const now = new Date();
         for (const deviceId of deviceIds) {
           const device = await connection.query
@@ -885,6 +896,13 @@ export function createAuditService(dependencies: {
                 .executeTakeFirst<Row>();
               if (!device)
                 throw new ValidationError('Device not found', 'deviceId');
+              await lockReferences(
+                connection,
+                'devices',
+                [entry.deviceId],
+                'deviceId',
+                'Device not found',
+              );
               const itemId = crypto.randomUUID();
               await connection.query
                 .insertInto('auditItems')
@@ -1073,6 +1091,28 @@ export function createAuditService(dependencies: {
     resolve: (id, entries, context, conditions) =>
       records.mutate(id, conditions, async (connection, task) => {
         records.requireStatus(task, ['pendingDifferences'], 'resolve');
+        // The last batch also stamps every counted device in complete().
+        // Acquire the full write set in ID order before applying user order.
+        if (connection.dialect !== 'sqlite' && entries.length) {
+          let targets = connection.query
+            .selectFrom('auditItems')
+            .select('deviceId')
+            .where('auditTaskId', '=', id)
+            .where('deviceId', 'is not', null);
+          if (entries.length < Number(task.differenceCount))
+            targets = targets.where(
+              'id',
+              'in',
+              entries.map((entry) => entry.itemId),
+            );
+          const rows = await targets.execute<{ deviceId: string }>();
+          await lockRows(
+            connection,
+            'devices',
+            rows.map((row) => row.deviceId),
+            'no key update',
+          );
+        }
         const source = {
           ...context,
           sourceType: 'auditTask',

@@ -5,6 +5,16 @@ function: Stock and holdings
 ```json
 [
   {
+    "key": "stock.lastUnit",
+    "title": "Operators issue the last unit at the same time",
+    "expected": "Only one issue appears in the movement history and the available quantity is zero."
+  },
+  {
+    "key": "stock.concurrentDelete",
+    "title": "An operator deletes stock while another issues it",
+    "expected": "An issued item stays visible with its holding. If deletion finishes first, the issue is refused."
+  },
+  {
     "key": "stock.visibleHolders",
     "title": "A reader checks who holds a stock item",
     "expected": "The item opens and lists only readable holdings for visible holders. Hidden quantities are omitted.",
