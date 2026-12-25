@@ -10,6 +10,7 @@ import DeviceDetailPage from '../../client/pages/itam/devices/device-detail.js';
 
 const state = vi.hoisted(() => ({
   writes: [] as unknown[],
+  device: {} as Record<string, unknown>,
   api: { request: undefined as unknown },
 }));
 state.api.request = (call: {
@@ -42,6 +43,7 @@ state.api.request = (call: {
         deviceNo: 'DE-1',
         status: 'inStock',
         ownership: 'owned',
+        ...state.device,
       },
     });
   return Promise.resolve({ data: [], total: 0 });
@@ -76,7 +78,7 @@ vi.stubGlobal('matchMedia', () => ({
   removeEventListener: () => undefined,
 }));
 
-it('asks for the lender and the return date before a device is leased', async () => {
+const show = () =>
   render(
     <QueryClientProvider
       client={
@@ -90,13 +92,17 @@ it('asks for the lender and the return date before a device is leased', async ()
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  const pick = async (from: string, to: string) => {
-    const row = (await screen.findByText(from)).closest('[role=button]')!;
-    fireEvent.doubleClick(row);
-    const option = await screen.findByRole('option', { name: to });
-    fireEvent.mouseMove(option);
-    fireEvent.click(option);
-  };
+
+const pick = async (from: string, to: string) => {
+  const row = (await screen.findByText(from)).closest('[role=button]')!;
+  fireEvent.doubleClick(row);
+  const option = await screen.findByRole('option', { name: to });
+  fireEvent.mouseMove(option);
+  fireEvent.click(option);
+};
+
+it('asks for the lender and the return date before a device is leased', async () => {
+  show();
   await pick('enums.ownership.owned', 'enums.ownership.leased');
   const dialog = await screen.findByRole('dialog', {
     name: 'fields.ownership',
@@ -117,4 +123,27 @@ it('asks for the lender and the return date before a device is leased', async ()
   // What asks for nothing more is saved at once.
   await pick('enums.ownership.owned', 'enums.ownership.byod');
   await waitFor(() => expect(state.writes).toEqual([{ ownership: 'byod' }]));
+});
+
+// The choice was made before the form opened, so the form saw no change in it
+// and saved the lender and the date alone (2026-12-25).
+it('saves the ownership picked with the lender and the date', async () => {
+  state.writes = [];
+  state.device = { lenderVendorId: 'v1' };
+  show();
+  await pick('enums.ownership.owned', 'enums.ownership.leased');
+  await screen.findByRole('dialog', { name: 'fields.ownership' });
+  fireEvent.click(document.querySelector('#form-returnDueDate')!);
+  fireEvent.click(
+    (await screen.findAllByRole('button', { name: /15/ })).at(-1)!,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  await waitFor(() =>
+    expect(state.writes).toEqual([
+      {
+        ownership: 'leased',
+        returnDueDate: expect.stringMatching(/-15$/) as string,
+      },
+    ]),
+  );
 });

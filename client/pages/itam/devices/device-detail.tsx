@@ -892,7 +892,12 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
           submitting={mutations.update.isPending}
           error={mutations.update.error}
           onSubmit={async (values) => {
-            await mutations.update.mutateAsync({ id, input: values });
+            // The form sends what changed in it, which leaves out the
+            // ownership picked before it opened.
+            await mutations.update.mutateAsync({
+              id,
+              input: { ownership: lending, ...values },
+            });
             setLending(undefined);
           }}
         />
