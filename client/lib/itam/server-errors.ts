@@ -121,6 +121,11 @@ const PATTERNS: readonly Pattern[] = [
     params: ['device', 'disposal'],
   },
   {
+    test: /^Records hold values in the field (.+); hide it instead of deleting it or changing its key$/,
+    key: 'fieldKeyInUse',
+    params: ['label'],
+  },
+  {
     test: /^Account (.+) already has a seat$/,
     key: 'accountHasSeat',
     params: ['account'],

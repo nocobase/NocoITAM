@@ -2254,6 +2254,8 @@ const ruRU: AppResource = {
     people: 'Сотрудники',
   },
   fieldTemplate: {
+    keyInUse:
+      'Под этим ключом у записей есть значения, поэтому его нельзя изменить',
     newTag: 'Новое',
     changedTag: 'Изменено',
     changedFrom: 'Было: {{before}}. {{reason}}',
@@ -2760,6 +2762,8 @@ const ruRU: AppResource = {
       'Unauthorized fields': 'Недоступные поля',
     },
     patterns: {
+      fieldKeyInUse:
+        'У записей есть значения в поле «{{label}}». Скройте его, а не удаляйте и не меняйте ключ.',
       zodRequired: 'Заполните это поле',
       zodInteger: 'Введите целое число',
       zodInvalid: 'Недопустимое значение',

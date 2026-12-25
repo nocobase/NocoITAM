@@ -2131,6 +2131,8 @@ const frFR: AppResource = {
     people: 'Personnes',
   },
   fieldTemplate: {
+    keyInUse:
+      'Des fiches ont des valeurs sous cette clé, elle ne peut donc pas changer',
     newTag: 'Nouveau',
     changedTag: 'Modifié',
     changedFrom: 'Avant : {{before}}. {{reason}}',
@@ -2634,6 +2636,8 @@ const frFR: AppResource = {
       'Unauthorized fields': 'Champs non autorisés',
     },
     patterns: {
+      fieldKeyInUse:
+        'Des fiches ont une valeur dans le champ « {{label}} ». Masquez-le au lieu de le supprimer ou de changer sa clé.',
       zodRequired: 'Ce champ est obligatoire',
       zodInteger: 'Saisissez un nombre entier',
       zodInvalid: 'Cette valeur n’est pas valide',

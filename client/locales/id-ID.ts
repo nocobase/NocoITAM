@@ -2122,6 +2122,8 @@ const idID: AppResource = {
     people: 'Personel',
   },
   fieldTemplate: {
+    keyInUse:
+      'Ada data yang tersimpan dengan kunci ini, jadi kunci tidak dapat diubah',
     newTag: 'Baru',
     changedTag: 'Diubah',
     changedFrom: 'Sebelumnya: {{before}}. {{reason}}',
@@ -2619,6 +2621,8 @@ const idID: AppResource = {
       'Unauthorized fields': 'Kolom tidak diizinkan',
     },
     patterns: {
+      fieldKeyInUse:
+        'Ada data yang memiliki nilai pada bidang “{{label}}”. Sembunyikan bidang ini, jangan dihapus atau diubah kuncinya.',
       zodRequired: 'Kolom ini wajib diisi',
       zodInteger: 'Masukkan bilangan bulat',
       zodInvalid: 'Nilai ini tidak valid',

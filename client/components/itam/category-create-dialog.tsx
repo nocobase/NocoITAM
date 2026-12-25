@@ -47,6 +47,7 @@ import {
 } from '@/lib/itam/field-suggestion';
 import { errorMessage, text } from '@/lib/itam/format';
 import { masterDataByName } from '@/lib/itam/master-data';
+import { useMasterStats } from '@/pages/itam/master/master-stats';
 
 export interface CategoryCreateDialogProps {
   readonly open: boolean;
@@ -126,6 +127,12 @@ function CategoryCreateForm({
     [record],
   );
   const baseTemplate = record ? recordTemplate : (givenBase ?? []);
+  // The fields its records already fill; a new category has none.
+  const savedKeys = useMemo(
+    () => new Set(recordTemplate.map((field) => field.key)),
+    [recordTemplate],
+  );
+  const stats = useMasterStats('categories', record?.id);
   const [values, setValues] = useState<Record<string, unknown>>(() =>
     initialFormValues(fields, record ?? initial),
   );
@@ -605,6 +612,11 @@ function CategoryCreateForm({
             key={seed}
             value={seedFields}
             editable
+            savedKeys={savedKeys}
+            usage={
+              stats.data?.attributeUsage ??
+              (record && !stats.isError ? undefined : {})
+            }
             onSave={() => Promise.resolve()}
             embedded={{
               onChange: changeFields,

@@ -399,15 +399,18 @@ async function runReport(
       // years, including the current time of day, on every SQL dialect.
       const purchases = await devices()
         .select('purchaseDate')
-        .select((eb) => [
-          eb.fn.countAll().as('count'),
-          ...(canSeeCost ? [eb.fn.sum('purchasePrice').as('price')] : []),
-        ])
+        .select((eb) => [eb.fn.countAll().as('count')])
         .groupBy('purchaseDate')
         .execute<Row>();
-      const purchaseSpend = purchases
-        .filter((row) => inPeriod(row.purchaseDate, scope))
-        .reduce((sum, row) => sum + num(row.price), 0);
+      // What was paid stays paid when the device goes (2026-12-25), as the
+      // cost report counts it.
+      const purchaseSpend = canSeeCost
+        ? await devices(true)
+            .select((eb) => [eb.fn.sum('purchasePrice').as('total')])
+            .where('purchaseDate', '>=', scope.from)
+            .where('purchaseDate', '<=', scope.to)
+            .executeTakeFirst<{ total: unknown }>()
+        : undefined;
       // Repairs require a device and block its deletion. Only a restricted
       // reader needs the device ID subquery to narrow the repair total.
       let repairs = from('repairs');
@@ -556,7 +559,7 @@ async function runReport(
           utilization: total === 0 ? 0 : round(inUse / total),
           createdInPeriod: num(created?.count),
           disposedInPeriod: num(disposals?.devices),
-          purchaseSpend: canSeeCost ? round(purchaseSpend) : null,
+          purchaseSpend: canSeeCost ? round(num(purchaseSpend?.total)) : null,
           repairSpend: repairCost ? round(num(repairSpend?.total)) : null,
           disposalProceeds: can('disposals', 'proceeds')
             ? round(num(disposals?.proceeds))

@@ -2106,6 +2106,7 @@ const viVN: AppResource = {
     people: 'Nhân sự',
   },
   fieldTemplate: {
+    keyInUse: 'Đã có bản ghi lưu giá trị theo khóa này nên không thể thay đổi',
     newTag: 'Mới',
     changedTag: 'Đã đổi',
     changedFrom: 'Trước: {{before}}. {{reason}}',
@@ -2587,6 +2588,8 @@ const viVN: AppResource = {
       'Unauthorized fields': 'Trường không được phép',
     },
     patterns: {
+      fieldKeyInUse:
+        'Đã có bản ghi có giá trị ở trường “{{label}}”. Hãy ẩn trường này thay vì xóa hoặc đổi khóa.',
       zodRequired: 'Vui lòng nhập trường này',
       zodInteger: 'Nhập một số nguyên',
       zodInvalid: 'Giá trị không hợp lệ',

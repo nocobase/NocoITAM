@@ -29,6 +29,7 @@ import {
   type ReservationType,
 } from './device-status.js';
 import {
+  asText,
   countCollection,
   decodeRow,
   listCollection,
@@ -928,6 +929,13 @@ export function createDeviceService(
     );
   };
 
+  const categoryOf = (connection: DatabaseConnection, id: unknown) =>
+    connection.query
+      .selectFrom('categories')
+      .select(['appliesTo', 'requiresSerial'])
+      .where('id', '=', String(id))
+      .executeTakeFirst<{ appliesTo: string; requiresSerial: unknown }>();
+
   const buildCreateValues = async (
     connection: DatabaseConnection,
     input: DeviceInput,
@@ -1498,6 +1506,9 @@ export function createDeviceService(
             );
           }
           const values: Record<string, unknown> = { ...input };
+          // Blank is no serial, as on create.
+          if ('serialNo' in input)
+            values.serialNo = asText(input.serialNo)?.trim() || null;
           if (device.purchaseOrderId) {
             const ordered = ORDER_FIELDS.filter((field) => field in input);
             if (ordered.length > 0)
@@ -1544,8 +1555,34 @@ export function createDeviceService(
               .where('id', '=', input.modelId)
               .executeTakeFirst<Row>();
             if (!model) throw new ValidationError('Model not found', 'modelId');
+            const category = await categoryOf(connection, model.categoryId);
+            if (category?.appliesTo !== 'device')
+              throw new ValidationError(
+                'The model is not a device model',
+                'modelId',
+              );
             values.categoryId = model.categoryId;
             values.manufacturerId = model.manufacturerId;
+          }
+          // As on create, a category that requires a serial number gets one:
+          // it cannot be emptied, nor a device without one become such a
+          // model. A device registered without it before can still be edited.
+          const serialNo = asText(
+            'serialNo' in values ? values.serialNo : device.serialNo,
+          );
+          if (
+            !serialNo &&
+            (values.categoryId !== undefined || asText(device.serialNo))
+          ) {
+            const category = await categoryOf(
+              connection,
+              values.categoryId ?? device.categoryId,
+            );
+            if (category?.requiresSerial)
+              throw new ValidationError(
+                'This category requires a serial number',
+                'serialNo',
+              );
           }
           // A changed purchase date (or model) moves the planned
           // replacement along (it is always purchase date + the category's
@@ -1594,11 +1631,11 @@ export function createDeviceService(
             }
           }
           if (
-            typeof input.serialNo === 'string' &&
-            input.serialNo !== device.serialNo
+            typeof values.serialNo === 'string' &&
+            values.serialNo !== device.serialNo
           ) {
-            if (await serialTaken(connection, input.serialNo, id))
-              throw new DuplicateValueError('serialNo', input.serialNo);
+            if (await serialTaken(connection, values.serialNo, id))
+              throw new DuplicateValueError('serialNo', values.serialNo);
           }
           const merged = { ...device, ...values };
           const depreciation = computeBookValue(merged as never, new Date());
@@ -1608,7 +1645,9 @@ export function createDeviceService(
           await history.logChanges(
             { subjectType: 'devices', subjectId: id },
             device,
-            input,
+            'serialNo' in input
+              ? { ...input, serialNo: values.serialNo }
+              : input,
             context,
             connection,
           );
@@ -1955,15 +1994,37 @@ export function createDeviceService(
             reason: input.reason,
           });
           const clearsAssignee = !IN_USE_STATUSES.includes(input.status);
-          if (clearsAssignee) {
-            await closeActiveAllocation(connection, id);
+          // What the ordinary moves drop, a correction drops too. Taken from
+          // whoever had it to a state a return leads to, the device belongs
+          // to no department, as after a return.
+          const returned =
+            clearsAssignee &&
+            Boolean(device.assigneeId) &&
+            RETURN_TARGETS.includes(input.status);
+          // A reservation is for a device waiting in stock; one sent to
+          // repair comes back to it.
+          const dropsReservation =
+            input.status !== device.status && input.status !== 'inRepair';
+          if (clearsAssignee) await closeActiveAllocation(connection, id);
+          if (clearsAssignee || dropsReservation)
             await write(connection, id, {
-              assigneeType: null,
-              assigneeId: null,
-              assignedAt: null,
-              expectedReturnDate: null,
+              ...(clearsAssignee
+                ? {
+                    assigneeType: null,
+                    assigneeId: null,
+                    assignedAt: null,
+                    expectedReturnDate: null,
+                  }
+                : {}),
+              ...(returned ? { departmentId: null } : {}),
+              ...(dropsReservation
+                ? {
+                    reservedForType: null,
+                    reservedForId: null,
+                    reservedUntil: null,
+                  }
+                : {}),
             });
-          }
           await statusChange(
             connection,
             device,

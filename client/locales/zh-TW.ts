@@ -2013,6 +2013,7 @@ const zhTW: AppResource = {
     people: '在職人員',
   },
   fieldTemplate: {
+    keyInUse: '已有記錄用這個鍵名錄入了值，不能修改',
     newTag: '新增',
     changedTag: '修改',
     changedFrom: '原：{{before}}。{{reason}}',
@@ -2442,6 +2443,8 @@ const zhTW: AppResource = {
       'Unauthorized fields': '包含無權修改的欄位',
     },
     patterns: {
+      fieldKeyInUse:
+        '已有記錄錄入了「{{label}}」的值，不能刪除該欄位或修改鍵名，可以將它隱藏。',
       zodRequired: '請填寫此項',
       zodInteger: '請輸入整數',
       zodInvalid: '填寫的值無效',

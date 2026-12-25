@@ -109,6 +109,12 @@ const assertWipeCodes = (input: Row) => {
     throw new ValidationError('Invalid wipeMethod', 'wipeMethod');
 };
 
+/** Data that was wiped says how; the two are answered together. */
+const assertWipeMethod = (dataWipe: unknown, wipeMethod: unknown) => {
+  if (dataWipe === 'wiped' && !wipeMethod)
+    throw new ValidationError('wipeMethod is required', 'wipeMethod');
+};
+
 export interface DisposalInput extends Row {
   readonly method: (typeof DISPOSAL_METHODS)[number];
   readonly reason: (typeof DISPOSAL_REASONS)[number];
@@ -529,6 +535,7 @@ export function createDisposalService(dependencies: {
     if (!DISPOSAL_REASONS.includes(input.reason))
       throw new ValidationError('Invalid reason', 'reason');
     assertWipeCodes(input);
+    assertWipeMethod(input.dataWipe, input.wipeMethod);
     // Why the devices go, in words (2026-10-20).
     if (!input.description?.trim())
       throw new ValidationError('description is required', 'description');
@@ -779,15 +786,12 @@ export function createDisposalService(dependencies: {
           input.recipientName,
           disposal,
         );
-        // Wiped says how it was wiped: the two are answered together, so a
-        // write that leaves one of them out is half an answer.
-        const wipe = input.dataWipe ?? disposal.dataWipe;
-        const method =
+        assertWipeMethod(
+          input.dataWipe ?? disposal.dataWipe,
           input.wipeMethod === undefined
             ? disposal.wipeMethod
-            : input.wipeMethod;
-        if (wipe === 'wiped' && !method)
-          throw new ValidationError('wipeMethod is required', 'wipeMethod');
+            : input.wipeMethod,
+        );
         await protectReferences(connection, 'disposals', input);
         await connection.query
           .updateTable('disposals')
@@ -1089,8 +1093,7 @@ export function createDisposalService(dependencies: {
         // the transition's guard, asked when it fires below.
         if (!DATA_WIPE_OPTIONS.includes(input.dataWipe))
           throw new ValidationError('dataWipe is required', 'dataWipe');
-        if (input.dataWipe === 'wiped' && !input.wipeMethod)
-          throw new ValidationError('wipeMethod is required', 'wipeMethod');
+        assertWipeMethod(input.dataWipe, input.wipeMethod);
         assertWipeCodes(input as unknown as Row);
         assertOneRecipient(input.recipientVendorId, input.recipientName);
         const statedRecipientName = input.recipientName?.trim()

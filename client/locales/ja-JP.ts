@@ -2102,6 +2102,7 @@ const jaJP: AppResource = {
     people: '在籍従業員',
   },
   fieldTemplate: {
+    keyInUse: 'このキーで値が登録されているレコードがあるため、変更できません',
     newTag: '新規',
     changedTag: '変更',
     changedFrom: '変更前：{{before}}。{{reason}}',
@@ -2598,6 +2599,8 @@ const jaJP: AppResource = {
       'Unauthorized fields': '変更権限のないフィールドが含まれています',
     },
     patterns: {
+      fieldKeyInUse:
+        '「{{label}}」に値が登録されているレコードがあります。削除やキーの変更はせず、非表示にしてください。',
       zodRequired: '入力してください',
       zodInteger: '整数を入力してください',
       zodInvalid: '値が正しくありません',

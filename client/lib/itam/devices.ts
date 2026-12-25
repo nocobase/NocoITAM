@@ -128,7 +128,8 @@ export const DEVICE_FIELDS: readonly FieldDefinition[] = [
     label: 'fields.model',
     type: 'reference',
     required: true,
-    reference: { collection: 'models' },
+    // A stock item's model is no device; the server refuses one too.
+    reference: { collection: 'models', filter: { appliesTo: 'device' } },
     column: true,
     group: 'groups.basic',
   },

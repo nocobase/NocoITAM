@@ -56,7 +56,7 @@ type ScopeCondition = Extract<FilterNode, { kind: 'condition' }>;
 
 function compileNode(
   eb: ExpressionBuilder,
-  collection: string,
+  collection: string | undefined,
   node: FilterNode,
 ): Expression<SqlBool> {
   if (node.kind === 'group') {
@@ -76,7 +76,7 @@ function compileNode(
 
 function compileCondition(
   eb: ExpressionBuilder,
-  collection: string,
+  collection: string | undefined,
   node: ScopeCondition,
 ): Expression<SqlBool> {
   const [field, ...rest] = node.path;
@@ -85,10 +85,10 @@ function compileCondition(
   }
   const operator: string = node.operator;
   const value: unknown = node.value;
-  const kind = fieldKind(collection, field);
+  const kind = fieldKind(collection ?? '', field);
   // Qualified, so a list that joins another table to sort by its name does
   // not make `id` or `name` ambiguous.
-  const column = `${collection}.${field}`;
+  const column = collection ? `${collection}.${field}` : field;
   const nothing = () => matchesNothing(eb, collection);
 
   if (operator === '$empty') {
@@ -212,7 +212,7 @@ export function compileAuthzScope(
 ): Expression<SqlBool> {
   return scope === true
     ? alwaysTrue(eb)
-    : compileNode(eb, scope.collection.replace(/^main\./u, ''), scope.root);
+    : compileNode(eb, scope.collection?.replace(/^main\./u, ''), scope.root);
 }
 
 // The adapter compiles an empty AND group to no condition at all, which is
@@ -222,8 +222,8 @@ export function compileAuthzScope(
 const alwaysTrue = (eb: ExpressionBuilder): Expression<SqlBool> => eb.and([]);
 const matchesNothing = (
   eb: ExpressionBuilder,
-  collection: string,
-): Expression<SqlBool> => eb(`${collection}.id`, 'in', []);
+  collection: string | undefined,
+): Expression<SqlBool> => eb(collection ? `${collection}.id` : 'id', 'in', []);
 
 export function assertInputFields(
   input: Readonly<Record<string, unknown>>,
@@ -263,7 +263,7 @@ export function pickFields<T extends Readonly<Record<string, unknown>>>(
  * record and field.
  */
 export function unrestricted(
-  collection: string,
+  collection: string | undefined,
   action: string,
 ): DatabaseAuthorizationConditions {
   return {

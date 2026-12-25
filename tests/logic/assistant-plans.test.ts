@@ -135,6 +135,39 @@ describe('the assistant’s commands and plans', () => {
     }
   });
 
+  it('asks how the data was wiped before a disposal is confirmed', async () => {
+    const { id } = await create('devices', {
+      modelId,
+      locationId,
+      serialNo: 'WIPED',
+    });
+    const may = async (collection: string, action: string) =>
+      unrestricted(collection, action);
+    const check = (more: Record<string, unknown>) =>
+      screenWrite(
+        app.container,
+        { actorId: 'mia', may, decide: may },
+        'itam_create_disposal',
+        {
+          title: 'Dispose',
+          method: 'scrap',
+          reason: 'damaged',
+          deviceIds: [id],
+          description: 'Broken',
+          ...more,
+        },
+      );
+    expect(await check({ dataWipe: 'wiped' })).toMatchObject({
+      ok: false,
+      code: 'VALIDATION',
+      message: expect.stringContaining('wipeMethod is required'),
+    });
+    expect(await check({ dataWipe: 'wiped', wipeMethod: 'erase' })).toEqual({
+      ok: true,
+    });
+    expect(await check({ dataWipe: 'notWiped' })).toEqual({ ok: true });
+  });
+
   it('keeps hidden and missing devices unnamed on correction and batch return cards', async () => {
     const visible = await create('devices', {
       modelId,
