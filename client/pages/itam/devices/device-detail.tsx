@@ -47,10 +47,14 @@ import {
   InfoSection,
   InfoRow,
 } from '@/components/itam/detail-page';
-import { EmptyState } from '@/components/itam/empty-state';
 import { FieldLabel } from '@/components/itam/field-label';
 import { ExtendedFields } from '@/components/itam/extended-fields';
 import { InlineField } from '@/components/itam/inline-field';
+import { recordFailure } from '@/lib/itam/record-failure';
+import {
+  RecordUnavailable,
+  StaleRecordNotice,
+} from '@/components/itam/record-read';
 import { RepairCompleteButton } from '@/components/itam/repair-complete';
 import { ReferenceSelect } from '@/components/itam/reference-select';
 import { ReplacementDate, WarrantyDate } from '@/components/itam/warranty-date';
@@ -306,7 +310,9 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
   );
   const names = useReferenceNames(referenceRequests);
 
-  if (device.isLoading) {
+  // Pending, not only loading: a read waiting for the network is no missing
+  // record.
+  if (device.isPending) {
     return (
       <section className='mx-auto w-full max-w-7xl space-y-4 p-6'>
         <Skeleton className='h-8 w-1/3' />
@@ -314,18 +320,14 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
       </section>
     );
   }
-  if (device.error || !data) {
+  const failure = recordFailure(device);
+  if (failure || !data) {
     return (
-      <section className='mx-auto w-full max-w-7xl p-6'>
-        <EmptyState
-          title={t('common.notFound')}
-          action={
-            <Button variant='outline' onClick={() => void navigate('/devices')}>
-              {t('common.backToList')}
-            </Button>
-          }
-        />
-      </section>
+      <RecordUnavailable
+        failure={failure ?? 'notFound'}
+        query={device}
+        onBack={() => void navigate('/devices')}
+      />
     );
   }
 
@@ -620,6 +622,7 @@ function DeviceDetail({ id }: { readonly id: string }): ReactElement {
     <DetailPage
       layout='narrow'
       backTo='/devices'
+      notice={<StaleRecordNotice query={device} />}
       breadcrumb={
         // Only the way back to the list; category, model and serial are
         // in the information column.

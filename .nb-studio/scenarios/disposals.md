@@ -38,6 +38,11 @@ function: Disposals
     "expected": "The draft identifies the devices and the reason for disposal."
   },
   {
+    "key": "disposals.wipeMethod",
+    "title": "An operator creates a disposal whose data was wiped",
+    "expected": "The disposal is refused until the wipe method is given, and shows the method once created."
+  },
+  {
     "key": "disposals.createDiscard",
     "title": "An operator closes a new disposal after only choosing devices",
     "expected": "With only devices chosen, Cancel, the close button, Esc and a click outside each ask Discard changes? first. Keep editing keeps the devices; after Discard, reopening shows no devices chosen."

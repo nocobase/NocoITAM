@@ -100,6 +100,7 @@ export function useAskDraft(
     if (blocked || !agent || (!question && !files.ready.length)) return false;
     const typed = value;
     const attachments = files.ready;
+    const attached = files.files;
     setValue('');
     files.clear();
     setSending(true);
@@ -111,11 +112,12 @@ export function useAskDraft(
       items: record ? [record] : [],
     })
       .then(() => asked.reset())
-      // Not even created: the question comes back to the box, and the
-      // reader is told why (2026-10-25: a refused send used to leave the
+      // Not even created: the question comes back to the box with its
+      // files, and the reader is told why (2026-10-25: a refused send used to leave the
       // box open on the question with no word of it).
       .catch((error: unknown) => {
         setValue(typed);
+        files.restore(attached);
         toaster.show({
           type: 'error',
           title: t('ai.askFailed'),

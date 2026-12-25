@@ -171,6 +171,8 @@ export interface AskFiles {
   readonly upload: (files: readonly File[]) => void;
   readonly remove: (uid: string) => void;
   readonly clear: () => void;
+  /** Puts files `clear` took out back, ahead of any added since. */
+  readonly restore: (files: readonly AskFile[]) => void;
 }
 
 /**
@@ -246,6 +248,10 @@ export function useAskFiles(): AskFiles {
     [files, uploads],
   );
   const clear = useCallback(() => setFiles([]), []);
+  const restore = useCallback(
+    (sent: readonly AskFile[]) => setFiles((current) => [...sent, ...current]),
+    [],
+  );
   return {
     files,
     uploading: files.some((item) => item.status === 'uploading'),
@@ -255,6 +261,7 @@ export function useAskFiles(): AskFiles {
     upload,
     remove,
     clear,
+    restore,
   };
 }
 

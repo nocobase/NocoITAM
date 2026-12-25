@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { apiErrorBody, useApi } from '@/lib/itam/api';
 import { ENTITLEMENTS_PATH } from '@/lib/itam/entitlements';
 import { useCollectionPermissions } from '@/lib/itam/permissions';
+import { failureText } from '@/lib/itam/failure-text';
 
 /**
  * A key that reads as a mask until its holder asks for it: the controls sit
@@ -177,7 +178,7 @@ function OneProductKey({
       {slot && controls ? createPortal(controls, slot) : controls}
       {/* A failure keeps the value and its controls: it is one request that
           did not answer, not a reason to take the key away. */}
-      {reveal.error || copy.error ? (
+      {failureText(reveal.error ?? copy.error) ? (
         <span className='text-xs text-destructive'>
           {apiErrorBody(reveal.error ?? copy.error)?.rule ===
           'entitlements.productKeyUnavailable'

@@ -216,6 +216,7 @@ export function AssignDialog({
               </Label>
               <ReferenceSelect
                 id='assign-target'
+                required
                 reference={{
                   collection:
                     targetType === 'person'

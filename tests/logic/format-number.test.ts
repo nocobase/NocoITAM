@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { formatMoney, formatNumber } from '../../client/lib/itam/format.js';
 
@@ -28,4 +28,15 @@ it('keeps what is not a number as it was stored', () => {
 it('formats an amount for the interface language', () => {
   expect(formatMoney(12345.5, 'USD', 'en-US')).toBe('USD 12,345.50');
   expect(formatMoney(12345.5, 'EUR', 'de-DE')).toBe('EUR 12.345,50');
+});
+
+// Called without a language, a formatter follows the page's rather than the
+// browser's (2026-12-25).
+it('takes the page’s language when none is named', () => {
+  vi.stubGlobal('document', { documentElement: { lang: 'de-DE' } });
+  expect(formatMoney(12345.5, 'EUR')).toBe('EUR 12.345,50');
+  expect(formatNumber(1500)).toBe('1.500');
+  vi.stubGlobal('document', { documentElement: { lang: 'en-US' } });
+  expect(formatMoney(12345.5, 'EUR')).toBe('EUR 12,345.50');
+  vi.unstubAllGlobals();
 });

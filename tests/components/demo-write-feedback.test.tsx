@@ -12,9 +12,16 @@ import { RecordFormDialog } from '../../client/components/itam/record-form-dialo
 import { isDemoReadOnlyError } from '../../client/lib/itam/demo-errors.js';
 import type { FieldDefinition } from '../../client/lib/itam/fields.js';
 import { auditDomain } from '../../client/pages/itam/audits/audit-domain.js';
+import { disposalDomain } from '../../client/pages/itam/disposals/disposal-domain.js';
 import { SettingsCard } from '../../client/pages/itam/settings/settings-parts.js';
 import { SettingsError } from '../../client/pages/settings/shared.js';
 import enUS from '../../client/locales/en-US.js';
+
+// A disposal's buttons ask who is reading.
+vi.mock('@nocobase/app-plugin-authentication/client', async (original) => ({
+  ...(await original<object>()),
+  useAuthentication: () => ({ session: { user: { id: 'u1' } } }),
+}));
 
 const refusal = 'This is a demo. Changes cannot be saved.';
 const failure = 'The value is invalid.';
@@ -321,6 +328,65 @@ it.each([true, false])(
     expect(
       screen.getByRole('button', { name: enUS.audits.start }),
     ).toBeEnabled();
+  },
+);
+
+it.each([true, false])(
+  'shows only ordinary failures beside a disposal’s buttons (demo=%s)',
+  async (demo) => {
+    const Actions = disposalDomain.Actions!;
+    const submit = vi.fn(() =>
+      Response.json(
+        {
+          error: {
+            reason: demo ? 'DEMO_READ_ONLY' : 'VALIDATION_ERROR',
+            message: demo ? refusal : failure,
+          },
+        },
+        { status: 400 },
+      ),
+    );
+    await renderWithApp(
+      <QueryClientProvider client={new QueryClient()}>
+        <Actions
+          record={{
+            id: 'd1',
+            status: 'rejected',
+            ownerId: 'u1',
+            deviceCount: 1,
+          }}
+        />
+      </QueryClientProvider>,
+      {
+        namespace: 'itam',
+        namespaces: { itam: enUS },
+        fetch: answerApi(({ method, path }) => {
+          if (path === 'itam/settings/permissions')
+            return { data: { submit: true, update: true } };
+          if (method === 'POST' && path === 'itam/disposals/d1/submit')
+            return submit();
+          if (path === 'itam/disposals/d1/approvals')
+            return { data: [{ status: 'rejected', approverIds: ['u2'] }] };
+          return { data: [], total: 0 };
+        }),
+      },
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: enUS.disposals.resubmit }),
+    );
+    const dialog = screen.getByRole('dialog');
+    const confirm = within(dialog).getByRole('button', {
+      name: enUS.disposals.submit,
+    });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: enUS.actions.cancel }),
+    );
+    if (demo) expect(screen.queryByText(refusal)).toBeNull();
+    else expect(screen.getByText(failure)).toBeVisible();
   },
 );
 

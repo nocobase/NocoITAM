@@ -75,21 +75,33 @@ function keyFromLabel(label: string): string {
  */
 let nextRowId = 0;
 /** A row under edit: the field plus a stable id and the options as typed. */
-type EditRow = TemplateField & { rid: number; optionsText: string };
+type EditRow = TemplateField & {
+  rid: number;
+  optionsText: string;
+  /**
+   * The field exists on the category already. Its records' values are filed
+   * under its key, so renaming it leaves the key alone (2026-12-25).
+   */
+  saved: boolean;
+};
 const parseOptions = (text: string): string[] =>
   text
     .split(/[,，]/)
     .map((option) => option.trim())
     .filter(Boolean);
-const withIds = (fields: TemplateField[]): EditRow[] =>
+const withIds = (
+  fields: TemplateField[],
+  savedKeys?: ReadonlySet<string>,
+): EditRow[] =>
   fields.map((field) => ({
     ...field,
+    saved: savedKeys ? savedKeys.has(field.key) : true,
     rid: nextRowId++,
     optionsText: (field.options ?? []).join(', '),
   }));
 // Options come from the typed text so a comma or space in progress is kept.
 const stripIds = (rows: readonly EditRow[]): TemplateField[] =>
-  rows.map(({ rid: _rid, optionsText, ...field }) => ({
+  rows.map(({ rid: _rid, saved: _saved, optionsText, ...field }) => ({
     ...field,
     options:
       field.type === 'select' ? parseOptions(optionsText) : field.options,
@@ -108,14 +120,21 @@ export function FieldTemplateEditor({
   value,
   editable,
   usage,
+  savedKeys,
   onSave,
   embedded,
   marks,
 }: {
   readonly value: unknown;
   readonly editable: boolean;
-  /** Devices holding a value per key; such fields can be hidden, not deleted. */
+  /**
+   * Records holding a value per key. Such a field can be hidden, not deleted,
+   * and its key does not change. Left out while it is still being read: every
+   * saved field is held to that until it is known.
+   */
   readonly usage?: Readonly<Record<string, number>>;
+  /** The keys the category already has, when `value` holds others too; all of `value` otherwise. */
+  readonly savedKeys?: ReadonlySet<string>;
   readonly onSave: (template: TemplateField[]) => Promise<void>;
   /**
    * Part of a form rather than a card of its own (2026-10-20, 创建分类): always
@@ -129,7 +148,9 @@ export function FieldTemplateEditor({
   readonly marks?: FieldMarks;
 }): ReactElement {
   const { t } = useTranslation();
-  const [rows, setRows] = useState(() => withIds(parseTemplate(value)));
+  const [rows, setRows] = useState(() =>
+    withIds(parseTemplate(value), savedKeys),
+  );
   // A category with no extended fields yet opens in the editor: its read-only
   // state is an empty card whose only offer is 编辑, so the reader has to
   // press a button to be told they can add one. Starting in the editor puts
@@ -171,12 +192,16 @@ export function FieldTemplateEditor({
         label: '',
         type: 'text' as const,
         required: false,
+        saved: false,
         rid: nextRowId++,
         optionsText: '',
       };
       const at = index === undefined ? current.length : index + 1;
       return [...current.slice(0, at), blank, ...current.slice(at)];
     });
+  /** Whether records hold values under the field's key, or may do so. */
+  const keyHeld = (row: EditRow) =>
+    row.saved && (usage === undefined || (usage[row.key] ?? 0) > 0);
   const dirty =
     JSON.stringify(stripIds(rows)) !== JSON.stringify(parseTemplate(value));
 
@@ -297,7 +322,7 @@ export function FieldTemplateEditor({
                   variant='outline'
                   className='shrink-0'
                   onClick={() => {
-                    setRows(withIds(parseTemplate(value)));
+                    setRows(withIds(parseTemplate(value), savedKeys));
                     setError(undefined);
                     setAttempted(false);
                     setEditing(true);
@@ -367,7 +392,7 @@ export function FieldTemplateEditor({
               variant='ghost'
               disabled={saving}
               onClick={() => {
-                setRows(withIds(parseTemplate(value)));
+                setRows(withIds(parseTemplate(value), savedKeys));
                 setError(undefined);
                 setFreshRows(new Set());
                 setChangedRows(new Map());
@@ -474,8 +499,9 @@ export function FieldTemplateEditor({
                           onChange={(event) =>
                             update(index, {
                               label: event.target.value,
-                              ...(row.key === '' ||
-                              row.key === keyFromLabel(row.label)
+                              ...(!row.saved &&
+                              (row.key === '' ||
+                                row.key === keyFromLabel(row.label))
                                 ? { key: keyFromLabel(event.target.value) }
                                 : {}),
                             })
@@ -515,6 +541,12 @@ export function FieldTemplateEditor({
                       <Input
                         value={row.key}
                         className='font-mono text-xs'
+                        readOnly={keyHeld(row)}
+                        title={
+                          (usage?.[row.key] ?? 0) > 0 && row.saved
+                            ? t('fieldTemplate.keyInUse')
+                            : undefined
+                        }
                         aria-invalid={
                           problemAt(index, 'key') ? true : undefined
                         }
@@ -631,7 +663,7 @@ export function FieldTemplateEditor({
                               : t('fieldTemplate.hideTip')}
                           </TooltipContent>
                         </Tooltip>
-                        {(usage?.[row.key] ?? 0) > 0 ? (
+                        {keyHeld(row) ? (
                           <Tooltip>
                             <TooltipTrigger
                               render={
@@ -648,9 +680,11 @@ export function FieldTemplateEditor({
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                              {t('fieldTemplate.inUse', {
-                                count: usage?.[row.key] ?? 0,
-                              })}
+                              {usage
+                                ? t('fieldTemplate.inUse', {
+                                    count: usage[row.key] ?? 0,
+                                  })
+                                : t('common.loading')}
                             </TooltipContent>
                           </Tooltip>
                         ) : (

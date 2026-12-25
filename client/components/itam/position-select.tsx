@@ -13,15 +13,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  apiErrorBody,
-  masterDataPath,
-  useApi,
-  useItamRecord,
-} from '@/lib/itam/api';
-import { errorMessage, text } from '@/lib/itam/format';
+import { masterDataPath, useApi, useItamRecord } from '@/lib/itam/api';
+import { text } from '@/lib/itam/format';
 import { positionsOf, samePosition } from '@/lib/itam/positions';
 import { useCollectionPermissions } from '@/lib/itam/permissions';
+import { failureText } from '@/lib/itam/failure-text';
 
 /** The choice that opens the field for a position the list lacks. */
 const NEW = '\u0000new';
@@ -99,7 +95,7 @@ export function PositionSelect({
       setAdding(false);
       setDraft('');
     } catch (caught) {
-      setError(apiErrorBody(caught)?.message ?? errorMessage(caught));
+      setError(failureText(caught));
     } finally {
       setSaving(false);
     }

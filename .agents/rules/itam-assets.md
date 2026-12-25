@@ -274,6 +274,23 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   is not enough on its own: every stored grant states an explicit list, so
   `ADDED_FIELDS` in `reconcile-grants.ts` is what an existing database
   learns it from.
+- **An extended field keeps its key** (2026-12-25): records hold their values
+  under it, so renaming a field changes its label alone, and only a field not
+  saved yet takes its key from its label. While any device, stock item,
+  entitlement or model holds a value under a key, the server refuses to change
+  or delete it (`assertTemplateKeysKept` in `master-data.ts`, rule
+  `FIELD_KEY_IN_USE`) and the editor locks it; hiding the field stays open.
+- **Editing a device keeps what creating it asks** (2026-12-25): the model must
+  be a device model, and a serial its category requires is neither emptied nor
+  missing under a newly chosen model. A device that never had the serial is
+  still edited in every other field.
+- **Correcting a status drops what the ordinary move drops** (2026-12-25): the
+  reservation (but not on the way to repair, as sending one there keeps it),
+  and with a holder's device put back in stock, retired or otherwise returned,
+  its department too. A stocktake settles through the same `correctStatus`.
+- **采购支出 counts disposed devices** (2026-12-25), in the overview as in the
+  cost report: the money was spent whatever became of the device. The
+  overview's other figures leave them out.
 - **A serial belongs to one device** (2026-10-16): create, batch create,
   receiving and edit refuse a serial another device has, compared as MDM
   matching compares them — trimmed, ignoring case (`normalizeSerial`) — and

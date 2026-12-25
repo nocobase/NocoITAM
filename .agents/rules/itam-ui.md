@@ -422,6 +422,20 @@ the action with `failureText` (`client/lib/itam/failure-text.ts`).
 `tests/components/failed-reads.test.tsx` holds every such view to it: add a new
 one there.
 
+A record's page tells a record that is not there (404), one the reader is
+refused (403) and a read that failed apart, the last with a retry, and keeps
+the record on screen under a line when only a refresh failed
+(`recordFailure` in `client/lib/itam/record-failure.ts`,
+`client/components/itam/record-read.tsx`, 2026-12-25). A 404 or 403 on a
+refresh does replace the page: the record is gone, or no longer the reader's.
+
+`formatMoney` and `formatNumber` follow the page's language on their own
+(2026-12-25); never use `toLocaleString()`, which follows the browser's.
+Full-width punctuation is a locale's to write — `common.listSeparator`,
+`phraseSeparator`, `clauseSeparator`, `colon`, `withNote` — which
+`tests/logic/ui-punctuation.test.ts` checks. A `ReferenceSelect` whose answer
+the form needs takes `required`: it is changed, never emptied.
+
 ## Table settings on the main lists
 
 Each person arranges a main list for themselves (2026-12-21): columns, order,

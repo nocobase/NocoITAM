@@ -136,6 +136,9 @@ const koKR: AppResource = {
     assigneeDevice: '기기 (랙, 예비품 상자 등)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: '레코드가 삭제되었습니다',
     listSeparator: ', ',
@@ -2090,6 +2093,7 @@ const koKR: AppResource = {
     people: '재직 직원',
   },
   fieldTemplate: {
+    keyInUse: '이 키로 값이 입력된 레코드가 있어 변경할 수 없습니다',
     newTag: '신규',
     changedTag: '변경',
     changedFrom: '변경 전: {{before}}. {{reason}}',
@@ -2573,6 +2577,8 @@ const koKR: AppResource = {
       'Unauthorized fields': '변경 권한이 없는 필드가 포함되어 있습니다',
     },
     patterns: {
+      fieldKeyInUse:
+        '“{{label}}” 필드에 값이 입력된 레코드가 있습니다. 삭제하거나 키를 바꾸지 말고 숨기세요.',
       zodRequired: '이 항목을 입력하세요',
       zodInteger: '정수를 입력하세요',
       zodInvalid: '올바르지 않은 값입니다',

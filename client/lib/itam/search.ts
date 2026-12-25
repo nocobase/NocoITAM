@@ -142,7 +142,6 @@ const DETAIL_FIELDS: Readonly<Record<string, readonly string[]>> = {
   disposals: ['status'],
   auditTasks: ['status'],
   models: ['code'],
-  departments: ['code'],
   vendors: ['email'],
 };
 

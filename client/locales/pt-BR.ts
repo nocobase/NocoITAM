@@ -137,6 +137,9 @@ const ptBR: AppResource = {
     assigneeDevice: 'Dispositivo (rack, caixa de peças, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Registro excluído',
     listSeparator: ', ',
@@ -2124,6 +2127,8 @@ const ptBR: AppResource = {
     people: 'Pessoas',
   },
   fieldTemplate: {
+    keyInUse:
+      'Há registros com valores nesta chave, por isso ela não pode mudar',
     newTag: 'Novo',
     changedTag: 'Alterado',
     changedFrom: 'Antes: {{before}}. {{reason}}',
@@ -2627,6 +2632,8 @@ const ptBR: AppResource = {
       'Unauthorized fields': 'Campos não autorizados',
     },
     patterns: {
+      fieldKeyInUse:
+        'Há registros com valores no campo “{{label}}”. Oculte-o em vez de excluí-lo ou mudar sua chave.',
       zodRequired: 'Este campo é obrigatório',
       zodInteger: 'Digite um número inteiro',
       zodInvalid: 'Este valor não é válido',

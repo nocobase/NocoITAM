@@ -30,17 +30,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { lastApproverOf } from '@/lib/itam/approval-trail';
-import { apiErrorBody, useApi, type ItamRecord } from '@/lib/itam/api';
+import { useApi, type ItamRecord } from '@/lib/itam/api';
 import { CURRENCIES } from '@/lib/itam/currencies';
 import type { FieldDefinition } from '@/lib/itam/fields';
 import type { DomainConfig } from '@/lib/itam/domain';
-import {
-  deviceLabel,
-  errorMessage,
-  formatDate,
-  formatMoney,
-  text,
-} from '@/lib/itam/format';
+import { deviceLabel, formatDate, formatMoney, text } from '@/lib/itam/format';
 import {
   DATA_WIPE_OPTIONS,
   DISPOSALS_PATH,
@@ -56,6 +50,7 @@ import {
 import { usePagedRows } from '@/lib/itam/paging';
 import { useReferenceNames } from '@/lib/itam/references';
 import { useConfirm } from '@/lib/itam/use-confirm';
+import { failureText } from '@/lib/itam/failure-text';
 
 // eslint-disable-next-line react-refresh/only-export-components -- a domain config is data that references its components
 export const disposalDomain: DomainConfig = {
@@ -462,7 +457,9 @@ function DisposalActions({
       <>
         {missing.length ? (
           <p className='text-warning-foreground'>
-            {t('disposals.certificate.missing', { list: missing.join('、') })}
+            {t('disposals.certificate.missing', {
+              list: missing.join(t('common.listSeparator')),
+            })}
           </p>
         ) : listed ? (
           <p className='text-success-foreground'>
@@ -471,7 +468,9 @@ function DisposalActions({
         ) : null}
         {extra.length ? (
           <p className='text-warning-foreground'>
-            {t('disposals.certificate.extra', { list: extra.join('、') })}
+            {t('disposals.certificate.extra', {
+              list: extra.join(t('common.listSeparator')),
+            })}
           </p>
         ) : null}
       </>
@@ -481,9 +480,9 @@ function DisposalActions({
     <>
       {confirm.dialog}
       {buttons}
-      {run.error && !dialog ? (
+      {failureText(run.error) && !dialog ? (
         <span className='text-sm text-destructive'>
-          {apiErrorBody(run.error)?.message ?? errorMessage(run.error)}
+          {failureText(run.error)}
         </span>
       ) : null}
       <ConfirmDialog
@@ -509,6 +508,7 @@ function DisposalActions({
           </Label>
           <ReferenceSelect
             id='disposal-approver'
+            required
             reference={{
               collection: 'approvers',
               // The range the disposal was created under (2026-11-23).
@@ -730,10 +730,8 @@ function DisposalDevicesCard({
             </div>
           ) : null}
         </div>
-        {save.error ? (
-          <p className='text-sm text-destructive'>
-            {apiErrorBody(save.error)?.message ?? errorMessage(save.error)}
-          </p>
+        {failureText(save.error) ? (
+          <p className='text-sm text-destructive'>{failureText(save.error)}</p>
         ) : null}
         {/* A table like the other device lists: 编号 / 名称 opens the device,
           the book value is the one frozen when it was listed. */}

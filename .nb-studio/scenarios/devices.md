@@ -64,6 +64,11 @@ function: Device register
     "expected": "The edited device retains the new value independently of the model."
   },
   {
+    "key": "devices.editRequirements",
+    "title": "A technician edits a device whose category requires a serial number",
+    "expected": "The model picker offers device models only. Emptying the serial number is refused, and other fields can still be edited."
+  },
+  {
     "key": "devices.find",
     "title": "A technician finds a device by model name",
     "expected": "The results contain devices of the matching model."
@@ -118,7 +123,7 @@ function: Device register
   {
     "key": "devices.correct",
     "title": "An authorized manager corrects an erroneous device status",
-    "expected": "The corrected status is visible and a disposed device cannot be moved back into service.",
+    "expected": "The corrected status is visible, a device returned to stock no longer has a holder, department or reservation, and a disposed device cannot be moved back into service.",
     "permission": true
   },
   {

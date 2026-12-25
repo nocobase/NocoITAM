@@ -1,4 +1,6 @@
-import { masterDataPath } from '@/lib/itam/api';
+import { useQuery } from '@tanstack/react-query';
+
+import { masterDataPath, useApi } from '@/lib/itam/api';
 import { text } from '@/lib/itam/format';
 
 /** What `/itam/master/:collection/:id/stats` answers. */
@@ -14,6 +16,18 @@ export const statsRequest = (name: string, id: string) => ({
   path: `${masterDataPath(name)}/${id}/stats`,
   queryKey: ['itam', masterDataPath(name), id, 'stats'] as const,
 });
+
+export function useMasterStats(name: string, id: string | undefined) {
+  const api = useApi();
+  const request = statsRequest(name, id ?? '');
+  return useQuery({
+    queryKey: request.queryKey,
+    enabled: Boolean(id),
+    queryFn: async () =>
+      (await api.request<{ data: MasterDataStats }>({ path: request.path }))
+        .data,
+  });
+}
 
 /** A tab's badge from the stats; a tab the stats do not count stays bare. */
 export function statsTabCount(

@@ -59,7 +59,7 @@ export function useSubtree(
   nodeId: string,
 ): readonly string[] | undefined {
   const nodes = useItamList<ItamRecord>(masterDataPath(collection), {
-    pageSize: 200,
+    pageSize: 'all',
     sort: 'sort',
   }).data?.data;
   return nodes ? subtreeOf(nodes, nodeId) : undefined;

@@ -67,7 +67,7 @@ function ApproverRangeForm({
   readonly title: string;
   readonly range: ApproverRange;
 }): ReactElement {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const save = useSaveApproverRange(path);
   const [roles, setRoles] = useState<ReadonlySet<string>>(
     () => new Set(range.roles),
@@ -90,8 +90,7 @@ function ApproverRangeForm({
   const names = useReferenceNames([
     { collection: 'users', ids: range.updatedById ? [range.updatedById] : [] },
   ]);
-  // The enumeration comma in Chinese and Japanese, a comma elsewhere.
-  const separator = /^(zh|ja)/.test(i18n.language) ? '、' : ', ';
+  const separator = t('common.listSeparator');
   const byDefault = !range.updatedById || range.updatedById === 'system';
   return (
     <Card>
@@ -214,7 +213,7 @@ function ChoiceSelect({
             {(value: string[]) =>
               value.length > 0 ? (
                 <span className='truncate'>
-                  {value.map(labelOf).join('、')}
+                  {value.map(labelOf).join(t('common.listSeparator'))}
                 </span>
               ) : (
                 <span className='text-muted-foreground'>

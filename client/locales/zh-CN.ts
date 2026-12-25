@@ -138,6 +138,9 @@ const zhCN: AppResource = {
     assigneeDevice: '设备 (机柜、备件箱等)',
   },
   common: {
+    phraseSeparator: '，',
+    clauseSeparator: '；',
+    withNote: '{{label}}（{{note}}）',
     colon: '：',
     missingRecord: '记录已删除',
     listSeparator: '、',
@@ -2039,6 +2042,7 @@ const zhCN: AppResource = {
     people: '在职人员',
   },
   fieldTemplate: {
+    keyInUse: '已有记录用这个键名录入了值，不能修改',
     newTag: '新增',
     changedTag: '修改',
     changedFrom: '原：{{before}}。{{reason}}',
@@ -2468,6 +2472,8 @@ const zhCN: AppResource = {
       'Unauthorized fields': '包含无权修改的字段',
     },
     patterns: {
+      fieldKeyInUse:
+        '已有记录录入了“{{label}}”的值，不能删除该字段或修改键名，可以将它隐藏。',
       zodRequired: '请填写此项',
       zodInteger: '请输入整数',
       zodInvalid: '填写的值无效',

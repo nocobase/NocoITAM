@@ -27,6 +27,7 @@ import { userRolesLabel } from '@/lib/itam/user-roles';
 export default function ReferenceOptions({
   reference,
   value,
+  required,
   onChange,
   excludeId,
   tree,
@@ -38,6 +39,8 @@ export default function ReferenceOptions({
 }: {
   readonly reference: ReferenceTarget;
   readonly value: string | null | undefined;
+  /** Choosing the chosen one again keeps it instead of emptying the field. */
+  readonly required: boolean;
   readonly onChange: (value: string | null, record?: ItamRecord) => void;
   readonly excludeId?: string;
   /** Categories, locations and departments: shown whole, indented by depth. */
@@ -52,7 +55,7 @@ export default function ReferenceOptions({
   const path = referencePath(reference.collection);
   const options = useItamList<ItamRecord>(path, {
     q: search,
-    pageSize: tree ? 500 : 20,
+    pageSize: tree ? 'all' : 20,
     sort: tree ? 'sort' : undefined,
     filter: reference.filter,
   });
@@ -128,7 +131,7 @@ export default function ReferenceOptions({
   // joined on receiving is told apart by its term.
   const locations = useItamList<ItamRecord>(
     referencePath('locations'),
-    { pageSize: 500 },
+    { pageSize: 'all' },
     { enabled: reference.collection === 'stockItems' },
   );
   const detailOf = (row: ItamRecord): string => {
@@ -172,8 +175,8 @@ export default function ReferenceOptions({
               data-checked={row.id === value}
               className='[&>svg:last-child]:hidden data-[checked=true]:[&>svg:last-child]:block'
               onSelect={() => {
-                if (row.id === value) onChange(null);
-                else onChange(row.id, row);
+                if (row.id !== value) onChange(row.id, row);
+                else if (!required) onChange(null);
                 onClose();
               }}
             >

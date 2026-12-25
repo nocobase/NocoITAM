@@ -130,6 +130,24 @@ describe('validate and commit', () => {
     ]);
   });
 
+  it('refuses a number cell that holds only separators', async () => {
+    const { definition } = memoryImport();
+    const report = await validateImport(
+      definition,
+      'code,name,price\nB-1,Pen,",,"\nB-2,Ink,", ,"\nB-3,Cap,"1,200"\nB-4,Nib,0\n',
+      { code: 'code', name: 'name', price: 'price' },
+      access,
+    );
+    expect(report.rows.map(messages)).toEqual([
+      ['price: not a number (,,)'],
+      ['price: not a number (, ,)'],
+      [],
+      [],
+    ]);
+    expect(report.rows[2]?.values.price).toBe(1200);
+    expect(report.rows[3]?.values.price).toBe(0);
+  });
+
   it('says what each problem is with a code and what the wording names', async () => {
     const { definition } = memoryImport();
     const report = await validateImport(
@@ -756,6 +774,33 @@ describe('grouped imports', () => {
       [3, ['"PO-1" not imported: line 2 failed']],
     ]);
     expect(groups).toEqual([]);
+  });
+
+  it('does not ask for a document field whose cell it could not read', async () => {
+    const { definition } = memoryImport({
+      fields: [
+        { key: 'orderKey', type: 'text', required: true },
+        { key: 'orderedOn', type: 'date', required: true },
+        { key: 'item', type: 'text', required: true },
+      ],
+      match: undefined,
+      existing: undefined,
+      group: { by: 'orderKey', lines: { item: 'name' } },
+      createGroup: async () => ({ id: 'o1' }),
+    });
+    const report = await validateImport(
+      definition,
+      ['order,on,item', 'PO-1,,Pen', 'PO-1,someday,Ruler', 'PO-2,,Cap'].join(
+        '\n',
+      ),
+      { orderKey: 'order', orderedOn: 'on', item: 'item' },
+      access,
+    );
+    expect(report.rows.map((row) => [row.line, messages(row)])).toEqual([
+      [2, ['"PO-1" not imported: line 3 failed']],
+      [3, ['orderedOn: expected YYYY-MM-DD (someday)']],
+      [4, ['orderedOn: required']],
+    ]);
   });
 
   it('fails a row without its group key, even when the key is optional', async () => {

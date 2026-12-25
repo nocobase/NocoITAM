@@ -1466,6 +1466,51 @@ describe('maintenance, reminders, workbench and reports', () => {
       expect(counts.models).toEqual({});
     }
   });
+  it('counts what a disposed device cost in both reports, and nothing else of it', async () => {
+    for (const [serialNo, purchasePrice, purchaseDate] of [
+      ['PAID-1', 1000, '2025-02-01'],
+      ['PAID-2', 500, '2025-12-31'],
+      ['PAID-3', 70, '2026-01-01'],
+    ] as const)
+      await create('devices', {
+        modelId,
+        locationId,
+        serialNo,
+        purchaseDate,
+        purchasePrice,
+      });
+    await app.db.database
+      .query()
+      .updateTable('devices')
+      .set({ status: 'disposed' })
+      .where('serialNo', '=', 'PAID-2')
+      .execute();
+    interface Report {
+      readonly totals: Record<string, number | null>;
+      readonly sections: {
+        readonly key: string;
+        readonly rows: Record<string, unknown>[];
+      }[];
+    }
+    const report = (name: string, as = manager) =>
+      get(`reports/${name}?from=2025-01-01&to=2025-12-31`, as).then((answer) =>
+        data<Report>(answer),
+      );
+    const overview = await report('overview');
+    const costs = await report('costs');
+    const spent = costs.sections
+      .find((section) => section.key === 'spendByMonth')
+      ?.rows.reduce((sum, row) => sum + Number(row.amount), 0);
+    expect(spent).toBe(1500);
+    expect(overview.totals.purchaseSpend).toBe(1500);
+    expect(overview.totals.devices).toBe(2);
+    expect(
+      overview.sections
+        .find((section) => section.key === 'byAge')
+        ?.rows.reduce((sum, row) => sum + Number(row.count), 0),
+    ).toBe(2);
+  });
+
   it('answers "my work" by role and builds the reports', async () => {
     const device = await create('devices', {
       modelId,

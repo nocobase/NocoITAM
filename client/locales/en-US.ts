@@ -171,6 +171,9 @@ const messages = {
     assigneeDevice: 'Device (rack, spares box, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Record deleted',
     listSeparator: ', ',
@@ -2162,6 +2165,7 @@ const messages = {
     people: 'People',
   },
   fieldTemplate: {
+    keyInUse: 'Records hold values under this key, so it cannot change',
     newTag: 'New',
     changedTag: 'Changed',
     changedFrom: 'Was: {{before}}. {{reason}}',
@@ -2650,6 +2654,8 @@ const messages = {
       'Unauthorized fields': 'Unauthorized fields',
     },
     patterns: {
+      fieldKeyInUse:
+        'Records hold values in the field “{{label}}”. Hide it instead of deleting it or changing its key.',
       zodRequired: 'This field is required',
       zodInteger: 'Enter a whole number',
       zodInvalid: 'This value is not valid',

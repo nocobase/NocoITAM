@@ -73,6 +73,7 @@ import { CollapsibleText } from './collapsible-text.js';
 import { RecordLink } from './record-link.js';
 import { ReferenceSelect } from './reference-select.js';
 import { TEXT_BUTTON } from '@/lib/itam/text-button';
+import { failureText } from '@/lib/itam/failure-text';
 
 /**
  * 入职配备 on a joiner's 归属 tab (2026-10-05): their kit, what they already
@@ -268,7 +269,7 @@ export function OnboardingPlanCard({
       });
       await queryClient.invalidateQueries({ queryKey: ['itam'] });
     } catch (caught) {
-      setError(apiErrorBody(caught)?.message ?? errorMessage(caught));
+      setError(failureText(caught));
     } finally {
       setBusy(false);
     }
@@ -972,7 +973,7 @@ function PlanLine({
               <div className='min-w-0 space-y-0.5'>
                 <p>
                   {reasons.length > 1 ? (
-                    <span className='text-foreground'>{`${thing.label}：`}</span>
+                    <span className='text-foreground'>{`${thing.label}${t('common.colon')}`}</span>
                   ) : null}
                   <CollapsibleText text={thing.reason ?? ''} lines={2} />
                 </p>
@@ -995,7 +996,7 @@ function PlanLine({
               {t('onboarding.instead')}
               {line.ruleChoice.map((row, index) => (
                 <Fragment key={row.id}>
-                  {index > 0 ? '、' : null}
+                  {index > 0 ? t('common.listSeparator') : null}
                   <RecordLink
                     to={`/devices/${row.id}`}
                     className='text-foreground'
@@ -1140,6 +1141,7 @@ function AdviceStrip({
       });
     },
   });
+  const failure = failureText(advise.error);
   // Nothing to say: Asset Steward has not run and the reader cannot ask it to.
   if (!advice && !(isOwner && aiAvailable)) return null;
   const shortcut = (
@@ -1206,6 +1208,11 @@ function AdviceStrip({
       {/* -my-1 takes back the shortcut's own padding, so its words sit on
           the first line of the text rather than below it. */}
       <span className='-my-1 flex shrink-0 items-center gap-3'>{again}</span>
+      {failure ? (
+        <p role='alert' className='basis-full text-destructive'>
+          {failure}
+        </p>
+      ) : null}
     </div>
   );
 }

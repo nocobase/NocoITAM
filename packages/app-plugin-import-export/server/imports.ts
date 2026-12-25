@@ -178,8 +178,18 @@ function assemble(
         value !== undefined
       )
         entry.header[field] = value;
+    // A cell that could not be read was filled in: its own problem says why,
+    // and "required" beside it would be wrong.
+    const unread = new Set(
+      entry.linesOf.flatMap((line) =>
+        (rows[rowIndex(line)]?.problems ?? []).map((item) => item.field),
+      ),
+    );
     const missing = headerFields.filter(
-      (field) => field.required && entry.header[field.key] === undefined,
+      (field) =>
+        field.required &&
+        entry.header[field.key] === undefined &&
+        !unread.has(field.key),
     );
     fail(
       rows,
@@ -294,8 +304,10 @@ function readCell(
     case 'text':
       return { value: cell };
     case 'number': {
-      const parsed = Number(cell.replace(/[, ]/g, ''));
-      return Number.isFinite(parsed)
+      // Separators alone are no number, though `Number('')` is 0.
+      const digits = cell.replace(/[, ]/g, '').trim();
+      const parsed = Number(digits);
+      return digits && Number.isFinite(parsed)
         ? { value: parsed }
         : {
             problem: problem(

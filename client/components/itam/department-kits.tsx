@@ -21,6 +21,7 @@ import { ConfirmDialog } from './confirm-dialog.js';
 import { KitItems } from './kit-items.js';
 import { RecordLink } from './record-link.js';
 import { TEXT_BUTTON } from '@/lib/itam/text-button';
+import { failureText } from '@/lib/itam/failure-text';
 
 /** Mirrors `DepartmentKits` in `server/providers/itam/onboarding.ts`. */
 interface KitSummary {
@@ -102,7 +103,7 @@ export function DepartmentKits({
       await act();
       await queryClient.invalidateQueries({ queryKey: ['itam'] });
     } catch (caught) {
-      setError(apiErrorBody(caught)?.message ?? errorMessage(caught));
+      setError(failureText(caught));
     } finally {
       setBusy(false);
     }

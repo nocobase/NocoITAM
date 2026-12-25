@@ -632,6 +632,61 @@ export function createMasterDataService(
     return found;
   };
 
+  /**
+   * How many records hold a value under each extended-field key of a
+   * category: its devices, stock items and entitlements, and its models,
+   * whose values their new devices start with. A key in use can be neither
+   * changed nor removed, only hidden, or those values can no longer be read.
+   */
+  const attributeUsageOf = async (
+    categoryId: string,
+  ): Promise<Record<string, number>> => {
+    const usage: Record<string, number> = {};
+    for (const holder of ['devices', 'models', 'stockItems', 'entitlements']) {
+      const rows = await database
+        .query()
+        .selectFrom(holder)
+        .select('attributes')
+        .where('categoryId', '=', categoryId)
+        .where('attributes', 'is not', null)
+        .execute<{ attributes: unknown }>();
+      for (const row of rows) {
+        const attributes = decodeRow(row, { jsonFields: ['attributes'] })
+          .attributes as Record<string, unknown> | null;
+        for (const [key, value] of Object.entries(attributes ?? {})) {
+          if (value === null || value === undefined || value === '') continue;
+          usage[key] = (usage[key] ?? 0) + 1;
+        }
+      }
+    }
+    return usage;
+  };
+
+  /** Refuses a template that drops or renames a key records hold values under. */
+  const assertTemplateKeysKept = async (
+    categoryId: string,
+    previous: Row,
+    input: Row,
+  ) => {
+    if (!('fieldTemplate' in input)) return;
+    const entries = (template: unknown) =>
+      Array.isArray(template)
+        ? (template as { key?: unknown; label?: unknown }[])
+        : [];
+    const kept = new Set(entries(input.fieldTemplate).map(({ key }) => key));
+    const gone = entries(previous.fieldTemplate).filter(
+      ({ key }) => !kept.has(key),
+    );
+    if (gone.length === 0) return;
+    const usage = await attributeUsageOf(categoryId);
+    const held = gone.find(({ key }) => (usage[String(key)] ?? 0) > 0);
+    if (held)
+      throw new BusinessRuleError(
+        `Records hold values in the field ${asText(held.label) ?? String(held.key)}; hide it instead of deleting it or changing its key`,
+        'FIELD_KEY_IN_USE',
+      );
+  };
+
   /** A model belongs to a hardware or stock category, never a software one. */
   const assertModelCategory = async (collection: string, input: Row) => {
     if (collection !== 'models' || typeof input.categoryId !== 'string') return;
@@ -949,6 +1004,8 @@ export function createMasterDataService(
         return retypedDescendants;
       };
       const retypedDescendants = await validateCategoryChange();
+      if (collection === 'categories')
+        await assertTemplateKeysKept(id, previous, input);
 
       await assertModelCategory(collection, input);
       const parentChanged =
@@ -2135,35 +2192,7 @@ export function createMasterDataService(
       }
       let attributeUsage: Record<string, number> | undefined;
       if (collection === 'categories') {
-        // Which template keys still carry values decides whether a field
-        // may be deleted or only hidden — on a device, or on a model when
-        // the field is one its devices share.
-        const holders = [
-          ...(await database
-            .query()
-            .selectFrom('devices')
-            .select('attributes')
-            .where('categoryId', '=', id)
-            .execute<{ attributes: unknown }>()),
-          ...(await database
-            .query()
-            .selectFrom('models')
-            .select('attributes')
-            .where('categoryId', '=', id)
-            .execute<{ attributes: unknown }>()),
-        ];
-        attributeUsage = {};
-        for (const holder of holders) {
-          const raw = holder.attributes;
-          const attributes =
-            typeof raw === 'string'
-              ? (JSON.parse(raw) as Record<string, unknown>)
-              : ((raw as Record<string, unknown> | null) ?? {});
-          for (const [key, value] of Object.entries(attributes)) {
-            if (value === null || value === undefined || value === '') continue;
-            attributeUsage[key] = (attributeUsage[key] ?? 0) + 1;
-          }
-        }
+        attributeUsage = await attributeUsageOf(id);
       }
       const ancestors: { id: string; name: string }[] = [];
       if (TREE_COLLECTIONS.has(collection)) {

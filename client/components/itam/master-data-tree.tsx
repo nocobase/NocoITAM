@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 
 import {
-  apiErrorBody,
   masterDataPath,
   useApi,
   useItamList,
@@ -13,7 +12,7 @@ import {
 } from '@/lib/itam/api';
 import { DEVICES_PATH } from '@/lib/itam/device-api';
 import { STOCK_PATH } from '@/lib/itam/stock';
-import { errorMessage, text } from '@/lib/itam/format';
+import { text } from '@/lib/itam/format';
 import type { MasterDataCollection } from '@/lib/itam/master-data';
 import { useCollectionPermissions } from '@/lib/itam/permissions';
 import { groupedMove } from '@/lib/itam/tree-move';
@@ -21,6 +20,7 @@ import { groupedMove } from '@/lib/itam/tree-move';
 import { EmptyState } from './empty-state.js';
 import { QueryState } from './query-state.js';
 import { TreeView } from './tree-view.js';
+import { failureText } from '@/lib/itam/failure-text';
 
 /** The five asset types, in the order the application lists them. */
 const APPLIES_TO = [
@@ -94,7 +94,7 @@ export function MasterDataTree({
       }),
   });
   const list = useItamList<ItamRecord>(masterDataPath(collection.name), {
-    pageSize: 200,
+    pageSize: 'all',
     sort: 'sort',
   });
   const countField = COUNT_FIELD[collection.name];
@@ -325,10 +325,8 @@ export function MasterDataTree({
         ) : (
           tree(nodes)
         )}
-        {move.error ? (
-          <p className='text-sm text-destructive'>
-            {apiErrorBody(move.error)?.message ?? errorMessage(move.error)}
-          </p>
+        {failureText(move.error) ? (
+          <p className='text-sm text-destructive'>{failureText(move.error)}</p>
         ) : null}
         {permissions.update ? (
           <p className='text-xs text-muted-foreground'>{t('tree.dragHint')}</p>

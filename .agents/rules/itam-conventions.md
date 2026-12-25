@@ -87,9 +87,11 @@ the shell keeps what a reader may never use out of it:
   page makes together, and a tree's reference names come from the same
   whole-tree read as `TreePath`, reused only when that read is loaded or
   in flight (checked again when the ids' read runs, so a `TreePath` beside
-  the names, which starts after them, still makes it one request), and an
-  id past the tree's first 500 waits for its own batch rather than reading
-  as deleted. The sidebar's 待办 number reads the
+  the names, which starts after them, still makes it one request). A tree
+  is read with `pageSize: 'all'` (2026-12-25), which asks page after page to
+  the end (`readList` in `client/lib/itam/api.ts`): the server answers with
+  200 rows at most whatever is asked, and a tree missing nodes loses their
+  children, paths and counts. A list a reader pages through never uses it. The sidebar's 待办 number reads the
   workbench's own `my-work` query on 首页 and `my-work?countsOnly=true`
   elsewhere, so a write refreshes it with one request.
 - Each lazy part loads through `lazyChunk()` (`client/lib/chunk-reload.ts`)

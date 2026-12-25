@@ -34,6 +34,7 @@ import { PURCHASE_ORDERS_PATH } from '@/lib/itam/procurement';
 import { DISPOSALS_PATH, REPAIRS_PATH } from '@/lib/itam/operations';
 import { STOCK_PATH } from '@/lib/itam/stock';
 import { cn } from '@/lib/utils';
+import { formatNumber } from '@/lib/itam/format';
 
 type Icon = typeof FolderTree;
 
@@ -501,7 +502,7 @@ function NodeCard({
         </span>
         {node.path ? (
           <Badge variant='secondary' className='tabular-nums'>
-            {list.data ? list.data.total.toLocaleString() : '…'}
+            {list.data ? formatNumber(list.data.total) : '…'}
           </Badge>
         ) : null}
       </div>

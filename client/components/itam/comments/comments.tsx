@@ -32,12 +32,7 @@ import { FilePreviewDialog } from '@/extensions/nocobase-file-component-ui';
 import { MAX_UPLOAD_BYTES, uploadFailure } from '@/lib/itam/attachments';
 import { useApi } from '@/lib/itam/api';
 import { useFileDrag } from '@/lib/itam/file-drag';
-import {
-  errorMessage,
-  formatDate,
-  relativeTime,
-  text,
-} from '@/lib/itam/format';
+import { formatDate, relativeTime, text } from '@/lib/itam/format';
 import { cn } from '@/lib/utils';
 
 import { ConfirmDialog } from '../confirm-dialog.js';
@@ -48,6 +43,7 @@ import {
   type Colleague,
 } from './colleagues.js';
 import { MentionTextarea } from './mention-textarea.js';
+import { failureText } from '@/lib/itam/failure-text';
 
 /** A comment or a reply as the timeline hands it over (`comments.ts`). */
 export interface CommentEvent {
@@ -161,7 +157,7 @@ function useUploads() {
         }
         setFiles((current) => [...current, ...uploaded]);
       } catch (caught) {
-        setError(errorMessage(caught));
+        setError(failureText(caught));
       } finally {
         setUploading(false);
       }
@@ -241,7 +237,7 @@ export function CommentComposer({
       await queryClient.invalidateQueries({ queryKey: ['itam'] });
       onDone?.();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(failureText(caught));
     } finally {
       setBusy(false);
     }
@@ -499,7 +495,7 @@ function Message({
       setUnfiling(undefined);
       additions.clear();
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(failureText(caught));
     } finally {
       setBusy(false);
     }

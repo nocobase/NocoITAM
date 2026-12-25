@@ -180,7 +180,8 @@ function AuditScopeValue({ scope }: { readonly scope: unknown }): ReactElement {
             .map((dimension) => (
               <div key={dimension.key} className='break-words'>
                 <span className='text-muted-foreground'>
-                  {t(dimension.label)}：
+                  {t(dimension.label)}
+                  {t('common.colon')}
                 </span>
                 {dimension.ids
                   .map(
@@ -188,7 +189,7 @@ function AuditScopeValue({ scope }: { readonly scope: unknown }): ReactElement {
                       names[dimension.collection]?.get(id) ??
                       t('common.notFound'),
                   )
-                  .join('、')}
+                  .join(t('common.listSeparator'))}
               </div>
             ))
         : '—'}
@@ -425,6 +426,7 @@ function AuditCreateDialog({
         </Label>
         <ReferenceSelect
           id='audit-owner'
+          required
           reference={{ collection: 'users' }}
           value={owner}
           onChange={setOwnerId}

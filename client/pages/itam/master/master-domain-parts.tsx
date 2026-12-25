@@ -43,25 +43,13 @@ import { STOCK_PATH } from '@/lib/itam/stock';
 
 import { PersonActions } from '../people/person-actions.js';
 
-import { statsRequest, type MasterDataStats } from './master-stats.js';
+import { useMasterStats } from './master-stats.js';
 
 /**
  * The pieces only reference data has — the tree, the per-record counts, the
  * category a model follows, a person's departure — which `masterDomain()`
  * hands to the generic domain pages through their `DomainConfig` slots.
  */
-
-function useMasterStats(name: string, id: string) {
-  const api = useApi();
-  const request = statsRequest(name, id);
-  return useQuery({
-    queryKey: request.queryKey,
-    enabled: Boolean(id),
-    queryFn: async () =>
-      (await api.request<{ data: MasterDataStats }>({ path: request.path }))
-        .data,
-  });
-}
 
 // ---------------------------------------------------------------- list
 
@@ -107,7 +95,7 @@ function TreePanes({
   // is gone — deleted from its row — the pane empties instead of showing a
   // record that no longer exists.
   const nodes = useItamList<ItamRecord>(masterDataPath(collection.name), {
-    pageSize: 200,
+    pageSize: 'all',
     sort: 'sort',
   }).data?.data;
   const gone =
@@ -260,7 +248,7 @@ export function RelatedCountCell({
 /** Every category, for the kind a record filed under one reads from it. */
 function useCategoryKinds() {
   return useItamList<ItamRecord>(masterDataPath('categories'), {
-    pageSize: 500,
+    pageSize: 'all',
   });
 }
 
@@ -373,7 +361,8 @@ export function CategoryTemplate({
       key={JSON.stringify(record.fieldTemplate ?? null)}
       value={record.fieldTemplate}
       editable={Boolean(permissions.update)}
-      usage={stats.data?.attributeUsage}
+      // Unread, the server still refuses to drop a key in use.
+      usage={stats.data?.attributeUsage ?? (stats.isError ? {} : undefined)}
       onSave={async (template) => {
         try {
           await mutations.update.mutateAsync({

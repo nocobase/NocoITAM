@@ -500,6 +500,19 @@ it('says what is noted of a proposed device, whoever proposed it', () => {
   expect(screen.getByText('A dead pixel at the bottom')).toBeTruthy();
 });
 
+it('says why asking for a choosing run failed', async () => {
+  state.aiAvailable = true;
+  state.failOn = '/advise';
+  state.plan = plan('2999-01-01');
+  show();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'onboarding.advice.first' }),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Not enough in stock',
+  );
+});
+
 it('warns, rather than ticks, when a choosing run is not started', async () => {
   state.plan = advised();
   state.aiAvailable = true;

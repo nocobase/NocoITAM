@@ -232,18 +232,27 @@ export const AI_WRITE_SCHEMAS = {
       .min(1)
       .max(50),
   }),
-  itam_create_disposal: z.object({
-    title,
-    method: z.enum(DISPOSAL_METHODS),
-    reason: z.enum(DISPOSAL_REASONS),
-    deviceIds: z.array(id).min(1).max(1000),
-    // Required, as on the form (2026-10-20).
-    description: z.string().trim().min(1).max(20000),
-    dataWipe: z.enum(DATA_WIPE_OPTIONS),
-    wipeMethod: z.enum(WIPE_METHODS).optional(),
-    recipientVendorId: id.optional(),
-    recipientName: z.string().trim().max(255).optional(),
-  }),
+  itam_create_disposal: z
+    .object({
+      title,
+      method: z.enum(DISPOSAL_METHODS),
+      reason: z.enum(DISPOSAL_REASONS),
+      deviceIds: z.array(id).min(1).max(1000),
+      // Required, as on the form (2026-10-20).
+      description: z.string().trim().min(1).max(20000),
+      dataWipe: z.enum(DATA_WIPE_OPTIONS),
+      wipeMethod: z
+        .enum(WIPE_METHODS)
+        .optional()
+        .describe('How the data was wiped; required when dataWipe is wiped.'),
+      recipientVendorId: id.optional(),
+      recipientName: z.string().trim().max(255).optional(),
+    })
+    // The service's own rule, so the plan is refused before anyone confirms.
+    .refine((input) => input.dataWipe !== 'wiped' || input.wipeMethod, {
+      path: ['wipeMethod'],
+      message: 'wipeMethod is required',
+    }),
   // AI 补充 (2026-10-06; called AI 联网补充 until 2026-10-14, though the
   // Agents plugin's gateway has no web search): what the lookup found,
   // written into a model or a software product the user is looking at.

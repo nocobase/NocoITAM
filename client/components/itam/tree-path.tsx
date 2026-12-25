@@ -34,7 +34,7 @@ export function TreePath({
   readonly fallback?: ReactNode;
 }): ReactElement | null {
   const nodes = useItamList<ItamRecord>(masterDataPath(collection), {
-    pageSize: 500,
+    pageSize: 'all',
   });
   if (!nodes.data) return <>{fallback}</>;
   const full = treeChain(nodes.data.data, nodeId);

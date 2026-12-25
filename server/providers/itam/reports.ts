@@ -397,14 +397,16 @@ async function runReport(
         .executeTakeFirst<{ devices: unknown; proceeds: unknown }>();
       // Aggregate equal dates first. The age buckets use elapsed 365-day
       // years, including the current time of day, on every SQL dialect.
-      const purchases = await devices()
-        .select('purchaseDate')
+      const purchases = await devices(true)
+        .select(['purchaseDate', 'status'])
         .select((eb) => [
           eb.fn.countAll().as('count'),
           ...(canSeeCost ? [eb.fn.sum('purchasePrice').as('price')] : []),
         ])
-        .groupBy('purchaseDate')
+        .groupBy(['purchaseDate', 'status'])
         .execute<Row>();
+      // What was paid stays paid when the device goes (2026-12-25), as the
+      // cost report counts it.
       const purchaseSpend = purchases
         .filter((row) => inPeriod(row.purchaseDate, scope))
         .reduce((sum, row) => sum + num(row.price), 0);
@@ -450,7 +452,7 @@ async function runReport(
       const byDepartment = await distribution('departmentId', 'departments');
       const byLocation = await distribution('locationId', 'locations');
       const ages = groupBy(
-        purchases,
+        purchases.filter((row) => row.status !== 'disposed'),
         (row) => ageBucket(row.purchaseDate, today),
         (row) => num(row.count),
       );

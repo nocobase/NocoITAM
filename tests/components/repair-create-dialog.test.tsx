@@ -145,6 +145,27 @@ it('asks Asset Steward about the fault, fills its kind and shows the recommendat
   expect(screen.getByText('Eight years old')).toBeInTheDocument();
 });
 
+it('offers a second diagnosis’s wording as the first’s was', async () => {
+  render(<RepairCreateDialog deviceId='d1' open onOpenChange={vi.fn()} />);
+  fireEvent.change(field('faultDescription')!, {
+    target: { value: 'Screen flickers' },
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'repairs.triage.ask' }));
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'common.apply' }));
+  expect(screen.getByRole('button', { name: 'common.applied' })).toBeDisabled();
+  fireEvent.change(field('faultDescription')!, {
+    target: { value: 'Screen flickers and goes black' },
+  });
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'repairs.triage.again' }),
+    );
+  });
+  expect(screen.getByRole('button', { name: 'common.apply' })).toBeEnabled();
+});
+
 it('offers nothing to ask when the assistant is not available', () => {
   state.available = false;
   render(<RepairCreateDialog deviceId='d1' open onOpenChange={vi.fn()} />);

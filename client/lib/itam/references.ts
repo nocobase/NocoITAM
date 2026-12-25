@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import {
   listQueryParams,
   masterDataPath,
+  readList,
   useApi,
   type ItamRecord,
   type ListResponse,
@@ -83,13 +84,10 @@ export function useReferenceNames(
   // loaded or on its way — the query a node's path reads (`TreePath`) — so
   // a page showing both asks once rather than for the tree and then again
   // for the ids on it. A page without it asks for the ids alone: a name or
-  // two is not worth the first 500 of a tree.
+  // two is not worth reading a whole tree.
   const queryClient = useQueryClient();
   const readTree = (collection: string) =>
-    api.request<ListResponse<ItamRecord>>({
-      path: masterDataPath(collection),
-      query: listQueryParams(TREE_QUERY),
-    });
+    readList(api, masterDataPath(collection), TREE_QUERY);
   const treeAtHand = (collection: string): boolean => {
     const state = queryClient.getQueryState(treeKey(collection));
     return (
@@ -117,8 +115,8 @@ export function useReferenceNames(
 
   const batches: { collection: string; ids: string[] }[] = [];
   for (const [collection, all] of wanted) {
-    // A tree still loading names nothing yet; one larger than its first
-    // page leaves the ids it did not hold to be asked for.
+    // A tree still loading names nothing yet; the ids it does not hold (a
+    // node added since) are left to be asked for.
     if (trees.includes(collection) && !treeRows.has(collection)) continue;
     const inTree = new Set(
       (treeRows.get(collection) ?? []).map((row) => row.id),
@@ -195,7 +193,7 @@ export function useReferenceNames(
 }
 
 /** The query a whole tree is read with, here and by a node's path (`TreePath`). */
-export const TREE_QUERY = { pageSize: 500 } as const;
+export const TREE_QUERY = { pageSize: 'all' } as const;
 
 function treeKey(collection: string): readonly unknown[] {
   return ['itam', masterDataPath(collection), 'list', TREE_QUERY];

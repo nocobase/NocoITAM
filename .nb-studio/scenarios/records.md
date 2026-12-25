@@ -11,6 +11,11 @@ function: Record history and files
     "permission": true
   },
   {
+    "key": "records.loadFailure",
+    "title": "A reader opens a record while the server cannot answer",
+    "expected": "The page says the record could not be loaded and offers to retry, rather than saying it does not exist. A record already on screen stays there when only a refresh fails."
+  },
+  {
     "key": "records.historyVisibility",
     "title": "A reader reviews changes to a record with restricted fields",
     "expected": "History includes only readable field changes. Earlier edits to hidden fields have no entries or values, and the page count covers visible entries only. Event summaries and details omit hidden values, including names and dates. Readers with full field access retain changes to retired fields.",

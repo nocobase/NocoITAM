@@ -407,6 +407,36 @@ it('saves the extended fields empty when the last one is emptied', async () => {
   expect(await saveRefine()).toMatchObject({ attributes: {} });
 });
 
+it('asks before closing on a change asked for and not sent', async () => {
+  const onOpenChange = vi.fn();
+  await act(async () => {
+    render(
+      <MasterCreateDialog
+        collection='models'
+        open
+        record={{
+          id: 'm9',
+          name: 'OptiPlex 7010 SFF',
+          code: 'OPT7010SFF',
+          categoryId: 'cat-desktop',
+          warrantyMonths: 36,
+        }}
+        onOpenChange={onOpenChange}
+        onCreated={vi.fn()}
+      />,
+    );
+  });
+  fireEvent.change(
+    screen.getByRole('textbox', { name: 'procurement.capture.adjust' }),
+    { target: { value: 'Use the tower' } },
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'actions.cancel' }));
+  expect(
+    await screen.findByText('routeOverlay.discardTitle'),
+  ).toBeInTheDocument();
+  expect(onOpenChange).not.toHaveBeenCalled();
+});
+
 it('keeps the other extended fields when one is emptied', async () => {
   await refineWithAttributes({ cpu: 'M3', ram: '16 GB' });
   fireEvent.change(screen.getByLabelText('form-attributes.cpu'), {

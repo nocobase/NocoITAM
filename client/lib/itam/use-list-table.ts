@@ -170,11 +170,15 @@ export function useListTable({
  * land on the empty page again.
  */
 export function useLastPage(
-  { page = 1, pageSize = 20 }: ListQuery,
+  {
+    page = 1,
+    pageSize = 20,
+  }: { readonly page?: number; readonly pageSize?: number | 'all' },
   total: number | undefined,
 ): void {
   const [params, setParams] = useSearchParams();
-  const last = Math.max(1, Math.ceil((total ?? 0) / pageSize));
+  const last =
+    pageSize === 'all' ? 1 : Math.max(1, Math.ceil((total ?? 0) / pageSize));
   useEffect(() => {
     if (!total || page <= last) return;
     const next = new URLSearchParams(params);

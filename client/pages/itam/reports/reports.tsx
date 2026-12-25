@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useApi, useItamSettings } from '@/lib/itam/api';
-import { formatMoney, text } from '@/lib/itam/format';
+import { formatMoney, formatNumber } from '@/lib/itam/format';
 import { REPORT_GROUPS, reportChartOf } from '@/lib/itam/report-charts';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
@@ -227,7 +227,7 @@ export default function ReportsPage(): ReactElement {
                         ? formatMoney(value, currency)
                         : RATIOS.has(key)
                           ? `${Math.round(Number(value) * 100)}%`
-                          : text(value),
+                          : formatNumber(value),
                     }))}
                   />
                 ) : null}

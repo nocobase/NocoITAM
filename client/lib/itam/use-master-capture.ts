@@ -89,7 +89,7 @@ export function useMasterCapture({
 
   const categories = useItamList<ItamRecord>(
     masterDataPath('categories'),
-    { pageSize: 500, sort: 'sort' },
+    { pageSize: 'all', sort: 'sort' },
     { enabled: ai.available },
   );
   const categoryRows = useMemo(

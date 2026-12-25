@@ -285,6 +285,7 @@ function EntitlementActions({
           </Label>
           <ReferenceSelect
             id='seat-holder'
+            required={!byAccount}
             reference={{
               collection: holderType === 'device' ? 'devices' : 'people',
               ...(holderType === 'person'

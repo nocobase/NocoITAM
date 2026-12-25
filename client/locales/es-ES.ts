@@ -138,6 +138,9 @@ const esES: AppResource = {
     assigneeDevice: 'Dispositivo (rack, caja de repuestos, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Registro eliminado',
     listSeparator: ', ',
@@ -2138,6 +2141,8 @@ const esES: AppResource = {
     people: 'Personas',
   },
   fieldTemplate: {
+    keyInUse:
+      'Hay registros con valores en esta clave, por lo que no se puede cambiar',
     newTag: 'Nuevo',
     changedTag: 'Cambiado',
     changedFrom: 'Antes: {{before}}. {{reason}}',
@@ -2640,6 +2645,8 @@ const esES: AppResource = {
       'Unauthorized fields': 'Campos no autorizados',
     },
     patterns: {
+      fieldKeyInUse:
+        'Hay registros con valores en el campo «{{label}}». Ocúltelo en lugar de eliminarlo o cambiar su clave.',
       zodRequired: 'Este campo es obligatorio',
       zodInteger: 'Introduce un número entero',
       zodInvalid: 'Este valor no es válido',

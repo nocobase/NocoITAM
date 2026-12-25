@@ -181,6 +181,105 @@ describe('repairs, audits and disposals', () => {
     await app.destroy();
   });
 
+  it('creates no disposal that says wiped without saying how', async () => {
+    const device = await createDevice();
+    const dispose = (wipeMethod?: string) =>
+      post('disposals', {
+        recipientName: 'Recycler',
+        method: 'scrap',
+        reason: 'damaged',
+        description: 'Broken',
+        deviceIds: [device.id],
+        dataWipe: 'wiped',
+        ...(wipeMethod ? { wipeMethod } : {}),
+      });
+    const refused = await dispose();
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ field: 'wipeMethod' });
+    expect((await dispose('erase')).status).toBe(201);
+  });
+
+  it('clears the reservation and the department when a count corrects the status', async () => {
+    const held = await createDevice();
+    const kept = await createDevice();
+    expect(
+      (
+        await post(`devices/${kept.id}/reserve`, {
+          reservedForType: 'person',
+          reservedForId: fixture.personId,
+          reservedUntil: '2099-01-01',
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await post(`devices/${held.id}/assign`, {
+          targetType: 'person',
+          targetId: fixture.personId,
+        })
+      ).status,
+    ).toBe(200);
+    const department = await data<{ id: string }>(
+      await post('master/departments', { name: 'Field team' }),
+    );
+    await app.request(`/api/itam/devices/${held.id}`, {
+      ...json({ departmentId: department.id }),
+      method: 'PATCH',
+      ...manager,
+    });
+    const task = await data<{ id: string }>(
+      await post('audits', {
+        name: 'Count',
+        scope: { deviceIds: [held.id, kept.id] },
+        plannedStart: '2026-09-01',
+        plannedEnd: '2026-09-30',
+        executorIds: ['ann'],
+      }),
+    );
+    await post(`audits/${task.id}/start`);
+    const items = await data<{ id: string; deviceId: string }[]>(
+      await get(`audits/${task.id}/items`),
+    );
+    const item = (id: string) =>
+      items.find((entry) => entry.deviceId === id)!.id;
+    expect(
+      (
+        await post(`audits/${task.id}/count`, {
+          items: [
+            {
+              itemId: item(held.id),
+              result: 'mismatch',
+              actualStatus: 'inStock',
+            },
+            {
+              itemId: item(kept.id),
+              result: 'mismatch',
+              actualStatus: 'retired',
+            },
+          ],
+        })
+      ).status,
+    ).toBe(200);
+    expect((await post(`audits/${task.id}/finish`)).status).toBe(200);
+    const reconciled = await post(`audits/${task.id}/resolve`, {
+      items: [held, kept].map((device) => ({
+        itemId: item(device.id),
+        resolution: 'updateToActual',
+      })),
+    });
+    expect(reconciled.status).toBe(200);
+    expect(await data(await get(`devices/${held.id}`))).toMatchObject({
+      status: 'inStock',
+      assigneeId: null,
+      departmentId: null,
+    });
+    expect(await data(await get(`devices/${kept.id}`))).toMatchObject({
+      status: 'retired',
+      reservedForId: null,
+      reservedUntil: null,
+    });
+  });
+
   it('reports the submitted field for missing references, including concurrent deletion', async () => {
     const source = await createDevice();
     const task = await data<{ id: string }>(

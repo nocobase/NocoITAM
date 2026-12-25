@@ -138,6 +138,9 @@ const deDE: AppResource = {
     assigneeDevice: 'Gerät (Rack, Ersatzteilbox, …)',
   },
   common: {
+    phraseSeparator: ', ',
+    clauseSeparator: '; ',
+    withNote: '{{label}} ({{note}})',
     colon: ': ',
     missingRecord: 'Datensatz gelöscht',
     listSeparator: ', ',
@@ -2141,6 +2144,8 @@ const deDE: AppResource = {
     people: 'Personen',
   },
   fieldTemplate: {
+    keyInUse:
+      'Datensätze haben Werte unter diesem Schlüssel, daher ist er nicht änderbar',
     newTag: 'Neu',
     changedTag: 'Geändert',
     changedFrom: 'Vorher: {{before}}. {{reason}}',
@@ -2642,6 +2647,8 @@ const deDE: AppResource = {
       'Unauthorized fields': 'Nicht berechtigte Felder',
     },
     patterns: {
+      fieldKeyInUse:
+        'Datensätze haben Werte im Feld „{{label}}“. Blenden Sie es aus, statt es zu löschen oder seinen Schlüssel zu ändern.',
       zodRequired: 'Dieses Feld ist erforderlich',
       zodInteger: 'Geben Sie eine ganze Zahl ein',
       zodInvalid: 'Dieser Wert ist ungültig',

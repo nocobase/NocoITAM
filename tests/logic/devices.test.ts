@@ -552,6 +552,154 @@ describe('devices', () => {
     ).toBe('inStock');
   });
 
+  describe('editing holds a device to what creating asks', () => {
+    const patch = (id: string, body: Record<string, unknown>) =>
+      app.request(`/api/itam/devices/${id}`, {
+        ...json(body),
+        method: 'PATCH',
+        ...manager,
+      });
+    const master = async (
+      collection: string,
+      body: Record<string, unknown>,
+    ): Promise<string> => {
+      const response = await app.request(`/api/itam/master/${collection}`, {
+        ...json(body),
+        ...manager,
+      });
+      expect(response.status).toBe(201);
+      return ((await response.json()) as { data: { id: string } }).data.id;
+    };
+    const modelOf = async (category: Record<string, unknown>) =>
+      master('models', {
+        name: `${String(category.name)} one`,
+        categoryId: await master('categories', category),
+        manufacturerId: 'mfr-apple',
+      });
+    const refused = async (response: Response, field: string) => {
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ field });
+    };
+
+    it('refuses a model that is not a device model', async () => {
+      const device = await createDevice();
+      const mouse = await modelOf({
+        name: 'Trackball',
+        appliesTo: 'accessory',
+      });
+      await refused(await patch(device.id, { modelId: mouse }), 'modelId');
+    });
+
+    it('keeps the serial number its category requires', async () => {
+      const device = await createDevice({ serialNo: 'KEEP-1' });
+      for (const serialNo of [null, '', '   '])
+        await refused(await patch(device.id, { serialNo }), 'serialNo');
+      expect((await patch(device.id, { serialNo: ' KEEP-2 ' })).status).toBe(
+        200,
+      );
+      expect(await stored(device.id)).toMatchObject({ serialNo: 'KEEP-2' });
+
+      // A category that asks for none lets it go, and such a device cannot
+      // then become a model of one that does without a serial number.
+      const plain = await modelOf({ name: 'Cable box', appliesTo: 'device' });
+      expect(
+        (await patch(device.id, { modelId: plain, serialNo: null })).status,
+      ).toBe(200);
+      await refused(
+        await patch(device.id, { modelId: fixture.modelId }),
+        'serialNo',
+      );
+      expect(
+        (
+          await patch(device.id, {
+            modelId: fixture.modelId,
+            serialNo: 'KEEP-3',
+          })
+        ).status,
+      ).toBe(200);
+    });
+
+    it('still edits a device registered before without one', async () => {
+      const device = await createDevice();
+      await app.db.database
+        .query()
+        .updateTable('devices')
+        .set({ serialNo: null })
+        .where('id', '=', device.id)
+        .execute();
+      for (const body of [
+        { notes: 'Old laptop' },
+        { serialNo: null, name: 'Renamed' },
+        { modelId: fixture.modelId, notes: 'Same model' },
+      ])
+        expect((await patch(device.id, body)).status).toBe(200);
+    });
+  });
+
+  const stored = (id: string) =>
+    app.db.database
+      .query()
+      .selectFrom('devices')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow<Record<string, unknown>>();
+
+  it('drops with a corrected status what the ordinary move drops', async () => {
+    const correct = (id: string, status: string) =>
+      post(`/${id}/correct-status`, { status, reason: 'Counted' });
+    const reserve = async (id: string) =>
+      expect(
+        (
+          await post(`/${id}/reserve`, {
+            reservedForType: 'person',
+            reservedForId: fixture.personId,
+            reservedUntil: '2099-01-01',
+          })
+        ).status,
+      ).toBe(200);
+    const unreserved = {
+      reservedForType: null,
+      reservedForId: null,
+      reservedUntil: null,
+    };
+
+    for (const status of ['lost', 'retired', 'inUse', 'onLoan']) {
+      const device = await createDevice();
+      await reserve(device.id);
+      expect((await correct(device.id, status)).status).toBe(200);
+      expect(await stored(device.id)).toMatchObject({ status, ...unreserved });
+    }
+
+    // Still in stock, or away for a repair and back: still held for them.
+    for (const status of ['inStock', 'inRepair']) {
+      const device = await createDevice();
+      await reserve(device.id);
+      expect((await correct(device.id, status)).status).toBe(200);
+      expect(await stored(device.id)).toMatchObject({
+        status,
+        reservedForId: fixture.personId,
+      });
+    }
+
+    // Taken back from whoever had it, it is on no department's books.
+    const used = await createDevice();
+    expect(
+      (
+        await post(`/${used.id}/assign`, {
+          targetType: 'person',
+          targetId: fixture.personId,
+        })
+      ).status,
+    ).toBe(200);
+    expect((await stored(used.id)).departmentId).not.toBeNull();
+    expect((await correct(used.id, 'inStock')).status).toBe(200);
+    expect(await stored(used.id)).toMatchObject({
+      status: 'inStock',
+      assigneeId: null,
+      departmentId: null,
+    });
+  });
+
   it('creates a batch with sequential numbers and per-row serials', async () => {
     const response = await post('/batch', {
       modelId: fixture.modelId,
