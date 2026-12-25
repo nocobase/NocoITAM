@@ -4,7 +4,9 @@ import {
   resolveRecords,
 } from '../../server/providers/itam-agents/context.js';
 import { historyServiceToken } from '../../server/providers/index.js';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { secretsServiceToken } from '@nocobase/app-server/secrets';
+import { productKeys } from '../../server/providers/itam/product-keys.js';
 import { expect } from 'vitest';
 import { createAppTest, type TestApp } from '@nocobase/app-testing/server';
 import {
@@ -19,6 +21,7 @@ const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: randomUUID() },
   },
@@ -85,6 +88,9 @@ test('entitlement views and counts retain server filters while readers can query
     entitlements: ['name', 'currency', 'productKey'],
   });
 
+  const keys = productKeys(() =>
+    testApp.application.container.resolve(secretsServiceToken),
+  );
   // The keys and prices put the two records in the opposite order to their names.
   const common = {
     kind: 'subscription',
@@ -102,7 +108,7 @@ test('entitlement views and counts retain server filters while readers can query
         softwareProductId: 'sp-figma',
         name: 'Alpha',
         complianceStatus: 'overAllocated',
-        productKey: 'Example Z',
+        productKey: keys.seal('entitlements', 'a', 'Example Z'),
         unitPrice: 20,
         annualCost: 240,
       },
@@ -112,7 +118,7 @@ test('entitlement views and counts retain server filters while readers can query
         softwareProductId: 'sp-microsoft-365',
         name: 'Beta',
         complianceStatus: 'idle',
-        productKey: 'Example A',
+        productKey: keys.seal('entitlements', 'b', 'Example A'),
         unitPrice: 10,
         annualCost: 120,
       },

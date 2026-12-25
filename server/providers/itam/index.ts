@@ -1,3 +1,4 @@
+import { registerProductKeyStores } from './product-keys.js';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
 import {
   createDeviceSyncFollowUp,
@@ -537,6 +538,7 @@ export default class ItamProvider extends ServiceProvider<Application> {
         container.resolve(databaseManagerToken),
         container.resolve(historyServiceToken),
         container.resolve(settingsServiceToken),
+        () => container.resolve(secretsServiceToken),
         (entry) => {
           if (!container.has(loggingToken)) return;
           container
@@ -1054,6 +1056,11 @@ export default class ItamProvider extends ServiceProvider<Application> {
             this.app.container.resolve(databaseManagerToken).connection(),
           ),
         );
+    if (this.app.container.has(secretsServiceToken))
+      registerProductKeyStores(
+        this.app.container.resolve(secretsServiceToken),
+        () => this.app.container.resolve(databaseManagerToken).connection(),
+      );
     // ITAM's notifications in the template's notification templates
     // directory (template 1.0.0-beta.92, notification-templates.ts): read
     // only, previews rendered on synthetic values in the server's languages.

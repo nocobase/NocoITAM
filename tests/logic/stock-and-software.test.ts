@@ -1,4 +1,9 @@
 // @vitest-environment node
+import { randomBytes } from 'node:crypto';
+import {
+  createSecretsService,
+  secretsServiceToken,
+} from '@nocobase/app-server/secrets';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -133,6 +138,12 @@ describe('stock and software entitlements', () => {
 
   beforeEach(async () => {
     app = await createTestApp({ seeds: true });
+    app.container.instance(
+      secretsServiceToken,
+      createSecretsService({
+        keys: [{ version: 1, key: randomBytes(32).toString('hex') }],
+      }),
+    );
     for (const routes of [
       masterDataRoutes,
       deviceRoutes,
