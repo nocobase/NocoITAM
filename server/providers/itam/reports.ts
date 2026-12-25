@@ -32,7 +32,7 @@ import { addDays, addMonths, dbDateTime, isoDate } from './dates.js';
 
 /**
  * The preset reports and the workbench overview. Every report takes the same
- * filters (period, location subtree, department subtree, category) and
+ * filters (period, location, department and category subtree) and
  * returns named sections of rows, so the client renders and exports them the
  * same way. Device rows honour the caller's record filter; cost columns are
  * dropped when the caller may not read cost fields.
@@ -111,7 +111,7 @@ interface Scope {
   readonly to: string;
   readonly locationIds?: readonly string[];
   readonly departmentIds?: readonly string[];
-  readonly categoryId?: string;
+  readonly categoryIds?: readonly string[];
 }
 
 export function createReportService(
@@ -157,7 +157,14 @@ async function runReport(
             access.get('departments'),
           )
         : undefined,
-      categoryId: filters.categoryId,
+      categoryIds: filters.categoryId
+        ? await subtreeIds(
+            database,
+            'categories',
+            [filters.categoryId],
+            access.get('categories'),
+          )
+        : undefined,
     };
   };
 
@@ -189,7 +196,9 @@ async function runReport(
         ...(scope.departmentIds
           ? [eb('departmentId', 'in', [...scope.departmentIds])]
           : []),
-        ...(scope.categoryId ? [eb('categoryId', '=', scope.categoryId)] : []),
+        ...(scope.categoryIds
+          ? [eb('categoryId', 'in', [...scope.categoryIds])]
+          : []),
       ]);
 
   /** Non-disposed devices under the caller's filter and the report scope. */
@@ -459,7 +468,7 @@ async function runReport(
           .where('disposedAt', '>=', scope.from)
           .where('disposedAt', '<=', scope.to);
       const filtered = Boolean(
-        scope.locationIds || scope.departmentIds || scope.categoryId,
+        scope.locationIds || scope.departmentIds || scope.categoryIds,
       );
       const disposals = filtered
         ? await disposedWithin(executed)

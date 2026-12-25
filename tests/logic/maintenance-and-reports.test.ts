@@ -1572,6 +1572,23 @@ describe('maintenance, reminders, workbench and reports', () => {
       disposedInPeriod: 3,
       disposalProceeds: 300,
     });
+    // A category counts what the ones under it hold.
+    const parent = await create('master/categories', {
+      name: 'Endpoints',
+      appliesTo: 'device',
+    });
+    await query()
+      .updateTable('categories')
+      .set({ parentId: String(parent.id) })
+      .where('id', '=', categoryId)
+      .execute();
+    for (const id of [categoryId, String(parent.id)])
+      expect(await totals(`&categoryId=${id}`)).toMatchObject({
+        devices: 3,
+        repairSpend: 140,
+        disposedInPeriod: 3,
+        disposalProceeds: 300,
+      });
     // The lot's proceeds split by device, so the two add up to the whole.
     expect(await totals(`&locationId=${locationId}`)).toMatchObject({
       repairSpend: 100,
