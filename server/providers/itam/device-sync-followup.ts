@@ -1259,10 +1259,6 @@ export function createDeviceSyncFollowUp(dependencies: {
           break;
         }
         case 'keep':
-          if (item.kind === 'unmanaged' || item.kind === 'unregistered') {
-            note('请先核实再处理', 'check before anything changes');
-            break;
-          }
           step('dismiss_device_difference', {
             title: words(
               `以台账为准，忽略这处差异：${label}`,

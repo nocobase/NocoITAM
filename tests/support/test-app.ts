@@ -273,7 +273,6 @@ export async function createTestApp(
                     }
                   : (role === 'oneDevice' &&
                         request.resource.id === 'main.devices') ||
-                      role === 'employee' ||
                       (role === 'scoped' &&
                         request.resource.id !== 'main.attachmentLinks')
                     ? {
@@ -286,11 +285,7 @@ export async function createTestApp(
                           items: [
                             {
                               kind: 'condition',
-                              path: [
-                                role === 'scoped' || role === 'oneDevice'
-                                  ? 'id'
-                                  : 'requesterUserId',
-                              ],
+                              path: ['id'],
                               operator: '$eq',
                               value: user,
                             },

@@ -910,20 +910,17 @@ export function createProcurementService(deps: {
           {
             kind: itemType,
             name: String(input.extra?.name ?? model.name),
-            categoryId: String(input.extra?.categoryId ?? model.categoryId),
+            categoryId: String(model.categoryId),
             modelId: model.id,
             manufacturerId: model.manufacturerId,
             locationId: input.locationId,
             totalQuantity: input.quantity,
             // What the receiving form states about a new item: its
-            // water level, a note, and who answers for it. Each is left
+            // water level and who answers for it. Each is left
             // to the service's own default when it says nothing.
             ...(input.extra?.minimumQuantity !== undefined
               ? { minimumQuantity: Number(input.extra.minimumQuantity) }
               : {}),
-            ...(input.extra?.notes === undefined
-              ? {}
-              : { notes: str(input.extra.notes) || null }),
             ...(str(input.extra?.ownerId)
               ? { ownerId: str(input.extra?.ownerId) }
               : {}),
@@ -1000,7 +997,7 @@ export function createProcurementService(deps: {
           unitPrice: line.unitPrice ?? null,
           currency: order.currency ?? null,
           // The first term starts when it arrives.
-          startDate: str(input.extra?.startDate) || today(),
+          startDate: today(),
           expiryDate: str(input.extra?.expiryDate) || addMonths(today(), 12),
           ...(input.extra ?? {}),
         },

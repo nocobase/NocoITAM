@@ -134,7 +134,6 @@ export interface AttachmentService {
     ownerType: AttachmentOwnerType,
     ownerId: string,
   ): Promise<readonly AttachmentGroup[]>;
-  countFor(ownerType: AttachmentOwnerType, ownerId: string): Promise<number>;
 }
 
 export const attachmentServiceToken: ServiceToken<AttachmentService> =
@@ -368,17 +367,6 @@ export function createAttachmentService(
             ]
           : []),
       ];
-    },
-
-    async countFor(ownerType, ownerId) {
-      const row = await database
-        .query()
-        .selectFrom('attachmentLinks')
-        .select((eb) => [eb.fn.countAll().as('total')])
-        .where('ownerType', '=', ownerType)
-        .where('ownerId', '=', ownerId)
-        .executeTakeFirst<{ total: number | string }>();
-      return Number(row?.total ?? 0);
     },
   };
 }
