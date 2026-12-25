@@ -881,6 +881,129 @@ export const ITAM_COLLECTIONS: readonly ItamCollectionDefinition[] = [
   ...SYSTEM_COLLECTIONS,
 ];
 
+/** What a column holds, as far as comparing it goes. */
+export type FieldKind =
+  'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'datetimeTz' | 'json';
+
+/**
+ * The columns that do not hold text, by kind. A scope is compiled without
+ * the database at hand (`authz-filter.ts`), and PostgreSQL refuses to compare
+ * a date with an empty text. One name means one kind across the Collections,
+ * except `requestedAt`; `tests/logic/authz-filter.test.ts` holds this to the
+ * migrated tables, so a new column that is missing here fails there.
+ */
+const FIELDS_BY_KIND: Readonly<
+  Record<Exclude<FieldKind, 'text'>, readonly string[]>
+> = {
+  number: [
+    'amount',
+    'annualCost',
+    'assignedCount',
+    'auditCycleDays',
+    'bookValue',
+    'bookValueTotal',
+    'cost',
+    'countedCount',
+    'depreciatedAmount',
+    'deviceCount',
+    'differenceCount',
+    'estimatedTotal',
+    'expectedCount',
+    'expenses',
+    'lifecycleVersion',
+    'minimumQuantity',
+    'proceeds',
+    'purchasePrice',
+    'quantity',
+    'quoteAmount',
+    'receivedQuantity',
+    'replacementMonths',
+    'residualRate',
+    'seatCount',
+    'sort',
+    'totalQuantity',
+    'unitPrice',
+    'usedQuantity',
+    'usefulLifeMonths',
+    'warrantyMonths',
+  ],
+  boolean: ['assignableToPerson', 'autoRenew', 'requiresSerial'],
+  date: [
+    'actualReturnAt',
+    'disposedAt',
+    'eolDate',
+    'eosDate',
+    'expectedAt',
+    'expectedReturnAt',
+    'expectedReturnDate',
+    'expiryDate',
+    'hireDate',
+    'leaveDate',
+    'maintenanceExpiryDate',
+    'neededBy',
+    'orderedAt',
+    'plannedEnd',
+    'plannedReplacementDate',
+    'plannedStart',
+    'purchaseDate',
+    'quotedAt',
+    'receivedAt',
+    'releaseDate',
+    'reservedUntil',
+    'returnDueDate',
+    'sentAt',
+    'startDate',
+    'warrantyEndDate',
+  ],
+  datetime: [
+    'assignedAt',
+    'completedAt',
+    'computedAt',
+    'countedAt',
+    'createdAt',
+    'decidedAt',
+    'endedAt',
+    'lastAuditedAt',
+    'onboardingCompletedAt',
+    'releasedAt',
+    'resolvedAt',
+    'startedAt',
+    'updatedAt',
+  ],
+  datetimeTz: ['statusChangedAt'],
+  json: [
+    'approverIds',
+    'attributes',
+    'data',
+    'executorIds',
+    'fieldTemplate',
+    'items',
+    'newValue',
+    'oldValue',
+    'onboardingWaived',
+    'payload',
+    'positions',
+    'scope',
+    'types',
+  ],
+};
+
+const KIND_BY_FIELD: ReadonlyMap<string, FieldKind> = new Map([
+  ...Object.entries(FIELDS_BY_KIND).flatMap(([kind, fields]) =>
+    fields.map((field) => [field, kind as FieldKind] as const),
+  ),
+  ['approvals.requestedAt', 'datetime'],
+  ['disposals.requestedAt', 'date'],
+]);
+
+export function fieldKind(collection: string, field: string): FieldKind {
+  return (
+    KIND_BY_FIELD.get(`${collection}.${field}`) ??
+    KIND_BY_FIELD.get(field) ??
+    'text'
+  );
+}
+
 export function findItamCollection(
   name: string,
 ): ItamCollectionDefinition | undefined {
