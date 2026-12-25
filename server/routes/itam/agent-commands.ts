@@ -429,13 +429,15 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
         }),
     );
 
-    // Deciding is the person's alone: these accept no run token.
+    // Deciding is the person's alone: these accept no run token, and are no
+    // commands.
     router.post(
       '/assistant/plans/:planId/execute',
       describeRoute({
         tags,
         summary: 'Carry a plan out',
         operationId: 'itamExecutePlan',
+        ...cliRoute(false),
         description:
           'As the person, one step after another; a step refused stops the plan there (`failed`), the steps before it staying done. The outcome goes back to the conversation that proposed it.',
         responses: {
@@ -463,6 +465,7 @@ export const agentCommandRoutes: AppApiRouteContribution<Application> =
         tags,
         summary: 'Decline a plan',
         operationId: 'itamVoidPlan',
+        ...cliRoute(false),
         description: 'Nothing is changed; the conversation is told.',
         responses: {
           '200': dataResponse(anyData),
