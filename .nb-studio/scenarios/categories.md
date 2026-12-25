@@ -15,6 +15,11 @@ function: Categories
     "expected": "The category detail shows the new name after reopening."
   },
   {
+    "key": "categories.rename_field",
+    "title": "An operator renames an extended field that records already use",
+    "expected": "The field shows its new label and every record keeps the value it held. The key of a field in use cannot be changed, and the field can be hidden but not deleted."
+  },
+  {
     "key": "categories.delete",
     "title": "An operator removes an unused category",
     "expected": "The deleted category no longer appears in the directory.",
