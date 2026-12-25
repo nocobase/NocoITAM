@@ -1,5 +1,6 @@
 import {
   createSecretsTableStore,
+  isSecretsError,
   type SecretsService,
 } from '@nocobase/app-server/secrets';
 import { BusinessRuleError } from './errors.js';
@@ -58,7 +59,15 @@ export function productKeys(resolve: () => SecretsService) {
       stored: string | undefined,
       next: string | null,
     ) {
-      return transform('open', table, id, stored) !== next;
+      if (!stored || !next) return Boolean(stored) !== Boolean(next);
+      try {
+        return resolve().open(stored, binding(table, id)) !== next;
+      } catch (error) {
+        // Losing the old master key must not block an explicit replacement.
+        // The new value still has to seal successfully before it is written.
+        if (isSecretsError(error)) return true;
+        throw error;
+      }
     },
   };
 }

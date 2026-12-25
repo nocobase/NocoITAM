@@ -1129,17 +1129,17 @@ describe('stock and software entitlements', () => {
     expect(await data(await post(path + '/reveal-key', { seatId }))).toEqual({
       productKey: 'new-private',
     });
-    for (const keys of [
-      [],
-      [{ version: 1, key: randomBytes(32).toString('hex') }],
-    ]) {
-      const replacement = createSecretsService({ keys });
-      vi.spyOn(
-        app.container.resolve(secretsServiceToken),
-        'open',
-      ).mockImplementation((value, options) =>
-        replacement.open(value, options),
-      );
+    const service = app.container.resolve(secretsServiceToken);
+    const missing = createSecretsService({});
+    const fresh = createSecretsService({
+      keys: [{ version: 1, key: randomBytes(32).toString('hex') }],
+    });
+    const useKeys = (replacement: typeof service) => {
+      vi.spyOn(service, 'open').mockImplementation(replacement.open);
+      vi.spyOn(service, 'seal').mockImplementation(replacement.seal);
+    };
+    for (const replacement of [missing, fresh]) {
+      useKeys(replacement);
       for (const body of [{}, { seatId }]) {
         const result = await post(path + '/reveal-key', body);
         expect(result.status).toBe(422);
@@ -1153,6 +1153,22 @@ describe('stock and software entitlements', () => {
         expect(result.ok).toBe(true);
         expect(await result.text()).not.toContain('-private');
       }
+    }
+    for (const target of [{}, { seatId }]) {
+      const write = (productKey: string | null) =>
+        'seatId' in target
+          ? post(path + '/seat-key', { ...target, productKey })
+          : edit({ productKey });
+      const read = async () => data(await post(path + '/reveal-key', target));
+      useKeys(missing);
+      expect((await write('replacement-private')).status).toBe(422);
+      useKeys(fresh);
+      expect((await post(path + '/reveal-key', target)).status).toBe(422);
+      expect((await write('replacement-private')).ok).toBe(true);
+      expect(await read()).toEqual({ productKey: 'replacement-private' });
+      useKeys(missing);
+      expect((await write(null)).ok).toBe(true);
+      expect(await read()).toEqual({ productKey: null });
     }
   });
 

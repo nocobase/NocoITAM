@@ -1443,6 +1443,7 @@ const zhCN: AppResource = {
     revealKey: '查看密钥',
     hideKey: '隐藏密钥',
     keyCopied: '已复制',
+    checkMasterKey: '无法查看产品密钥。请联系管理员检查服务器主密钥。',
     revealFailed: '无法查看密钥',
     seatKey: '席位密钥',
     seatAccountHint: '人员和账号至少填一项',

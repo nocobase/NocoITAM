@@ -1496,6 +1496,8 @@ const deDE: AppResource = {
     revealKey: 'Schlüssel anzeigen',
     hideKey: 'Schlüssel ausblenden',
     keyCopied: 'Kopiert',
+    checkMasterKey:
+      'Der Produktschlüssel kann nicht angezeigt werden. Bitte die Administration, den Hauptschlüssel des Servers zu prüfen.',
     revealFailed: 'Schlüssel konnte nicht angezeigt werden',
     seatKey: 'Platzschlüssel',
     seatAccountHint:

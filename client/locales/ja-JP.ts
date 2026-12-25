@@ -1470,6 +1470,8 @@ const jaJP: AppResource = {
     revealKey: 'キーを表示',
     hideKey: 'キーを隠す',
     keyCopied: 'コピーしました',
+    checkMasterKey:
+      'プロダクトキーを表示できません。管理者にサーバーのマスターキーの確認を依頼してください。',
     revealFailed: 'キーを表示できませんでした',
     seatKey: 'シートキー',
     seatAccountHint: '従業員とアカウントの少なくとも一方を入力してください',

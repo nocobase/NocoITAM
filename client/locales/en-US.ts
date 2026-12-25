@@ -1522,6 +1522,8 @@ const messages = {
     revealKey: 'Show key',
     hideKey: 'Hide key',
     keyCopied: 'Copied',
+    checkMasterKey:
+      'Cannot reveal the product key. Ask an administrator to check the master key on the server.',
     revealFailed: 'Could not reveal the key',
     seatKey: 'Seat key',
     seatAccountHint: 'Choose a person, enter an account, or both',

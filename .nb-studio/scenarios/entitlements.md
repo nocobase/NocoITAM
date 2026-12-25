@@ -5,6 +5,11 @@ function: Software entitlements
 ```json
 [
   {
+    "key": "entitlements.keyRecovery",
+    "title": "An operator replaces or clears an unreadable product key",
+    "expected": "When the old master key is unavailable, revealing or copying a shared or seat key prompts the operator to have the server master key checked. The operator can clear the entry or save and reveal a replacement under a new master key."
+  },
+  {
     "key": "entitlements.lastSeat",
     "title": "Operators assign the last seat at the same time",
     "expected": "Only one active assignment appears, even when both operators choose the same person."

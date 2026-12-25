@@ -1478,6 +1478,8 @@ const idID: AppResource = {
     revealKey: 'Tampilkan kunci',
     hideKey: 'Sembunyikan kunci',
     keyCopied: 'Tersalin',
+    checkMasterKey:
+      'Kunci produk tidak dapat ditampilkan. Minta administrator memeriksa kunci utama server.',
     revealFailed: 'Tidak dapat menampilkan kunci',
     seatKey: 'Kunci kursi',
     seatAccountHint: 'Pilih orang, masukkan akun, atau keduanya',

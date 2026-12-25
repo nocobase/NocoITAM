@@ -1477,6 +1477,8 @@ const ptBR: AppResource = {
     revealKey: 'Mostrar chave',
     hideKey: 'Ocultar chave',
     keyCopied: 'Copiada',
+    checkMasterKey:
+      'Não foi possível exibir a chave do produto. Peça ao administrador para verificar a chave mestra do servidor.',
     revealFailed: 'Não foi possível revelar a chave',
     seatKey: 'Chave do assento',
     seatAccountHint: 'Escolha uma pessoa, informe uma conta ou ambos',

@@ -1427,6 +1427,7 @@ const zhTW: AppResource = {
     revealKey: '檢視金鑰',
     hideKey: '隱藏金鑰',
     keyCopied: '已複製',
+    checkMasterKey: '無法查看產品金鑰。請聯絡管理員檢查伺服器主金鑰。',
     revealFailed: '無法檢視金鑰',
     seatKey: '席位金鑰',
     seatAccountHint: '人員和帳號至少填寫一項',

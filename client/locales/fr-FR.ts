@@ -1482,6 +1482,8 @@ const frFR: AppResource = {
     revealKey: 'Afficher la clé',
     hideKey: 'Masquer la clé',
     keyCopied: 'Copiée',
+    checkMasterKey:
+      'Impossible d’afficher la clé de produit. Demandez à un administrateur de vérifier la clé principale du serveur.',
     revealFailed: 'Impossible d’afficher la clé',
     seatKey: 'Clé du siège',
     seatAccountHint:

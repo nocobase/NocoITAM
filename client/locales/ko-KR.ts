@@ -1466,6 +1466,8 @@ const koKR: AppResource = {
     revealKey: '키 표시',
     hideKey: '키 숨기기',
     keyCopied: '복사했습니다',
+    checkMasterKey:
+      '제품 키를 표시할 수 없습니다. 관리자에게 서버의 마스터 키 확인을 요청하세요.',
     revealFailed: '키를 표시할 수 없습니다',
     seatKey: '시트 키',
     seatAccountHint: '직원을 선택하거나 계정을 입력하거나 둘 다 입력하십시오',
