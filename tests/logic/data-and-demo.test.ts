@@ -1745,6 +1745,15 @@ describe('CSV import / export and demo data', () => {
         assignedAt: string;
         releasedAt: string | null;
       }>();
+    // Both timestamps on a returned seat must move with the demo clock.
+    expect(
+      seats.some(
+        (seat) =>
+          seat.releasedAt &&
+          Date.parse(seat.assignedAt) < Date.parse(seat.releasedAt) &&
+          Date.parse(seat.releasedAt) < Date.now() - 86_400_000,
+      ),
+    ).toBe(true);
     const reassigned = licences.filter((licence) => {
       const own = seats.filter((seat) => seat.entitlementId === licence.id);
       return own.some(
