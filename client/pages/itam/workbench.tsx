@@ -1147,6 +1147,13 @@ function AttentionBand(): ReactElement | null {
     ),
   ];
 
+  // As wide as the longest count in either column (2026-12-30), so the rules
+  // line up and thousands do not run under them; half a digit to spare, as
+  // semibold tabular figures can be wider than `ch` says.
+  const countWidth = `${
+    Math.max(...rows.map((entry) => String(entry.count).length), 1) + 0.5
+  }ch`;
+
   // In one column (below `lg`) only the worst rows show until the rest are
   // asked for (2026-11-03): fourteen of them pushed the board off a phone's
   // screen. Two columns show them all.
@@ -1228,9 +1235,10 @@ function AttentionBand(): ReactElement | null {
                         <span
                           className={cn(
                             // From the left, under the heading (2026-12-21).
-                            'w-6 shrink-0 text-sm font-semibold tabular-nums',
+                            'min-w-6 shrink-0 text-sm font-semibold tabular-nums',
                             SEVERITY_TEXT[entry.severity],
                           )}
+                          style={{ width: countWidth }}
                         >
                           {entry.count}
                         </span>

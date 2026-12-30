@@ -340,7 +340,8 @@ template's roomier spacing narrowed the column's text.
   (2026-11-04);
   in one column, below `lg`, only the first five rows show until 展开其余
   N 条 is pressed — fourteen pushed the board off a phone's screen,
-  2026-11-03);
+  2026-11-03; the counts take the width of the longest one, the same in both
+  columns, 2026-12-30);
   a line under
   it counts each column that
   holds something and scrolls to it, the column then lit for a moment, the bar on
