@@ -3403,6 +3403,7 @@ const frFR: AppResource = {
     },
     dock: {
       placeholder: 'Posez votre question…',
+      unavailable: 'L’IA n’est pas disponible',
       attach: 'Joindre des fichiers',
       agent: 'Agent',
       send: 'Envoyer',

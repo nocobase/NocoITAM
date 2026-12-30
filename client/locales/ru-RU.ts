@@ -3538,6 +3538,7 @@ const ruRU: AppResource = {
     },
     dock: {
       placeholder: 'Спросите что угодно…',
+      unavailable: 'ИИ недоступен',
       attach: 'Прикрепить файлы',
       agent: 'Агент',
       send: 'Отправить',

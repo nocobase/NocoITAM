@@ -3316,6 +3316,7 @@ const koKR: AppResource = {
     },
     dock: {
       placeholder: '무엇이든 물어보십시오…',
+      unavailable: 'AI를 사용할 수 없습니다',
       attach: '파일 첨부',
       agent: '에이전트',
       send: '보내기',

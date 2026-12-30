@@ -3406,6 +3406,7 @@ const messages = {
     },
     dock: {
       placeholder: 'Ask anything…',
+      unavailable: 'AI is unavailable',
       attach: 'Attach files',
       agent: 'Agent',
       send: 'Send',

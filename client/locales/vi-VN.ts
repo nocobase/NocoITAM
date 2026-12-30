@@ -3338,6 +3338,7 @@ const viVN: AppResource = {
     },
     dock: {
       placeholder: 'Hỏi bất cứ điều gì…',
+      unavailable: 'AI không khả dụng',
       attach: 'Đính kèm tệp',
       agent: 'Tác tử',
       send: 'Gửi',

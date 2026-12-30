@@ -3342,6 +3342,7 @@ const jaJP: AppResource = {
     },
     dock: {
       placeholder: '何でも質問してください…',
+      unavailable: 'AI は現在利用できません',
       attach: 'ファイルを添付',
       agent: 'エージェント',
       send: '送信',

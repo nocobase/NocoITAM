@@ -3408,6 +3408,7 @@ const esES: AppResource = {
     },
     dock: {
       placeholder: 'Pregunte lo que quiera…',
+      unavailable: 'La IA no está disponible',
       attach: 'Adjuntar archivos',
       agent: 'Agente',
       send: 'Enviar',

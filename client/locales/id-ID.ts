@@ -3373,6 +3373,7 @@ const idID: AppResource = {
     },
     dock: {
       placeholder: 'Tanyakan apa saja…',
+      unavailable: 'AI tidak tersedia',
       attach: 'Lampirkan file',
       agent: 'Agen',
       send: 'Kirim',

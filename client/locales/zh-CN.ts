@@ -3180,6 +3180,7 @@ const zhCN: AppResource = {
     },
     dock: {
       placeholder: '问任何问题…',
+      unavailable: 'AI 暂不可用',
       attach: '添加文件',
       agent: 'Agent',
       send: '发送',

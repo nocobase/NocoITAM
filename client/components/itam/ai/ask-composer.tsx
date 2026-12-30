@@ -43,6 +43,7 @@ import type { AskDraft } from './ask-draft.js';
 export function AskComposer({
   draft,
   placeholder,
+  label = placeholder,
   disabled,
   expanded,
   inputRef,
@@ -53,8 +54,10 @@ export function AskComposer({
 }: {
   draft: AskDraft;
   placeholder: string;
+  // The box's accessible name, where it says more than the placeholder.
+  label?: string;
   // Not ready to send (the chat still loading, or unable to start): the box
-  // is drawn faded and takes no input.
+  // is drawn quiet and takes no input.
   disabled: boolean;
   expanded: boolean;
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -98,11 +101,10 @@ export function AskComposer({
       <InputGroup
         // In the ask boxes' AI border (client/styles.css). The primitive
         // fades the whole group while any control in it is disabled, and
-        // the send button is whenever the box is empty: only a box that
-        // cannot send yet fades here.
-        className={`itam-ai-border has-disabled:bg-card dark:bg-card dark:has-disabled:bg-card ${
-          disabled ? 'opacity-60' : 'has-disabled:opacity-100'
-        } ${drag.over ? 'ring-2 ring-ring/30' : ''} ${className}`}
+        // the send button is whenever the box is empty. The box never fades,
+        // since it floats over the page, whose text would show through
+        // (2026-12-30): one that cannot send dims its icon and buttons only.
+        className={`itam-ai-border has-disabled:bg-card has-disabled:opacity-100 dark:bg-card dark:has-disabled:bg-card ${drag.over ? 'ring-2 ring-ring/30' : ''} ${className}`}
         {...drag.bind}
         onDragOver={(event) => {
           if (!disabled && event.dataTransfer.types.includes('Files'))
@@ -129,7 +131,9 @@ export function AskComposer({
         ) : null}
         {expanded ? null : (
           <InputGroupAddon className='pl-4'>
-            <Sparkles className='text-primary' />
+            <Sparkles
+              className={disabled ? 'text-muted-foreground' : 'text-primary'}
+            />
           </InputGroupAddon>
         )}
         <InputGroupTextarea
@@ -138,15 +142,15 @@ export function AskComposer({
           rows={1}
           disabled={disabled}
           placeholder={placeholder}
-          aria-label={placeholder}
+          aria-label={label}
           // Expanded, one line high until more is written, then growing with
           // the text up to a third of the window, past which it scrolls;
           // collapsed, the one line of the dock.
-          className={
+          className={`disabled:opacity-100 ${
             expanded
               ? `max-h-[33vh] min-h-0 ${inputClassName}`
               : 'h-11 min-h-0 overflow-hidden py-3 text-sm leading-5'
-          }
+          }`}
           onChange={(event) => draft.setValue(event.target.value)}
           onKeyDown={(event) => {
             onKeyDown?.(event);

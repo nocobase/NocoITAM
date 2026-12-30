@@ -3408,6 +3408,7 @@ const deDE: AppResource = {
     },
     dock: {
       placeholder: 'Fragen Sie etwas…',
+      unavailable: 'KI ist nicht verfügbar',
       attach: 'Dateien anhängen',
       agent: 'Agent',
       send: 'Senden',

@@ -3145,6 +3145,7 @@ const zhTW: AppResource = {
     },
     dock: {
       placeholder: '問任何問題…',
+      unavailable: 'AI 暫時無法使用',
       attach: '新增檔案',
       agent: '代理',
       send: '送出',

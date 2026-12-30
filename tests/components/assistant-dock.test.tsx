@@ -263,9 +263,10 @@ it('shows nothing on a phone', () => {
 it('says why it cannot answer, and takes no input', () => {
   state.ready = false;
   at('/devices');
-  expect(
-    screen.getByRole('textbox', { name: 'ai.unavailable' }),
-  ).toBeDisabled();
+  const box = screen.getByRole('textbox', { name: 'ai.unavailable' });
+  expect(box).toBeDisabled();
+  // One line shows the short form; the reason is its name and its tooltip.
+  expect(box).toHaveAttribute('placeholder', 'ai.dock.unavailable');
 });
 
 it('closes once a question is sent, its suggestions not coming back', () => {

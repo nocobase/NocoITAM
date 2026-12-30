@@ -3388,6 +3388,7 @@ const ptBR: AppResource = {
     },
     dock: {
       placeholder: 'Pergunte qualquer coisa…',
+      unavailable: 'A IA não está disponível',
       attach: 'Anexar arquivos',
       agent: 'Agente',
       send: 'Enviar',

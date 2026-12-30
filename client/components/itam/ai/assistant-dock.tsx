@@ -142,7 +142,12 @@ export default function AssistantDockBody(): ReactElement | null {
     : (PAGE_QUESTIONS[pathname] ?? []);
   // One prompt everywhere (2026-10-16): the record still goes with the
   // question as context, and its name made the box wrap onto two lines.
-  const placeholder = unavailable ?? t('ai.dock.placeholder');
+  // Unavailable, it says only that (2026-12-30): the box is one line, and
+  // where to put it right wrapped under its edge. The tooltip and the box's
+  // accessible name give the whole reason.
+  const placeholder = unavailable
+    ? t('ai.dock.unavailable')
+    : t('ai.dock.placeholder');
   // Open while it is being used or holds something; one line otherwise.
   const expanded =
     !unavailable &&
@@ -171,6 +176,7 @@ export default function AssistantDockBody(): ReactElement | null {
     <AskComposer
       draft={sending}
       placeholder={placeholder}
+      label={unavailable}
       disabled={Boolean(unavailable)}
       expanded={expanded}
       inputRef={inputRef}
