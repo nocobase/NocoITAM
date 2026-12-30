@@ -534,6 +534,7 @@ function DomainList({
         rowPath={(row) => `/${domain.route}/${row.id}`}
         empty={
           <EmptyState
+            density='page'
             title={t(`${domain.i18n}.empty`)}
             action={
               permissions.create ? (

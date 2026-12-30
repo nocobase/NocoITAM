@@ -94,7 +94,6 @@ const systemDeDE: SystemResource = {
       noConnections: 'Es sind keine Datenbankverbindungen konfiguriert',
       noTables: 'Diese Verbindung hat keine Tabellen',
       noFields: 'Diese Tabelle hat keine Felder',
-      noResults: 'Keine Ergebnisse',
       unresolvable:
         'Die gespeicherte Definition dieser Tabelle stimmt nicht mit der Datenbank überein, daher kann sie nicht angezeigt werden. Bitten Sie einen Administrator, beide abzugleichen.',
       nameConflict:
@@ -104,6 +103,14 @@ const systemDeDE: SystemResource = {
       readDenied: 'Das Datenbankkonto darf dieses Schema nicht lesen',
       invalidRequest: 'Die Datenbank hat diese Anfrage abgelehnt',
       timeout: 'Die Datenbank hat nicht rechtzeitig geantwortet',
+    },
+    hint: {
+      noConnections:
+        'Fügen Sie in config.yml unter database.connections eine hinzu und starten Sie die Anwendung neu.',
+      noTables:
+        'Tabellen erscheinen hier, sobald sie in dieser Datenbank angelegt sind.',
+      noFields:
+        'Felder erscheinen hier, sobald sie dieser Tabelle hinzugefügt sind.',
     },
     refresh: 'Aktualisieren',
     tableComment: 'Kommentar:',
@@ -180,11 +187,8 @@ const systemDeDE: SystemResource = {
   },
   listFeedback: {
     loading: 'Wird geladen',
-    empty: 'Noch keine Daten',
-    noResults: 'Keine Ergebnisse',
     forbidden: 'Zugriff verweigert',
     unauthenticated: 'Sitzung abgelaufen',
-    failed: 'Liste konnte nicht geladen werden',
     refreshFailed:
       'Aktualisierung fehlgeschlagen; vorherige Daten werden angezeigt',
     retry: 'Erneut versuchen',

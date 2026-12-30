@@ -22,6 +22,8 @@ const resetState = vi.hoisted(() => ({
 vi.mock('@nocobase/app-plugin-authentication/client', () => ({
   useAuthenticatorSignInButtons: () => [],
   useAuthenticatorSignInMethods: (methods: readonly unknown[]) => methods,
+  usePasswordSignInAvailable: () => true,
+  useTwoFactorChallenge: () => null,
   useSignUpAvailable: () => true,
   usePasswordResetCapability: () => ({
     data: { passwordResetAvailable: resetState.available },

@@ -93,7 +93,6 @@ const systemIdID: SystemResource = {
       noConnections: 'Belum ada koneksi basis data yang dikonfigurasi',
       noTables: 'Koneksi ini tidak memiliki tabel',
       noFields: 'Tabel ini tidak memiliki kolom',
-      noResults: 'Tidak ada hasil',
       unresolvable:
         'Definisi tersimpan tabel ini tidak cocok dengan database sehingga tidak dapat ditampilkan. Minta administrator untuk mencocokkannya.',
       nameConflict:
@@ -103,6 +102,12 @@ const systemIdID: SystemResource = {
       readDenied: 'Akun database tidak diizinkan membaca skema ini',
       invalidRequest: 'Database menolak permintaan ini',
       timeout: 'Database tidak merespons tepat waktu',
+    },
+    hint: {
+      noConnections:
+        'Tambahkan di database.connections pada config.yml, lalu mulai ulang aplikasi.',
+      noTables: 'Tabel akan muncul di sini setelah dibuat di basis data ini.',
+      noFields: 'Kolom akan muncul di sini setelah ditambahkan ke tabel ini.',
     },
     refresh: 'Segarkan',
     tableComment: 'Komentar:',
@@ -180,11 +185,8 @@ const systemIdID: SystemResource = {
   },
   listFeedback: {
     loading: 'Memuat',
-    empty: 'Belum ada data',
-    noResults: 'Tidak ada hasil',
     forbidden: 'Akses ditolak',
     unauthenticated: 'Sesi berakhir',
-    failed: 'Tidak dapat memuat daftar',
     refreshFailed: 'Gagal memperbarui; menampilkan data sebelumnya',
     retry: 'Coba lagi',
     retrying: 'Mencoba lagi…',

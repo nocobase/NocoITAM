@@ -1,31 +1,25 @@
+import { ListEmpty, type ListPlaceholderDensity } from '@nocobase/app-client';
 import type { ReactElement, ReactNode } from 'react';
 
 export interface EmptyStateProps {
   readonly title: ReactNode;
   readonly description?: ReactNode;
   readonly action?: ReactNode;
+  /** The template's inbox by default; `null` where nothing is missing or empty. */
   readonly icon?: ReactNode;
+  /** `page` for a page's own list, `inline` in a tab, card or drawer. */
+  readonly density?: ListPlaceholderDensity;
 }
 
+/**
+ * "Nothing here yet", drawn as the template draws an empty list (2026-12-30,
+ * template 3.0.0-beta.17), so it reads like the no-results and failed states
+ * beside it. Until then ITAM's own dashed box.
+ */
 export function EmptyState({
-  title,
-  description,
-  action,
   icon,
+  density = 'inline',
+  ...content
 }: EmptyStateProps): ReactElement {
-  return (
-    <div
-      data-slot='empty-state'
-      className='flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border px-6 py-12 text-center'
-    >
-      {icon ? (
-        <div className='text-muted-foreground [&_svg]:size-8'>{icon}</div>
-      ) : null}
-      <div className='font-medium'>{title}</div>
-      {description ? (
-        <p className='max-w-md text-sm text-muted-foreground'>{description}</p>
-      ) : null}
-      {action ? <div className='mt-2'>{action}</div> : null}
-    </div>
-  );
+  return <ListEmpty {...content} icon={icon} density={density} />;
 }

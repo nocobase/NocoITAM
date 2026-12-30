@@ -195,6 +195,7 @@ function TreePanes({
         </section>
       ) : (
         <EmptyState
+          icon={null}
           title={t('tree.pickToEdit', {
             object: t(`${collection.i18n}.object`),
           })}

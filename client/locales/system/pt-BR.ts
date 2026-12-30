@@ -93,7 +93,6 @@ const systemPtBR: SystemResource = {
       noConnections: 'Nenhuma conexão de banco de dados está configurada',
       noTables: 'Esta conexão não tem tabelas',
       noFields: 'Esta tabela não tem campos',
-      noResults: 'Nenhum resultado',
       unresolvable:
         'A definição salva desta tabela não corresponde ao banco de dados, por isso ela não pode ser exibida. Peça a um administrador para conciliá-las.',
       nameConflict:
@@ -104,6 +103,14 @@ const systemPtBR: SystemResource = {
         'A conta do banco de dados não tem permissão para ler este esquema',
       invalidRequest: 'O banco de dados recusou esta solicitação',
       timeout: 'O banco de dados não respondeu a tempo',
+    },
+    hint: {
+      noConnections:
+        'Adicione uma em database.connections no config.yml e reinicie o aplicativo.',
+      noTables:
+        'As tabelas aparecerão aqui depois de criadas neste banco de dados.',
+      noFields:
+        'Os campos aparecerão aqui depois de adicionados a esta tabela.',
     },
     refresh: 'Atualizar',
     tableComment: 'Comentário:',
@@ -182,11 +189,8 @@ const systemPtBR: SystemResource = {
   },
   listFeedback: {
     loading: 'Carregando',
-    empty: 'Ainda não há dados',
-    noResults: 'Nenhum resultado',
     forbidden: 'Acesso negado',
     unauthenticated: 'Sessão expirada',
-    failed: 'Não foi possível carregar a lista',
     refreshFailed: 'Falha ao atualizar; mostrando os dados anteriores',
     retry: 'Tentar novamente',
     retrying: 'Tentando novamente…',

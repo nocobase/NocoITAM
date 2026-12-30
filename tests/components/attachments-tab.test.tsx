@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { AttachmentsTab } from '../../client/components/itam/attachments-tab.js';
@@ -10,6 +11,7 @@ const state = vi.hoisted(() => ({
   empty: false,
 }));
 vi.mock('@nocobase/app-client', () => ({
+  ListEmpty: ({ title }: { title: ReactNode }) => <p>{title}</p>,
   useOverlayBackDismiss: () => ({}),
   useService: () => ({ repository: () => ({}) }),
 }));

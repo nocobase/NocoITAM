@@ -92,7 +92,6 @@ const systemViVN: SystemResource = {
       noConnections: 'Chưa cấu hình kết nối cơ sở dữ liệu nào',
       noTables: 'Kết nối này không có bảng nào',
       noFields: 'Bảng này không có trường nào',
-      noResults: 'Không có kết quả',
       unresolvable:
         'Định nghĩa đã lưu của bảng này không khớp với cơ sở dữ liệu nên không thể hiển thị. Hãy nhờ quản trị viên đối chiếu.',
       nameConflict:
@@ -102,6 +101,13 @@ const systemViVN: SystemResource = {
       readDenied: 'Tài khoản cơ sở dữ liệu không được phép đọc schema này',
       invalidRequest: 'Cơ sở dữ liệu đã từ chối yêu cầu này',
       timeout: 'Cơ sở dữ liệu không phản hồi kịp thời',
+    },
+    hint: {
+      noConnections:
+        'Thêm kết nối trong database.connections của config.yml rồi khởi động lại ứng dụng.',
+      noTables:
+        'Bảng sẽ hiển thị tại đây sau khi được tạo trong cơ sở dữ liệu này.',
+      noFields: 'Trường sẽ hiển thị tại đây sau khi được thêm vào bảng này.',
     },
     refresh: 'Làm mới',
     tableComment: 'Chú thích:',
@@ -178,11 +184,8 @@ const systemViVN: SystemResource = {
   },
   listFeedback: {
     loading: 'Đang tải',
-    empty: 'Chưa có dữ liệu',
-    noResults: 'Không có kết quả',
     forbidden: 'Truy cập bị từ chối',
     unauthenticated: 'Phiên đã hết hạn',
-    failed: 'Không thể tải danh sách',
     refreshFailed: 'Làm mới thất bại; đang hiển thị dữ liệu trước đó',
     retry: 'Thử lại',
     retrying: 'Đang thử lại…',

@@ -91,7 +91,6 @@ const systemFrFR: SystemResource = {
       noConnections: 'Aucune connexion de base de données n’est configurée',
       noTables: 'Cette connexion ne contient aucune table',
       noFields: 'Cette table ne contient aucun champ',
-      noResults: 'Aucun résultat',
       unresolvable:
         'La définition enregistrée de cette table ne correspond pas à la base de données ; elle ne peut donc pas être affichée. Demandez à un administrateur de les rapprocher.',
       nameConflict:
@@ -102,6 +101,13 @@ const systemFrFR: SystemResource = {
         'Le compte de base de données n’est pas autorisé à lire ce schéma',
       invalidRequest: 'La base de données a refusé cette requête',
       timeout: 'La base de données n’a pas répondu à temps',
+    },
+    hint: {
+      noConnections:
+        'Ajoutez-en une sous database.connections dans config.yml, puis redémarrez l’application.',
+      noTables:
+        'Les tables apparaîtront ici une fois créées dans cette base de données.',
+      noFields: 'Les champs apparaîtront ici une fois ajoutés à cette table.',
     },
     refresh: 'Actualiser',
     tableComment: 'Commentaire :',
@@ -180,11 +186,8 @@ const systemFrFR: SystemResource = {
   },
   listFeedback: {
     loading: 'Chargement',
-    empty: 'Aucune donnée pour le moment',
-    noResults: 'Aucun résultat',
     forbidden: 'Accès refusé',
     unauthenticated: 'Session expirée',
-    failed: 'Impossible de charger la liste',
     refreshFailed:
       'Échec de l’actualisation ; affichage des données précédentes',
     retry: 'Réessayer',

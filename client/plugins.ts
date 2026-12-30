@@ -1,3 +1,4 @@
+import { appEdition } from '#lib/edition';
 import foundation from '@nocobase/app-plugin-foundation/client';
 import defaultAccess from '@nocobase/app-plugin-authz-default-access/client';
 import sharingRules from '@nocobase/app-plugin-authz-sharing-rules/client';
@@ -78,7 +79,8 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   // Mail plugin (mailboxes in the application) is not registered; ITAM had its
   // pages off and nothing used it. Sending email (password reset, email
   // notifications) is the framework's mailers, not this plugin.
-  foundation(),
+  // System settings › Plugins, and in Community applications, Edition and support.
+  foundation({ edition: appEdition }),
   // The plugin's own ✦ button, panel and conversation pages (2026-12-11;
   // until then copies of ITAM's own). ITAM adds its plan cards and tool lines
   // to the panel (layouts/agent-chat.tsx); `chatPath` keeps the conversation
