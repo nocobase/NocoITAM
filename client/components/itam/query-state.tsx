@@ -1,6 +1,7 @@
 import {
   listStateShowsData,
   resolveListState,
+  type ListPlaceholderDensity,
   type ListState,
 } from '@nocobase/app-client';
 import type { ReactElement, ReactNode } from 'react';
@@ -17,28 +18,37 @@ export interface ReadableQuery {
 
 /**
  * Why there is nothing to show — denied, signed out, failed — with the step
- * that helps: a retry only where asking again can change the answer.
+ * that helps: a retry only where asking again can change the answer. No
+ * results and a failed read are the template's own placeholders, which carry
+ * their step (2026-12-30); the denied states keep a frame and their action.
  */
 export function ListFailure({
   state,
   onClear,
   onRetry,
   busy,
+  density = 'inline',
 }: {
   readonly state: ListState;
   readonly onClear?: () => void;
   readonly onRetry?: () => void;
   readonly busy?: boolean;
+  readonly density?: ListPlaceholderDensity;
 }): ReactElement {
-  return (
-    <div className='flex flex-col items-center rounded-lg border border-dashed border-border pb-4'>
-      <ListFeedback state={state} />
-      <ListFeedbackActions
+  if (state === 'no-results' || state === 'failed')
+    return (
+      <ListFeedback
         state={state}
+        placeholder={{ density }}
         onClear={onClear}
         onRetry={onRetry}
         busy={busy}
       />
+    );
+  return (
+    <div className='flex flex-col items-center rounded-lg border border-dashed border-border pb-4'>
+      <ListFeedback state={state} />
+      <ListFeedbackActions state={state} />
     </div>
   );
 }

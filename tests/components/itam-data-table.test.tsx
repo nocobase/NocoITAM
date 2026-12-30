@@ -33,18 +33,16 @@ it('keeps a list empty without filters as its own empty hint', () => {
 it('says a narrowed list found nothing, and offers to clear the filters', () => {
   const clear = vi.fn();
   show({ rows: [], filtered: true, onClearFilters: clear });
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'listFeedback.noResults',
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'listFeedback.clear' }));
+  expect(screen.getByRole('status')).toHaveTextContent('list.noResults.title');
+  fireEvent.click(screen.getByRole('button', { name: 'list.clearFilters' }));
   expect(clear).toHaveBeenCalledOnce();
 });
 
 it('says a list could not be read, and offers to retry', () => {
   const retry = vi.fn();
   show({ error: new Error('boom'), onRetry: retry });
-  expect(screen.getByRole('alert')).toHaveTextContent('listFeedback.failed');
-  fireEvent.click(screen.getByRole('button', { name: 'listFeedback.retry' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('list.error.title');
+  fireEvent.click(screen.getByRole('button', { name: 'list.retry' }));
   expect(retry).toHaveBeenCalledOnce();
 });
 

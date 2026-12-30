@@ -413,6 +413,16 @@ own), `onClearFilters` and `onRetry` (`domain-list.tsx`,
 `devices-list.tsx`); an embedded list passes neither and shows its empty
 hint and the failure line.
 
+Since template 3.0.0-beta.17 (2026-12-30) an empty list, one with no results
+and a failed first read are the template's placeholders, in place of the table
+with its header and paging: an icon, a title, a sentence and the step that
+helps, with no frame of their own. ITAM's `EmptyState` draws `ListEmpty`, and
+`ListFailure` passes 清除筛选 and 重试 to the placeholder, so do not add either
+beside it. Give `density='page'` to a page's own list and leave the default
+`inline` in a tab, a card or a drawer; `icon={null}` where the message is not
+about an empty list. Their words come from `@nocobase/app-client`, in every
+language, so `listFeedback` has no `empty`, `noResults` or `failed`.
+
 A view drawn from a query of its own — a card, a board's column, a tree, a
 report — wraps itself in `QueryState` (`client/components/itam/query-state.tsx`,
 2026-12-24), which says the same: `query.data ?? []` alone draws a failed read

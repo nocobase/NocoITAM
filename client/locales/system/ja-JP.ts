@@ -94,7 +94,6 @@ const systemJaJP: SystemResource = {
       noConnections: 'データベース接続が設定されていません',
       noTables: 'この接続にはテーブルがありません',
       noFields: 'このテーブルにはフィールドがありません',
-      noResults: '結果がありません',
       unresolvable:
         'このテーブルの保存済みの定義がデータベースと一致しないため、表示できません。管理者に確認を依頼してください。',
       nameConflict:
@@ -105,6 +104,12 @@ const systemJaJP: SystemResource = {
         'データベースアカウントにこのスキーマを読み取る権限がありません',
       invalidRequest: 'データベースがこのリクエストを拒否しました',
       timeout: 'データベースが時間内に応答しませんでした',
+    },
+    hint: {
+      noConnections:
+        'config.yml の database.connections に接続を追加し、アプリを再起動してください。',
+      noTables: 'このデータベースにテーブルを作成すると、ここに表示されます。',
+      noFields: 'このテーブルにフィールドを追加すると、ここに表示されます。',
     },
     refresh: '更新',
     tableComment: 'コメント：',
@@ -181,11 +186,8 @@ const systemJaJP: SystemResource = {
   },
   listFeedback: {
     loading: '読み込み中',
-    empty: 'データはまだありません',
-    noResults: '結果がありません',
     forbidden: 'アクセスが拒否されました',
     unauthenticated: 'セッションの有効期限が切れました',
-    failed: '一覧を読み込めません',
     refreshFailed: '更新に失敗しました。以前のデータを表示しています',
     retry: '再試行',
     retrying: '再試行中…',

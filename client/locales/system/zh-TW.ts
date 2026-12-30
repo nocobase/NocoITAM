@@ -80,7 +80,6 @@ const systemZhTW: SystemResource = {
       noConnections: '尚未設定資料庫連線',
       noTables: '此連線中沒有資料表',
       noFields: '這張資料表沒有欄位',
-      noResults: '沒有結果',
       unresolvable:
         '這張資料表儲存的定義與資料庫不一致，無法顯示。請聯絡管理員核對。',
       nameConflict:
@@ -90,6 +89,12 @@ const systemZhTW: SystemResource = {
       readDenied: '資料庫帳號無權讀取此 Schema',
       invalidRequest: '資料庫拒絕了這次請求',
       timeout: '資料庫未能及時回應',
+    },
+    hint: {
+      noConnections:
+        '請在 config.yml 的 database.connections 下新增連線，然後重新啟動應用程式。',
+      noTables: '在此資料庫中建立資料表後，會顯示在這裡。',
+      noFields: '為這張資料表新增欄位後，會顯示在這裡。',
     },
     refresh: '重新整理',
     tableComment: '註解：',
@@ -165,11 +170,8 @@ const systemZhTW: SystemResource = {
   },
   listFeedback: {
     loading: '載入中',
-    empty: '暫無資料',
-    noResults: '沒有結果',
     forbidden: '無存取權限',
     unauthenticated: '工作階段已過期',
-    failed: '無法載入清單',
     refreshFailed: '重新整理失敗，目前顯示先前的資料',
     retry: '重試',
     retrying: '正在重試…',

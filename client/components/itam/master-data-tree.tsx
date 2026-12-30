@@ -1,5 +1,6 @@
 import { AssetTypeBadge } from './asset-type-badge.js';
 import { useOpenRecord } from '@/lib/itam/record-drawer';
+import { ListNoResults } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, type ReactElement, type ReactNode } from 'react';
@@ -293,9 +294,9 @@ export function MasterDataTree({
   // dragged within its own (the service refuses another type's parent).
   const grouped = isCategories && compact;
   if (!list.error && list.data?.total === 0)
-    return <EmptyState title={t(`${collection.i18n}.empty`)} />;
+    return <EmptyState density='page' title={t(`${collection.i18n}.empty`)} />;
   if (!list.error && list.data && filtering && visibleRows.length === 0)
-    return <EmptyState title={t('common.noResults')} />;
+    return <ListNoResults />;
   return (
     <QueryState query={list}>
       <div className='space-y-2'>

@@ -281,12 +281,12 @@ describe.each(VIEWS)('%s', (_name, element, fails, at) => {
   it('says the read failed, and reads again when asked', async () => {
     state.fail = (call) => (fails(call) ? 500 : undefined);
     show(element, at);
-    expect(await screen.findByText('listFeedback.failed')).toBeInTheDocument();
+    expect(await screen.findByText('list.error.title')).toBeInTheDocument();
     state.fail = undefined;
     const before = state.calls.filter(fails).length;
-    fireEvent.click(screen.getByRole('button', { name: 'listFeedback.retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'list.retry' }));
     await waitFor(() =>
-      expect(screen.queryByText('listFeedback.failed')).toBeNull(),
+      expect(screen.queryByText('list.error.title')).toBeNull(),
     );
     expect(state.calls.filter(fails).length).toBeGreaterThan(before);
   });
@@ -297,9 +297,7 @@ describe.each(VIEWS)('%s', (_name, element, fails, at) => {
     expect(
       await screen.findByText('listFeedback.forbidden'),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'listFeedback.retry' }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /retry$/u })).toBeNull();
   });
 });
 
@@ -312,9 +310,7 @@ describe('需要关注', () => {
       await screen.findByRole('region', { name: 'workbench.attention' }),
     ).toBeInTheDocument();
     state.fail = undefined;
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'listFeedback.retry' }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'list.retry' }));
     // Read, and nothing found: no band, as ever.
     await waitFor(() =>
       expect(
@@ -350,9 +346,7 @@ describe.each([
     state.fail = (call) => (reads(call) ? 404 : undefined);
     show(element);
     expect(await screen.findByText('common.notFound')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'listFeedback.retry' }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /retry$/u })).toBeNull();
   });
 
   it('says the record is refused, with no retry', async () => {
@@ -362,9 +356,7 @@ describe.each([
       await screen.findByText('listFeedback.forbidden'),
     ).toBeInTheDocument();
     expect(screen.queryByText('common.notFound')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: 'listFeedback.retry' }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /retry$/u })).toBeNull();
   });
 
   it('says the read failed, and reads again when asked', async () => {

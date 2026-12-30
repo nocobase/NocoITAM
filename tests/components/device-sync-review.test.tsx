@@ -980,9 +980,7 @@ describe('MDM 核对 → what the reader may do', () => {
       screen.queryByRole('button', { name: 'deviceSync.review.followUp' }),
     ).toBeNull();
     expect(screen.queryByText('follow-up block')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: 'listFeedback.retry' }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /retry$/u })).toBeNull();
   });
 
   it.each(['checks', 'unregistered', 'unmanaged'])(
@@ -1055,8 +1053,8 @@ describe('MDM 核对 → what the reader may do', () => {
     state.viewErrors = { ignored: new Error('It broke') };
     showView('unregistered');
     expect(screen.getByText('LAPTOP-m1')).toBeInTheDocument();
-    expect(screen.getByText('listFeedback.failed')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'listFeedback.retry' }));
+    expect(screen.getByText('list.error.title')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'list.retry' }));
     expect(state.refetch.mock.calls).toEqual([['ignored']]);
   });
 

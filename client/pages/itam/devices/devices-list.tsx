@@ -639,7 +639,7 @@ function DevicesList(): ReactElement {
           }
           onRetry={() => void list.refetch()}
           rowPath={(row) => `/devices/${row.id}`}
-          empty={<EmptyState title={t('devices.empty')} />}
+          empty={<EmptyState density='page' title={t('devices.empty')} />}
         />
       )}
 

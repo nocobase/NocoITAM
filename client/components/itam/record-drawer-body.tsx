@@ -94,7 +94,7 @@ export default function RecordDrawerBody({
           <>
             {title}
             <div className='p-4'>
-              <EmptyState title={t('common.notFound')} />
+              <EmptyState icon={null} title={t('common.notFound')} />
             </div>
           </>
         }

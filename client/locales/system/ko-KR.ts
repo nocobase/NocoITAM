@@ -88,7 +88,6 @@ const systemKoKR: SystemResource = {
       noConnections: '구성된 데이터베이스 연결이 없습니다',
       noTables: '이 연결에 테이블이 없습니다',
       noFields: '이 테이블에 필드가 없습니다',
-      noResults: '결과가 없습니다',
       unresolvable:
         '이 테이블의 저장된 정의가 데이터베이스와 일치하지 않아 표시할 수 없습니다. 관리자에게 확인을 요청하세요.',
       nameConflict:
@@ -98,6 +97,12 @@ const systemKoKR: SystemResource = {
       readDenied: '데이터베이스 계정에 이 스키마를 읽을 권한이 없습니다',
       invalidRequest: '데이터베이스가 이 요청을 거부했습니다',
       timeout: '데이터베이스가 제시간에 응답하지 않았습니다',
+    },
+    hint: {
+      noConnections:
+        'config.yml의 database.connections에 연결을 추가하고 애플리케이션을 다시 시작하세요.',
+      noTables: '이 데이터베이스에 테이블을 만들면 여기에 표시됩니다.',
+      noFields: '이 테이블에 필드를 추가하면 여기에 표시됩니다.',
     },
     refresh: '새로 고침',
     tableComment: '설명:',
@@ -174,11 +179,8 @@ const systemKoKR: SystemResource = {
   },
   listFeedback: {
     loading: '불러오는 중',
-    empty: '아직 데이터가 없습니다',
-    noResults: '결과가 없습니다',
     forbidden: '접근이 거부되었습니다',
     unauthenticated: '세션이 만료되었습니다',
-    failed: '목록을 불러올 수 없습니다',
     refreshFailed: '새로 고치지 못했습니다. 이전 데이터를 표시합니다',
     retry: '다시 시도',
     retrying: '다시 시도하는 중…',

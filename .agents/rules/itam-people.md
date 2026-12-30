@@ -33,6 +33,11 @@ Moved from `AGENTS.md` with template 1.0.0-beta.67, which keeps that file small;
   holds it. `tests/server/member-role.test.ts` turns sign-up back on to keep
   checking that a registered user gets only the default roles, since a
   deployment may set it back in `config.yml`.
+- **Two-factor sign-in** (template 3.0.0-beta.17, 2026-12-30) is the
+  Authentication plugin's: off by default (`two-factor` in
+  `server/config/auth.ts`), turned on by an administrator in System
+  settings › Authentication, then set up by each person in Account and
+  security. An authenticator app lists the account under `NocoITAM`.
 - A person's 归属 tab **is** the recovery table, for everybody (2026-10-04,
   `client/components/itam/person-belongings.tsx`, the route child
   `holdings`). It was three plain lists — devices, stock, seats — with

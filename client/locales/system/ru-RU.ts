@@ -113,7 +113,6 @@ const systemRuRU: SystemResource = {
       noConnections: 'Подключения к базам данных не настроены',
       noTables: 'В этом подключении нет таблиц',
       noFields: 'В этой таблице нет полей',
-      noResults: 'Ничего не найдено',
       unresolvable:
         'Сохранённое определение этой таблицы не совпадает с базой данных, поэтому её нельзя показать. Попросите администратора согласовать их.',
       nameConflict:
@@ -123,6 +122,13 @@ const systemRuRU: SystemResource = {
       readDenied: 'Учётной записи базы данных не разрешено читать эту схему',
       invalidRequest: 'База данных отклонила этот запрос',
       timeout: 'База данных не ответила вовремя',
+    },
+    hint: {
+      noConnections:
+        'Добавьте подключение в database.connections файла config.yml и перезапустите приложение.',
+      noTables:
+        'Таблицы появятся здесь, когда будут созданы в этой базе данных.',
+      noFields: 'Поля появятся здесь, когда будут добавлены в эту таблицу.',
     },
     refresh: 'Обновить',
     tableComment: 'Комментарий:',
@@ -211,11 +217,8 @@ const systemRuRU: SystemResource = {
   },
   listFeedback: {
     loading: 'Загрузка',
-    empty: 'Данных пока нет',
-    noResults: 'Ничего не найдено',
     forbidden: 'Доступ запрещён',
     unauthenticated: 'Сеанс истёк',
-    failed: 'Не удалось загрузить список',
     refreshFailed: 'Не удалось обновить; показаны прежние данные',
     retry: 'Повторить',
     retrying: 'Повтор…',

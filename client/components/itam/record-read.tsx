@@ -32,6 +32,8 @@ export function RecordUnavailable({
       className='mx-auto w-full max-w-7xl p-6'
     >
       <EmptyState
+        icon={null}
+        density='page'
         title={t(TITLE[failure])}
         action={
           <div className='flex flex-wrap justify-center gap-2'>
